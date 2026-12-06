@@ -118,9 +118,6 @@ async function buildWorld(data, blocks) {
     const tl = B[p.n], tint = tl ? [1, 1, 1] : hex(p.c), em = p.e ? p.e / 15 : 0;
     const out = p.a ? trans : opaque;
     const tileUV = (t, u, v) => { if (!tl) return [0, 0]; const id = tl[t]; return [((id % W) + u) / W, (Math.floor(id / W) + v) / H]; };
-    let x0 = 0, x1 = 1, h0 = 0, h1 = 1, z0 = 0, z1 = 1;
-    if (p.s === "sb") h1 = .5; else if (p.s === "st") h0 = .5; else if (p.s === "f") h1 = .07; else if (p.s === "l") h1 = .13;
-    else if (p.s === "t") { x0 = z0 = .4; x1 = z1 = .6; }
     if (p.s === "x") {   // rostliny, pochodně: dva zkřížené čtverce
       for (const [a, b] of [[[0, 0], [1, 1]], [[1, 0], [0, 1]]]) for (const flip of [0, 1]) {
         const vs = [[a[0], 1, a[1]], [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 1, b[1]]]; if (flip) vs.reverse();
@@ -130,15 +127,30 @@ async function buildWorld(data, blocks) {
       }
       continue;
     }
-    for (let f = 0; f < 6; f++) {
+    // tvar bloku -> seznam krabic [x0,y0,z0,x1,y1,z1]
+    const sh = p.s, T = 1 / 16;
+    let boxes = [[0, 0, 0, 1, 1, 1]];
+    if (sh === "sb") boxes = [[0, 0, 0, 1, .5, 1]]; else if (sh === "st") boxes = [[0, .5, 0, 1, 1, 1]];
+    else if (sh === "f") boxes = [[0, 0, 0, 1, T, 1]]; else if (sh === "l") boxes = [[0, 0, 0, 1, 2 * T, 1]];
+    else if (sh === "t") boxes = [[.4, 0, .4, .6, 1, .6]];
+    else if (sh === "tb") boxes = [[0, 0, 0, 1, 3 * T, 1]]; else if (sh === "tt") boxes = [[0, 13 * T, 0, 1, 1, 1]];
+    else if (sh && sh[0] === "w") {   // žebřík, liána, cedule na zdi, otevřený poklop: tenká deska na opačné straně, než kam míří
+      const f = sh[1]; boxes = [f === "n" ? [0, 0, 1 - 2 * T, 1, 1, 1] : f === "s" ? [0, 0, 0, 1, 1, 2 * T] : f === "e" ? [0, 0, 0, 2 * T, 1, 1] : [1 - 2 * T, 0, 0, 1, 1, 1]];
+    } else if (sh && sh[0] === "s" && sh.length === 3) {   // schody: deska + vyšší polovina na straně, kam míří
+      const f = sh[1], top = sh[2] === "t", base = top ? [0, .5, 0, 1, 1, 1] : [0, 0, 0, 1, .5, 1];
+      const y0b = top ? 0 : .5, y1b = top ? .5 : 1;
+      const half = f === "n" ? [0, y0b, 0, 1, y1b, .5] : f === "s" ? [0, y0b, .5, 1, y1b, 1] : f === "e" ? [.5, y0b, 0, 1, y1b, 1] : [0, y0b, 0, .5, y1b, 1];
+      boxes = [base, half];
+    }
+    for (const [x0, h0, z0, x1, h1, z1] of boxes) for (let f = 0; f < 6; f++) {
       const F = FACES[f], nx = bx + F.n[0], ny = by + F.n[1], nz = bz + F.n[2];
-      const full = p.s === "c" || (f === 1 && h0 === 0) || (f === 0 && h1 === 1);
-      if (full && solid(nx, ny, nz)) continue;
+      const touches = (f === 0 && h1 === 1) || (f === 1 && h0 === 0) || (f === 2 && z0 === 0) || (f === 3 && z1 === 1) || (f === 4 && x0 === 0) || (f === 5 && x1 === 1);
+      if (touches && solid(nx, ny, nz)) continue;
       if (p.a) { const q = grid.get(key(nx, ny, nz)); if (q !== undefined && pal[q].n === p.n) continue; }   // sklo vedle skla
       const verts = F.v.map((v) => [x0 + (x1 - x0) * v[0], h0 + (h1 - h0) * v[1], z0 + (z1 - z0) * v[2]]);
-      // AO: tři sousedé u každého rohu stěny
+      const full = sh === "c" || !sh;
       const ao = F.v.map((v) => {
-        if (p.s !== "c") return 1;
+        if (!full) return 1;
         const d = [v[0] * 2 - 1, v[1] * 2 - 1, v[2] * 2 - 1];
         const ax = F.n.map((q, k) => (q === 0 ? d[k] : 0));
         const ox = bx + F.n[0], oy = by + F.n[1], oz = bz + F.n[2];
@@ -147,10 +159,11 @@ async function buildWorld(data, blocks) {
         const c3 = solid(ox + ax[0], oy + ax[1], oz + ax[2]);
         return 1 - (s1 + s2 + (s1 && s2 ? 1 : c3)) * .17;
       });
-      const shade = F.s;
+      // UV podle polohy na bloku (deska, schod) – textura se nedeformuje
+      const uvOf = (v) => f < 2 ? [v[0], v[2]] : f < 4 ? [f === 2 ? 1 - v[0] : v[0], 1 - v[1]] : [f === 4 ? v[2] : 1 - v[2], 1 - v[1]];
       for (const k of (ao[0] + ao[2] > ao[1] + ao[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0])) {
-        const v = verts[k], uv = tileUV(F.t, UVS[k][0], f < 2 ? UVS[k][1] : 1 - v[1]);
-        out.push(wx + v[0], wy + v[1], wz + v[2], F.n[0], F.n[1], F.n[2], uv[0], uv[1], tint[0] * shade, tint[1] * shade, tint[2] * shade, ao[k], em);
+        const v = verts[k], [uu, vv] = uvOf(v), uv = tileUV(F.t, uu, vv);
+        out.push(wx + v[0], wy + v[1], wz + v[2], F.n[0], F.n[1], F.n[2], uv[0], uv[1], tint[0] * F.s, tint[1] * F.s, tint[2] * F.s, ao[k], em);
         if (!p.a) shadowP.push(wx + v[0], wy + v[1], wz + v[2]);
       }
     }
@@ -186,12 +199,43 @@ function modelTris(m, blocks, out, sp, local) {
     }
   } else {
     const tl = blocks.b[m.m], W = blocks.w, H = blocks.h, em = /fire|lantern|glow|lamp|sea_lantern|shroom/.test(m.m) ? 1 : 0;
+    if (/fire$/.test(m.m)) {   // oheň = dva zkřížené plameny (jako ve hře)
+      const id = tl ? tl[1] : 0, uv = (u, v) => [tl ? ((id % W) + u) / W : 0, tl ? (Math.floor(id / W) + v) / H : 0];
+      for (const [a, b] of [[[0, 0], [1, 1]], [[1, 0], [0, 1]], [[.5, 0], [.5, 1]], [[0, .5], [1, .5]]]) {
+        const vs = [[a[0], 1, a[1]], [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 1, b[1]]].map(place), us = [[0, 0], [0, 1], [1, 1], [1, 0]];
+        for (const k of [0, 1, 2, 0, 2, 3]) out.push(...vs[k], 0, 1, 0, ...uv(...us[k]), 1, 1, 1, 1, 1);
+      }
+      return;
+    }
     for (const F of FACES) for (const k of [0, 1, 2, 0, 2, 3]) {
       const v = F.v[k], p = place(v), id = tl ? tl[F.t] : 0;
       out.push(...p, ...F.n, tl ? ((id % W) + UVS[k][0]) / W : 0, tl ? (Math.floor(id / W) + UVS[k][1]) / H : 0, F.s, F.s, F.s, 1, em);
       if (sp) sp.push(...p);
     }
   }
+}
+
+/** UFO z Ufo.java: vrstvený talíř, kabina, světla (krabice s texturou bloku, otočené kolem Y) */
+function ufoBox(out, blocks, mat, sx, sy, sz, rotY, oy, ox = 0, oz = 0, em = 0) {
+  const tl = blocks.b[mat], W = blocks.w, H = blocks.h, c = Math.cos(rotY), s = Math.sin(rotY);
+  for (const F of FACES) for (const k of [0, 1, 2, 0, 2, 3]) {
+    const v = F.v[k], lx = (v[0] - .5) * sx, lz = (v[2] - .5) * sz, id = tl ? tl[F.t] : 0;
+    const n = [F.n[0] * c + F.n[2] * s, F.n[1], -F.n[0] * s + F.n[2] * c];
+    out.push(ox + lx * c + lz * s, oy + (v[1] - .5) * sy, oz - lx * s + lz * c, ...n, tl ? ((id % W) + UVS[k][0]) / W : 0, tl ? (Math.floor(id / W) + UVS[k][1]) / H : 0, F.s, F.s, F.s, 1, em);
+  }
+}
+function ufoMesh(blocks) {
+  const body = [], lights = [], q = Math.PI / 4;
+  for (const [m, w, h, y] of [["light_gray_concrete", 7.2, .3, 0], ["white_concrete", 5.8, .5, .38], ["gray_concrete", 5.2, .45, -.38], ["black_concrete", 3.4, .4, -.75], ["light_gray_concrete", 3, .35, .85]])
+    for (let k = 0; k < 2; k++) ufoBox(body, blocks, m, w, h, w, k * q, y);
+  ufoBox(body, blocks, "lime_concrete", 1, .8, 1, 0, 1.3, 0, 0, 1);
+  ufoBox(body, blocks, "white_concrete", 1.2, .3, 1.2, q, 1.95);
+  ufoBox(body, blocks, "end_rod", .15, 1, .15, 0, 2.5, 0, 0, 1);
+  ufoBox(body, blocks, "sea_lantern", 2, .3, 2, q, -1.05, 0, 0, 1);
+  const glass = []; ufoBox(glass, blocks, "lime_stained_glass", 2.6, 1.2, 2.6, q / 2, 1.3);
+  const lm = ["redstone_block", "sea_lantern", "glowstone", "emerald_block"];
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ufoBox(lights, blocks, lm[i % 4], .5, .5, .5, 0, .05, Math.cos(a) * 3.55, Math.sin(a) * 3.55, 1); }
+  return { body: new Float32Array(body), glass: new Float32Array(glass), lights: new Float32Array(lights) };
 }
 
 // ---------- postava se skinem (64×64): hlava, tělo, ruce, nohy + vrchní vrstva ----------
@@ -266,10 +310,10 @@ export async function startMap3D(host, cfg, demo) {
   const img = await loadImg(atlasImg);
   const world = await buildWorld(data, blocks);
   // modely: statické / raketa (letí) / obloha (Země výš)
-  const stat = [], statSh = [], rocketT = [], sky = [];
+  const stat = [], statSh = [], rocketT = [], rocketF = [], sky = [];
   for (const m of data.models || []) {
     const big = Math.max(m.t[7], m.t[8], m.t[9]) > 20;
-    if (m.rocket) modelTris(m, blocks, rocketT, null, true);
+    if (m.rocket) modelTris(m, blocks, m.k === "b" ? rocketF : rocketT, null, true);
     else if (big) modelTris({ ...m, sky: 1 }, blocks, sky, null, false);
     else modelTris(m, blocks, stat, statSh, false);
   }
@@ -284,8 +328,16 @@ export async function startMap3D(host, cfg, demo) {
     return { vao, buf, n: arr.length / 13 };
   };
   const mkShadow = (arr) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); const l = gl.getAttribLocation(SP, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 12, 0); return { vao, n: arr.length / 3 }; };
-  const opaque = mkVao(world.opaque), trans = mkVao(world.trans), mdl = mkVao(new Float32Array(stat)), rocket = mkVao(new Float32Array(rocketT)), skyM = mkVao(new Float32Array(sky));
+  const opaque = mkVao(world.opaque), trans = mkVao(world.trans), mdl = mkVao(new Float32Array(stat)), rocket = mkVao(new Float32Array(rocketT)), rocketFire = mkVao(new Float32Array(rocketF)), skyM = mkVao(new Float32Array(sky));
   const shW = mkShadow(world.shadow), shM = mkShadow(new Float32Array(statSh));
+  const um = ufoMesh(blocks), ufoBody = mkVao(um.body), ufoGlass = mkVao(um.glass), ufoLights = mkVao(um.lights);
+  // UFO jako ve hře: občas proletí nad kopulí (R = 95, výška lobby + 30 až 38, 0,4 bloku za tick)
+  const ufo = { next: performance.now() + 8000, t0: 0, dur: 0, a: [0, 0, 0], b: [0, 0, 0] };
+  const planUfo = (now) => {
+    const ang = Math.random() * Math.PI * 2, end = ang + Math.PI + (Math.random() - .5) * .6, y = data.floor + 30 + Math.random() * 8;
+    ufo.a = [Math.cos(ang) * 95, y, Math.sin(ang) * 95]; ufo.b = [Math.cos(end) * 95, y + Math.random() * 8 - 4, Math.sin(end) * 95];
+    ufo.t0 = now; ufo.dur = Math.hypot(ufo.b[0] - ufo.a[0], ufo.b[2] - ufo.a[2]) / 8 * 1000; ufo.next = now + ufo.dur + 60000 + Math.random() * 90000;
+  };
   const mkTex = (src, near = true) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
@@ -303,7 +355,7 @@ export async function startMap3D(host, cfg, demo) {
   const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
   // ---------- nápisy: pevné (logo, cedule) jako textury ve 3D, otočné k hráči (jmenovky NPC) jako HTML ----------
-  const quads = [];   // {tex, vao, n}
+  const quads = [], logoQ = [];   // {tex, vao, n}
   const labels = document.createElement("div"); labels.className = "m3d-tags"; host.appendChild(labels);
   const billboards = [];
   for (const t of data.texts || []) {
@@ -315,6 +367,12 @@ export async function startMap3D(host, cfg, demo) {
       labels.appendChild(el); billboards.push({ el, x: t.x, y: t.y + (t.t[1] || 0) + .2, z: t.z }); continue;
     }
     const tc = textCanvas(segs, t.sh, t.bg);
+    if (t.logo) {
+      const sc = t.t[7], arr = [], uv = [[0, 0], [0, 1], [1, 1], [1, 0]], c4 = [[-tc.w / 2, tc.h, 0], [-tc.w / 2, 0, 0], [tc.w / 2, 0, 0], [tc.w / 2, tc.h, 0]];
+      for (const k of [0, 1, 2, 0, 2, 3]) arr.push(...c4[k], 0, 1, 0, ...uv[k], 1, 1, 1, 1, 1);
+      logoQ.push({ tex: mkTex(tc.c, false), ...mkVao(new Float32Array(arr)), s: sc, x0: t.t[0], z0: t.t[2], X: t.x, Y: t.y, Z: t.z, yaw: -t.yaw * Math.PI / 180 });
+      continue;
+    }
     const tr = t.t, T = tr.slice(0, 3), L = tr.slice(3, 7), S = tr.slice(7, 10), Rq = tr.slice(10, 14), yaw = -t.yaw * Math.PI / 180;
     const corners = [[-tc.w / 2, tc.h, 0], [-tc.w / 2, 0, 0], [tc.w / 2, 0, 0], [tc.w / 2, tc.h, 0]].map((q) => {
       let v = qrot(Rq, q); v = [v[0] * S[0], v[1] * S[1], v[2] * S[2]]; v = qrot(L, v); v = [v[0] + T[0], v[1] + T[1], v[2] + T[2]];
@@ -337,8 +395,8 @@ export async function startMap3D(host, cfg, demo) {
   const charParts = charMesh();
   const armorMesh = (col, idx) => {   // kožené brnění = obarvené krabice přes části těla
     const c = hex(col), a = [];
-    const use = idx === 0 ? ["head"] : idx === 1 ? ["body", "rarm", "larm"] : idx === 2 ? ["body", "rleg", "lleg"] : ["rleg", "lleg"];
-    return PARTS.map((pt) => { const b = []; if (use.includes(pt.n)) { const p2 = idx === 3 ? { ...pt, s: [4, 4, 4], b: [-2, -12, -2] } : pt; skinBox(b, p2, idx === 0 ? 1 : idx === 2 ? .5 : 1.05, [0, 0], c); } return b.length ? mkVao(new Float32Array(b)) : null; });
+    const use = idx === 0 ? ["head"] : idx === 1 ? ["body", "rarm", "larm"] : idx === 2 ? ["rleg", "lleg"] : ["rleg", "lleg"];
+    return PARTS.map((pt) => { const b = []; if (use.includes(pt.n)) { const p2 = idx === 3 ? { ...pt, s: [4, 4, 4], b: [-2, -12, -2] } : pt; skinBox(b, p2, idx === 0 ? .6 : idx === 1 ? .45 : idx === 2 ? .3 : .55, [0, 0], c); } return b.length ? mkVao(new Float32Array(b)) : null; });
   };
   const npcs = (data.npcs || []).map((n) => ({ ...n, armor: (n.armor || []).map((c, i) => (c && c.startsWith("#") ? armorMesh(c, i) : null)) }));
   const skins = new Map();
@@ -394,7 +452,7 @@ export async function startMap3D(host, cfg, demo) {
   function stepWalk(dt) {
     const k = walk.keys, sp = (k.has("ShiftLeft") ? 7 : 4.3) * dt;
     let fx = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0) - joyV[1];
-    let sx = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) + joyV[0];
+    let sx = (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) - (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - joyV[0];
     const dx = (-Math.sin(walk.yaw) * fx + -Math.cos(walk.yaw) * sx) * sp, dz = (-Math.cos(walk.yaw) * fx + Math.sin(walk.yaw) * sx) * sp;
     const tryMove = (nx, nz) => {   // zeď: blok ve výšce nohou i hlavy -> neprojdeš (schod 1 blok vyjdeš)
       const g = ground(nx, nz, walk.y + 0.6);
@@ -474,11 +532,43 @@ export async function startMap3D(host, cfg, demo) {
       const m = [cy, 0, -sy, 0, sy * spp, cp, cy * spp, 0, sy * cp, -spp, cy * cp, 0, a[0], a[1], a[2], 1];
       gl.uniformMatrix4fv(U.model, false, m);
       gl.uniform1f(U.texOn, 0); gl.bindVertexArray(rocket.vao); gl.drawArrays(gl.TRIANGLES, 0, rocket.n);
+      gl.uniform1f(U.texOn, 1); gl.uniform1f(U.lit, 1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(rocketFire.vao); gl.drawArrays(gl.TRIANGLES, 0, rocketFire.n); gl.uniform1f(U.lit, .34);
+      gl.uniformMatrix4fv(U.model, false, I4);
+    }
+    // UFO
+    if (now >= ufo.next) planUfo(now);
+    if (now - ufo.t0 < ufo.dur) {
+      const k = (now - ufo.t0) / ufo.dur, ticks = (now - ufo.t0) / 50;
+      const c = [ufo.a[0] + (ufo.b[0] - ufo.a[0]) * k, ufo.a[1] + (ufo.b[1] - ufo.a[1]) * k + Math.sin(ticks / 9) * 1.2, ufo.a[2] + (ufo.b[2] - ufo.a[2]) * k];
+      gl.uniform1f(U.texOn, 1); gl.uniform1f(U.noFog, 1); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniformMatrix4fv(U.model, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c[0], c[1], c[2], 1]);
+      gl.bindVertexArray(ufoBody.vao); gl.drawArrays(gl.TRIANGLES, 0, ufoBody.n);
+      const sp = ticks * 0.16, cs = Math.cos(sp), sn = Math.sin(sp);
+      gl.uniformMatrix4fv(U.model, false, [cs, 0, -sn, 0, 0, 1, 0, 0, sn, 0, cs, 0, c[0], c[1], c[2], 1]);
+      gl.bindVertexArray(ufoLights.vao); gl.drawArrays(gl.TRIANGLES, 0, ufoLights.n);
+      gl.uniformMatrix4fv(U.model, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c[0], c[1], c[2], 1]);
+      gl.uniform1f(U.alphaPass, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(ufoGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, ufoGlass.n);
+      gl.disable(gl.BLEND); gl.uniform1f(U.alphaPass, 0); gl.uniform1f(U.noFog, 0);
       gl.uniformMatrix4fv(U.model, false, I4);
     }
     // nápisy ve 3D (logo SQUARESTAR, cedule)
     gl.uniform1f(U.texOn, 1); gl.uniform1f(U.alphaPass, 0); gl.uniform1f(U.lit, 1);
     for (const q of quads) { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); }
+    if (logoQ.length) {
+      const nL = logoQ.length / 6, tt = now / 1000 * 1.2;
+      for (const q of logoQ) {
+        const s0 = q.s, w = 7 * s0 / 40, i = Math.round(q.x0 / w + (nL - 1) / 2), layer = Math.max(0, Math.round(-q.z0 / (s0 * 0.012)));
+        const ph = tt + i * 0.55, y = Math.sin(ph) * s0 * 0.06 - layer * s0 * 0.004, a = Math.sin(ph + 1.2) * 0.12;
+        const ca = Math.cos(a), sa = Math.sin(a), cy = Math.cos(q.yaw), sy = Math.sin(q.yaw);
+        // svět = posun(X,Y,Z) · otočení(yaw) · posun(x,y,z) · Rz(a) · měřítko(s)
+        const L = [ca * s0, sa * s0, 0, 0, -sa * s0, ca * s0, 0, 0, 0, 0, s0, 0, q.x0, y, q.z0, 1];
+        const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, q.X, q.Y, q.Z, 1];
+        gl.uniformMatrix4fv(U.model, false, M4.mul(Ry, L));
+        gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n);
+      }
+      gl.uniformMatrix4fv(U.model, false, I4);
+    }
     gl.uniform1f(U.lit, 0.34);
     // NPC a hráči jako postavy se skinem
     for (const n of npcs) drawChar(steve, n.x, n.y, n.z, -n.yaw * Math.PI / 180, 0, n.armor, vp);
@@ -504,7 +594,7 @@ export async function startMap3D(host, cfg, demo) {
     // jmenovky NPC a hologramy (HTML, vždy čitelné)
     for (const b of billboards) {
       const sp = project(vp, b.x, b.y, b.z, W, H);
-      const far = !walk.on || (sp && sp[2] > 30);   // nápisy jen při procházce (shora by se překrývaly)
+      const far = !walk.on || (sp && sp[2] > 16);   // nápisy jen při procházce (shora by se překrývaly)
       b.el.style.display = sp && !far ? "" : "none";
       if (sp && !far) { b.el.style.transform = `translate(${sp[0]}px, ${sp[1]}px) translate(-50%, -100%) scale(${Math.max(.45, Math.min(1, 30 / sp[2]))})`; }
     }
@@ -529,6 +619,7 @@ export async function startMap3D(host, cfg, demo) {
       if (on) { walk.x = 0.5; walk.z = -6; walk.y = ground(0.5, -6, fl + 4); walk.yaw = Math.PI; walk.pitch = -0.05; cv.focus(); }
     },
     walking: () => walk.on,
+    _ufo: () => { ufo.next = 0; },
     _cam: cam, _walk: walk,
   };
 }

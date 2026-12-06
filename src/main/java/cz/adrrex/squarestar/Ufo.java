@@ -20,7 +20,7 @@ import java.util.Random;
 
 /** UFO: jednou za pár minut proletí nad kopulí lobby (postavené z blokových displejů, svítí a točí se). /ufo = vyvolat (admin). */
 public final class Ufo implements CommandExecutor {
-    private static final String TAG = "ss_ufo";
+    public static final String TAG = "ss_ufo";
     private final SquareStar pl;
     private final Random rnd = new Random();
     private boolean flying;

@@ -35,9 +35,20 @@ public final class Map3D {
         if (d instanceof Slab s) return s.getType() == Slab.Type.BOTTOM ? "sb" : s.getType() == Slab.Type.TOP ? "st" : "c";
         if (n.endsWith("_CARPET") || n.endsWith("_PRESSURE_PLATE") || n.equals("RAIL") || n.endsWith("_RAIL") || n.equals("LILY_PAD") || n.equals("REDSTONE_WIRE")) return "f";
         if (n.endsWith("_PANE") || n.endsWith("_FENCE") || n.endsWith("_WALL") || n.equals("IRON_BARS") || n.endsWith("CHAIN") || n.endsWith("_BARS") || n.endsWith("ROD")) return "t";
-        if (n.endsWith("TORCH") || n.endsWith("LANTERN") || n.endsWith("_SAPLING") || n.endsWith("FLOWER") || n.equals("SHORT_GRASS") || n.equals("TALL_GRASS") || n.equals("FERN") || n.endsWith("_TULIP") || n.endsWith("MUSHROOM") || n.equals("DEAD_BUSH") || n.endsWith("_ROOTS") || n.endsWith("FUNGUS") || n.equals("SUGAR_CANE") || n.endsWith("_BUTTON") || n.endsWith("_SIGN") || n.endsWith("BANNER") || n.endsWith("CANDLE") || n.equals("LEVER")) return "x";
+        if (m == Material.LADDER || m == Material.VINE || n.endsWith("_WALL_SIGN") || n.endsWith("_WALL_HANGING_SIGN")) return "w" + face(d);
+        if (n.endsWith("_STAIRS") && d instanceof org.bukkit.block.data.type.Stairs st) return "s" + face(d) + (st.getHalf() == org.bukkit.block.data.Bisected.Half.TOP ? "t" : "b");
+        if (n.endsWith("_TRAPDOOR") && d instanceof org.bukkit.block.data.type.TrapDoor td) return td.isOpen() ? "w" + face(d) : td.getHalf() == org.bukkit.block.data.Bisected.Half.TOP ? "tt" : "tb";
+        if (n.endsWith("CANDLE") || n.equals("LEVER") || n.endsWith("_BUTTON") || n.endsWith("AMETHYST_CLUSTER") || n.endsWith("AMETHYST_BUD")) return "x";
         if (m == Material.SNOW) return "l";
+        if (n.equals("DAYLIGHT_DETECTOR")) return "sb";
+        // všechno nepevné (květiny, tráva, pochodně, lucerny, krystaly, sazenice…) = zkřížené čtverce jako ve hře
+        if (!m.isSolid() && m != Material.WATER && m != Material.LAVA) return "x";
         return "c";
+    }
+    private static String face(BlockData d) {
+        if (d instanceof org.bukkit.block.data.Directional dr) return switch (dr.getFacing()) { case NORTH -> "n"; case SOUTH -> "s"; case EAST -> "e"; case WEST -> "w"; default -> "n"; };
+        if (d instanceof org.bukkit.block.data.MultipleFacing mf) { for (var f : mf.getFaces()) return switch (f) { case NORTH -> "s"; case SOUTH -> "n"; case EAST -> "w"; case WEST -> "e"; default -> "n"; }; }
+        return "n";
     }
     static boolean occludes(Block b) {
         Material m = b.getType();
@@ -126,6 +137,7 @@ public final class Map3D {
             Location l = e.getLocation();
             if (Math.abs(l.getX()) > R || Math.abs(l.getZ()) > R || l.getY() < y0 || l.getY() > y1 + 20) continue;
             if (!(e instanceof Display d)) continue;
+            if (e.getScoreboardTags().contains(Ufo.TAG)) continue;   // UFO jen občas prolétá – na webu má vlastní animaci
             JsonObject o = new JsonObject();
             if (e instanceof ItemDisplay id) {
                 ItemStack it = id.getItemStack();

@@ -25,6 +25,7 @@ public final class SquareStar extends JavaPlugin {
     public Arcade arcade;
     public Skins skins;
     public WebChat webChat;
+    public Tunnel tunnel;
     public Levels levels;
     public RedstoneWeek redstone;
     public Motd motd;
@@ -105,6 +106,7 @@ public final class SquareStar extends JavaPlugin {
         pm.registerEvents(new LobbyBoard(this), this);
         webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
         web = new Web(this);
+        tunnel = new Tunnel(this); tunnel.start();
         ai = new Ai(this); pm.registerEvents(ai, this); bind("ai", ai, ai);
         updater = new Updater(this);
         bind("pritel", friends, friends);
@@ -158,7 +160,8 @@ public final class SquareStar extends JavaPlugin {
         return f;
     }
 
-    @Override public void onDisable() { if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); }
+    @Override public void onDisable() {
+        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);

@@ -45,7 +45,8 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "top", "stats", "statistiky" -> { if (p != null) pl.stats.show(p); }
             case "novinky", "news" -> { if (p != null) pl.news.open(p); }
             case "pratele", "friends" -> { if (p != null) pl.friends.open(p); }
-            case "web", "kod", "code" -> { if (p != null && pl.webChat != null) pl.webChat.code(p); }
+            case "web", "kod", "code" -> { if (p != null && pl.webChat != null) pl.webChat.code(p);
+                if (p != null && pl.tunnel != null && pl.tunnel.url != null) p.sendMessage(U.c("&7Web: &b" + pl.tunnel.url)); }
             case "update", "aktualizace" -> {
                 if (!admin(s)) return true;
                 ChatFree.send(s, U.tc(s, "&7Kontroluji GitHub..."));

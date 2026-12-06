@@ -18,7 +18,7 @@ renderCategories(); startStars(); startReveal(); startTilt();
 
 let mode = "offline";
 // web na https (GitHub Pages) nesmí číst data z http serveru -> nabídnout živou verzi přímo z pluginu
-if (location.protocol === "https:" && (cfg.apiBase || "").startsWith("http:")) {
+if (false && location.protocol === "https:" && (cfg.apiBase || "").startsWith("http:")) {
   const b = document.createElement("div"); b.className = "livebar";
   b.innerHTML = `🛰 Živá data (3D mapa, hráči, chat) najdeš na <a href="${cfg.apiBase}/" target="_blank" rel="noopener">${cfg.apiBase.replace("http://", "")}</a>`;
   document.body.prepend(b);
@@ -32,7 +32,16 @@ const live = {
     if (changed || !state.data) { renderPill(m); if (!state.data) { renderTicker(null); renderStats(); renderPlayers(); renderTop(); } }
   },
 };
-if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else startLive(cfg, live);
+// web na GitHubu: adresu serveru (Cloudflare tunel …trycloudflare.com) zveřejňuje plugin přes ntfy.sh
+async function findTunnel() {
+  if (!cfg.tunnelTopic || location.port === "8123" || /trycloudflare\.com$/.test(location.hostname)) return;
+  try {
+    const txt = await (await fetch(`https://ntfy.sh/${cfg.tunnelTopic}/json?poll=1&since=12h`, { cache: "no-store" })).text();
+    const lines = txt.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.event === "message" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(m.message));
+    if (lines.length) { cfg.apiBase = lines[lines.length - 1].message; document.querySelector(".livebar")?.remove(); }
+  } catch { /* ntfy nedostupné – web zůstane offline */ }
+}
+if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
 startAccount(cfg); startWardrobe(); startLang(); startMarsCube($("marsCube"));
 
 document.addEventListener("click", (e) => {

@@ -121,6 +121,9 @@ resource-pack:
 web:
   enabled: true
   port: 8123
+  # web bez otevreneho portu: bezplatny Cloudflare tunel (https adresa ...trycloudflare.com)
+  tunnel: true
+  tunnel-topic: squarestar-mars-web-adrrex
 
 security:
   max-per-ip: 5

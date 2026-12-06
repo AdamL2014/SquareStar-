@@ -1,5 +1,5 @@
 // Konfigurace webu. Pořadí: /config.json ze serveru (server.js) -> window.SS_CONFIG -> výchozí hodnoty.
-const defaults = { serverIp: "squarestar.minekeep.gg", apiBase: "", pollMs: 1500, discord: "", stream: true, demo: false };
+const defaults = { serverIp: "squarestar.minekeep.gg", apiBase: "", pollMs: 1500, discord: "", stream: true, demo: false, tunnelTopic: "squarestar-mars-web-adrrex" };
 
 export async function loadConfig() {
   let cfg = { ...defaults, ...(window.SS_CONFIG || {}) };

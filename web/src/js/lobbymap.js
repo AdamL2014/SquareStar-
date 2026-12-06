@@ -31,6 +31,7 @@ export function startLobbyMap(cfg) {
   let update = function (d) {
     if (!d) return;
     if (d.lobbyMapR) R = d.lobbyMapR;
+    if (!update._bg && !cfg.demo) { update._bg = 1; loadBg(); }   // adresa serveru (tunel) je známá až teď
     const now = performance.now(); gap = Math.max(400, Math.min(5000, now - lastT)); lastT = now;
     const seen = new Set();
     for (const p of d.players || []) {
