@@ -66,7 +66,7 @@ public final class Tunnel {
             }
             url = null;
             if (stop) return;
-            try { Thread.sleep(Math.min(600_000, 60_000L * (1 + fails++))); }   // Cloudflare omezuje počet nových tuneli catch (InterruptedException ie) { return; }
+            try { Thread.sleep(Math.min(600_000, 60_000L * (1 + fails++))); } /* Cloudflare omezuje počet nových tunelů */ catch (InterruptedException ie) { return; }
         }
     }
 
