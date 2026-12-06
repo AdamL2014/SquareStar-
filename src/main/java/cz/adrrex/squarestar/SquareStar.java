@@ -24,6 +24,7 @@ public final class SquareStar extends JavaPlugin {
     public Ufo ufo;
     public Arcade arcade;
     public Skins skins;
+    public WebChat webChat;
     public Levels levels;
     public RedstoneWeek redstone;
     public Motd motd;
@@ -102,6 +103,7 @@ public final class SquareStar extends JavaPlugin {
         pm.registerEvents(new ChatFree(), this); ChatFree.start(this);
         party = new Party(this); pm.registerEvents(party, this); bind("parta", party, party); bind("pc", party, null);
         pm.registerEvents(new LobbyBoard(this), this);
+        webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
         web = new Web(this);
         ai = new Ai(this); pm.registerEvents(ai, this); bind("ai", ai, ai);
         updater = new Updater(this);

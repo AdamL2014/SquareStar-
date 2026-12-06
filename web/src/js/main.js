@@ -17,6 +17,12 @@ if (cfg.discord) { const a = $("discord"); a.href = cfg.discord; a.hidden = fals
 renderCategories(); startStars(); startReveal(); startTilt();
 
 let mode = "offline";
+// web na https (GitHub Pages) nesmí číst data z http serveru -> nabídnout živou verzi přímo z pluginu
+if (location.protocol === "https:" && (cfg.apiBase || "").startsWith("http:")) {
+  const b = document.createElement("div"); b.className = "livebar";
+  b.innerHTML = `🛰 Živá data (3D mapa, hráči, chat) najdeš na <a href="${cfg.apiBase}/" target="_blank" rel="noopener">${cfg.apiBase.replace("http://", "")}</a>`;
+  document.body.prepend(b);
+}
 const lmap = startLobbyMap(cfg);
 const live = {
   onData(d) { lmap.update(d); state.data = d; renderTicker(d); renderStats(); renderPlayers(); renderTop(); renderPill(mode); },

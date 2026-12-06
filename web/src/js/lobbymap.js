@@ -3,6 +3,7 @@
 import { pixelHead } from "./util.js";
 import { startMap3D } from "./map3d.js";
 import { demo3d } from "./map3d_demo.js";
+import { startChat } from "./webchat.js";
 
 export function startLobbyMap(cfg) {
   const cv = document.getElementById("lobbyMap"), tip = document.getElementById("lmapTip"), cnt = document.getElementById("lmapCount");
@@ -95,12 +96,21 @@ export function startLobbyMap(cfg) {
     box.hidden = three; b3.hidden = !three;
     if (three && !b3.dataset.on) {
       b3.dataset.on = 1;
-      b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-help">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun</div>`;
+      b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="top" class="on" title="Pohled shora">🛰 Shora</button><button data-m3d="walk" title="Procházka po lobby">🚶 Procházka</button><button data-m3d="chat" title="Chat">💬 Chat</button><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-chat" hidden></div><div class="m3d-help" data-top="Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit" data-walk="WASD / šipky = chůze · táhni myší = rozhlížení · mezerník = skok · Shift = běh">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit</div>`;
       const host = b3.querySelector(".m3d-host");
       v3 = await startMap3D(host, cfg, cfg.demo ? demo3d : null);
       host.querySelector(".m3d-load")?.remove();
-      if (v3) v3.setPlayers(lastPlayers);
-      b3.addEventListener("click", (e) => { const a = e.target.closest("[data-m3d]")?.dataset.m3d; if (a === "reset") v3?.reset(); if (a === "full") (document.fullscreenElement ? document.exitFullscreen() : b3.requestFullscreen?.()); });
+      if (v3) { v3.setPlayers(lastPlayers); window.__m3d = v3; }
+      const help = b3.querySelector(".m3d-help"), chatBox = b3.querySelector(".m3d-chat");
+      const mode = (w) => { v3?.setWalk(w); b3.querySelector('[data-m3d="top"]').classList.toggle("on", !w); b3.querySelector('[data-m3d="walk"]').classList.toggle("on", w); help.textContent = w ? help.dataset.walk : help.dataset.top; };
+      b3.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-m3d]")?.dataset.m3d;
+        if (a === "reset") { v3?.reset(); mode(false); }
+        if (a === "top") mode(false);
+        if (a === "walk") mode(true);
+        if (a === "chat") { chatBox.hidden = !chatBox.hidden; e.target.closest("button").classList.toggle("on", !chatBox.hidden); if (!chatBox.hidden) startChat(chatBox, cfg); }
+        if (a === "full") (document.fullscreenElement ? document.exitFullscreen() : b3.requestFullscreen?.());
+      });
     }
   }));
   const upd2 = update;

@@ -634,3 +634,18 @@ a.buy{display:block;text-align:center;text-decoration:none;line-height:22px}
 .m3d-tag img{width:22px;height:22px;image-rendering:pixelated;border:2px solid #ff9a3c;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .m3d-tag span{font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:6px}
 @media (max-width:640px){.lmap-3d{aspect-ratio:3/4}.m3d-sub{display:none}}
+.m3d-btns button{width:auto;min-width:32px;padding:0 9px;font-size:13px}.m3d-btns button.on{background:#ff9a3c;color:#1a0d08;border-color:#ff9a3c}
+.m3d-label{position:absolute;left:0;top:0;transform-origin:50% 100%;font-family:MC,"MC Ten",monospace;font-size:13px;line-height:1.25;text-align:center;white-space:nowrap;background:rgba(0,0,0,.35);padding:3px 6px;border-radius:3px;text-shadow:1px 1px 0 #3f3f3f}
+.m3d-joy{display:none;position:absolute;left:18px;bottom:44px;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);touch-action:none;z-index:3}
+.m3d-joy i{position:absolute;left:33px;top:33px;width:30px;height:30px;border-radius:50%;background:rgba(255,154,60,.85)}
+.walking .m3d-joy{display:block}@media (hover:hover){.walking .m3d-joy{display:none}}
+.m3d-chat{position:absolute;right:12px;top:66px;bottom:40px;width:min(320px,calc(100% - 24px));z-index:3;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(14,8,18,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);color:#eee;font-size:13px}
+.m3d-chat[hidden]{display:none}
+.wc-head{font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.wc-head span{font-weight:400;color:#bbb;font-size:12px}.wc-head a{color:#ff9a3c}
+.wc-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.wc-msg b{color:#ffcf8a;margin-right:4px}.wc-msg.web b{color:#7fd8ff}.wc-msg i{font-style:normal;margin-right:3px}
+.wc-login,.wc-send{display:flex;flex-direction:column;gap:8px}.wc-send{flex-direction:row}
+.m3d-chat input{flex:1;font:inherit;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff}
+.m3d-chat button{font:inherit;padding:9px 12px;border-radius:9px;border:0;background:#ff9a3c;color:#1a0d08;font-weight:700;cursor:pointer}
+.wc-note{color:#ccc;line-height:1.5}.wc-err{color:#ff8a8a}
+.livebar{position:relative;z-index:50;text-align:center;padding:8px 12px;background:linear-gradient(90deg,#ff7a2a,#ff9a3c);color:#1a0d08;font-weight:600;font-size:14px}.livebar a{color:#1a0d08;text-decoration:underline}

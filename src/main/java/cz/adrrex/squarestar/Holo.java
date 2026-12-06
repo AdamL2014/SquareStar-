@@ -45,6 +45,9 @@ public final class Holo {
         for (Player p : cs.getWorld().getPlayers()) show(p, PAIRS.get(PAIRS.size() - 1));
     }
     public static void dual(TextDisplay cs, String legacy) { dual(cs, legacy, null); }
+    /** pro 3D mapu na webu: je to anglická kopie hologramu? / anglický text k české verzi */
+    public static boolean isEnCopy(Entity e) { for (Pair p : PAIRS) if (p.en == e) return true; return false; }
+    public static net.kyori.adventure.text.Component enOf(TextDisplay cs) { for (Pair p : PAIRS) if (p.cs == cs && p.en.isValid()) return p.en.text(); return null; }
 
     /** změna textu (např. žebříčky) */
     public static void setText(TextDisplay cs, String legacy) {

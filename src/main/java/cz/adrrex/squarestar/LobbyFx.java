@@ -204,6 +204,11 @@ public final class LobbyFx implements Listener {
         });
     }
 
+    /** pro 3D mapu na webu: díly rakety (animuje se na webu po stejné dráze) a písmena loga */
+    public java.util.Set<Entity> rocketParts() { return new java.util.HashSet<>(rocket); }
+    public double rocketOrbit() { return orbit; }
+    public java.util.Set<Entity> logoParts() { return new java.util.HashSet<>(logo); }
+
     private void rotate(ItemDisplay d, float angle, float s) {
         if (d == null || !d.isValid()) return;
         d.setInterpolationDelay(0);

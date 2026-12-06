@@ -82,8 +82,47 @@ public final class Map3D {
             }
         }
         // 3D modely z resource packu a blokové displeje (rakety, NPC, dekorace…)
-        JsonArray models = new JsonArray();
+        JsonArray models = new JsonArray(), npcs = new JsonArray(), texts = new JsonArray();
+        var fx = SquareStar.I.fx;
+        java.util.Set<Entity> rocket = fx != null ? fx.rocketParts() : java.util.Set.of(), logo = fx != null ? fx.logoParts() : java.util.Set.of();
         for (Entity e : w.getEntities()) {
+            Location el = e.getLocation();
+            if (Math.abs(el.getX()) > R + 10 || Math.abs(el.getZ()) > R + 10) continue;
+            // NPC (Mannequin): pozice, otočení a barvy brnění (kombinéza)
+            if (e instanceof org.bukkit.entity.Mannequin mq) {
+                JsonObject o = new JsonObject();
+                o.addProperty("x", r3(el.getX())); o.addProperty("y", r3(el.getY())); o.addProperty("z", r3(el.getZ())); o.addProperty("yaw", r3(el.getYaw()));
+                var eq = mq.getEquipment(); JsonArray arm = new JsonArray();
+                for (ItemStack it : new ItemStack[]{eq.getHelmet(), eq.getChestplate(), eq.getLeggings(), eq.getBoots()}) {
+                    if (it != null && it.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta lm) arm.add(String.format("#%06x", lm.getColor().asRGB() & 0xffffff));
+                    else arm.add(it == null || it.getType().isAir() ? "" : it.getType().name().toLowerCase(Locale.ROOT));
+                }
+                o.add("armor", arm);
+                npcs.add(o);
+                continue;
+            }
+            // nápisy (hologramy, jmenovky NPC, obří logo)
+            if (e instanceof org.bukkit.entity.TextDisplay td) {
+                if (Holo.isEnCopy(td) || td.getScoreboardTags().contains("ss_hidden")) continue;
+                JsonObject o = new JsonObject();
+                o.add("cs", seg(td.text()));
+                var en = Holo.enOf(td); if (en != null) o.add("en", seg(en));
+                o.addProperty("x", r3(el.getX())); o.addProperty("y", r3(el.getY())); o.addProperty("z", r3(el.getZ())); o.addProperty("yaw", r3(el.getYaw()));
+                o.addProperty("bb", td.getBillboard() != Display.Billboard.FIXED ? 1 : 0);
+                o.addProperty("sh", td.isShadowed() ? 1 : 0);
+                o.addProperty("bg", td.isDefaultBackground() ? 0x40000000 : td.getBackgroundColor() == null ? 0 : td.getBackgroundColor().asARGB());
+                o.addProperty("lw", td.getLineWidth());
+                if (logo.contains(td)) o.addProperty("logo", 1);
+                Transformation t = td.getTransformation();
+                JsonArray tr = new JsonArray();
+                for (float v : new float[]{t.getTranslation().x, t.getTranslation().y, t.getTranslation().z, t.getLeftRotation().x, t.getLeftRotation().y, t.getLeftRotation().z, t.getLeftRotation().w,
+                        t.getScale().x, t.getScale().y, t.getScale().z, t.getRightRotation().x, t.getRightRotation().y, t.getRightRotation().z, t.getRightRotation().w}) tr.add(r3(v));
+                o.add("t", tr);
+                if (e.getVehicle() != null) { Location v = e.getVehicle().getLocation(); o.addProperty("x", r3(v.getX())); o.addProperty("y", r3(v.getY() + e.getVehicle().getHeight() + 0.25)); o.addProperty("z", r3(v.getZ())); }
+                texts.add(o);
+                if (texts.size() > 400) break;
+                continue;
+            }
             Location l = e.getLocation();
             if (Math.abs(l.getX()) > R || Math.abs(l.getZ()) > R || l.getY() < y0 || l.getY() > y1 + 20) continue;
             if (!(e instanceof Display d)) continue;
@@ -97,6 +136,7 @@ public final class Map3D {
             } else if (e instanceof BlockDisplay bd) {
                 o.addProperty("k", "b"); o.addProperty("m", bd.getBlock().getMaterial().getKey().getKey());
             } else continue;
+            if (rocket.contains(e)) o.addProperty("rocket", 1);   // na webu letí po stejné dráze jako ve hře
             o.addProperty("x", r3(l.getX())); o.addProperty("y", r3(l.getY())); o.addProperty("z", r3(l.getZ()));
             o.addProperty("yaw", r3(l.getYaw())); o.addProperty("bb", d.getBillboard() != Display.Billboard.FIXED ? 1 : 0);
             Transformation t = d.getTransformation();
@@ -117,7 +157,25 @@ public final class Map3D {
         root.add("palette", palette);
         root.addProperty("blocks", Base64.getEncoder().encodeToString(gz.toByteArray()));
         root.add("models", models);
+        root.add("npcs", npcs);
+        root.add("texts", texts);
+        // dráha rakety: x = cx + cos(t)·rx, y = cy + sin(2t)·amp, z = cz + sin(t)·rz; t roste o speed každé 0,1 s
+        JsonObject ro = new JsonObject();
+        ro.addProperty("cx", 0.5); ro.addProperty("cy", floorY + 30); ro.addProperty("cz", 44.5); ro.addProperty("rx", 52); ro.addProperty("rz", 18); ro.addProperty("amp", 5);
+        ro.addProperty("speed", SquareStar.I.getConfig().getDouble("lobby.fx.rocket-speed", 0.03)); ro.addProperty("t", fx != null ? fx.rocketOrbit() : 0);
+        root.add("rocket", ro);
         return root.toString().getBytes(StandardCharsets.UTF_8);
+    }
+    /** text hologramu -> úseky {t, c, b} (barva a tučnost), ať web vykreslí stejné barvy */
+    static JsonArray seg(net.kyori.adventure.text.Component c) { JsonArray a = new JsonArray(); flat(c, null, false, a); return a; }
+    private static void flat(net.kyori.adventure.text.Component c, net.kyori.adventure.text.format.TextColor col, boolean bold, JsonArray out) {
+        if (c.color() != null) col = c.color();
+        var bd = c.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        if (bd != net.kyori.adventure.text.format.TextDecoration.State.NOT_SET) bold = bd == net.kyori.adventure.text.format.TextDecoration.State.TRUE;
+        if (c instanceof net.kyori.adventure.text.TextComponent t && !t.content().isEmpty()) {
+            JsonObject o = new JsonObject(); o.addProperty("t", t.content()); o.addProperty("c", col == null ? "#ffffff" : col.asHexString()); if (bold) o.addProperty("b", 1); out.add(o);
+        }
+        for (var ch : c.children()) flat(ch, col, bold, out);
     }
     private static double r3(double v) { return Math.round(v * 1000) / 1000.0; }
 }

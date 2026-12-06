@@ -39,6 +39,21 @@ public final class Web {
             // živá mapa lobby: obrázek shora (vykreslí se jednou) + pozice hráčů v /api/status
             // vlastní 3D mapa lobby: bloky + modely (/api/lobby3d.json) a textury bloků z Minecraftu (/api/blocks.png + .json)
             http.createContext("/api/lobby3d.json", ex -> { byte[] m = lobby3d; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "application/json; charset=utf-8", m); });
+            // skin hráče přes plugin (textures.minecraft.net nepovolí WebGL na cizím webu) – postavy na 3D mapě
+            http.createContext("/api/skin", ex -> {
+                String q = ex.getRequestURI().getQuery(), name = q != null && q.startsWith("name=") ? java.net.URLDecoder.decode(q.substring(5), StandardCharsets.UTF_8) : "";
+                if (!name.matches("[A-Za-z0-9_.]{1,20}")) { send(ex, 400, "text/plain", "bad name".getBytes(StandardCharsets.UTF_8)); return; }
+                byte[] png = skinCache.get(name.toLowerCase(Locale.ROOT));
+                if (png == null) try {
+                    String url = pl.skins == null ? null : pl.skins.skinUrl(name);
+                    if (url != null && url.startsWith("http")) {
+                        try (InputStream in = java.net.URI.create(url.replace("http://", "https://")).toURL().openStream()) { png = in.readAllBytes(); }
+                        if (skinCache.size() > 300) skinCache.clear();
+                        skinCache.put(name.toLowerCase(Locale.ROOT), png);
+                    }
+                } catch (Exception ignored) { }
+                if (png == null) send(ex, 404, "text/plain", "no skin".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "image/png", png);
+            });
             http.createContext("/api/blocks.png", ex -> send(ex, 200, "image/png", res("web3d/blocks.png")));
             http.createContext("/api/blocks.json", ex -> send(ex, 200, "application/json; charset=utf-8", res("web3d/blocks.json")));
             http.createContext("/api/lobbymap.png", ex -> { byte[] m = lobbyMap; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "image/png", m); });
@@ -48,6 +63,7 @@ public final class Web {
                 else send(ex, 404, "text/plain; charset=utf-8", "404".getBytes(StandardCharsets.UTF_8));
             });
             http.setExecutor(Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "SquareStar-Web"); t.setDaemon(true); return t; }));
+            if (pl.webChat != null) pl.webChat.register(http);
             http.start();
             pl.getLogger().info("Web bezi na portu " + port + " (http://<ip-serveru>:" + port + "/)");
         } catch (Exception e) {
@@ -107,6 +123,7 @@ public final class Web {
     static final int MAP_R = 80;
     private volatile byte[] lobbyMap;
     private volatile byte[] lobby3d;
+    private final Map<String, byte[]> skinCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, byte[]> resCache = new HashMap<>();
     private byte[] res(String path) {
         return resCache.computeIfAbsent(path, k -> { try (InputStream in = pl.getResource(k)) { return in == null ? new byte[0] : in.readAllBytes(); } catch (Exception e) { return new byte[0]; } });
