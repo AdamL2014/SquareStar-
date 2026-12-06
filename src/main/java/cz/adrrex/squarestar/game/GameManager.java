@@ -81,9 +81,9 @@ public final class GameManager implements Listener {
         HIDE("&d&l🎭 Schovávaná a hádanky", Material.BARREL, "Schovávaná, vrah a stavění",
                 GameType.HIDESEEK, GameType.MURDER, GameType.BUILDBATTLE),
         RACE("&b&l🏁 Závody a skákání", Material.LADDER, "Parkour, věže, závody a rytmus",
-                GameType.PARKOUR, GameType.ONLYUP, GameType.DROPPER, GameType.ROVER, GameType.SPEEDRUN, GameType.BEAT),
+                GameType.PARKOUR, GameType.ONLYUP, GameType.DROPPER, GameType.ROVER, GameType.SPEEDRUN, GameType.SKI, GameType.BEAT),
         FUN("&a&l🎲 Zábava a přežití", Material.TNT, "Spleef, TNT, šťastná věž",
-                GameType.SPLEEF, GameType.TNTRUN, GameType.LUCKYTOWER);
+                GameType.MARSCITY, GameType.SPLEEF, GameType.TNTRUN, GameType.LUCKYTOWER);
         public final String title; public final Material icon; public final String desc; public final java.util.List<GameType> games;
         Cat(String t, Material i, String d, GameType... g) { title = t; icon = i; desc = d; games = java.util.List.of(g); }
     }

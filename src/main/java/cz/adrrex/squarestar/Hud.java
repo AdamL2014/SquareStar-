@@ -18,7 +18,10 @@ public final class Hud {
 
     private void tick() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            pl.pack.lobbyHud(p, p.getWorld() == pl.mars && pl.games.of(p) == null);   // srdíčka schovaná jen v lobby
+            { var g = pl.games.of(p);
+                // srdíčka a hlad jsou potřeba jen tam, kde jde o život / jídlo – jinde (redstone, parkour, závody…) se pack vůbec nepřepíná
+                boolean need = g != null ? g.needsHearts() : p.getWorld() != pl.mars && (pl.redstone == null || p.getWorld() != pl.redstone.world);
+                pl.pack.lobbyHud(p, !need); }
             if (p.getWorld() != pl.mars || pl.games.of(p) != null || pl.intro.active(p)) continue;
             U.bar(p, line(p));
         }

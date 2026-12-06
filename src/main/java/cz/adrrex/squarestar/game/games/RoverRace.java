@@ -195,6 +195,9 @@ public final class RoverRace extends Game {
             cp.put(p, 0); lap.put(p, 1);
             i++;
         }
+        // minimapa trati v levé ruce: všichni jezdci jako šipky
+        cz.adrrex.squarestar.MiniMap mm = new cz.adrrex.squarestar.MiniMap(w, ox - 80, oz - 66, ox + 80, oz + 66, 1.25, false, oy - 10, oy + 40, () -> new ArrayList<>(alive), null);
+        for (Player p : players) p.getInventory().setItemInOffHand(mm.item("&6🗺 Minimapa trati"));
         go = 4;
         tick = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1);
     }

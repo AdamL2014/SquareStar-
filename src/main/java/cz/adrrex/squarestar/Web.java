@@ -36,6 +36,8 @@ public final class Web {
         try {
             http = HttpServer.create(new InetSocketAddress(port), 0);
             http.createContext("/api/status", ex -> send(ex, 200, "application/json; charset=utf-8", json));
+            // živá mapa lobby: obrázek shora (vykreslí se jednou) + pozice hráčů v /api/status
+            http.createContext("/api/lobbymap.png", ex -> { byte[] m = lobbyMap; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "image/png", m); });
             http.createContext("/", ex -> {
                 String path = ex.getRequestURI().getPath();
                 if (path.equals("/") || path.equals("/index.html")) send(ex, 200, "text/html; charset=utf-8", page);
@@ -48,7 +50,8 @@ public final class Web {
             pl.getLogger().warning("Web se nepodarilo spustit na portu " + port + ": " + e.getMessage() + " - zmen web.port v config.yml");
             http = null;
         }
-        Bukkit.getScheduler().runTaskTimer(pl, this::snapshot, 40, 60);
+        Bukkit.getScheduler().runTaskTimer(pl, this::snapshot, 40, 20);   // každou sekundu (živá mapa lobby)
+        Bukkit.getScheduler().runTaskTimer(pl, this::renderLobbyMap, 400, 20 * 60 * 10);
         // odehraný čas do statistik (aby byl vidět i u hráčů, kteří zrovna nejsou online)
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) saveProfile(p); }, 200, 1200);
     }
@@ -96,6 +99,35 @@ public final class Web {
         return o;
     }
 
+    /** mapa lobby shora: ±MAP_R bloků kolem spawnu, 1 pixel = 1 blok (barvy jako na mapě v Minecraftu) */
+    static final int MAP_R = 80;
+    private volatile byte[] lobbyMap;
+    private void renderLobbyMap() {
+        try {
+            if (pl.mars == null) return;
+            int n = MAP_R * 2 + 1;
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(n, n, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            int[] prev = new int[n];
+            for (int z = -MAP_R; z <= MAP_R; z++) for (int x = -MAP_R; x <= MAP_R; x++) {
+                int y = pl.mars.getHighestBlockYAt(x, z);
+                org.bukkit.block.Block b = pl.mars.getBlockAt(x, y, z);
+                int argb = 0;
+                if (!b.getType().isAir() && y > pl.mars.getMinHeight()) {
+                    org.bukkit.Color c = b.getBlockData().getMapColor();
+                    int i = x + MAP_R;
+                    double k = z == -MAP_R ? 1 : y > prev[i] ? 1.15 : y < prev[i] ? 0.8 : 1;
+                    argb = 0xff000000 | (cl(c.getRed() * k) << 16) | (cl(c.getGreen() * k) << 8) | cl(c.getBlue() * k);
+                    prev[i] = y;
+                }
+                img.setRGB(x + MAP_R, z + MAP_R, argb);
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img, "png", out);
+            lobbyMap = out.toByteArray();
+        } catch (Exception e) { pl.getLogger().warning("Web: mapa lobby se nevykreslila: " + e.getMessage()); }
+    }
+    private static int cl(double v) { return (int) Math.max(0, Math.min(255, v)); }
+
     private static int[] lvl(int xp) { int l = 1; while (xp >= Levels.need(l)) { xp -= Levels.need(l); l++; } return new int[]{l, xp, Levels.need(l)}; }
 
     /** složí JSON s živými daty (hlavní vlákno) */
@@ -109,6 +141,7 @@ public final class Web {
             root.addProperty("tps", Math.round(Math.min(20.0, Bukkit.getTPS()[0]) * 10) / 10.0);
             root.addProperty("games", pl.games.activeGames());
             root.addProperty("time", System.currentTimeMillis());
+            root.addProperty("lobbyMapR", MAP_R);
             JsonArray on = new JsonArray();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (Basic.vanished.contains(p.getUniqueId())) continue;   // neviditelný tým na webu není
@@ -117,6 +150,13 @@ public final class Web {
                 var g = pl.games.of(p);
                 o.addProperty("playing", g != null ? g.type.display : p.getWorld() == pl.mars ? "Lobby" : "Jinde na serveru");
                 o.addProperty("coins", pl.coins.get(p));
+                if (g == null && p.getWorld() == pl.mars && Math.abs(p.getLocation().getX()) <= MAP_R && Math.abs(p.getLocation().getZ()) <= MAP_R) {
+                    JsonObject pos = new JsonObject();
+                    pos.addProperty("x", Math.round(p.getLocation().getX() * 10) / 10.0);
+                    pos.addProperty("z", Math.round(p.getLocation().getZ() * 10) / 10.0);
+                    pos.addProperty("yaw", Math.round(p.getLocation().getYaw()));
+                    o.add("lobby", pos);
+                }
                 if (pl.stats != null) { o.addProperty("wins", pl.stats.get(p, "wins")); o.addProperty("kills", pl.stats.get(p, "kills")); o.addProperty("gamesPlayed", pl.stats.get(p, "games")); }
                 on.add(o);
             }

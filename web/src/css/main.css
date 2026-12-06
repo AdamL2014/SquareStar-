@@ -606,3 +606,11 @@ a.buy{display:block;text-align:center;text-decoration:none;line-height:22px}
 .stage.ow .orbit{display:none}
 .stage.ow .plat{background:linear-gradient(#6cc04a 0 30%,#8a5a34 30%);box-shadow:0 0 0 2px #3f7a28,0 10px 0 #5a3a20}
 .stage.ow:before{content:"";position:absolute;top:12%;left:12%;width:90px;height:22px;background:#fff;box-shadow:24px -12px 0 #fff,60px 0 0 #fff,190px 30px 0 #fffd,220px 18px 0 #fffd;opacity:.9}
+
+/* živá mapa lobby */
+.lmap{margin:18px 0 22px;padding:16px;border-radius:22px}
+.lmap-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:15px}
+.lmap-hd span{color:#ffb347;font-size:13px}
+.lmap-box{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#2a1612,#120a0c 70%);box-shadow:0 0 0 2px rgba(255,170,90,.25),0 0 40px rgba(255,120,40,.18) inset}
+#lobbyMap{width:100%;height:100%;display:block;cursor:crosshair}
+.lmap-tip{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(10,8,14,.85);color:#fff;font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap}

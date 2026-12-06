@@ -62,13 +62,30 @@ public final class Intro implements Listener {
     /** je hráč v úvodní animaci, nebo ještě dohrává její hudba? (hudba lobby mezitím mlčí, aby se nepřekrývaly) */
     public boolean active(Player p) { return running.containsKey(p.getUniqueId()) || musicUntil.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
+    /** hráči, kteří čekají na načtení resource packu – intro začne až potom (jinak ho přeskočí logo Mojangu / načítací obrazovka) */
+    private final Set<UUID> waitPack = new HashSet<>();
+
     @EventHandler(priority = EventPriority.MONITOR) public void join(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        // počkej, až se hráč načte a lobby ho teleportuje
-        Bukkit.getScheduler().runTaskLater(pl, () -> {
-            if (!p.isOnline() || pl.games.of(p) != null) return;
-            if (pl.getConfig().getBoolean("lobby.intro", true)) play(p); else afterIntro(p);
-        }, 30);
+        boolean pack = pl.getConfig().getBoolean("resource-pack.enabled", true) && !Ranks.bedrock(p);
+        if (!pack) { Bukkit.getScheduler().runTaskLater(pl, () -> begin(p), 60); return; }
+        waitPack.add(p.getUniqueId());
+        // pojistka: kdyby klient nikdy neodpověděl, začni po 30 s
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (waitPack.remove(p.getUniqueId())) begin(p); }, 600);
+    }
+
+    @EventHandler public void packStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+        if (!Pack.ID.equals(e.getID())) return;
+        var st = e.getStatus();
+        if (st == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.ACCEPTED || st == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.DOWNLOADED) return;
+        Player p = e.getPlayer();
+        // pack je načtený (nebo odmítnutý) – ještě 3 s počkej, než zmizí načítací obrazovka
+        if (waitPack.remove(p.getUniqueId())) Bukkit.getScheduler().runTaskLater(pl, () -> begin(p), 60);
+    }
+
+    private void begin(Player p) {
+        if (!p.isOnline() || pl.games.of(p) != null) return;
+        if (pl.getConfig().getBoolean("lobby.intro", true)) play(p); else afterIntro(p);
     }
 
     public void play(Player p) {

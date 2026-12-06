@@ -6,6 +6,7 @@ import { startAccount } from "./account.js";
 import { startWardrobe } from "./wardrobe.js";
 import { startLang } from "./i18n.js";
 import { startMarsCube } from "./render3d.js";
+import { startLobbyMap } from "./lobbymap.js";
 import { state, renderPlayers, renderTop, renderStats, renderPill, showModal, closeModal } from "./render.js";
 import { renderCategories, startStars, startReveal, startTilt, renderTicker, toast } from "./fx.js";
 
@@ -16,8 +17,9 @@ if (cfg.discord) { const a = $("discord"); a.href = cfg.discord; a.hidden = fals
 renderCategories(); startStars(); startReveal(); startTilt();
 
 let mode = "offline";
+const lmap = startLobbyMap(cfg);
 const live = {
-  onData(d) { state.data = d; renderTicker(d); renderStats(); renderPlayers(); renderTop(); renderPill(mode); },
+  onData(d) { lmap.update(d); state.data = d; renderTicker(d); renderStats(); renderPlayers(); renderTop(); renderPill(mode); },
   onState(m) {
     if (m === "offline") state.data = null;
     const changed = m !== mode; mode = m;

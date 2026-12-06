@@ -28,6 +28,8 @@ public enum GameType {
     UHCRUN("UHC Run", Material.GOLDEN_APPLE, 2, 16, "Rychlé UHC v pravém overworldu: těž, rudy se samy taví a padají dvojnásobně. Po klidu začne PvP a hrací plocha se zmenšuje. Přežije poslední!"),
     ANNIRUN("AnniRun", Material.BEACON, 2, 16, "Zkrácená Annihilation: dva týmy, každý má Nexus (maják). Po 3 min mlať do cizího Nexusu, dokud nepadne!"),
     BRIDGE("The Bridge", Material.DIAMOND_PICKAXE, 2, 8, "Dva týmy na ostrovech spojených mostem. Skoč do cizí brány, první na 5 bodů vyhrává."),
+    SKI("Lyže na Marsu", Material.POWDER_SNOW_BUCKET, 1, 12, "Sjeď ledový svah, vyhýbej se stromům a z ramp dělej triky (W W, S S, A A, mezerník mezerník…). Nejvíc bodů v cíli vyhrává!"),
+    MARSCITY("Mars City", Material.FIREWORK_ROCKET, 1, 16, "Otevřené město na Marsu: létající auta, joby (kurýr, taxi, těžař) a omračovací lasery. Za 10 minut vyhrává nejbohatší!"),
     BEAT("Neon Beat", Material.NOTE_BLOCK, 1, 1, "Beat Saber v Minecraftu (pro 1 hráče): červené kostky letí v rytmu hudby z Minecraftu, sekej je světelným mečem a uhýbej zdem do stran!");
 
     /** PvP režimy (v lobby jedno NPC / jedna položka menu s výběrem) */
@@ -58,6 +60,8 @@ public enum GameType {
             case ROVER -> new RoverRace(gm, slot);
             case DROPPER -> new Dropper(gm, slot);
             case BEAT -> new Beat(gm, slot);
+            case SKI -> new Ski(gm, slot);
+            case MARSCITY -> new MarsCity(gm, slot);
             case ONLYUP -> new OnlyUp(gm, slot);
             case DUELS -> new Duels(gm, slot);
             case BRIDGE -> new TheBridge(gm, slot);

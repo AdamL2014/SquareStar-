@@ -70,6 +70,8 @@ public abstract class Game {
     protected int voidY() { return oy - 40; }
     protected Dmg damage() { return Dmg.NONE; }
     protected boolean hunger() { return false; }
+    /** potřebuje hráč vidět srdíčka/hlad? (jinak zůstane lobby HUD pack a nic se nenačítá) */
+    public boolean needsHearts() { return damage() != Dmg.NONE || hunger() || mode() == GameMode.SURVIVAL; }
     protected boolean canDrop() { return false; }
     protected boolean hideNames() { return false; }
     /** vlastní gravitace hry (null = nízká marsovská) */

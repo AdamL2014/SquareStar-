@@ -1,0 +1,387 @@
+package cz.adrrex.squarestar.game.games;
+
+import cz.adrrex.squarestar.MiniMap;
+import cz.adrrex.squarestar.U;
+import cz.adrrex.squarestar.game.Game;
+import cz.adrrex.squarestar.game.GameManager;
+import cz.adrrex.squarestar.game.GameType;
+import io.papermc.paper.entity.TeleportFlag;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.entity.*;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.map.MapCursor;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.*;
+
+/**
+ * Mars City – otevřené město na Marsu ve stylu Wobbly Life / GTA (bez zbraní: jen laser, co omráčí).
+ * Joby: kurýr (rozvoz balíků), taxi (v létajícím autě), těžař (marsit v kráteru).
+ * Létající auta: pravým klikem nastoupíš, W/S plyn, A/D zatáčení, mezerník nahoru, Ctrl (sprint) dolů, Shift vystoupíš.
+ * Minimapa v levé ruce ukazuje cíl jobu. Za 10 minut vyhrává ten, kdo vydělá nejvíc kreditů.
+ */
+public final class MarsCity extends Game {
+    private static final int R = 96, CELL = 24, ROAD = 5;
+
+    private static final class Car {
+        double x, y, z, yaw, v, vy; ArmorStand seat; ItemDisplay body; Interaction hit; Player driver;
+    }
+    private static final class D {
+        int money, job, stage, ore, deliveries; double tx, tz; long started; Entity passenger; int laserCd; Car car;
+    }
+    private final List<Car> cars = new ArrayList<>();
+    private final Map<Player, D> data = new HashMap<>();
+    private final List<int[]> addresses = new ArrayList<>();     // místa u silnice (x, z) pro doručení a taxi
+    private final Set<Long> ores = new HashSet<>();
+    private int depotX, depotZ, mineX, mineZ, groundY = 0;
+    private final int[][] pads = new int[4][2];                  // 0 kurýr, 1 taxi, 2 těžař, 3 výkup
+    private static final String[] JOBS = {"&b📦 Kurýr", "&e🚕 Taxi", "&7⛏ Těžař"};
+    private BukkitTask ticker;
+    private int ticks;
+
+    public MarsCity(GameManager gm, int slot) { super(gm, GameType.MARSCITY, slot); }
+
+    @Override public List<String> maps() { return List.of("Nové Ares", "Neonové Ares"); }
+    @Override protected int timeLimit() { return 600; }
+    @Override protected GameMode mode() { return GameMode.SURVIVAL; }
+    @Override protected Dmg damage() { return Dmg.NORMAL; }
+    @Override protected int waitY() { return oy + 70; }
+    @Override protected int voidY() { return oy - 30; }
+    @Override public boolean canBreak(Player p, Block b) { return ores.contains(U.pack(b.getX(), b.getY(), b.getZ())); }
+
+    // ---------------- mapa ----------------
+    private boolean road(int x, int z) { int mx = Math.floorMod(x + R, CELL), mz = Math.floorMod(z + R, CELL); return mx < ROAD || mz < ROAD; }
+
+    @Override protected void buildMap(U.BlockQueue.Builder b) {
+        boolean neon = map == 1;
+        Material[] walls = neon ? new Material[]{Material.BLACK_CONCRETE, Material.GRAY_CONCRETE, Material.PURPLE_TERRACOTTA}
+                : new Material[]{Material.WHITE_CONCRETE, Material.LIGHT_GRAY_CONCRETE, Material.CYAN_TERRACOTTA, Material.WHITE_TERRACOTTA, Material.SMOOTH_QUARTZ};
+        Material glass = neon ? Material.MAGENTA_STAINED_GLASS : Material.LIGHT_BLUE_STAINED_GLASS;
+        // terén + silnice
+        for (int x = -R - 6; x <= R + 6; x++) for (int z = -R - 6; z <= R + 6; z++) {
+            boolean in = Math.abs(x) <= R && Math.abs(z) <= R;
+            b.set(ox + x, oy - 1, oz + z, Material.RED_TERRACOTTA);
+            if (!in) { b.set(ox + x, oy, oz + z, Material.RED_SAND); continue; }
+            if (road(x, z)) {
+                int mx = Math.floorMod(x + R, CELL), mz = Math.floorMod(z + R, CELL);
+                boolean line = (mx == 2 && mz >= ROAD && (z & 3) < 2) || (mz == 2 && mx >= ROAD && (x & 3) < 2);
+                b.set(ox + x, oy, oz + z, line ? (neon ? Material.MAGENTA_CONCRETE : Material.YELLOW_CONCRETE) : Material.BLACK_CONCRETE);
+            } else b.set(ox + x, oy, oz + z, Material.SMOOTH_STONE);
+        }
+        // bloky (lot = čtverec mezi silnicemi)
+        int lots = (2 * R) / CELL, li = 0;
+        int plaza = lots / 2;
+        for (int lx = 0; lx < lots; lx++) for (int lz = 0; lz < lots; lz++, li++) {
+            int x0 = -R + lx * CELL + ROAD, z0 = -R + lz * CELL + ROAD, size = CELL - ROAD;   // 19×19
+            if (lx == plaza && lz == plaza) { plaza(b, x0, z0, size, glass); continue; }
+            if (lx == 0 && lz == lots - 1) { mine(b, x0, z0, size); continue; }
+            if (lx == lots - 1 && lz == 0) { depot(b, x0, z0, size); continue; }
+            if (rnd.nextInt(7) == 0) { park(b, x0, z0, size); continue; }
+            building(b, x0 + 2, z0 + 2, size - 4, 7 + rnd.nextInt(neon ? 30 : 22), walls[rnd.nextInt(walls.length)], glass, neon);
+            // adresy: chodník u každé strany
+            addresses.add(new int[]{x0 + size / 2, z0 - 1}); addresses.add(new int[]{x0 - 1, z0 + size / 2});
+        }
+        // hranice města: kopule ze skla jen jako stěna (neprostupná, ať nikdo neuletí)
+        for (int x = -R - 4; x <= R + 4; x++) for (int y = 1; y <= 64; y++) {
+            Material m = y % 8 == 0 ? Material.GLOWSTONE : Material.BARRIER;
+            b.set(ox + x, oy + y, oz - R - 4, m); b.set(ox + x, oy + y, oz + R + 4, m); b.set(ox - R - 4, oy + y, oz + x, m); b.set(ox + R + 4, oy + y, oz + x, m);
+        }
+        for (int x = -R - 4; x <= R + 4; x++) for (int z = -R - 4; z <= R + 4; z++) b.set(ox + x, oy + 65, oz + z, Material.BARRIER);
+    }
+
+    private void building(U.BlockQueue.Builder b, int x0, int z0, int s, int h, Material wall, Material glass, boolean neon) {
+        for (int y = 1; y <= h; y++) for (int i = 0; i < s; i++) {
+            boolean win = y % 4 != 1 && i % 3 != 0 && y < h;
+            Material m = win ? glass : wall;
+            b.set(ox + x0 + i, oy + y, oz + z0, m); b.set(ox + x0 + i, oy + y, oz + z0 + s - 1, m);
+            b.set(ox + x0, oy + y, oz + z0 + i, m); b.set(ox + x0 + s - 1, oy + y, oz + z0 + i, m);
+        }
+        for (int a = 0; a < s; a++) for (int c = 0; c < s; c++) { b.set(ox + x0 + a, oy + h + 1, oz + z0 + c, wall); if (h > 10) b.set(ox + x0 + a, oy + 1 + h / 2, oz + z0 + c, Material.SMOOTH_STONE); }
+        // neonový pruh / anténa
+        Material accent = neon ? (rnd.nextBoolean() ? Material.MAGENTA_CONCRETE : Material.CYAN_CONCRETE) : Material.SEA_LANTERN;
+        for (int i = 0; i < s; i++) { b.set(ox + x0 + i, oy + h + 2, oz + z0, accent); b.set(ox + x0 + i, oy + h + 2, oz + z0 + s - 1, accent); }
+        if (h > 18) for (int y = h + 2; y < h + 7; y++) b.set(ox + x0 + s / 2, oy + y, oz + z0 + s / 2, Material.IRON_BARS);
+        // dveře
+        b.set(ox + x0 + s / 2, oy + 1, oz + z0, Material.AIR); b.set(ox + x0 + s / 2, oy + 2, oz + z0, Material.AIR);
+    }
+
+    private void plaza(U.BlockQueue.Builder b, int x0, int z0, int s, Material glass) {
+        int cx = x0 + s / 2, cz = z0 + s / 2;
+        for (int a = 0; a < s; a++) for (int c = 0; c < s; c++) b.set(ox + x0 + a, oy, oz + z0 + c, (a + c) % 2 == 0 ? Material.POLISHED_DIORITE : Material.WHITE_CONCRETE);
+        // kopule nad náměstím
+        int r = 9;
+        for (int x = -r; x <= r; x++) for (int y = 0; y <= r; y++) for (int z = -r; z <= r; z++) {
+            double d = Math.sqrt(x * x + y * y + z * z);
+            if (d > r - 0.5 && d <= r + 0.5 && !(y < 4 && (Math.abs(x) < 2 || Math.abs(z) < 2))) b.set(ox + cx + x, oy + y + 1, oz + cz + z, glass);
+        }
+        // pady jobů: kurýr, taxi, těžař
+        Material[] pm = {Material.LIGHT_BLUE_CONCRETE, Material.YELLOW_CONCRETE, Material.GRAY_CONCRETE};
+        int[][] off = {{-4, -4}, {4, -4}, {-4, 4}};
+        for (int i = 0; i < 3; i++) { pads[i][0] = cx + off[i][0]; pads[i][1] = cz + off[i][1];
+            for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) b.set(ox + pads[i][0] + a, oy, oz + pads[i][1] + c, pm[i]); }
+        b.set(ox + cx, oy, oz + cz, Material.BEACON);
+        for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) b.set(ox + cx + a, oy - 1, oz + cz + c, Material.IRON_BLOCK);
+    }
+    private void mine(U.BlockQueue.Builder b, int x0, int z0, int s) {
+        mineX = x0 + s / 2; mineZ = z0 + s / 2;
+        for (int a = 0; a < s; a++) for (int c = 0; c < s; c++) {
+            double d = Math.hypot(a - s / 2.0, c - s / 2.0); int depth = (int) Math.max(0, 6 - d * 0.6);
+            for (int y = -depth; y <= 0; y++) b.set(ox + x0 + a, oy + y, oz + z0 + c, Material.AIR);
+            b.set(ox + x0 + a, oy - depth - 1, oz + z0 + c, Material.RED_TERRACOTTA);
+            b.set(ox + x0 + a, oy - depth - 2, oz + z0 + c, Material.RED_TERRACOTTA);
+            if (rnd.nextInt(5) == 0 && d < s / 2.0 - 1) {
+                int oyy = oy - depth; Material ore = rnd.nextInt(4) == 0 ? Material.EMERALD_ORE : Material.REDSTONE_ORE;
+                b.set(ox + x0 + a, oyy, oz + z0 + c, ore); ores.add(U.pack(ox + x0 + a, oyy, oz + z0 + c));
+            }
+        }
+    }
+    private void depot(U.BlockQueue.Builder b, int x0, int z0, int s) {
+        depotX = x0 + s / 2; depotZ = z0 + s / 2;
+        pads[3][0] = depotX; pads[3][1] = depotZ;
+        for (int a = 0; a < s; a++) for (int c = 0; c < s; c++) b.set(ox + x0 + a, oy, oz + z0 + c, Material.ORANGE_TERRACOTTA);
+        for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) b.set(ox + depotX + a, oy, oz + depotZ + c, Material.LIME_CONCRETE);
+        for (int y = 1; y <= 3; y++) for (int i = 0; i < s; i += 2) b.set(ox + x0 + i, oy + y, oz + z0, Material.BARREL);
+    }
+    private void park(U.BlockQueue.Builder b, int x0, int z0, int s) {
+        for (int a = 0; a < s; a++) for (int c = 0; c < s; c++) b.set(ox + x0 + a, oy, oz + z0 + c, Material.MOSS_BLOCK);
+        for (int i = 0; i < 3; i++) { int x = x0 + 3 + rnd.nextInt(s - 6), z = z0 + 3 + rnd.nextInt(s - 6);
+            for (int y = 1; y <= 4; y++) b.set(ox + x, oy + y, oz + z, Material.WARPED_STEM);
+            for (int a = -2; a <= 2; a++) for (int c = -2; c <= 2; c++) if (Math.abs(a) + Math.abs(c) < 4) b.set(ox + x + a, oy + 5, oz + z + c, Material.WARPED_WART_BLOCK); }
+        // parkoviště aut
+        cars.add(newCar(x0 + s / 2, z0 + s / 2));
+    }
+    private Car newCar(double x, double z) { Car c = new Car(); c.x = x + 0.5; c.z = z + 0.5; c.y = 1.2; c.yaw = rnd.nextInt(4) * Math.PI / 2; return c; }
+
+    // ---------------- hra ----------------
+    @Override protected void start() {
+        broadcast("&c&l🚀 MARS CITY! &7Vydělej nejvíc kreditů. &bModrý pad &7= kurýr, &ežlutý &7= taxi, &7šedý = těžař, &azelený &7(sklad) = výkup marsitu.");
+        broadcast("&7Auto: &fpravý klik &7nastoupíš, &fW/S&7 plyn, &fA/D&7 zatáčíš, &fmezerník&7 nahoru, &fCtrl&7 dolů, &fShift&7 vystoupíš. &cLaser &7omráčí (mimo kopuli).");
+        // auta: u náměstí + v parcích
+        int cx = pads[0][0] + 4, cz = pads[0][1] + 4;
+        // auta stojí na silnici kolem náměstí (lot má 19 bloků, silnice je 10–14 bloků od středu)
+        int need = Math.max(4, players.size() + 1);
+        for (int i = 0; i < need; i++) { int side = i % 4, k = (i / 4) * 4 - 6; double px = side == 0 ? 12 : side == 1 ? -12 : k, pz = side == 2 ? 12 : side == 3 ? -12 : k;
+            Car c = newCar(cx + px - 0.5, cz + pz - 0.5); c.yaw = side < 2 ? 0 : Math.PI / 2; cars.add(c); }
+        for (Car c : cars) spawnCar(c);
+        MiniMap mm = new MiniMap(w, ox - R - 4, oz - R - 4, ox + R + 4, oz + R + 4, 1.0, true, oy - 8, oy + 40, () -> new ArrayList<>(alive), this::marks);
+        int i = 0;
+        for (Player p : players) {
+            D d = new D(); data.put(p, d);
+            double a = i++ * 0.7;
+            p.teleport(new Location(w, ox + cx + Math.cos(a) * 5, oy + 1, oz + cz + Math.sin(a) * 5));
+            p.getInventory().clear();
+            p.getInventory().setItem(0, laser());
+            p.getInventory().setItemInOffHand(mm.item("&c🗺 Mapa Mars City"));
+        }
+        for (int j = 0; j < 4; j++) {
+            int[] pd = pads[j]; String t = j == 3 ? "&a💰 Výkup marsitu" : JOBS[j];
+            spawn(new Location(w, ox + pd[0] + 0.5, oy + 3, oz + pd[1] + 0.5), TextDisplay.class, e -> { e.text(U.c(t + "\n&7stoupni si sem")); e.setBillboard(Display.Billboard.CENTER); e.setBackgroundColor(Color.fromARGB(120, 0, 0, 0)); });
+        }
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("MC pads courier=" + (ox + pads[0][0]) + "," + (oy + 1) + "," + (oz + pads[0][1]) + " cars=" + cars.size() + " addr=" + addresses.size() + " ores=" + ores.size() + " car0=" + (ox + cars.get(cars.size() - 1).x) + "," + (oz + cars.get(cars.size() - 1).z));
+        ticker = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1);
+    }
+    private ItemStack laser() {
+        ItemStack it = U.item(Material.BLAZE_ROD, 1, "&c✦ Omračovací laser", "&7Pravý klik: vystřelí laser", "&7Nezabíjí – jen omráčí a vezme kousek kreditů");
+        ItemMeta m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); it.setItemMeta(m); return it;
+    }
+    private List<MiniMap.Mark> marks(Player p) {
+        List<MiniMap.Mark> l = new ArrayList<>();
+        D d = data.get(p);
+        if (d != null && d.job > 0) l.add(new MiniMap.Mark(ox + d.tx, oz + d.tz, MapCursor.Type.RED_X));
+        for (int j = 0; j < 4; j++) l.add(new MiniMap.Mark(ox + pads[j][0], oz + pads[j][1], j == 3 ? MapCursor.Type.BANNER_LIME : MapCursor.Type.BANNER_WHITE));
+        return l;
+    }
+
+    private void spawnCar(Car c) {
+        Location l = new Location(w, ox + c.x, oy + c.y, oz + c.z);
+        c.seat = w.spawn(l, ArmorStand.class, e -> { e.setInvisible(true); e.setSmall(true); e.setGravity(false); e.setInvulnerable(true); e.setPersistent(false); e.setSilent(true); });
+        spawned.add(c.seat);
+        c.body = spawn(l, ItemDisplay.class, d -> {
+            ItemStack it = new ItemStack(Material.PAPER); ItemMeta m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "rover")); it.setItemMeta(m);
+            d.setItemStack(it); d.setTeleportDuration(1); d.setBrightness(new Display.Brightness(15, 15)); d.setGlowing(true); d.setGlowColorOverride(Color.fromRGB(0x40e0ff));
+            d.setTransformation(new Transformation(new Vector3f(0, 0.6f, 0), new Quaternionf(), new Vector3f(1.8f, 1.8f, 1.8f), new Quaternionf()));
+        });
+        c.hit = spawn(l, Interaction.class, e -> { e.setInteractionWidth(2.2f); e.setInteractionHeight(1.6f); e.setResponsive(true); });
+    }
+
+    @Override public void onInteractEntity(PlayerInteractEntityEvent e) {
+        Player p = e.getPlayer(); if (!alive.contains(p)) return;
+        for (Car c : cars) if (e.getRightClicked() == c.hit || e.getRightClicked() == c.seat) {
+            e.setCancelled(true);
+            if (c.driver != null) { U.bar(p, "&cTohle auto už někdo řídí."); return; }
+            c.driver = p; data.get(p).car = c; c.seat.addPassenger(p);
+            U.title(p, "&b🚗 Létající auto", "&7mezerník nahoru · Ctrl dolů · Shift vystoupit");
+            U.sound(p, Sound.BLOCK_BEACON_ACTIVATE, 1.8f);
+            return;
+        }
+    }
+    @Override public boolean canExitVehicle(Player p) {
+        D d = data.get(p); if (d != null && d.car != null) { d.car.driver = null; d.car.v = 0; d.car = null; }
+        return true;
+    }
+
+    @Override public void onInteract(PlayerInteractEvent e) {
+        Player p = e.getPlayer();
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack it = e.getItem(); if (it == null || it.getType() != Material.BLAZE_ROD) return;
+        e.setCancelled(true);
+        D d = data.get(p); if (d == null || d.laserCd > 0) return;
+        d.laserCd = 14;
+        Location eye = p.getEyeLocation(); Vector dir = eye.getDirection();
+        RayTraceResult r = w.rayTrace(eye, dir, 40, FluidCollisionMode.NEVER, true, 0.35, en -> en instanceof Player o && o != p && alive.contains(o));
+        double len = r == null ? 40 : r.getHitPosition().distance(eye.toVector());
+        Particle.DustOptions red = new Particle.DustOptions(Color.fromRGB(255, 40, 60), 0.9f);
+        for (double t = 0.8; t < len; t += 0.35) w.spawnParticle(Particle.DUST, eye.clone().add(dir.clone().multiply(t)), 1, 0, 0, 0, 0, red);
+        w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 0.7f, 2f);
+        if (r != null && r.getHitEntity() instanceof Player o) {
+            if (safe(o.getLocation()) || safe(p.getLocation())) { U.bar(p, "&7Pod kopulí na náměstí se nestřílí."); return; }
+            o.damage(4.0, p);
+            w.spawnParticle(Particle.ELECTRIC_SPARK, o.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.1);
+        }
+    }
+    private boolean safe(Location l) { int cx = pads[0][0] + 4, cz = pads[0][1] + 4; return Math.hypot(l.getX() - ox - cx, l.getZ() - oz - cz) < 10; }
+
+    @Override public boolean onPvp(Player victim, Player attacker, EntityDamageByEntityEvent e) { return !safe(victim.getLocation()); }
+
+    /** omráčení místo smrti: přijdeš o čtvrtinu kreditů (dostane je střelec) a probudíš se na náměstí */
+    @Override public void onDeath(Player p, Player killer) {
+        D d = data.get(p); if (d == null) return;
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("MC death " + p.getName() + " cause=" + (p.getLastDamageCause() == null ? null : p.getLastDamageCause().getCause()) + " at " + p.getLocation().toVector() + " block=" + p.getLocation().getBlock().getType() + " head=" + p.getEyeLocation().getBlock().getType());
+        int lost = d.money / 4; d.money -= lost;
+        if (killer != null && data.containsKey(killer)) { data.get(killer).money += lost; U.bar(killer, "&a+" + lost + " kreditů &7(omráčil jsi " + p.getName() + ")"); }
+        if (p.getVehicle() != null) p.leaveVehicle();
+        p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+        p.teleport(new Location(w, ox + pads[0][0] + 4.5, oy + 1, oz + pads[0][1] + 4.5));
+        U.title(p, "&c⚡ Omráčen!", "&7Přišel jsi o &c" + lost + " &7kreditů");
+    }
+    @Override public void onVoid(Player p) { onDeath(p, lastHit.get(p)); }
+
+    // ---------------- každý tick ----------------
+    private void tick() {
+        if (state != State.RUNNING) return;
+        ticks++;
+        for (Car c : cars) drive(c);
+        for (Player p : new ArrayList<>(alive)) {
+            D d = data.get(p); if (d == null) continue;
+            if (d.laserCd > 0) d.laserCd--;
+            if (ticks % 4 == 0) job(p, d);
+            if (ticks % 10 == 0) U.bar(p, "&a💰 " + d.money + " kreditů &8| " + (d.job == 0 ? "&7Bez práce – stoupni si na pad" : JOBS[d.job - 1] + " &8| &f" + jobText(d)) + (d.job > 0 ? " &8| &7" + (int) dist(p, d.tx, d.tz) + " m" : ""));
+            if (d.job > 0 && ticks % 10 == 0) w.spawnParticle(Particle.END_ROD, new Location(w, ox + d.tx + 0.5, oy + 1 + (ticks / 10 % 20), oz + d.tz + 0.5), 1, 0, 0, 0, 0);
+        }
+    }
+    private double dist(Player p, double x, double z) { return Math.hypot(p.getLocation().getX() - ox - x, p.getLocation().getZ() - oz - z); }
+    private String jobText(D d) {
+        return switch (d.job) {
+            case 1 -> "doruč balík k &c✖";
+            case 2 -> d.stage == 0 ? "vyzvedni pasažéra u &c✖" : "odvez pasažéra k &c✖";
+            default -> d.ore > 0 ? "marsit: " + d.ore + " &7– prodej na zeleném padu" : "těž marsit v kráteru";
+        };
+    }
+
+    private void job(Player p, D d) {
+        Location l = p.getLocation(); int bx = l.getBlockX() - ox, bz = l.getBlockZ() - oz;
+        // stoupnutí na pad
+        for (int j = 0; j < 4; j++) if (Math.abs(bx - pads[j][0]) <= 1 && Math.abs(bz - pads[j][1]) <= 1 && l.getY() < oy + 2.5) {
+            if (j == 3) { if (d.ore > 0) { int pay = d.ore * 18; d.money += pay; U.title(p, "&a+" + pay + " kreditů", "&7Prodal jsi " + d.ore + " marsitu"); d.ore = 0; p.getInventory().remove(Material.REDSTONE); U.sound(p, Sound.ENTITY_VILLAGER_YES, 1.2f); } return; }
+            if (d.job != j + 1) startJob(p, d, j + 1);
+            return;
+        }
+        if (d.job == 1 && dist(p, d.tx, d.tz) < 3.5) {
+            int pay = 45 + (int) (Math.hypot(d.tx - pads[0][0], d.tz - pads[0][1]) / 2.5);
+            long secs = (System.currentTimeMillis() - d.started) / 1000; if (secs < 45) pay += 25;
+            d.money += pay; d.deliveries++;
+            U.title(p, "&a+" + pay + " kreditů", secs < 45 ? "&eRychlé doručení +25!" : "&7Balík doručen");
+            U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.4f);
+            nextTarget(d);
+        } else if (d.job == 2) {
+            if (d.car == null) return;
+            if (d.stage == 0 && dist(p, d.tx, d.tz) < 5 && l.getY() < oy + 8) {
+                if (d.passenger != null) d.passenger.remove();
+                d.passenger = null; d.stage = 1; int[] a0 = new int[]{(int) d.tx, (int) d.tz}; nextTarget(d);
+                d.started = System.currentTimeMillis();
+                U.title(p, "&e🧍 Pasažér nastoupil", "&7Odvez ho k červenému ✖");
+            } else if (d.stage == 1 && dist(p, d.tx, d.tz) < 5 && l.getY() < oy + 8) {
+                int pay = 70 + (int) Math.max(0, 60 - (System.currentTimeMillis() - d.started) / 1000);
+                d.money += pay; U.title(p, "&a+" + pay + " kreditů", "&7Spokojený pasažér!"); U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.4f);
+                d.stage = 0; nextTarget(d); spawnPassenger(d);
+            }
+        }
+    }
+    private void startJob(Player p, D d, int j) {
+        if (d.passenger != null) { d.passenger.remove(); d.passenger = null; }
+        d.job = j; d.stage = 0;
+        if (j == 3) { d.tx = mineX; d.tz = mineZ; U.title(p, JOBS[2], "&7Jdi do kráteru a vytěž marsit (červená ruda)"); }
+        else { nextTarget(d); if (j == 2) { spawnPassenger(d); U.title(p, JOBS[1], "&7Vezmi si auto a vyzvedni pasažéra"); } else { U.title(p, JOBS[0], "&7Doruč balík k červenému ✖ na mapě"); p.getInventory().setItem(1, U.item(Material.BUNDLE, 1, "&b📦 Balík")); } }
+        U.sound(p, Sound.UI_BUTTON_CLICK, 1.2f);
+    }
+    private void nextTarget(D d) { int[] a = addresses.get(rnd.nextInt(addresses.size())); d.tx = a[0]; d.tz = a[1]; d.started = System.currentTimeMillis(); }
+    private void spawnPassenger(D d) {
+        d.passenger = spawn(new Location(w, ox + d.tx + 0.5, oy + 1, oz + d.tz + 0.5), ArmorStand.class, e -> {
+            e.setArms(true); e.setBasePlate(false); e.setInvulnerable(true); e.setGravity(false);
+            e.getEquipment().setHelmet(new ItemStack(Material.GLASS)); e.getEquipment().setChestplate(new ItemStack(Material.LEATHER_CHESTPLATE));
+            e.customName(U.c("&e🙋 Pasažér")); e.setCustomNameVisible(true);
+        });
+    }
+
+    @Override public void onBlockDamage(org.bukkit.event.block.BlockDamageEvent e) {
+        Block b = e.getBlock();
+        if (!ores.contains(U.pack(b.getX(), b.getY(), b.getZ()))) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer(); D d = data.get(p); if (d == null) return;
+        ores.remove(U.pack(b.getX(), b.getY(), b.getZ()));
+        int n = b.getType() == Material.EMERALD_ORE ? 3 : 1;
+        b.setType(Material.RED_TERRACOTTA, false);
+        d.ore += n; p.getInventory().addItem(U.item(Material.REDSTONE, n, "&c✦ Marsit"));
+        U.sound(p, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f);
+        w.spawnParticle(Particle.DUST, b.getLocation().add(0.5, 0.8, 0.5), 10, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(Color.RED, 1.2f));
+        // ruda se po čase obnoví
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (state == State.RUNNING) { b.setType(n == 3 ? Material.EMERALD_ORE : Material.REDSTONE_ORE, false); ores.add(U.pack(b.getX(), b.getY(), b.getZ())); } }, 600);
+    }
+
+    /** létající auto */
+    private void drive(Car c) {
+        if (c.seat == null || !c.seat.isValid()) return;
+        Player p = c.driver;
+        if (p == null) for (Entity e : c.seat.getPassengers()) if (e instanceof Player q && data.containsKey(q)) { c.driver = p = q; data.get(q).car = c; }
+        if (p != null && (!p.isOnline() || !c.seat.getPassengers().contains(p))) { if (data.containsKey(p)) data.get(p).car = null; c.driver = null; p = null; }
+        if (p != null) {
+            org.bukkit.Input in = p.getCurrentInput();
+            if (System.getProperty("ssdebug") != null && ticks % 20 == 0) pl.getLogger().info("MC car " + in + " v=" + c.v + " y=" + c.y);
+            if (in.isForward()) c.v += 0.035; else if (in.isBackward()) c.v -= 0.04; else c.v *= 0.96;
+            c.v = Math.max(-0.4, Math.min(1.25, c.v));
+            if (in.isLeft()) c.yaw -= Math.toRadians(4); if (in.isRight()) c.yaw += Math.toRadians(4);
+            c.vy = in.isJump() ? Math.min(0.45, c.vy + 0.05) : in.isSprint() ? Math.max(-0.45, c.vy - 0.05) : c.vy * 0.8;
+            if (ticks % 3 == 0) w.spawnParticle(Particle.FLAME, c.seat.getLocation().add(Math.sin(c.yaw) * 1.2, 0.3, -Math.cos(c.yaw) * 1.2), 1, 0.1, 0.05, 0.1, 0.01);
+        } else { c.v *= 0.9; c.vy = c.y > 1.3 ? -0.08 : 0; }
+        double nx = c.x - Math.sin(c.yaw) * c.v, nz = c.z + Math.cos(c.yaw) * c.v, ny = Math.max(1.05, Math.min(60, c.y + c.vy));
+        if (solid(nx, ny, nz) || solid(nx, ny + 1, nz)) { if (Math.abs(c.v) > 0.6 && p != null) U.sound(p, Sound.ENTITY_IRON_GOLEM_HURT, 1.4f); c.v *= -0.2; nx = c.x; nz = c.z; if (solid(c.x, ny, c.z)) ny = c.y; }
+        c.x = nx; c.z = nz; c.y = ny;
+        Location l = new Location(w, ox + c.x, oy + c.y, oz + c.z); l.setYaw((float) Math.toDegrees(c.yaw));
+        c.seat.teleport(l, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        c.body.teleport(l);
+        c.hit.teleport(l.clone().add(0, -0.2, 0));
+    }
+    private boolean solid(double x, double y, double z) { Block b = w.getBlockAt((int) Math.floor(ox + x), (int) Math.floor(oy + y), (int) Math.floor(oz + z)); return b.getType().isSolid(); }
+
+    @Override protected void onDestroy() { if (ticker != null) ticker.cancel(); }
+    @Override protected void timeUp() {
+        Player best = null; int bm = -1;
+        for (Player p : alive) { D d = data.get(p); if (d != null && d.money > bm) { bm = d.money; best = p; } }
+        if (best != null) broadcast("&6&l🏆 " + best.getName() + " &6je nejbohatší na Marsu s &a" + bm + " kredity&6!");
+        end(best == null ? List.of() : List.of(best));
+    }
+    @Override protected void checkWin() { if (state == State.RUNNING && alive.isEmpty()) end(List.of()); }
+    @Override protected void onLeave(Player p) { D d = data.remove(p); if (d != null) { if (d.car != null) d.car.driver = null; if (d.passenger != null) d.passenger.remove(); } }
+    @Override protected String status(Player p) { D d = data.get(p); return "&a💰 " + (d == null ? 0 : d.money) + " kreditů &8| &7Čas: &e" + fmt(Math.max(0, timeLimit() - time)); }
+}
