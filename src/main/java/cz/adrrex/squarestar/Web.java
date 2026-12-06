@@ -37,6 +37,10 @@ public final class Web {
             http = HttpServer.create(new InetSocketAddress(port), 0);
             http.createContext("/api/status", ex -> send(ex, 200, "application/json; charset=utf-8", json));
             // živá mapa lobby: obrázek shora (vykreslí se jednou) + pozice hráčů v /api/status
+            // vlastní 3D mapa lobby: bloky + modely (/api/lobby3d.json) a textury bloků z Minecraftu (/api/blocks.png + .json)
+            http.createContext("/api/lobby3d.json", ex -> { byte[] m = lobby3d; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "application/json; charset=utf-8", m); });
+            http.createContext("/api/blocks.png", ex -> send(ex, 200, "image/png", res("web3d/blocks.png")));
+            http.createContext("/api/blocks.json", ex -> send(ex, 200, "application/json; charset=utf-8", res("web3d/blocks.json")));
             http.createContext("/api/lobbymap.png", ex -> { byte[] m = lobbyMap; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "image/png", m); });
             http.createContext("/", ex -> {
                 String path = ex.getRequestURI().getPath();
@@ -102,7 +106,13 @@ public final class Web {
     /** mapa lobby shora: ±MAP_R bloků kolem spawnu, 1 pixel = 1 blok (barvy jako na mapě v Minecraftu) */
     static final int MAP_R = 80;
     private volatile byte[] lobbyMap;
+    private volatile byte[] lobby3d;
+    private final Map<String, byte[]> resCache = new HashMap<>();
+    private byte[] res(String path) {
+        return resCache.computeIfAbsent(path, k -> { try (InputStream in = pl.getResource(k)) { return in == null ? new byte[0] : in.readAllBytes(); } catch (Exception e) { return new byte[0]; } });
+    }
     private void renderLobbyMap() {
+        try { if (pl.mars != null) lobby3d = Map3D.export(pl.mars, Lobby.Y); } catch (Exception e) { pl.getLogger().warning("Web: 3D mapa lobby se nevyexportovala: " + e.getMessage()); }
         try {
             if (pl.mars == null) return;
             int n = MAP_R * 2 + 1;

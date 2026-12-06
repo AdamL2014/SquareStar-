@@ -99,8 +99,9 @@
    <div class="stat"><div class="si"><svg class="ic"><use href="#i-cpu"/></svg></div><div><b id="sTps">–</b><span>TPS (max 20)</span></div></div>
   </div>
   <div class="lmap glass">
-   <div class="lmap-hd"><b>🛰 Živá mapa lobby</b><span id="lmapCount">–</span></div>
+   <div class="lmap-hd"><b>🛰 Živá mapa lobby</b><span class="lmap-tabs"><button class="on" data-lmap="2d">Radar</button><button data-lmap="3d">🧊 3D mapa</button></span><span id="lmapCount">–</span></div>
    <div class="lmap-box"><canvas id="lobbyMap" aria-label="Mapa lobby s hráči"></canvas><div class="lmap-tip" id="lmapTip"></div></div>
+   <div class="lmap-3d" id="lmap3d" hidden></div>
   </div>
   <div class="players" id="players" aria-live="polite"><div class="empty">Načítám…</div></div>
  </section>

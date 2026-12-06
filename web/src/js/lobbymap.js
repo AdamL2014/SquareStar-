@@ -1,6 +1,8 @@
 // Živá mapa lobby: obrázek lobby shora (plugin ho vykreslí z bloků: /api/lobbymap.png) a na něm hlavy hráčů,
 // kteří jsou právě v lobby. Pozice chodí v /api/status (players[].lobby = {x, z, yaw}); mezi aktualizacemi se plynule posouvají.
 import { pixelHead } from "./util.js";
+import { startMap3D } from "./map3d.js";
+import { demo3d } from "./map3d_demo.js";
 
 export function startLobbyMap(cfg) {
   const cv = document.getElementById("lobbyMap"), tip = document.getElementById("lmapTip"), cnt = document.getElementById("lmapCount");
@@ -25,7 +27,7 @@ export function startLobbyMap(cfg) {
     const i = new Image(); i.src = pixelHead(name); heads.set(name, i); return i;
   }
 
-  function update(d) {
+  let update = function (d) {
     if (!d) return;
     if (d.lobbyMapR) R = d.lobbyMapR;
     const now = performance.now(); gap = Math.max(400, Math.min(5000, now - lastT)); lastT = now;
@@ -84,6 +86,25 @@ export function startLobbyMap(cfg) {
   cv.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top]; });
   cv.addEventListener("pointerleave", () => { mouse = null; });
   requestAnimationFrame(frame);
+  // 3D mapa = vlastní WebGL prohlížeč (map3d.js), data z pluginu
+  const box = cv.parentElement, b3 = document.getElementById("lmap3d");
+  let v3 = null, lastPlayers = [];
+  document.querySelectorAll("[data-lmap]").forEach((btn) => btn.addEventListener("click", async () => {
+    const three = btn.dataset.lmap === "3d";
+    document.querySelectorAll("[data-lmap]").forEach((o) => o.classList.toggle("on", o === btn));
+    box.hidden = three; b3.hidden = !three;
+    if (three && !b3.dataset.on) {
+      b3.dataset.on = 1;
+      b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-help">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun</div>`;
+      const host = b3.querySelector(".m3d-host");
+      v3 = await startMap3D(host, cfg, cfg.demo ? demo3d : null);
+      host.querySelector(".m3d-load")?.remove();
+      if (v3) v3.setPlayers(lastPlayers);
+      b3.addEventListener("click", (e) => { const a = e.target.closest("[data-m3d]")?.dataset.m3d; if (a === "reset") v3?.reset(); if (a === "full") (document.fullscreenElement ? document.exitFullscreen() : b3.requestFullscreen?.()); });
+    }
+  }));
+  const upd2 = update;
+  update = (d) => { upd2(d); lastPlayers = d?.players || []; v3?.setPlayers(lastPlayers); };
   return { update };
 }
 

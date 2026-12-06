@@ -67,7 +67,9 @@ def voxel_model(name, res=1.0):
             for c in FACES[fn]: flat += [round((i + c[0]) * res, 2), round((j + c[1]) * res, 2), round((k + c[2]) * res, 2)]
             flat.append(col)
     disp = d.get("display", {}).get("head", {})
-    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]]}
+    fx = d.get("display", {}).get("fixed", {})
+    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]],
+            "f": fx.get("translation", [0, 0, 0]) + fx.get("rotation", [0, 0, 0]) + fx.get("scale", [1, 1, 1])}
 def texel_model(name):
     p0 = f"{RP}/models/item/{name}.json"
     d = json.load(open(p0 if os.path.exists(p0) else f"/tmp/rp/assets/squarestar/models/item/{name}.json")); texs = d["textures"]; flat = []; ts = d.get("texture_size", [16, 16])
@@ -91,7 +93,9 @@ def texel_model(name):
                     q = [at(i / nu, j / nv), at((i + 1) / nu, j / nv), at((i + 1) / nu, (j + 1) / nv), at(i / nu, (j + 1) / nv)]
                     flat += [round(v, 2) for p in q for v in p] + [(c[0] << 16) | (c[1] << 8) | c[2]]
     disp = d.get("display", {}).get("head", {})
-    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]]}
+    fx = d.get("display", {}).get("fixed", {})
+    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]],
+            "f": fx.get("translation", [0, 0, 0]) + fx.get("rotation", [0, 0, 0]) + fx.get("scale", [1, 1, 1])}
 def model(name):
     if name == "earth": return voxel_model(name)
     return texel_model(name)
@@ -112,9 +116,11 @@ def model(name):
     flat = []
     for pts, c in quads: flat += [round(v, 2) for p in pts for v in p] + [c]
     disp = d.get("display", {}).get("head", {})
-    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]]}
+    fx = d.get("display", {}).get("fixed", {})
+    return {"q": flat, "h": [disp.get("translation", [0, 0, 0])[1], disp.get("scale", [1, 1, 1])[0]],
+            "f": fx.get("translation", [0, 0, 0]) + fx.get("rotation", [0, 0, 0]) + fx.get("scale", [1, 1, 1])}
 names = ["hat_rocket", "hat_ufo", "earth", "oxygen_helmet", "star_shard", "hat_crown", "hat_halo", "hat_alien", "hat_saturn", "hat_propeller", "hat_satellite", "hat_mars", "hat_witch", "hat_santa",
-         "balloon_red", "balloon_blue", "balloon_purple", "balloon_gold", "balloon_green", "balloon_white", "crate_common", "crate_rare", "crate_legendary"] + ["pet_" + p for p in ["spider", "chicken", "slime", "fox", "endy", "cat", "raccoon", "cthulhu", "pigeon"]]
+         "balloon_red", "balloon_blue", "balloon_purple", "balloon_gold", "balloon_green", "balloon_white", "crate_common", "crate_rare", "crate_legendary", "crate_lid_common", "crate_lid_rare", "crate_lid_legendary", "rocket_big", "earth_clouds", "gift_red", "gift_gold", "gift_green", "gift_blue"] + ["pet_" + p for p in ["spider", "chicken", "slime", "fox", "endy", "cat", "raccoon", "cthulhu", "pigeon"]]
 M = {n: model(n) for n in names}
 for n in names: print(n, len(M[n]["q"]) // 13)
 open(OUT + "models3d.js", "w").write("// 3D modely ze serverového resource packu (předpočítané stěny: 4 body + barva). Vygenerováno tools/prep3d.py\nexport const MODELS = " + json.dumps(M, separators=(",", ":")) + ";\n")
