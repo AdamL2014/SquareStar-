@@ -6,12 +6,26 @@ export function startLive(cfg, { onData, onState }) {
   const ok = (d) => { lastOk = Date.now(); retry = 1000; onData(d); onState("live"); };
   const fail = () => onState(Date.now() - lastOk > 15000 ? "offline" : "stale");
 
+  // záloha bez pluginu: veřejný stav serveru (skutečný počet hráčů a jména) z api.mcsrvstat.us
+  let fbAt = 0, fbData = null;
+  async function fallback() {
+    if (!cfg.serverIp) return fail();
+    if (Date.now() - fbAt > 30000) {
+      fbAt = Date.now();
+      try {
+        const j = await (await fetch("https://api.mcsrvstat.us/3/" + encodeURIComponent(cfg.serverIp), { cache: "no-store" })).json();
+        fbData = j && j.online ? { online: j.players?.online ?? 0, max: j.players?.max ?? 0, version: j.version, motd: (j.motd?.clean || []).join(" "),
+          players: (j.players?.list || []).map((p) => ({ name: p.name, uuid: p.uuid, playing: "Online", rank: "", level: 0, coins: 0 })), basic: true, time: Date.now() } : null;
+      } catch { fbData = null; }
+    }
+    if (fbData) ok(fbData); else fail();
+  }
   async function poll() {
     try {
       const r = await fetch(base + "/api/status", { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
       ok(await r.json());
-    } catch { fail(); }
+    } catch { await fallback(); }
   }
   function startPolling() { if (!timer) { poll(); timer = setInterval(poll, cfg.pollMs); } }
   function stopPolling() { clearInterval(timer); timer = null; }
@@ -23,6 +37,7 @@ export function startLive(cfg, { onData, onState }) {
     es.addEventListener("offline", () => fail());
     es.onerror = () => {
       es.close(); es = null;
+      if (!base) { cfg.stream = false; }               // bez serveru (Netlify) SSE nezkoušet pořád dokola
       startPolling();                                   // dokud se SSE nevrátí, jedeme pollingem
       setTimeout(connect, retry); retry = Math.min(retry * 2, 30000);
     };
