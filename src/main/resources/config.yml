@@ -161,3 +161,14 @@ ai:
   max-per-minute: 25
   # dalsi informace o serveru, ktere ma AI znat (kazda polozka = jedna veta)
   extra-knowledge: []
+
+# automaticke zpravy serveru (tipy) – kazdy je vidi ve svem jazyce
+announce:
+  enabled: true
+  minutes: 7
+  # vlastni zpravy: "cesky | english"
+  messages: []
+  keep-default: true
+# automaticky preklad chatu a oznameni (CZ <-> EN podle /jazyk)
+translate:
+  chat: true

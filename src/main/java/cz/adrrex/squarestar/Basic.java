@@ -123,10 +123,19 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
                 if (!admin(s)) { ChatFree.send(s, U.tc(s, "&cJen pro admina.")); return true; }
                 if (a.length == 0) { ChatFree.send(s, U.tc(s, "&e/bc <zpráva>")); return true; }
                 String m = join(a, 0);
-                for (Player o : Bukkit.getOnlinePlayers()) {
-                    ChatFree.send(o, U.c("")); ChatFree.send(o, U.tc(o, "&c&l⚑ OZNÁMENÍ &8» &f" + m)); ChatFree.send(o, U.c(""));
-                    o.playSound(o.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1, 1.2f);
-                }
+                // oznámení přeložené do jazyka každého hráče (CZ/EN)
+                Bukkit.getScheduler().runTaskAsynchronously(pl, () -> {
+                    Translate.Res en = Translate.to(m, "en"), cs = Translate.to(m, "cs");
+                    Bukkit.getScheduler().runTask(pl, () -> {
+                        for (Player o : Bukkit.getOnlinePlayers()) {
+                            boolean wantEn = Lang.en(o);
+                            String txt = wantEn ? (en != null ? en.text() : m) : (cs != null ? cs.text() : m);
+                            ChatFree.send(o, U.c("")); ChatFree.send(o, U.c((wantEn ? "&c&l⚑ ANNOUNCEMENT &8» &f" : "&c&l⚑ OZNÁMENÍ &8» &f") + txt)); ChatFree.send(o, U.c(""));
+                            o.playSound(o.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1, 1.2f);
+                        }
+                        Bukkit.getConsoleSender().sendMessage(U.c("&c[OZNÁMENÍ] &f" + m));
+                    });
+                });
             }
             case "clearchat" -> {
                 for (Player o : Bukkit.getOnlinePlayers()) { if (!staff(o)) for (int i = 0; i < 100; i++) ChatFree.send(o, U.c("")); }

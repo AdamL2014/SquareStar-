@@ -248,7 +248,21 @@ public final class Ranks implements Listener {
         Rank r = of(e.getPlayer());
         String name = e.getPlayer().getName();
         String lvl = pl.levels.tag(e.getPlayer());
-        e.renderer((source, displayName, message, viewer) -> {
+        // automatický překlad: každý vidí zprávu ve svém jazyce (originál po najetí myší)
+        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message());
+        Translate.Res toEn = null, toCs = null;
+        if (pl.getConfig().getBoolean("translate.chat", true) && Translate.worth(plain)) { toEn = Translate.to(plain, "en"); if (toEn != null && !toEn.src().startsWith("cs")) toCs = Translate.to(plain, "cs"); }
+        final Translate.Res fEn = toEn, fCs = toCs;
+        e.renderer((source, displayName, message0, viewer) -> {
+            Component message = message0;
+            if (viewer instanceof Player vp) {
+                boolean wantEn = Lang.en(vp);
+                Translate.Res tr = wantEn ? fEn : fCs;
+                String src = fEn != null ? fEn.src() : "?";
+                if (tr != null && !src.startsWith(wantEn ? "en" : "cs") && !tr.text().equalsIgnoreCase(plain))
+                    message = Component.text(tr.text()).hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c((wantEn ? "&7Original: &f" : "&7Originál: &f") + plain.replace("&", "&&") + "\n&8" + (wantEn ? "translated automatically" : "přeloženo automaticky"))))
+                            .append(U.c(" &8🌐"));
+            }
             // pack je povinný (require-resource-pack) -> obrázek ranku ukazuj vždy; jen kdo pack odmítl, vidí text
             boolean glyph = !(viewer instanceof Player v) || !declined.contains(v.getUniqueId());
             Component head = pl.skins.head(source);
