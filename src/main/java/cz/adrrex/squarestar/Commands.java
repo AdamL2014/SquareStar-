@@ -46,7 +46,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "novinky", "news" -> { if (p != null) pl.news.open(p); }
             case "pratele", "friends" -> { if (p != null) pl.friends.open(p); }
             case "web", "kod", "code" -> { if (p != null && pl.webChat != null) pl.webChat.code(p);
-                if (p != null && pl.tunnel != null && pl.tunnel.url != null) p.sendMessage(U.c("&7Web: &b" + pl.tunnel.url)); }
+                if (p != null) p.sendMessage(U.c("&7Web: &b" + pl.getConfig().getString("web.public-url", "https://squarestar.netlify.app"))); }
             case "update", "aktualizace" -> {
                 if (!admin(s)) return true;
                 ChatFree.send(s, U.tc(s, "&7Kontroluji GitHub..."));

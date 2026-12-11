@@ -107,6 +107,9 @@ public final class SquareStar extends JavaPlugin {
         webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();
+        bind("web", (snd, cmd, lbl, args) -> {   // /web = kód pro přihlášení na webu
+            if (snd instanceof org.bukkit.entity.Player p) { webChat.code(p); p.sendMessage(U.c(Lang.t(p, "&7Web: &b" + getConfig().getString("web.public-url", "https://squarestar.netlify.app")))); }
+            return true; }, null);
         ai = new Ai(this); pm.registerEvents(ai, this); bind("ai", ai, ai);
         updater = new Updater(this);
         bind("pritel", friends, friends);

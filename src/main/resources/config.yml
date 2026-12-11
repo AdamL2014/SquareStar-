@@ -123,6 +123,8 @@ web:
   port: 8123
   # web bez otevreneho portu: bezplatny Cloudflare tunel (https adresa ...trycloudflare.com)
   tunnel: true
+  # adresa webu, kterou hra ukaze u /web
+  public-url: https://squarestar.netlify.app
   tunnel-topic: squarestar-mars-web-adrrex
 
 security:
