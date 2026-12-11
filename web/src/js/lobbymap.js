@@ -25,7 +25,7 @@ export function startLobbyMap(cfg) {
 
   function head(name) {
     if (heads.has(name)) return heads.get(name);
-    const i = new Image(); i.src = pixelHead(name); heads.set(name, i); return i;
+    const i = new Image(); i.crossOrigin = "anonymous"; i.src = pixelHead(name); heads.set(name, i); return i;
   }
 
   let update = function (d) {

@@ -403,7 +403,9 @@ export async function startMap3D(host, cfg, demo) {
   const skinOf = (name) => {
     if (skins.has(name)) return skins.get(name);
     skins.set(name, steve);
-    if (!demo) loadImg(base + "/api/skin?name=" + encodeURIComponent(name)).then((i) => skins.set(name, mkTex(i))).catch(() => {});
+    // skutečný skin: přes plugin, jinak veřejná služba mc-heads.net (povoluje použití na webu)
+    const pub = () => loadImg("https://mc-heads.net/skin/" + encodeURIComponent(name)).then((i) => skins.set(name, mkTex(i))).catch(() => {});
+    if (!demo) loadImg(base + "/api/skin?name=" + encodeURIComponent(name)).then((i) => skins.set(name, mkTex(i))).catch(pub);
     return steve;
   };
   const players = new Map();   // name -> {x,z,tx,tz,yaw,phase}

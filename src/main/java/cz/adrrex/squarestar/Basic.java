@@ -27,7 +27,8 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
     public Basic(SquareStar pl) { this.pl = pl; }
 
     public static final String[] PLAYER_CMDS = {"msg", "r", "ping", "pravidla", "discord", "afk", "online", "report", "helpop", "stats", "kosmetika", "jazyk", "hry", "emoji"};
-    public static final String[] STAFF_CMDS = {"sc", "vanish", "gm", "bc", "clearchat", "heal", "tphere"};
+    public static final String[] STAFF_CMDS = {"sc", "vanish", "gm", "bc", "clearchat", "heal", "tphere", "sudo", "tp2", "feed", "god", "invsee", "ec", "freeze", "kick2", "speed", "admin"};
+    public static final Set<UUID> frozen = new HashSet<>();
 
     private boolean staff(CommandSender s) { return !(s instanceof Player p) || p.isOp() || pl.ranks.of(p).admin || p.hasPermission("squarestar.helper"); }
     private boolean admin(CommandSender s) { return !(s instanceof Player p) || p.isOp() || p.hasPermission("squarestar.admin"); }
@@ -138,6 +139,70 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
                 t.setHealth(at == null ? 20 : at.getValue()); t.setFoodLevel(20); t.setFireTicks(0);
                 U.msg(t, "&aJsi vyléčený ❤");
             }
+            // ---------- admin ----------
+            case "admin" -> {
+                ChatFree.send(s, U.tc(s, "&6&l⚙ Příkazy týmu"));
+                for (String t : new String[]{"&e/sudo <hráč> <příkaz> &7– spustí příkaz za hráče (&e/sudo <hráč> c:<zpráva>&7 = napíše do chatu)",
+                        "&e/tp2 <hráč> [cíl] &7– teleport k hráči / hráče k cíli", "&e/tphere <hráč> &7– hráč k tobě", "&e/heal [hráč] &7– vyléčit", "&e/feed [hráč] &7– najíst",
+                        "&e/god [hráč] &7– nesmrtelnost", "&e/fly &7– létání", "&e/speed <1-10> &7– rychlost chůze/létání", "&e/gm <0-3> &7– herní režim",
+                        "&e/invsee <hráč> &7– inventář hráče", "&e/ec <hráč> &7– ender truhla hráče", "&e/freeze <hráč> &7– zmrazit / rozmrazit",
+                        "&e/kick2 <hráč> [důvod] &7– vyhodit", "&e/vanish &7– neviditelnost", "&e/bc <zpráva> &7– oznámení", "&e/sc <zpráva> &7– chat týmu", "&e/clearchat &7– vyčistit chat"})
+                    ChatFree.send(s, U.tc(s, t));
+            }
+            case "sudo" -> {
+                if (!admin(s)) { ChatFree.send(s, U.tc(s, "&cJen pro admina.")); return true; }
+                Player t = a.length > 1 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (t == null) { ChatFree.send(s, U.tc(s, "&e/sudo <hráč> <příkaz bez /> &7nebo &e/sudo <hráč> c:<zpráva>")); return true; }
+                if (t.isOp() && s instanceof Player && !s.getName().equals(t.getName()) && !((Player) s).isOp()) { ChatFree.send(s, U.tc(s, "&cNa operátora nejde.")); return true; }
+                String rest = join(a, 1);
+                if (rest.startsWith("c:")) t.chat(rest.substring(2));
+                else t.performCommand(rest.startsWith("/") ? rest.substring(1) : rest);
+                ChatFree.send(s, U.tc(s, "&a✔ " + t.getName() + " &7provedl: &f" + rest));
+                staffMsg("&8[sudo] &7" + s.getName() + " → " + t.getName() + ": " + rest);
+            }
+            case "tp2" -> {
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (t == null) { ChatFree.send(s, U.tc(s, "&e/tp2 <hráč> [cíl]")); return true; }
+                if (a.length > 1) { Player to = Bukkit.getPlayerExact(a[1]); if (to == null) { ChatFree.send(s, U.tc(s, "&cCíl není online.")); return true; } t.teleport(to); ChatFree.send(s, U.tc(s, "&a" + t.getName() + " → " + to.getName())); }
+                else if (p != null) { p.teleport(t); U.msg(p, "&aTeleportován k &e" + t.getName()); }
+            }
+            case "feed" -> {
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : p;
+                if (t == null) return true;
+                t.setFoodLevel(20); t.setSaturation(20f); U.msg(t, "&aNajedeno 🍗");
+            }
+            case "god" -> {
+                if (!admin(s)) { ChatFree.send(s, U.tc(s, "&cJen pro admina.")); return true; }
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : p;
+                if (t == null) return true;
+                t.setInvulnerable(!t.isInvulnerable());
+                U.msg(t, t.isInvulnerable() ? "&6Nesmrtelnost &aZAPNUTA" : "&6Nesmrtelnost &cVYPNUTA");
+            }
+            case "invsee", "ec" -> {
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (p == null || t == null) { ChatFree.send(s, U.tc(s, "&e/" + n + " <hráč>")); return true; }
+                p.openInventory(n.equals("ec") ? t.getEnderChest() : t.getInventory());
+            }
+            case "freeze" -> {
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (t == null) { ChatFree.send(s, U.tc(s, "&e/freeze <hráč>")); return true; }
+                boolean on = frozen.add(t.getUniqueId()); if (!on) frozen.remove(t.getUniqueId());
+                U.msg(t, on ? "&b❄ Byl jsi zmražen týmem serveru." : "&aUž se můžeš hýbat.");
+                ChatFree.send(s, U.tc(s, (on ? "&b❄ Zmražen: &f" : "&aRozmražen: &f") + t.getName()));
+            }
+            case "kick2" -> {
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (t == null) { ChatFree.send(s, U.tc(s, "&e/kick2 <hráč> [důvod]")); return true; }
+                String why = a.length > 1 ? join(a, 1) : "Vyhozen týmem serveru";
+                t.kick(U.c("&c" + why)); staffMsg("&7" + s.getName() + " vyhodil &e" + t.getName() + " &7(" + why + ")");
+            }
+            case "speed" -> {
+                if (p == null || a.length == 0) { ChatFree.send(s, U.tc(s, "&e/speed <1-10>")); return true; }
+                float v;
+                try { v = Math.max(1, Math.min(10, Integer.parseInt(a[0]))) / 10f; } catch (NumberFormatException e) { return true; }
+                if (p.isFlying()) p.setFlySpeed(v); else p.setWalkSpeed(Math.min(1f, v * 2));
+                U.msg(p, "&aRychlost: &e" + a[0]);
+            }
             case "tphere" -> {
                 Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
                 if (p == null || t == null) { ChatFree.send(s, U.tc(s, "&e/tphere <hráč>")); return true; }
@@ -145,6 +210,10 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             }
         }
         return true;
+    }
+
+    @org.bukkit.event.EventHandler public void frozenMove(org.bukkit.event.player.PlayerMoveEvent e) {
+        if (frozen.contains(e.getPlayer().getUniqueId()) && e.hasChangedPosition()) e.setTo(e.getFrom().setDirection(e.getTo().getDirection()));
     }
 
     private void pm(CommandSender from, Player to, String msg) {

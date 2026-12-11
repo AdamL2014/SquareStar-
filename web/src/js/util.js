@@ -7,7 +7,10 @@ export const safeColor = (c) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : "#a88d83");
 const HEADS = new Map(), HEADPX = new Map();
 /** barvy pixelů hlavy (8×8) pro 3D postavu */
 export function pixelHeadData(name) { if (!HEADPX.has(name)) pixelHead(name); return HEADPX.get(name); }
+/** skutečná hlava hráče (mc-heads.net, podle Minecraft nicku); v ukázce (demo) vymyšlená pixelová */
+export function realHead(name, size = 64) { return /^[A-Za-z0-9_]{3,16}$/.test(name || "") ? `https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}` : pixelHead(name); }
 export function pixelHead(name) {
+  if (!(window.SS_CONFIG || {}).demo && /^[A-Za-z0-9_]{3,16}$/.test(name || "")) return `https://mc-heads.net/avatar/${encodeURIComponent(name)}/64`;
   if (HEADS.has(name)) return HEADS.get(name);
   let h = 2166136261; for (const ch of String(name)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296);

@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.81
+version: 4.6.82
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -107,6 +107,36 @@ commands:
   heal:
     description: Vylecit (admin)
     aliases: []
+  sudo:
+    description: Prikaz za hrace (admin)
+    aliases: []
+  tp2:
+    description: Teleport (tym)
+    aliases: [stp]
+  feed:
+    description: Najist (tym)
+    aliases: []
+  god:
+    description: Nesmrtelnost (admin)
+    aliases: []
+  invsee:
+    description: Inventar hrace (tym)
+    aliases: []
+  ec:
+    description: Ender truhla hrace (tym)
+    aliases: [enderchest]
+  freeze:
+    description: Zmrazit hrace (tym)
+    aliases: []
+  kick2:
+    description: Vyhodit hrace (tym)
+    aliases: [skick]
+  speed:
+    description: Rychlost (tym)
+    aliases: []
+  admin:
+    description: Seznam prikazu tymu
+    aliases: [ahelp]
   tphere:
     description: Teleport hrace k sobe (tym)
     aliases: [s]
