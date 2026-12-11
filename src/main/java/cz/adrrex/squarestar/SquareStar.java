@@ -26,6 +26,7 @@ public final class SquareStar extends JavaPlugin {
     public Skins skins;
     public WebChat webChat;
     public Tunnel tunnel;
+    public Mod mod;
     public Levels levels;
     public RedstoneWeek redstone;
     public Motd motd;
@@ -104,6 +105,7 @@ public final class SquareStar extends JavaPlugin {
         pm.registerEvents(new ChatFree(), this); ChatFree.start(this);
         party = new Party(this); pm.registerEvents(party, this); bind("parta", party, party); bind("pc", party, null);
         pm.registerEvents(new LobbyBoard(this), this);
+        mod = new Mod(this); pm.registerEvents(mod, this); for (String n : Mod.CMDS) bind(n, mod, mod);
         webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();

@@ -312,6 +312,7 @@ public final class Lobby implements Listener {
                 ? org.bukkit.inventory.ItemStack.deserializeItemsFromBytes(saved)
                 : fromGame ? new org.bukkit.inventory.ItemStack[0] : p.getInventory().getContents().clone();
         pdc.remove(U.key("lobby_inv"));
+        pdc.remove(U.key("rs_inv"));   // inventář z redstonu je tímhle nahrazený
         U.reset(p, GameMode.ADVENTURE);
         try { p.getInventory().setContents(contents); } catch (IllegalArgumentException ex) { pl.getLogger().warning("Inventar " + p.getName() + " nelze obnovit: " + ex.getMessage()); }
         p.teleport(spawn());

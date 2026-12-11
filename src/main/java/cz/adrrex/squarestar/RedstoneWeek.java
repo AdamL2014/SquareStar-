@@ -144,6 +144,7 @@ public final class RedstoneWeek implements Listener {
         world.getChunkAt(o[0] >> 4, o[1] >> 4).load();
         if (world.getBlockAt(o[0] + PLOT / 2, Y, o[1] + PLOT / 2).getType().isAir() || world.getBlockAt(o[0] + PLOT / 2, Y, o[1] - 3).getType().isAir()) buildPlot(n);
         if (p.getWorld() == pl.mars) pl.lobby.saveInv(p);
+        p.getPersistentDataContainer().set(U.key("rs_inv"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);   // má redstone inventář
         p.getInventory().clear();
         p.teleport(new Location(world, o[0] + PLOT / 2.0, Y + 1, o[1] - 3, 0, 20));
         world.getChunkAt(o[0] >> 4, o[1] >> 4).load();
@@ -376,6 +377,25 @@ public final class RedstoneWeek implements Listener {
 
     @EventHandler public void leaveWorld(PlayerChangedWorldEvent e) {
         if (e.getFrom() == world && e.getPlayer().getGameMode() == GameMode.CREATIVE) e.getPlayer().setGameMode(GameMode.ADVENTURE);
+        if (e.getFrom() == world) cleanup(e.getPlayer());
+    }
+    @EventHandler public void joinCheck(org.bukkit.event.player.PlayerJoinEvent e) {
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (e.getPlayer().isOnline() && e.getPlayer().getWorld() != world) cleanup(e.getPlayer()); }, 5);
+    }
+    /** věci z redstonu (creative) nesmí ven: když hráč odešel jinak než tlačítkem zpět (spawn, teleport, odpojení…), inventář se vymaže a vrátí lobby */
+    public void cleanup(Player p) {
+        var pdc = p.getPersistentDataContainer();
+        if (!pdc.has(U.key("rs_inv"))) return;
+        pdc.remove(U.key("rs_inv"));
+        p.getInventory().clear(); p.setItemOnCursor(null);
+        if (p.getGameMode() == GameMode.CREATIVE) p.setGameMode(GameMode.ADVENTURE);
+        byte[] saved = pdc.get(U.key("lobby_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY);
+        if (saved != null) { try { p.getInventory().setContents(org.bukkit.inventory.ItemStack.deserializeItemsFromBytes(saved)); } catch (Exception ignored) { } pdc.remove(U.key("lobby_inv")); }
+        if (p.getWorld() == pl.mars) pl.lobby.giveItems(p);
+    }
+    /** ender truhla je společná pro všechny světy – z redstonu by se přes ni daly vynést věci */
+    @EventHandler public void noEnderChest(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        if (e.getPlayer().getWorld() == world && e.getInventory().getType() == org.bukkit.event.inventory.InventoryType.ENDER_CHEST) { e.setCancelled(true); U.msg((Player) e.getPlayer(), "&cEnder truhla v redstonu nejde (věci odsud nesmí ven)."); }
     }
 
     private void save() { try { data.save(file); } catch (IOException ex) { pl.getLogger().warning("redstone: " + ex.getMessage()); } }

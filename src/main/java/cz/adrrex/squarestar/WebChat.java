@@ -91,6 +91,7 @@ public final class WebChat implements Listener {
                     if (u == null) { json(ex, 401, err("Nepřihlášen.")); return; }
                     String msg = b.get("msg").getAsString().replaceAll("[§&][0-9a-fk-orA-FK-OR]", "").replaceAll("\\p{Cntrl}", "").trim();
                     if (msg.isEmpty() || msg.length() > 200) { json(ex, 400, err("Zpráva musí mít 1–200 znaků.")); return; }
+                    if (pl.mod != null && pl.mod.muted(UUID.fromString(u[0]))) { json(ex, 403, err("Máš ztlumený chat.")); return; }
                     if (System.currentTimeMillis() - lastMsg.getOrDefault(u[0], 0L) < 2500) { json(ex, 429, err("Pomaleji :) jedna zpráva za 2,5 s.")); return; }
                     lastMsg.put(u[0], System.currentTimeMillis());
                     String name = u[1];

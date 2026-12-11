@@ -146,7 +146,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
                         "&e/tp2 <hráč> [cíl] &7– teleport k hráči / hráče k cíli", "&e/tphere <hráč> &7– hráč k tobě", "&e/heal [hráč] &7– vyléčit", "&e/feed [hráč] &7– najíst",
                         "&e/god [hráč] &7– nesmrtelnost", "&e/fly &7– létání", "&e/speed <1-10> &7– rychlost chůze/létání", "&e/gm <0-3> &7– herní režim",
                         "&e/invsee <hráč> &7– inventář hráče", "&e/ec <hráč> &7– ender truhla hráče", "&e/freeze <hráč> &7– zmrazit / rozmrazit",
-                        "&e/kick2 <hráč> [důvod] &7– vyhodit", "&e/vanish &7– neviditelnost", "&e/bc <zpráva> &7– oznámení", "&e/sc <zpráva> &7– chat týmu", "&e/clearchat &7– vyčistit chat"})
+                        "&e/kick2 <hráč> [důvod] &7– vyhodit", "&e/mute <hráč> [10m/2h/3d] [důvod] &7– ztlumit chat", "&e/unmute <hráč>", "&e/ban <hráč> [čas] [důvod] &7– ban (admin)", "&e/unban <hráč>", "&e/warn <hráč> <důvod> &7– varování (3× = mute 1 h)", "&e/history <hráč> &7– tresty hráče", "&e/mutelist, /banlist", "&e/vanish &7– neviditelnost", "&e/bc <zpráva> &7– oznámení", "&e/sc <zpráva> &7– chat týmu", "&e/clearchat &7– vyčistit chat"})
                     ChatFree.send(s, U.tc(s, t));
             }
             case "sudo" -> {

@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.82
+version: 4.6.84
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -137,6 +137,33 @@ commands:
   admin:
     description: Seznam prikazu tymu
     aliases: [ahelp]
+  mute:
+    description: Ztlumit hrace (tym)
+    aliases: [tempmute]
+  unmute:
+    description: Odtlumit hrace (tym)
+    aliases: []
+  ban:
+    description: Ban hrace (admin)
+    aliases: [tempban]
+  unban:
+    description: Zrusit ban (admin)
+    aliases: [pardon2]
+  warn:
+    description: Varovani (tym)
+    aliases: []
+  warns:
+    description: Pocet varovani (tym)
+    aliases: []
+  history:
+    description: Historie trestu (tym)
+    aliases: [hist]
+  mutelist:
+    description: Ztlumeni hraci (tym)
+    aliases: []
+  banlist:
+    description: Zabanovani hraci (tym)
+    aliases: [bans]
   tphere:
     description: Teleport hrace k sobe (tym)
     aliases: [s]
