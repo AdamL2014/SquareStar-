@@ -304,7 +304,11 @@ export async function startMap3D(host, cfg, demo) {
       [data, blocks] = await Promise.all([fetch(base + "/api/lobby3d.json").then((r) => r.json()), fetch(base + "/api/blocks.json").then((r) => r.json())]);
       atlasImg = base + "/api/blocks.png";
     }
-  } catch (e) { host.innerHTML = '<p class="m3d-err">3D mapu se nepodařilo načíst ze serveru.</p>'; return null; }
+  } catch (e) {
+    // server (tunel) zrovna neodpovídá -> ukaž uloženou kopii lobby, ať mapa vždycky jde
+    try { ({ data, blocks, atlas: atlasImg } = await (cfg.demo3d || demo)()); } catch { data = null; }
+    if (!data) { host.innerHTML = '<p class="m3d-err">3D mapu se nepodařilo načíst. Zkus to za chvíli znovu.</p>'; return null; }
+  }
   try { await document.fonts.load("32px MC"); } catch { /* font nemusí být */ }
   const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
   const img = await loadImg(atlasImg);

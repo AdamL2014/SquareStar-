@@ -99,7 +99,7 @@ export function startLobbyMap(cfg) {
       b3.dataset.on = 1;
       b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="top" class="on" title="Pohled shora">🛰 Shora</button><button data-m3d="walk" title="Procházka po lobby">🚶 Procházka</button><button data-m3d="chat" title="Chat">💬 Chat</button><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-chat" hidden></div><div class="m3d-help" data-top="Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit" data-walk="WASD / šipky = chůze · táhni myší = rozhlížení · mezerník = skok · Shift = běh">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit</div>`;
       const host = b3.querySelector(".m3d-host");
-      v3 = await startMap3D(host, cfg, cfg.demo ? demo3d : null);
+      v3 = await startMap3D(host, { ...cfg, demo3d }, cfg.demo ? demo3d : null);
       host.querySelector(".m3d-load")?.remove();
       if (v3) { v3.setPlayers(lastPlayers); window.__m3d = v3; }
       const help = b3.querySelector(".m3d-help"), chatBox = b3.querySelector(".m3d-chat");
