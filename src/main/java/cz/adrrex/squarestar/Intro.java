@@ -149,9 +149,10 @@ public final class Intro implements Listener {
 
     private void finish(Player p, GameMode before) {
         stop(p);
-        p.setGameMode(before);
         var bb = bars.remove(p.getUniqueId()); if (bb != null) p.hideBossBar(bb);
         p.removePotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS);
+        if (p.getWorld() != pl.mars) return;   // během úvodu odešel jinam (survival, hra…) – nevracet ho
+        p.setGameMode(before);
         p.teleport(pl.mars.getSpawnLocation().add(0.5, 0, 0.5));
         pl.lobby.giveItems(p);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1.2f);

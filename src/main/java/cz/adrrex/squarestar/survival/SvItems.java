@@ -1,0 +1,133 @@
+package cz.adrrex.squarestar.survival;
+
+import cz.adrrex.squarestar.SquareStar;
+import cz.adrrex.squarestar.U;
+import org.bukkit.Bukkit;
+import org.bukkit.Instrument;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Note;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.NoteBlock;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Vesmírné předměty a bloky survivalu.
+ * Vlastní bloky = nota-bloky v nevyužitém stavu (banjo, nota 1–9) s vlastní texturou z resource packu.
+ * Předměty = obyčejné předměty s vlastním modelem (item_model squarestar:<id>) a značkou ss_sv.
+ */
+public final class SvItems {
+    private SvItems() {}
+    public static final String TAG = "ss_sv";
+
+    /** id -> {materiál, název, popis} */
+    public static final Map<String, String[]> DEF = new LinkedHashMap<>();
+    /** vlastní bloky: id -> číslo noty (nástroj banjo) */
+    public static final Map<String, Integer> BLOCK = new LinkedHashMap<>();
+    static {
+        // suroviny
+        d("meteorit_raw", "FLINT", "&5☄ Surový meteorit", "&7Z kráteru po dopadu meteoritu");
+        d("meteorit_dust", "GUNPOWDER", "&5Meteoritový prach", "&7Z drtiče – roztav ho v peci");
+        d("meteorit_plate", "ECHO_SHARD", "&5Meteoritový plát", "&7Základ solárních panelů a strojů");
+        d("titan_raw", "PRISMARINE_SHARD", "&f⬡ Surový titan", "&7Hluboko v zemi (pod Y 40)");
+        d("titan_dust", "SUGAR", "&fTitanový prach", "&7Z drtiče – roztav ho v peci");
+        d("titan_ingot", "NETHER_BRICK", "&f⬡ Titanový ingot", "&7Lehký a pevný kov pro rakety");
+        d("uran_raw", "LIME_DYE", "&a☢ Surový uran", "&7Jen na Venuši");
+        d("uran_dust", "GLOWSTONE_DUST", "&aUranový prach", "&7Z drtiče – roztav ho v peci");
+        d("uran_ingot", "PRISMARINE_CRYSTALS", "&a☢ Uranová tyč", "&7Silné palivo");
+        // díly rakety
+        d("fuel_cell", "BLAZE_POWDER", "&6⛽ Palivový článek", "&7Na jeden let raketou");
+        d("uran_cell", "SLIME_BALL", "&a⛽ Uranový článek", "&7Na jeden let – i na Venuši");
+        d("hull", "IRON_BLOCK", "&f🛡 Trup rakety", "&7Montážní linka");
+        d("engine", "BLAST_FURNACE", "&c🔥 Raketový motor", "&7Montážní linka");
+        d("navigation", "COMPASS", "&b🧭 Navigace", "&7Montážní linka");
+        d("heat_shield", "NETHERITE_SCRAP", "&6🔥 Tepelný štít", "&7Bez něj neletíš na Venuši");
+        d("rocket", "FIREWORK_ROCKET", "&c&l🚀 Raketa", "&7Postav se na raketovou rampu", "&7a klikni na ni pravým tlačítkem");
+        d("oxygen_helmet", "IRON_HELMET", "&b🫧 Kyslíková helma", "&7Bez ní se na Měsíci a Venuši dusíš");
+        d("wrench", "IRON_HOE", "&e🔧 Klíč", "&7Pravý klik na stroj = ukáže stav pohonu", "&7Shift + pravý klik = sebere stroj");
+        d("cog", "STICK", "&7Ozubené kolo", "&8(model pro stroje)");
+        // stroje a rudy (vlastní bloky)
+        b("meteorit_ore", 1, "&5☄ Meteoritová ruda", "&7Těž krumpáčem");
+        b("titan_ore", 2, "&f⬡ Titanová ruda", "&7Těž krumpáčem");
+        b("uran_ore", 3, "&a☢ Uranová ruda", "&7Těž krumpáčem");
+        b("solar", 4, "&e☀ Solární panel", "&7Vyrábí pohon, když na něj svítí slunce", "&7Napoj hřídelí (hromosvod) ke strojům");
+        b("motor", 5, "&6⚙ Motor", "&7Vyrábí pohon z uhlí (pravý klik s uhlím)");
+        b("crusher", 6, "&7⚒ Drtič", "&7Z 1 suroviny udělá 2 prachy", "&7Pravý klik se surovinou v ruce");
+        b("assembler", 7, "&b🔩 Montážní linka", "&7Vyrábí díly rakety (pravý klik)");
+        b("launchpad", 8, "&c🚀 Raketová rampa", "&7Postav, stoupni si a klikni s raketou");
+        b("battery", 9, "&a🔋 Baterie", "&7Ukládá pohon na noc");
+    }
+    private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
+    private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{"NOTE_BLOCK", name, String.join("\n", lore)}); }
+
+    public static ItemStack item(String id, int amount) {
+        String[] d = DEF.get(id);
+        ItemStack it = U.item(Material.valueOf(d[0]), amount, d[1], d[2].split("\n"));
+        ItemMeta m = it.getItemMeta();
+        m.setItemModel(new NamespacedKey("squarestar", id));
+        if (BLOCK.containsKey(id)) m.setMaxStackSize(64);
+        it.setItemMeta(m);
+        return U.tag(it, TAG, id);
+    }
+    public static String id(ItemStack it) { return U.tagOf(it, TAG); }
+    public static boolean is(ItemStack it, String id) { return id.equals(id(it)); }
+
+    // ---------------- vlastní bloky ----------------
+    public static void place(Block b, String id) {
+        NoteBlock nb = (NoteBlock) Material.NOTE_BLOCK.createBlockData();
+        nb.setInstrument(Instrument.BANJO); nb.setNote(new Note(BLOCK.get(id))); nb.setPowered(false);
+        b.setBlockData(nb, false);
+    }
+    /** id vlastního bloku, nebo null */
+    public static String blockId(Block b) {
+        if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb) || nb.getInstrument() != Instrument.BANJO) return null;
+        int n = nb.getNote().getId();
+        for (var e : BLOCK.entrySet()) if (e.getValue() == n) return e.getKey();
+        return null;
+    }
+
+    // ---------------- recepty ----------------
+    public static void recipes(SquareStar pl) {
+        RecipeChoice met = new RecipeChoice.MaterialChoice(Material.ECHO_SHARD), ti = new RecipeChoice.MaterialChoice(Material.NETHER_BRICK);   // značku hlídá Machines.craft
+        shaped(pl, "solar", 2, new String[]{"GGG", "MDM", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'M', met, 'D', new RecipeChoice.MaterialChoice(Material.DAYLIGHT_DETECTOR), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "motor", 1, new String[]{"ITI", "IFI", "IRI"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'F', new RecipeChoice.MaterialChoice(Material.FURNACE), 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE));
+        shaped(pl, "crusher", 1, new String[]{"IPI", "MSM", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'P', new RecipeChoice.MaterialChoice(Material.PISTON), 'M', met, 'S', new RecipeChoice.MaterialChoice(Material.STONECUTTER));
+        shaped(pl, "assembler", 1, new String[]{"TCT", "RMR", "TTT"}, 'T', ti, 'C', new RecipeChoice.MaterialChoice(Material.CRAFTING_TABLE), 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE_BLOCK), 'M', met);
+        shaped(pl, "launchpad", 1, new String[]{"YTY", "TTT"}, 'Y', new RecipeChoice.MaterialChoice(Material.YELLOW_CONCRETE), 'T', ti);
+        shaped(pl, "battery", 1, new String[]{"TRT", "TCT", "TRT"}, 'T', ti, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE_BLOCK), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_BLOCK));
+        shaped(pl, "wrench", 1, new String[]{" I ", " MI", "I  "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
+        // pec: surovina -> 1 ingot, prach -> 1 ingot (drtič tedy zdvojnásobí výnos)
+        smelt(pl, "meteorit_raw", "meteorit_plate"); smelt(pl, "meteorit_dust", "meteorit_plate");
+        smelt(pl, "titan_raw", "titan_ingot"); smelt(pl, "titan_dust", "titan_ingot");
+        smelt(pl, "uran_raw", "uran_ingot"); smelt(pl, "uran_dust", "uran_ingot");
+    }
+    /** recept -> potřebné vesmírné suroviny (id -> počet), hlídá se při craftění */
+    public static final Map<String, Map<String, Integer>> NEED = new java.util.HashMap<>();
+    /** pec: materiál -> id vesmírné suroviny, kterou smí tavit */
+    public static final Map<Material, String> SMELT = new java.util.HashMap<>();
+    private static void shaped(SquareStar pl, String out, int n, String[] shape, Object... keys) {
+        Map<String, Integer> need = new java.util.HashMap<>();
+        for (String row : shape) for (char c : row.toCharArray()) for (int i = 0; i < keys.length; i += 2) if ((Character) keys[i] == c && keys[i + 1] instanceof RecipeChoice.MaterialChoice mc) {
+            Material m = mc.getChoices().get(0); String id = m == Material.ECHO_SHARD ? "meteorit_plate" : m == Material.NETHER_BRICK ? "titan_ingot" : null;
+            if (id != null) need.merge(id, 1, Integer::sum); }
+        NEED.put("sv_" + out, need);
+        NamespacedKey k = new NamespacedKey(pl, "sv_" + out);
+        Bukkit.removeRecipe(k);
+        ShapedRecipe r = new ShapedRecipe(k, item(out, n)).shape(shape);
+        for (int i = 0; i < keys.length; i += 2) r.setIngredient((Character) keys[i], (RecipeChoice) keys[i + 1]);
+        Bukkit.addRecipe(r);
+    }
+    private static void smelt(SquareStar pl, String in, String out) {
+        SMELT.put(Material.valueOf(DEF.get(in)[0]), in);
+        NamespacedKey k = new NamespacedKey(pl, "sv_smelt_" + in);
+        Bukkit.removeRecipe(k);
+        Bukkit.addRecipe(new FurnaceRecipe(k, item(out, 1), new RecipeChoice.MaterialChoice(Material.valueOf(DEF.get(in)[0])), 0.7f, 160));
+        NamespacedKey k2 = new NamespacedKey(pl, "sv_blast_" + in);
+        Bukkit.removeRecipe(k2);
+        Bukkit.addRecipe(new BlastingRecipe(k2, item(out, 1), new RecipeChoice.MaterialChoice(Material.valueOf(DEF.get(in)[0])), 0.7f, 80));
+    }
+}

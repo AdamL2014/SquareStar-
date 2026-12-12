@@ -1,0 +1,328 @@
+package cz.adrrex.squarestar.survival;
+
+import cz.adrrex.squarestar.SquareStar;
+import cz.adrrex.squarestar.U;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.*;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.FurnaceSmeltEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Transformation;
+import org.jetbrains.annotations.NotNull;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * Stroje ve stylu Create: pohon vyrábí solární panely (ve dne), motor (uhlí) a baterie (zásoba).
+ * Pohon se šíří hřídelemi (hromosvody) a sousedními stroji. Drtič a montážní linka běží jen s dostatkem pohonu.
+ * Ozubená kola na strojích se točí, když síť má pohon.
+ */
+public final class Machines implements Listener {
+    static final Set<String> MACHINE = Set.of("solar", "motor", "crusher", "assembler", "battery", "launchpad");
+    static final Map<String, Integer> NEED = Map.of("crusher", 8, "assembler", 12);
+    static final int SOLAR = 4, MOTOR = 16, BAT_CAP = 4000;
+    static final Map<String, String[]> CRUSH = new HashMap<>();
+    static {
+        CRUSH.put("meteorit_raw", new String[]{"meteorit_dust", "2"}); CRUSH.put("titan_raw", new String[]{"titan_dust", "2"}); CRUSH.put("uran_raw", new String[]{"uran_dust", "2"});
+        CRUSH.put("COBBLESTONE", new String[]{"GRAVEL", "1"}); CRUSH.put("GRAVEL", new String[]{"SAND", "1"}); CRUSH.put("STONE", new String[]{"COBBLESTONE", "1"});
+    }
+    /** recepty montážní linky: výsledek, počet, suroviny (id nebo MATERIÁL : počet) */
+    static final String[][] ASM = {
+            {"hull", "1", "titan_ingot:6", "IRON_BLOCK:2"},
+            {"engine", "1", "titan_ingot:4", "BLAZE_ROD:2", "meteorit_plate:1"},
+            {"navigation", "1", "COMPASS:1", "meteorit_plate:2", "REDSTONE:4", "DIAMOND:1"},
+            {"rocket", "1", "hull:2", "engine:1", "navigation:1"},
+            {"fuel_cell", "2", "COAL:8", "titan_dust:2"},
+            {"uran_cell", "2", "uran_ingot:2", "titan_dust:1"},
+            {"oxygen_helmet", "1", "titan_ingot:3", "GLASS:2"},
+            {"heat_shield", "1", "meteorit_plate:6", "OBSIDIAN:4"},
+            {"wrench", "1", "IRON_INGOT:3", "meteorit_plate:1"},
+    };
+
+    static final class M {
+        final String type, world; final int x, y, z;
+        int fuel, energy, gen, need, job = -1, jobT; boolean powered;
+        final Map<String, Integer> buf = new LinkedHashMap<>();
+        ItemDisplay cog; float angle;
+        M(String type, String world, int x, int y, int z) { this.type = type; this.world = world; this.x = x; this.y = y; this.z = z; }
+        String key() { return key(world, x, y, z); }
+        static String key(String w, int x, int y, int z) { return w + "," + x + "," + y + "," + z; }
+        Block block() { World w = Bukkit.getWorld(world); return w == null ? null : w.getBlockAt(x, y, z); }
+        boolean loaded() { World w = Bukkit.getWorld(world); return w != null && w.isChunkLoaded(x >> 4, z >> 4); }
+    }
+
+    private final SquareStar pl;
+    final Map<String, M> all = new HashMap<>();
+    private final File file;
+    private int tick;
+
+    public Machines(SquareStar pl) {
+        this.pl = pl;
+        file = pl.dataFile("sv-machines.yml");
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+        for (String k : y.getKeys(false)) {
+            var s = y.getConfigurationSection(k); if (s == null) continue;
+            M m = new M(s.getString("type"), s.getString("world"), s.getInt("x"), s.getInt("y"), s.getInt("z"));
+            m.fuel = s.getInt("fuel"); m.energy = s.getInt("energy");
+            var b = s.getConfigurationSection("buf"); if (b != null) for (String id : b.getKeys(false)) m.buf.put(id, b.getInt(id));
+            all.put(m.key(), m);
+        }
+        Bukkit.getScheduler().runTaskTimer(pl, this::network, 20, 20);
+        Bukkit.getScheduler().runTaskTimer(pl, this::save, 20L * 120, 20L * 120);
+    }
+    public void save() {
+        YamlConfiguration y = new YamlConfiguration(); int i = 0;
+        for (M m : all.values()) { String k = "m" + i++;
+            y.set(k + ".type", m.type); y.set(k + ".world", m.world); y.set(k + ".x", m.x); y.set(k + ".y", m.y); y.set(k + ".z", m.z); y.set(k + ".fuel", m.fuel); y.set(k + ".energy", m.energy);
+            for (var e : m.buf.entrySet()) y.set(k + ".buf." + e.getKey(), e.getValue()); }
+        try { y.save(file); } catch (Exception ex) { pl.getLogger().warning("sv-machines.yml: " + ex.getMessage()); }
+    }
+    public void shutdown() { save(); for (M m : all.values()) if (m.cog != null) m.cog.remove(); }
+    M at(Block b) { return all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())); }
+
+    // ---------------- síť pohonu ----------------
+    private static boolean shaft(Block b) { return b.getType().name().contains("LIGHTNING_ROD"); }
+    private void network() {
+        tick++;
+        Set<String> done = new HashSet<>();
+        for (M start : new ArrayList<>(all.values())) {
+            if (done.contains(start.key()) || !start.loaded()) continue;
+            Block sb = start.block();
+            if (sb == null || !start.type.equals(SvItems.blockId(sb))) { if (sb != null && sb.getChunk().isLoaded()) remove(start); continue; }
+            // najdi všechny stroje propojené hřídelemi
+            List<M> net = new ArrayList<>(); Deque<Block> q = new ArrayDeque<>(); Set<Block> seen = new HashSet<>();
+            q.add(sb); seen.add(sb);
+            while (!q.isEmpty() && seen.size() < 400) {
+                Block b = q.poll(); M m = at(b);
+                if (m != null) { net.add(m); done.add(m.key()); }
+                for (BlockFace f : new BlockFace[]{BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+                    Block n = b.getRelative(f);
+                    if (seen.contains(n) || !n.getChunk().isLoaded()) continue;
+                    if (shaft(n) || at(n) != null) { seen.add(n); q.add(n); }
+                }
+            }
+            int gen = 0, need = 0;
+            for (M m : net) {
+                Block b = m.block();
+                switch (m.type) {
+                    case "solar" -> { World w = b.getWorld(); long t = w.getTime() % 24000; boolean day = (t < 12300 || t > 23850) || w.getName().equals("ss_moon") || w.getName().equals("ss_station");   // ve vesmíru svítí slunce pořád
+                        if (day && b.getRelative(BlockFace.UP).getLightFromSky() >= 14) gen += SOLAR; }
+                    case "motor" -> { if (m.fuel > 0) { m.fuel -= 20; gen += MOTOR; if (tick % 3 == 0) b.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, b.getLocation().add(0.5, 1.1, 0.5), 1, 0.1, 0, 0.1, 0.01); } }
+                    case "crusher" -> { if (!m.buf.isEmpty()) need += NEED.get("crusher"); }
+                    case "assembler" -> { if (m.job >= 0) need += NEED.get("assembler"); }
+                    default -> {}
+                }
+            }
+            // baterie: přebytek ukládá, nedostatek doplní
+            List<M> bats = net.stream().filter(m -> m.type.equals("battery")).toList();
+            int extra = gen - need;
+            if (extra > 0) for (M bt : bats) { int put = Math.min(extra, BAT_CAP - bt.energy); bt.energy += put; extra -= put; if (extra <= 0) break; }
+            else if (extra < 0) for (M bt : bats) { int take = Math.min(-extra, bt.energy); bt.energy -= take; extra += take; gen += take; if (extra >= 0) break; }
+            boolean ok = gen > 0 && gen >= need;
+            for (M m : net) { m.gen = gen; m.need = need; m.powered = ok; }
+            for (M m : net) work(m);
+        }
+        // otáčení ozubených kol (plynule přes interpolaci)
+        for (M m : all.values()) cog(m);
+    }
+    private void work(M m) {
+        Block b = m.block();
+        if (m.type.equals("crusher") && m.powered && !m.buf.isEmpty() && tick % 2 == 0) {
+            var e = m.buf.entrySet().iterator().next(); String in = e.getKey();
+            if (e.getValue() <= 1) m.buf.remove(in); else m.buf.put(in, e.getValue() - 1);
+            String[] out = CRUSH.get(in); int n = Integer.parseInt(out[1]);
+            ItemStack it = SvItems.DEF.containsKey(out[0]) ? SvItems.item(out[0], n) : new ItemStack(Material.valueOf(out[0]), n);
+            b.getWorld().dropItem(b.getLocation().add(0.5, 1.2, 0.5), it).setVelocity(new org.bukkit.util.Vector(0, 0.15, 0));
+            b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 1, 0.5), 12, 0.25, 0.1, 0.25, Material.STONE.createBlockData());
+            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 0.9f);
+        }
+        if (m.type.equals("assembler") && m.job >= 0 && m.powered) {
+            m.jobT -= 20;
+            b.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, b.getLocation().add(0.5, 1.1, 0.5), 6, 0.3, 0.1, 0.3, 0.05);
+            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_PISTON_EXTEND, 0.3f, 1.6f);
+            if (m.jobT <= 0) {
+                String[] r = ASM[m.job]; m.job = -1;
+                b.getWorld().dropItem(b.getLocation().add(0.5, 1.2, 0.5), SvItems.item(r[0], Integer.parseInt(r[1])));
+                b.getWorld().playSound(b.getLocation(), Sound.BLOCK_ANVIL_USE, 0.6f, 1.4f);
+            }
+        }
+    }
+    private void cog(M m) {
+        if (!m.loaded() || m.type.equals("solar") || m.type.equals("launchpad")) { if (m.cog != null && !m.loaded()) { m.cog.remove(); m.cog = null; } return; }
+        Block b = m.block(); if (b == null) return;
+        if (m.cog == null || !m.cog.isValid()) {
+            m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 1.03, 0.5), ItemDisplay.class, d -> {
+                d.setItemStack(SvItems.item("cog", 1)); d.setPersistent(false); d.setInterpolationDuration(20);
+                d.setTransformation(tr(0)); d.setBrightness(new Display.Brightness(12, 12)); });
+        }
+        boolean spin = m.gen > 0;
+        if (spin) { m.angle += (float) Math.PI * (m.type.equals("motor") ? 1.0f : 0.6f); m.cog.setInterpolationDelay(0); m.cog.setTransformation(tr(m.angle)); }
+    }
+    private static Transformation tr(float a) {
+        // ležící ozubené kolo otočené kolem svislé osy
+        return new Transformation(new Vector3f(), new AxisAngle4f(a, 0, 1, 0).get(new org.joml.Quaternionf()).mul(new org.joml.Quaternionf().rotateX((float) Math.PI / 2)), new Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf());
+    }
+    private void remove(M m) { all.remove(m.key()); if (m.cog != null) m.cog.remove(); }
+
+    // ---------------- stavění a těžba ----------------
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void place(BlockPlaceEvent e) {
+        String id = SvItems.id(e.getItemInHand());
+        Block b = e.getBlockPlaced();
+        if (id != null && SvItems.BLOCK.containsKey(id)) {
+            SvItems.place(b, id);
+            if (MACHINE.contains(id)) { all.put(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()), new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+                U.bar(e.getPlayer(), "&a✔ " + SvItems.DEF.get(id)[1] + " &7– propoj ho hřídelí (hromosvodem) se zdrojem pohonu"); }
+        } else if (b.getType() == Material.NOTE_BLOCK) {
+            // obyčejný nota-blok vždy ve výchozím stavu (ostatní stavy patří vesmírným blokům)
+            org.bukkit.block.data.type.NoteBlock nb = (org.bukkit.block.data.type.NoteBlock) Material.NOTE_BLOCK.createBlockData();
+            b.setBlockData(nb, false);
+        }
+    }
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void brk(BlockBreakEvent e) {
+        String id = SvItems.blockId(e.getBlock()); if (id == null) return;
+        e.setDropItems(false);
+        Block b = e.getBlock(); Location l = b.getLocation().add(0.5, 0.5, 0.5);
+        if (e.getPlayer().getGameMode() == GameMode.CREATIVE) { M m = at(b); if (m != null) remove(m); return; }
+        switch (id) {
+            case "meteorit_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("meteorit_raw", 1 + (Math.random() < 0.3 ? 1 : 0))); e.setExpToDrop(4); }
+            case "titan_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("titan_raw", 1)); e.setExpToDrop(3); }
+            case "uran_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("uran_raw", 1)); e.setExpToDrop(5); }
+            default -> {
+                M m = at(b);
+                if (m != null) { for (var en : m.buf.entrySet()) { String k = en.getKey();
+                        b.getWorld().dropItemNaturally(l, SvItems.DEF.containsKey(k) ? SvItems.item(k, en.getValue()) : new ItemStack(Material.valueOf(k), en.getValue())); }
+                    remove(m); }
+                b.getWorld().dropItemNaturally(l, SvItems.item(id, 1));
+            }
+        }
+    }
+    /** nota-bloky se nesmí samy měnit (jinak by se z rudy stal jiný blok) */
+    @EventHandler public void physics(BlockPhysicsEvent e) { if (e.getBlock().getType() == Material.NOTE_BLOCK) e.setCancelled(true); }
+    @EventHandler public void note(NotePlayEvent e) { if (SvItems.blockId(e.getBlock()) != null) e.setCancelled(true); }
+    @EventHandler public void piston(BlockPistonExtendEvent e) { for (Block b : e.getBlocks()) if (SvItems.blockId(b) != null) { e.setCancelled(true); return; } }
+    @EventHandler public void pistonR(BlockPistonRetractEvent e) { for (Block b : e.getBlocks()) if (SvItems.blockId(b) != null) { e.setCancelled(true); return; } }
+    @EventHandler public void boom(EntityExplodeEvent e) { e.blockList().removeIf(b -> at(b) != null); }
+    @EventHandler public void boom2(BlockExplodeEvent e) { e.blockList().removeIf(b -> at(b) != null); }
+
+    // ---------------- používání strojů ----------------
+    @EventHandler(priority = EventPriority.HIGH) public void use(PlayerInteractEvent e) {
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || e.getClickedBlock() == null) return;
+        Block b = e.getClickedBlock(); String id = SvItems.blockId(b);
+        if (id == null) return;
+        Player p = e.getPlayer(); ItemStack hand = p.getInventory().getItemInMainHand();
+        if (p.isSneaking() && !SvItems.is(hand, "wrench")) return;   // shift = postavit blok vedle
+        e.setCancelled(true);
+        M m = at(b);
+        if (SvItems.is(hand, "wrench")) {
+            if (p.isSneaking() && m != null) { b.setType(Material.AIR); brkDrop(b, m, id); return; }
+            if (m != null) U.msg(p, "&e🔧 " + SvItems.DEF.get(id)[1] + "&7: pohon &f" + m.gen + " &7/ potřeba &f" + m.need + (m.powered ? " &a✔ běží" : " &c✘ málo pohonu")
+                    + (m.type.equals("battery") ? " &7| baterie &a" + m.energy * 100 / BAT_CAP + "%" : "") + (m.type.equals("motor") ? " &7| palivo &6" + m.fuel / 20 + " s" : ""));
+            return;
+        }
+        if (m == null) return;
+        switch (m.type) {
+            case "motor" -> {
+                int burn = hand.getType() == Material.COAL || hand.getType() == Material.CHARCOAL ? 20 * 40 : hand.getType() == Material.COAL_BLOCK ? 20 * 400 : hand.getType() == Material.BLAZE_ROD ? 20 * 60 : 0;
+                if (burn == 0 || !Lobbyless.tagless(hand)) { U.bar(p, "&6⚙ Motor: &7přilož uhlí, dřevěné uhlí, blok uhlí nebo blaze rod &8(palivo " + m.fuel / 20 + " s)"); return; }
+                hand.setAmount(hand.getAmount() - 1); m.fuel = Math.min(m.fuel + burn, 20 * 3600);
+                U.bar(p, "&6⚙ Motor: palivo &f" + m.fuel / 20 + " s"); p.playSound(b.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.2f);
+            }
+            case "crusher" -> {
+                String in = SvItems.id(hand); if (in == null && Lobbyless.tagless(hand)) in = hand.getType().name();
+                if (in == null || !CRUSH.containsKey(in)) { U.bar(p, "&7⚒ Drtič: vlož surový meteorit, titan, uran nebo kámen &8(ve frontě: " + m.buf.values().stream().mapToInt(Integer::intValue).sum() + ")"); return; }
+                m.buf.merge(in, hand.getAmount(), Integer::sum); p.getInventory().setItemInMainHand(null);
+                U.bar(p, "&7⚒ Drtič drtí… " + (m.powered ? "&a(pohon OK)" : "&c(chybí pohon – připoj solární panel nebo motor)"));
+            }
+            case "assembler" -> openAsm(p, m);
+            case "battery" -> U.bar(p, "&a🔋 Baterie: &f" + m.energy * 100 / BAT_CAP + "% &7nabito");
+            case "solar" -> U.bar(p, "&e☀ Solární panel: " + (m.gen > 0 ? "&avyrábí pohon" : "&7nesvítí na něj slunce"));
+            case "launchpad" -> SvSurvival.I.rocket.pad(p, b);
+            default -> {}
+        }
+    }
+    private void brkDrop(Block b, M m, String id) {
+        Location l = b.getLocation().add(0.5, 0.5, 0.5);
+        for (var en : m.buf.entrySet()) { String k = en.getKey(); b.getWorld().dropItemNaturally(l, SvItems.DEF.containsKey(k) ? SvItems.item(k, en.getValue()) : new ItemStack(Material.valueOf(k), en.getValue())); }
+        remove(m); b.getWorld().dropItemNaturally(l, SvItems.item(id, 1));
+    }
+
+    // ---------------- montážní linka ----------------
+    static final class Asm implements InventoryHolder { Inventory inv; M m; @Override public @NotNull Inventory getInventory() { return inv; } }
+    private void openAsm(Player p, M m) {
+        Asm h = new Asm(); h.m = m; Inventory inv = Bukkit.createInventory(h, 27, U.c("&8🔩 Montážní linka " + (m.powered || m.gen > 0 ? "&a⚡" : "&c✘ bez pohonu"))); h.inv = inv;
+        for (int i = 0; i < ASM.length; i++) {
+            String[] r = ASM[i]; List<String> lore = new ArrayList<>(); lore.add("&7Potřebuješ:");
+            for (int k = 2; k < r.length; k++) { String[] q = r[k].split(":"); boolean has = count(p, q[0]) >= Integer.parseInt(q[1]);
+                lore.add((has ? "&a✔ " : "&c✘ ") + q[1] + "× " + (SvItems.DEF.containsKey(q[0]) ? SvItems.DEF.get(q[0])[1] : "&f" + q[0].toLowerCase().replace('_', ' '))); }
+            lore.add(""); lore.add(m.job >= 0 ? "&eLinka právě vyrábí…" : "&eKlikni pro výrobu &7(spotřebuje " + NEED.get("assembler") + " pohonu)");
+            ItemStack ic = SvItems.item(r[0], Integer.parseInt(r[1]));
+            var meta = ic.getItemMeta(); List<net.kyori.adventure.text.Component> l = new ArrayList<>(); for (String s : lore) l.add(U.c(s)); meta.lore(l); ic.setItemMeta(meta);
+            inv.setItem(i < 7 ? 10 + i : 19 + (i - 7) + 3, ic);
+        }
+        p.openInventory(inv);
+    }
+    @EventHandler public void asmClick(InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof Asm h) || !(e.getWhoClicked() instanceof Player p)) return;
+        e.setCancelled(true);
+        ItemStack c = e.getCurrentItem(); String out = SvItems.id(c); if (out == null || e.getClickedInventory() != e.getInventory()) return;
+        int idx = -1; for (int i = 0; i < ASM.length; i++) if (ASM[i][0].equals(out)) idx = i;
+        if (idx < 0) return;
+        if (h.m.job >= 0) { U.bar(p, "&eLinka už něco vyrábí, počkej."); return; }
+        String[] r = ASM[idx];
+        for (int k = 2; k < r.length; k++) { String[] q = r[k].split(":"); if (count(p, q[0]) < Integer.parseInt(q[1])) { U.bar(p, "&cChybí ti suroviny."); p.playSound(p, Sound.ENTITY_VILLAGER_NO, 1, 1); return; } }
+        for (int k = 2; k < r.length; k++) { String[] q = r[k].split(":"); take(p, q[0], Integer.parseInt(q[1])); }
+        h.m.job = idx; h.m.jobT = 20 * 6;
+        p.closeInventory(); U.bar(p, "&b🔩 Montážní linka vyrábí " + SvItems.DEF.get(out)[1] + " &7(6 s s pohonem)");
+    }
+    static int count(Player p, String what) {
+        int n = 0;
+        for (ItemStack it : p.getInventory().getStorageContents()) if (it != null && matches(it, what)) n += it.getAmount();
+        return n;
+    }
+    static void take(Player p, String what, int n) {
+        for (ItemStack it : p.getInventory().getStorageContents()) { if (n <= 0) return; if (it == null || !matches(it, what)) continue;
+            int t = Math.min(n, it.getAmount()); it.setAmount(it.getAmount() - t); n -= t; }
+    }
+    static boolean matches(ItemStack it, String what) {
+        if (SvItems.DEF.containsKey(what)) return SvItems.is(it, what);
+        return it.getType().name().equals(what) && Lobbyless.tagless(it);
+    }
+
+    // ---------------- hlídání receptů a pece ----------------
+    @EventHandler public void craft(PrepareItemCraftEvent e) {
+        if (!(e.getRecipe() instanceof org.bukkit.Keyed k)) return;
+        String key = k.getKey().getKey();
+        Map<String, Integer> need = SvItems.NEED.get(key);
+        Map<String, Integer> have = new HashMap<>(); boolean foreign = false;
+        for (ItemStack it : e.getInventory().getMatrix()) { if (it == null) continue; String id = SvItems.id(it); if (id != null) have.merge(id, 1, Integer::sum);
+            else if (need != null && (it.getType() == Material.ECHO_SHARD || it.getType() == Material.NETHER_BRICK)) foreign = true; }
+        if (need == null) { if (!have.isEmpty()) e.getInventory().setResult(null); return; }   // vesmírné věci nejdou do obyčejných receptů
+        if (foreign || !need.equals(have)) e.getInventory().setResult(null);
+    }
+    @EventHandler public void smelt(FurnaceSmeltEvent e) {
+        String need = SvItems.SMELT.get(e.getSource().getType());
+        if (need == null) { if (SvItems.id(e.getSource()) != null) e.setCancelled(true); return; }
+        if (!need.equals(SvItems.id(e.getSource()))) e.setCancelled(true);
+    }
+
+    /** pomůcka: předmět bez značek pluginu */
+    static final class Lobbyless { static boolean tagless(ItemStack it) { return it == null || !it.hasItemMeta() || it.getItemMeta().getPersistentDataContainer().getKeys().isEmpty(); } }
+}

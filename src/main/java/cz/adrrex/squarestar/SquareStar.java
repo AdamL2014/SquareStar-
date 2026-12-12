@@ -32,6 +32,7 @@ public final class SquareStar extends JavaPlugin {
     public Motd motd;
     public Pack pack;
     public Lobby lobby;
+    public cz.adrrex.squarestar.survival.SvSurvival survival;
     public Ranks ranks;
     public LobbyFx fx;
     public Cosmetics cosmetics;
@@ -111,6 +112,29 @@ public final class SquareStar extends JavaPlugin {
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();
         new Announcer(this);
+        survival = new cz.adrrex.squarestar.survival.SvSurvival(this);
+        bind("survival", (snd, cmd, lbl, args) -> {
+            if (!(snd instanceof Player p)) return true;
+            if (args.length > 0 && args[0].toLowerCase().startsWith("rec")) {
+                for (String l : new String[]{"&e&l☀ Recepty survivalu &7(ponk):",
+                        "&e☀ Solární panel &7= 3 sklo, 2 meteoritové pláty, denní senzor, 3 železo",
+                        "&6⚙ Motor &7= 6 železo, titanový ingot, pec, redstone",
+                        "&7⚒ Drtič &7= 5 železo, píst, 2 meteoritové pláty, kameník",
+                        "&b🔩 Montážní linka &7= 5 titan, ponk, 2 redstone bloky, meteoritový plát",
+                        "&a🔋 Baterie &7= 4 titan, 2 redstone bloky, měděný blok",
+                        "&c🚀 Raketová rampa &7= 4 titan, 2 žlutý beton",
+                        "&f⚡ Hřídel &7= hromosvod (měděný) – vede pohon mezi stroji",
+                        "&7Díly rakety, palivo a kyslíkovou helmu vyrobíš na &bmontážní lince&7."}) U.msg(p, l);
+                return true; }
+            if (args.length > 0 && args[0].equalsIgnoreCase("meteor") && p.isOp() && survival.is(p.getWorld())) { survival.meteor(p.getWorld(), p.getLocation().getBlockX() + 20, p.getLocation().getBlockZ()); return true; }
+            if (args.length > 0 && args[0].equalsIgnoreCase("give") && p.isOp()) { for (String id : cz.adrrex.squarestar.survival.SvItems.DEF.keySet()) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.endsWith("_ore") ? 8 : 4)); return true; }
+            survival.enter(p); return true; }, null);
+        bind("stroje", (snd, cmd, lbl, args) -> {
+            if (!(snd instanceof Player p)) return true;
+            if (redstone == null || p.getWorld() != redstone.world) { U.msg(p, "&cStroje si zdarma vezmeš jen na svém pozemku v redstone týdnu. V survivalu si je vyrob."); return true; }
+            for (String id : new String[]{"solar", "motor", "battery", "crusher", "assembler", "wrench"}) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.equals("solar") ? 8 : 2));
+            p.getInventory().addItem(new org.bukkit.inventory.ItemStack(Material.LIGHTNING_ROD, 32), new org.bukkit.inventory.ItemStack(Material.COAL, 32));
+            U.msg(p, "&a⚙ Vesmírné stroje do redstone týdne: &7spoj solární panely a motor hřídelemi (hromosvody) se stroji!"); return true; }, null);
         pm.registerEvents(new SkiShop(this), this);
         bind("lyze", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) SkiShop.open(p); return true; }, null);
         bind("web", (snd, cmd, lbl, args) -> {   // /web = kód pro přihlášení na webu
@@ -170,7 +194,7 @@ public final class SquareStar extends JavaPlugin {
     }
 
     @Override public void onDisable() {
-        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); }
+        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) survival.machines.shutdown(); }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);
@@ -250,6 +274,8 @@ public final class SquareStar extends JavaPlugin {
     }
 
     public void applyGravity(Player p) {
+        Double sg = cz.adrrex.squarestar.survival.SvSurvival.gravity(p.getWorld());
+        if (sg != null) { set(p, Attribute.GRAVITY, sg); set(p, Attribute.SAFE_FALL_DISTANCE, sg < 0.05 ? 10 : 3); set(p, Attribute.JUMP_STRENGTH, 0.41999998688697815); return; }
         boolean space = isSpaceWorld(p.getWorld()) && getConfig().getBoolean("gravity.enabled", true);
         double g = space ? getConfig().getDouble("gravity.value", 0.03) : 0.08;
         if (space && games != null) { var gm = games.of(p); if (gm != null && gm.eventGravity != null) g = gm.eventGravity; else if (gm != null && gm.gravity() != null) g = gm.gravity(); }

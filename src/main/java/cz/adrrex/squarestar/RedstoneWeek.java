@@ -55,7 +55,7 @@ public final class RedstoneWeek implements Listener {
     public static boolean voting() { return LocalDate.now().getDayOfWeek() == DayOfWeek.SUNDAY; }
     public String theme() {
         List<String> t = pl.getConfig().getStringList("redstone.themes");
-        if (t.isEmpty()) t = List.of("Automatické dveře", "Tajný vchod", "Farma na cukrovou třtinu", "Výtah", "Kódový zámek",
+        if (t.isEmpty()) t = List.of("Automatické dveře", "Tajný vchod", "Vesmírná továrna (solární panely, hřídele a stroje – /stroje)", "Výtah", "Kódový zámek",
                 "Hudební automat", "Odpočet a raketa", "Automatická lampa", "Sorter itemů", "Past na kamaráda", "Kalkulačka", "Vesmírný hangár");
         return t.get(LocalDate.now().get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % t.size());
     }

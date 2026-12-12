@@ -1,0 +1,138 @@
+package cz.adrrex.squarestar.survival;
+
+import org.bukkit.Material;
+import org.bukkit.block.Biome;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.generator.BiomeProvider;
+import org.bukkit.generator.BlockPopulator;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.generator.LimitedRegion;
+import org.bukkit.generator.WorldInfo;
+import org.bukkit.util.noise.SimplexOctaveGenerator;
+
+import java.util.List;
+import java.util.Random;
+
+/** Generátory planet a rudy do survivalu. */
+public final class Gen {
+    private Gen() {}
+
+    /** společný základ: terén z šumu + krátery */
+    abstract static class Planet extends ChunkGenerator {
+        abstract int base(); abstract double amp();
+        abstract Material top(Random r); abstract Material mid(Random r); abstract Material deep(Random r);
+        abstract String ore(); abstract double oreChance();
+        Material liquid() { return null; } int liquidY() { return -999; }
+        private SimplexOctaveGenerator noise;
+        double height(WorldInfo w, int x, int z) {
+            if (noise == null) { noise = new SimplexOctaveGenerator(w.getSeed(), 4); noise.setScale(1 / 90.0); }
+            double h = base() + noise.noise(x, z, 0.5, 0.5, true) * amp();
+            // krátery: pravidelná síť 48×48, v každé buňce jeden kráter (náhodná poloha a velikost)
+            int cx = Math.floorDiv(x, 48), cz = Math.floorDiv(z, 48);
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                Random r = new Random(w.getSeed() ^ ((cx + dx) * 341873128712L + (cz + dz) * 132897987541L));
+                if (r.nextInt(3) == 0) continue;
+                double kx = (cx + dx) * 48 + 8 + r.nextInt(32), kz = (cz + dz) * 48 + 8 + r.nextInt(32), rad = 5 + r.nextInt(13);
+                double d = Math.hypot(x - kx, z - kz) / rad;
+                if (d < 1) h -= (1 - d * d) * rad * 0.45;
+                else if (d < 1.35) h += (1.35 - d) * rad * 0.35;   // val kolem kráteru
+            }
+            // místo pro přistávací rampu kolem 0,0 je rovné
+            double pd = Math.hypot(x, z); if (pd < 14) h = base(); else if (pd < 24) h = base() + (h - base()) * (pd - 14) / 10;
+            return h;
+        }
+        @Override public void generateNoise(WorldInfo w, Random rnd, int cx, int cz, ChunkData d) {
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                int wx = cx * 16 + x, wz = cz * 16 + z, h = (int) Math.round(height(w, wx, wz));
+                d.setBlock(x, w.getMinHeight(), z, Material.BEDROCK);
+                for (int y = w.getMinHeight() + 1; y <= h; y++) d.setBlock(x, y, z, y == h ? top(rnd) : y > h - 4 ? mid(rnd) : deep(rnd));
+                if (liquid() != null) for (int y = h + 1; y <= liquidY(); y++) d.setBlock(x, y, z, liquid());
+            }
+        }
+        @Override public List<BlockPopulator> getDefaultPopulators(org.bukkit.World w) { return List.of(new OrePop(ore(), oreChance(), -40, 120)); }
+        @Override public boolean shouldGenerateCaves() { return false; }
+        @Override public boolean shouldGenerateDecorations() { return false; }
+        @Override public boolean shouldGenerateMobs() { return false; }
+        @Override public boolean shouldGenerateStructures() { return false; }
+    }
+
+    /** Měsíc: šedý prach, hodně kráterů, meteoritová ruda */
+    public static final class Moon extends Planet {
+        int base() { return 70; } double amp() { return 6; }
+        Material top(Random r) { return r.nextInt(5) == 0 ? Material.LIGHT_GRAY_CONCRETE_POWDER : Material.WHITE_CONCRETE_POWDER; }
+        Material mid(Random r) { return r.nextBoolean() ? Material.ANDESITE : Material.SMOOTH_STONE; }
+        Material deep(Random r) { return r.nextInt(4) == 0 ? Material.TUFF : Material.STONE; }
+        String ore() { return "meteorit_ore"; } double oreChance() { return 0.012; }
+        @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.THE_VOID); }
+    }
+    /** Venuše: oranžová skála, lávová jezera, uran */
+    public static final class Venus extends Planet {
+        int base() { return 64; } double amp() { return 14; }
+        Material top(Random r) { return r.nextInt(6) == 0 ? Material.MAGMA_BLOCK : Material.ORANGE_TERRACOTTA; }
+        Material mid(Random r) { return r.nextBoolean() ? Material.RED_TERRACOTTA : Material.TERRACOTTA; }
+        Material deep(Random r) { return r.nextInt(3) == 0 ? Material.BASALT : Material.BLACKSTONE; }
+        String ore() { return "uran_ore"; } double oreChance() { return 0.01; }
+        @Override Material liquid() { return Material.LAVA; } @Override int liquidY() { return 56; }
+        @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.BASALT_DELTAS); }
+    }
+    /** vesmírná stanice: prázdný vesmír (stanici staví Sv) */
+    public static final class Void extends ChunkGenerator {
+        @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.THE_VOID); }
+    }
+    static BiomeProvider fixed(Biome b) {
+        return new BiomeProvider() {
+            @Override public Biome getBiome(WorldInfo w, int x, int y, int z) { return b; }
+            @Override public List<Biome> getBiomes(WorldInfo w) { return List.of(b); }
+        };
+    }
+
+    /** rozmístí vlastní rudu do kamene */
+    public static final class OrePop extends BlockPopulator {
+        final String ore; final double chance; final int minY, maxY;
+        public OrePop(String ore, double chance, int minY, int maxY) { this.ore = ore; this.chance = chance; this.minY = minY; this.maxY = maxY; }
+        @Override public void populate(WorldInfo w, Random r, int cx, int cz, LimitedRegion reg) {
+            BlockData data = data(ore);
+            int veins = (int) Math.round(chance * 400);
+            for (int v = 0; v < veins; v++) {
+                int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16), y = minY + r.nextInt(Math.max(1, maxY - minY));
+                for (int k = 0; k < 3 + r.nextInt(5); k++) {
+                    int bx = x + r.nextInt(3) - 1, by = y + r.nextInt(3) - 1, bz = z + r.nextInt(3) - 1;
+                    if (!reg.isInRegion(bx, by, bz)) continue;
+                    Material m = reg.getType(bx, by, bz);
+                    if (m == Material.STONE || m == Material.DEEPSLATE || m == Material.ANDESITE || m == Material.TUFF || m == Material.BLACKSTONE || m == Material.BASALT || m == Material.SMOOTH_STONE)
+                        reg.setBlockData(bx, by, bz, data);
+                }
+            }
+        }
+    }
+    /** survival: kráter po meteoritu s meteoritovou rudou (vzácně) */
+    public static final class CraterPop extends BlockPopulator {
+        @Override public void populate(WorldInfo w, Random r, int cx, int cz, LimitedRegion reg) {
+            if (r.nextInt(70) != 0) return;
+            int x = cx * 16 + 8, z = cz * 16 + 8;
+            int y = reg.getHighestBlockYAt(x, z);
+            if (y < 62 || !reg.isInRegion(x, y, z)) return;
+            Material surf = reg.getType(x, y, z);
+            if (surf == Material.WATER || surf.name().contains("LEAVES")) return;
+            int rad = 4 + r.nextInt(3);
+            BlockData ore = data("meteorit_ore");
+            for (int dx = -rad - 1; dx <= rad + 1; dx++) for (int dz = -rad - 1; dz <= rad + 1; dz++) {
+                double d = Math.hypot(dx, dz) / rad; if (d > 1.15) continue;
+                int depth = (int) Math.round((1 - Math.min(1, d) * Math.min(1, d)) * rad * 0.7);
+                for (int k = 0; k <= depth + 2; k++) {
+                    int by = y - k + 1;
+                    if (!reg.isInRegion(x + dx, by, z + dz)) continue;
+                    if (k < depth + 1) reg.setType(x + dx, by + 1, z + dz, Material.AIR);
+                    if (k == depth + 1) reg.setType(x + dx, by + 1, z + dz, d < 0.45 ? Material.MAGMA_BLOCK : r.nextInt(3) == 0 ? Material.COBBLED_DEEPSLATE : Material.BLACKSTONE);
+                    if (k == depth + 2 && d < 0.6) reg.setBlockData(x + dx, by + 1, z + dz, ore);
+                }
+            }
+            if (reg.isInRegion(x, y - (int) (rad * 0.7), z)) reg.setBlockData(x, y - (int) (rad * 0.7), z, ore);
+        }
+    }
+    static BlockData data(String id) {
+        org.bukkit.block.data.type.NoteBlock nb = (org.bukkit.block.data.type.NoteBlock) Material.NOTE_BLOCK.createBlockData();
+        nb.setInstrument(org.bukkit.Instrument.BANJO); nb.setNote(new org.bukkit.Note(SvItems.BLOCK.get(id))); nb.setPowered(false);
+        return nb;
+    }
+}
