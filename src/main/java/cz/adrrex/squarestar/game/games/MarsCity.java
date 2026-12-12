@@ -62,7 +62,7 @@ public final class MarsCity extends Game {
 
     public MarsCity(GameManager gm, int slot) { super(gm, GameType.MARSCITY, slot); }
 
-    @Override public List<String> maps() { return List.of("Nové Ares", "Neonové Ares"); }
+    @Override public List<String> maps() { return List.of("Mars City"); }   // jedno velké město, nevybírá se
     @Override protected int timeLimit() { return 600; }
     @Override protected GameMode mode() { return GameMode.SURVIVAL; }
     @Override protected Dmg damage() { return Dmg.NORMAL; }
@@ -74,7 +74,7 @@ public final class MarsCity extends Game {
     private boolean road(int x, int z) { int mx = Math.floorMod(x + R, CELL), mz = Math.floorMod(z + R, CELL); return mx < ROAD || mz < ROAD; }
 
     @Override protected void buildMap(U.BlockQueue.Builder b) {
-        boolean neon = map == 1;
+        boolean neon = rnd.nextInt(3) == 0;   // občas noční neonové město
         Material[] walls = neon ? new Material[]{Material.BLACK_CONCRETE, Material.GRAY_CONCRETE, Material.PURPLE_TERRACOTTA}
                 : new Material[]{Material.WHITE_CONCRETE, Material.LIGHT_GRAY_CONCRETE, Material.CYAN_TERRACOTTA, Material.WHITE_TERRACOTTA, Material.SMOOTH_QUARTZ};
         Material glass = neon ? Material.MAGENTA_STAINED_GLASS : Material.LIGHT_BLUE_STAINED_GLASS;
