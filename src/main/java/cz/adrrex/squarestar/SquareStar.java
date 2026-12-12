@@ -55,6 +55,7 @@ public final class SquareStar extends JavaPlugin {
         I = this;
         cleanupUhcWorlds();
         saveDefaultConfig();
+        I18n.enable(this);
         Gui.enabled = getConfig().getBoolean("gui.custom", true);
         queue = new U.BlockQueue(getConfig().getInt("blocks-per-tick", 6000));
         queue.runTaskTimer(this, 1, 1);
@@ -169,7 +170,7 @@ public final class SquareStar extends JavaPlugin {
     }
 
     @Override public void onDisable() {
-        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); }
+        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);

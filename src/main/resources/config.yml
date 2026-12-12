@@ -172,3 +172,5 @@ announce:
 # automaticky preklad chatu a oznameni (CZ <-> EN podle /jazyk)
 translate:
   chat: true
+  # cely server (chat, menu, predmety, hologramy, NPC, titulky) do anglictiny pro hrace s anglickou hrou
+  server: true

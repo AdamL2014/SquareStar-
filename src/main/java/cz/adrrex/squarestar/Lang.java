@@ -21,7 +21,14 @@ public final class Lang {
     private static final List<java.util.regex.Pattern> P = new ArrayList<>();
 
     public static boolean chosen(Player p) { return p.getPersistentDataContainer().has(KEY, PersistentDataType.STRING); }
-    public static boolean en(Player p) { return p != null && "en".equals(p.getPersistentDataContainer().get(KEY, PersistentDataType.STRING)); }
+    /** angličtina: hráč si ji vybral (/jazyk), nebo si nic nevybral a hraje Minecraft v jiném jazyce než CZ/SK */
+    public static boolean en(Player p) {
+        if (p == null) return false;
+        String v = p.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
+        if (v != null) return "en".equals(v);
+        String l = p.locale().getLanguage();
+        return !l.equals("cs") && !l.equals("sk");
+    }
     public static void set(Player p, String lang) { p.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, lang); }
 
     /** přeloží text (s &-barvami) podle jazyka hráče */
@@ -49,8 +56,9 @@ public final class Lang {
     public static String t(Player p, String s) {
         last = p;
         if (s == null || !en(p)) return s;
+        String o = s;
         for (int i = 0; i < D.size(); i++) if (s.contains(D.get(i)[0])) s = P.get(i).matcher(s).replaceAll(java.util.regex.Matcher.quoteReplacement(D.get(i)[1]));
-        return s;
+        return I18n.czech(s) ? I18n.english(o) : s;   // slovník nestačil -> celý překlad
     }
 
     /** přeloží jméno a popis itemu (pro menu a lobby itemy) */
