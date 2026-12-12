@@ -333,7 +333,7 @@ public final class LobbyFx implements Listener {
         return true;
     }
 
-    static void suit(Mannequin m, Color col, Material hand) {
+    public static void suit(Mannequin m, Color col, Material hand) {
         skin(m); // skin astronauta + brnění navrch
         var eq = m.getEquipment();
         eq.setHelmet(dye(Material.LEATHER_HELMET, Color.WHITE));

@@ -59,6 +59,11 @@ public final class Web {
             http.createContext("/api/lobbymap.png", ex -> { byte[] m = lobbyMap; if (m == null) send(ex, 404, "text/plain", "not ready".getBytes(StandardCharsets.UTF_8)); else send(ex, 200, "image/png", m); });
             http.createContext("/", ex -> {
                 String path = ex.getRequestURI().getPath();
+                String host = String.valueOf(ex.getRequestHeaders().getFirst("Host"));
+                String pub = pl.getConfig().getString("web.public-url", "https://squarestar.netlify.app");
+                // adresa tunelu se po každém restartu mění -> prohlížeč by zapomněl přihlášení; posíláme na stálou adresu webu
+                if ((path.equals("/") || path.equals("/index.html")) && host.contains("trycloudflare") && pub != null && pub.startsWith("http")) {
+                    ex.getResponseHeaders().add("Location", pub); ex.sendResponseHeaders(302, -1); ex.close(); return; }
                 if (path.equals("/") || path.equals("/index.html")) send(ex, 200, "text/html; charset=utf-8", page);
                 else send(ex, 404, "text/plain; charset=utf-8", "404".getBytes(StandardCharsets.UTF_8));
             });
