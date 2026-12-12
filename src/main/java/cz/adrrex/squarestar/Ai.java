@@ -44,7 +44,19 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class Ai implements CommandExecutor, TabCompleter, Listener {
     private static final String ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-    private static final String TAG = "&b&l✦ AdrrexAI &8» &f";
+    private static final String TAG = "\uE9A0 &b&lAdrrexAI &8» &f";
+    /** logo AdrrexAI (glyf z resource packu) + název v barvách aplikace */
+    static Component head(boolean en) {
+        Component name = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("<bold><gradient:#5b8cff:#a07bff>AdrrexAI</gradient></bold>");
+        return Component.text("\uE9A0 ", NamedTextColor.WHITE).append(name).append(Component.text(en ? "  · server assistant" : "  · pomocník serveru", NamedTextColor.DARK_GRAY)).decoration(TextDecoration.ITALIC, false);
+    }
+    /** tlačítko jako v aplikaci (klik = spustí/předvyplní příkaz) */
+    static Component chip(String icon, String text, String cmd, boolean run, String hover) {
+        Component c = Component.text(" " + icon + " ", net.kyori.adventure.text.format.TextColor.color(0x7fdcff)).append(Component.text(text + " ", NamedTextColor.WHITE))
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Component.text(hover, NamedTextColor.GRAY)))
+                .clickEvent(run ? net.kyori.adventure.text.event.ClickEvent.runCommand(cmd) : net.kyori.adventure.text.event.ClickEvent.suggestCommand(cmd));
+        return Component.text("▕", NamedTextColor.DARK_GRAY).append(c).append(Component.text("▏", NamedTextColor.DARK_GRAY)).decoration(TextDecoration.ITALIC, false);
+    }
     private static final Set<String> SHOWN_CMDS = Set.of("ss", "hry", "spawn", "emote", "pritel", "event", "fly", "novinky", "msg", "r", "ping", "pravidla", "discord", "afk",
             "online", "report", "helpop", "stats", "kosmetika", "emoji", "jazyk", "hudba", "mince", "herna", "advent", "ai");
 
@@ -119,7 +131,7 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         Location l = new Location(pl.mars, 0.5, Lobby.Y + 1, 13.5);   // v koutku za bednami (z=9), mimo davy u spawnu
         l.setDirection(new org.bukkit.util.Vector(0, 0, -1));
         npc = pl.mars.spawn(l, Mannequin.class, m -> {
-            LobbyFx.npc(m, "&b&l✦ AdrrexAI", "&eMáš otázku nebo potřebuješ pomoct? Klikni!", "ai");
+            LobbyFx.npc(m, "\uE9A0 &b&lAdrrexAI", "&eMáš otázku nebo potřebuješ pomoct? Klikni!", "ai");
             m.addScoreboardTag(NPC_TAG);
             m.setGlowing(true);                                    // zvýrazněný obrys, vidět i zdálky
         });
@@ -191,27 +203,34 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         if (p.getUniqueId().getMostSignificantBits() == 0) { intro(p); return; }   // Bedrock (Floodgate) okna nemá
         boolean en = Lang.en(p);
         dialogMode.add(p.getUniqueId());
-        dialog(p, Component.text(en ? "Hi! I'm AdrrexAI. Ask me anything about the server or Minecraft." : "Ahoj! Jsem AdrrexAI. Zeptej se mě na cokoliv o serveru nebo o Minecraftu.", NamedTextColor.WHITE));
+        dialog(p, Component.text(en ? "Hi! What would you like to ask?" : "Ahoj! Na co se chceš zeptat?", NamedTextColor.WHITE, TextDecoration.BOLD));
+    }
+    private static final ClickCallback.Options ONCE = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(15)).build();
+    /** tlačítka okna: Odeslat, Nové téma a tři návrhy otázek (jako v aplikaci AdrrexAI) */
+    private List<ActionButton> buttons(Player p, boolean en) {
+        List<ActionButton> l = new ArrayList<>();
+        l.add(ActionButton.create(Component.text(en ? "➤ Send" : "➤ Odeslat", net.kyori.adventure.text.format.TextColor.color(0x5b8cff), TextDecoration.BOLD), Component.text(en ? "Send your question" : "Pošli otázku"), 150,
+                DialogAction.customClick((view, aud) -> { String t = view.getText("q"); Bukkit.getScheduler().runTask(pl, () -> {
+                    if (t == null || t.isBlank()) { dialog(p, Component.text(en ? "Type a question first." : "Napiš nejdřív otázku.", NamedTextColor.YELLOW)); return; }
+                    ask(p, t); }); }, ONCE)));
+        l.add(ActionButton.create(Component.text(en ? "↺ New topic" : "↺ Nové téma", NamedTextColor.GRAY), null, 150,
+                DialogAction.customClick((view, aud) -> Bukkit.getScheduler().runTask(pl, () -> { history.remove(p.getUniqueId()); open(p); }), ONCE)));
+        String[][] ideas = en ? new String[][]{{"✦", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}, {"★", "What's new on the server?"}}
+                : new String[][]{{"✦", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}, {"★", "Co je na serveru nového?"}};
+        for (String[] i : ideas) l.add(ActionButton.create(Component.text(i[0] + " ", net.kyori.adventure.text.format.TextColor.color(0x7fdcff)).append(Component.text(i[1], NamedTextColor.WHITE)), null, 150,
+                DialogAction.customClick((view, aud) -> Bukkit.getScheduler().runTask(pl, () -> ask(p, i[1])), ONCE)));
+        return l;
     }
     private void dialog(Player p, Component body) {
         boolean en = Lang.en(p);
         try {
             Dialog d = Dialog.create(f -> f.empty()
-                    .base(DialogBase.builder(Component.text("✦ AdrrexAI", NamedTextColor.AQUA, TextDecoration.BOLD))
+                    .base(DialogBase.builder(head(en))
                             .canCloseWithEscape(true)
                             .body(List.of(DialogBody.plainMessage(body, 340), DialogBody.plainMessage(Component.text(quotaLine(p), NamedTextColor.DARK_GRAY), 340)))
-                            .inputs(List.of(DialogInput.text("q", 340, Component.text(en ? "Your question" : "Tvoje otázka"), true, "", 200, null)))
+                            .inputs(List.of(DialogInput.text("q", 340, Component.text(en ? "Ask anything" : "Zeptej se na cokoliv", NamedTextColor.GRAY), true, "", 200, null)))
                             .build())
-                    .type(DialogType.confirmation(
-                            ActionButton.create(Component.text(en ? "Send" : "Odeslat", NamedTextColor.GREEN), Component.text(en ? "Send your question" : "Pošli otázku"), 150,
-                                    DialogAction.customClick((view, aud) -> {
-                                        String t = view.getText("q");
-                                        Bukkit.getScheduler().runTask(pl, () -> {
-                                            if (t == null || t.isBlank()) { dialog(p, Component.text(en ? "Type a question first." : "Napiš nejdřív otázku.", NamedTextColor.YELLOW)); return; }
-                                            ask(p, t);
-                                        });
-                                    }, ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(15)).build())),
-                            ActionButton.create(Component.text(en ? "Close" : "Zavřít", NamedTextColor.RED), null, 150, null))));
+                    .type(DialogType.multiAction(buttons(p, en), ActionButton.create(Component.text(en ? "Close" : "Zavřít", NamedTextColor.GRAY), null, 100, null), 2)));
             p.showDialog(d);
         } catch (Throwable t) { dialogMode.remove(p.getUniqueId()); pl.getLogger().warning("AdrrexAI okno: " + t); intro(p); }
     }
@@ -311,12 +330,18 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
 
     private void intro(Player p) {
         boolean en = Lang.en(p);
-        ChatFree.send(p, U.c(""));
-        ChatFree.send(p, U.c("&b&l✦ AdrrexAI &7– " + (en ? "your server assistant" : "tvůj pomocník na serveru")));
-        ChatFree.send(p, U.c(en ? "&fI know every minigame, command and feature of SquareStar, plus Minecraft in general." : "&fZnám všechny minihry, příkazy i funkce SquareStaru a obecně celý Minecraft."));
-        ChatFree.send(p, U.c(en ? "&7Ask with &e/ai <question>&7, e.g. &e/ai how do I get a pet?" : "&7Zeptej se: &e/ai <otázka>&7, třeba &e/ai jak získám peta?"));
-        ChatFree.send(p, U.c(en ? "&7New topic: &e/ai reset" : "&7Nové téma: &e/ai reset"));
-        ChatFree.send(p, U.c(""));
+        // úvod jako v aplikaci AdrrexAI: logo, pozdrav a tři návrhy na kliknutí
+        ChatFree.send(p, U.raw(""));
+        ChatFree.send(p, head(en));
+        ChatFree.send(p, U.raw(""));
+        ChatFree.send(p, U.raw(en ? "   &f&lHi! What would you like to ask?" : "   &f&lAhoj! Na co se chceš zeptat?"));
+        ChatFree.send(p, U.raw(""));
+        String[][] ideas = en ? new String[][]{{"✦", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}}
+                : new String[][]{{"✦", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}};
+        for (String[] i : ideas) ChatFree.send(p, Component.text("   ").append(chip(i[0], i[1], "/ai " + i[1], true, en ? "Click to ask" : "Klikni a zeptej se")));
+        ChatFree.send(p, U.raw(""));
+        ChatFree.send(p, Component.text("   ").append(chip("✍", en ? "Ask anything…                    " : "Zeptej se na cokoliv…          ", "/ai ", false, en ? "Click and type your question" : "Klikni a napiš otázku")));
+        ChatFree.send(p, U.raw(""));
     }
 
     private void say(Player p, String text) { ChatFree.send(p, U.c(TAG + text)); }
@@ -348,7 +373,7 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         final String system = system(p);
         if (!sizeLogged) { sizeLogged = true; pl.getLogger().info("AdrrexAI: system prompt ~" + system.length() + " znaku (~" + system.length() / 4 + " tokenu)"); }
         final List<String[]> hist = new ArrayList<>(history.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>()));
-        p.sendActionBar(U.c("&b✦ AdrrexAI " + (en ? "is thinking…" : "přemýšlí…")));
+        p.sendActionBar(U.raw("\uE9A0 &b&lAdrrexAI &7" + (en ? "is thinking…" : "přemýšlí…")));
         if (dialogMode.contains(p.getUniqueId())) dialog(p, Component.text((en ? "You: " : "Ty: ") + question + "\n\n" + (en ? "AdrrexAI is thinking…" : "AdrrexAI přemýšlí…"), NamedTextColor.GRAY));
         p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.MASTER, 0.4f, 1.8f);
         inflight.incrementAndGet();
@@ -381,9 +406,13 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
             dialog(p, Component.text((en ? "You: " : "Ty: ") + q, NamedTextColor.GRAY).append(Component.text("\n\n" + String.join("\n", clean(ans)), NamedTextColor.WHITE)));
             return;
         }
-        boolean first = true;
-        for (String line : clean(ans)) { ChatFree.send(p, U.c((first ? TAG : "&f") + line)); first = false; }
-        ChatFree.send(p, U.c(""));
+        // odpověď jako bublina v aplikaci: hlavička s logem, text s okrajem, tlačítka dole
+        ChatFree.send(p, U.raw(""));
+        ChatFree.send(p, head(en));
+        for (String line : clean(ans)) ChatFree.send(p, Component.text(" ▏ ", net.kyori.adventure.text.format.TextColor.color(0x5b8cff)).append(Component.text(line, NamedTextColor.WHITE)).decoration(TextDecoration.ITALIC, false));
+        ChatFree.send(p, Component.text("   ").append(chip("✍", en ? "Ask more" : "Zeptat se dál", "/ai ", false, en ? "Type a follow-up question" : "Napiš další otázku"))
+                .append(Component.text(" ")).append(chip("↺", en ? "New topic" : "Nové téma", "/ai reset", true, en ? "Forget this conversation" : "Začít novou konverzaci")));
+        ChatFree.send(p, U.raw(""));
     }
 
     /** odstraní markdown a barevné kódy, zalomí řádky (Minecraft chat markdown neumí) */
