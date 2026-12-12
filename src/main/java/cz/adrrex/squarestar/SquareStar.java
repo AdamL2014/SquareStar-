@@ -110,6 +110,8 @@ public final class SquareStar extends JavaPlugin {
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();
         new Announcer(this);
+        pm.registerEvents(new SkiShop(this), this);
+        bind("lyze", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) SkiShop.open(p); return true; }, null);
         bind("web", (snd, cmd, lbl, args) -> {   // /web = kód pro přihlášení na webu
             if (snd instanceof org.bukkit.entity.Player p) { webChat.code(p); p.sendMessage(U.c(Lang.t(p, "&7Web: &b" + getConfig().getString("web.public-url", "https://squarestar.netlify.app")))); }
             return true; }, null);

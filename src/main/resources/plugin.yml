@@ -1,10 +1,13 @@
 name: SquareStar
-version: 4.6.86
+version: 4.6.87
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
 description: Minihry na Marsu s nizkou gravitaci
 commands:
+  lyze:
+    description: Vylepseni lyzi
+    aliases: [ski, lyzeshop]
   web:
     description: Kod pro prihlaseni na webu SquareStar
     aliases: [webkod]

@@ -39,7 +39,7 @@ public final class Ski extends Game {
     private final List<ItemDisplay> starEnt = new ArrayList<>();
 
     private static final class S {
-        double x, z, y, vy, yaw, v, last; boolean air, done; int ghost, crash, trickT, trickLen, combo = 1, groundT, points, pending, finishT;
+        double x, z, y, vy, yaw, v, last; boolean air, done; int ghost, crash, trickT, trickLen, combo = 1, groundT, uSpd, uTurn, uJump, points, pending, finishT;
         String trick; char axis; int dirSign; ArmorStand st; BlockDisplay skiL, skiR;
         boolean pf, pb, pl, pr, pj; final Deque<long[]> keys = new ArrayDeque<>(); String lastTricks = "";
     }
@@ -53,7 +53,7 @@ public final class Ski extends Game {
 
     // ---------------- terén ----------------
     /** výška povrchu (relativně k oy) – hladká funkce, fyzika jede po ní, bloky ji jen kreslí */
-    private double base(double z) { return -z * 0.36 + Math.sin(z / 23.0) * 1.6 + Math.sin(z / 7.3) * 0.25; }
+    private double base(double z) { return 150 - z * 0.36 + Math.sin(z / 23.0) * 1.6 + Math.sin(z / 7.3) * 0.25; }
     private double ground(double x, double z) {
         double g = base(z);
         if (z > L) g = base(L);
@@ -126,8 +126,9 @@ public final class Ski extends Game {
 
     // ---------------- hra ----------------
     @Override protected void start() {
+        broadcast("&7Lyže si vylepšíš za mince příkazem &e/lyze&7.");
         broadcast("&b&l⛷ LYŽE! &7Jeď dolů, &fA/D &7zatáčíš, &fS &7brzdíš. Ve vzduchu triky: &eW W &7salto vpřed, &eS S &7salto vzad, &eA A&7/&eD D &7vrut, &eMezerník Mezerník &7grab, &eW S &7superman. &cDopadni až po triku!");
-        MiniMap mm = new MiniMap(w, ox - HW - 4, oz - 8, ox + HW + 4, oz + L + 14, 1, true, oy + (int) base(L) - 10, oy + 20, () -> new ArrayList<>(alive), v -> {
+        MiniMap mm = new MiniMap(w, ox - HW - 4, oz - 8, ox + HW + 4, oz + L + 14, 1, true, oy + (int) base(L) - 10, oy + 175, () -> new ArrayList<>(alive), v -> {
             List<MiniMap.Mark> m = new ArrayList<>(); for (Ramp r : ramps) m.add(new MiniMap.Mark(ox + r.x, oz + r.z, MapCursor.Type.TARGET_POINT));
             m.add(new MiniMap.Mark(ox, oz + L, MapCursor.Type.TARGET_X)); return m; });
         int i = 0;
@@ -143,6 +144,7 @@ public final class Ski extends Game {
             s.skiL = ski(l); s.skiR = ski(l);
             p.getInventory().clear();
             p.getInventory().setItemInOffHand(mm.item("&b🗺 Minimapa svahu"));
+            s.uSpd = cz.adrrex.squarestar.SkiShop.lvl(p, 0); s.uTurn = cz.adrrex.squarestar.SkiShop.lvl(p, 1); s.uJump = cz.adrrex.squarestar.SkiShop.lvl(p, 2);
             st.put(p, s); i++;
         }
         for (double[] sp : stars) starEnt.add(spawn(new Location(w, ox + sp[0], oy + sp[1], oz + sp[2]), ItemDisplay.class, d -> {
@@ -181,8 +183,8 @@ public final class Ski extends Game {
                 double grade = ground(s.x + dx * 0.6, s.z + dz * 0.6) - ground(s.x - dx * 0.6, s.z - dz * 0.6);
                 s.v += -grade * 0.05;
                 s.v *= bk ? 0.94 : 0.996;
-                if (f) s.v += 0.008;
-                double steer = Math.toRadians(3.6) * (bk ? 1.3 : 1);
+                if (f) s.v += 0.008 + s.uSpd * 0.002;
+                double steer = Math.toRadians(3.6) * (bk ? 1.3 : 1) * (1 + s.uTurn * 0.1);
                 if (lf) s.yaw -= steer;
                 if (rt) s.yaw += steer;
                 if (lf || rt) s.v *= 0.997;
@@ -192,13 +194,13 @@ public final class Ski extends Game {
                 if (s.v > 0.5 && ticks % 2 == 0) w.spawnParticle(Particle.SNOWFLAKE, loc(s).add(0, 0.1, 0), 2, 0.3, 0.05, 0.3, 0.01);
             } else tricks(p, s, f, bk, lf, rt, jp);
         }
-        s.v = Math.max(0, Math.min(1.35, s.v));
+        s.v = Math.max(0, Math.min(1.35 + s.uSpd * 0.07, s.v));
         double nx = s.x - Math.sin(s.yaw) * s.v, nz = s.z + Math.cos(s.yaw) * s.v;
         if (Math.abs(nx) > HW - 0.6) { nx = Math.signum(nx) * (HW - 0.6); s.v *= 0.85; s.yaw *= 0.7; }
         double gn = ground(nx, nz);
         if (!s.air) {
             double dy = gn - s.y;
-            if (dy < s.last - 0.12 && s.last > 0.04) { s.air = true; s.vy = s.last; s.groundT = 0; }   // vylétl z rampy
+            if (dy < s.last - 0.12 && s.last > 0.04) { s.air = true; s.vy = s.last * (1 + s.uJump * 0.12); s.groundT = 0; }   // vylétl z rampy
             else { s.y = gn; s.last = dy; }
         }
         if (s.air) {
