@@ -20,7 +20,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 41;
+    public static final int LOBBY_VER = 42;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -29,7 +29,7 @@ public final class Lobby implements Listener {
     public void ensureBuilt() {
         pl.mars.setSpawnLocation(0, Y + 1, 0);
         // lobby drž pořád načtenou, jinak by 3D nápis, raketa a NPC zmizely
-        for (int cx = -4; cx <= 4; cx++) for (int cz = -2; cz <= 5; cz++) pl.mars.addPluginChunkTicket(cx, cz, pl);
+        for (int cx = -7; cx <= 7; cx++) for (int cz = -7; cz <= 7; cz++) pl.mars.addPluginChunkTicket(cx, cz, pl);
         // nová verze lobby -> postavit znovu (přes starou), aby se objevily novinky na mapě
         var verKey = new org.bukkit.NamespacedKey("squarestar", "lobby_ver");
         boolean old = pl.mars.getPersistentDataContainer().getOrDefault(verKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0) < LOBBY_VER;
@@ -114,7 +114,7 @@ public final class Lobby implements Listener {
         World w = pl.mars; Random r = new Random(42);
         U.BlockQueue.Builder b = pl.queue.builder(w);
         Material[] top = {Material.RED_SAND, Material.RED_SAND, Material.RED_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.TERRACOTTA, Material.BROWN_TERRACOTTA, Material.RED_SAND};
-        int R = 55;
+        int R = 104;
         for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
             double d = Math.sqrt(x * x + z * z);
             if (d > R) continue;
@@ -123,12 +123,16 @@ public final class Lobby implements Listener {
             else {
                 double n = 1.6 * Math.sin(x / 6.0) + 1.4 * Math.cos(z / 8.0) + Math.sin((x + z) / 11.0);
                 h = (int) Math.round(Math.max(-1, n) * Math.min(1, (d - 17) / 8.0));
-                if (d > R - 6) h -= (int) ((d - (R - 6)) / 1.5);
+                // obří kráter: od 78 bloků stoupají skalnaté hory dokola (lobby je jako v údolí)
+                if (d > 78) { double rim = (d - 78) * 1.5 + (Math.sin(Math.atan2(z, x) * 7) + Math.cos(Math.atan2(z, x) * 11)) * 5 * Math.min(1, (d - 78) / 10);
+                    h += (int) Math.round(Math.min(34, rim)); }
+                if (Math.abs(x) <= 4 || Math.abs(z) <= 4) h = Math.min(h, 1);   // cesty zůstanou průchozí
             }
             int topY = Y + h;
             int bottom = Y - 5 - (int) ((R - d) / 6);
-            for (int y = bottom; y < topY; y++) b.set(x, y, z, y < topY - 2 ? Material.RED_SANDSTONE : Material.RED_TERRACOTTA);
-            b.set(x, topY, z, d <= 17 ? (d >= 15 ? Material.RED_NETHER_BRICKS : Material.SMOOTH_RED_SANDSTONE) : top[r.nextInt(top.length)]);
+            for (int y = Math.min(bottom, topY - 4); y < topY; y++) b.set(x, y, z, y < topY - 2 ? (h > 8 && r.nextInt(5) == 0 ? Material.TERRACOTTA : Material.RED_SANDSTONE) : Material.RED_TERRACOTTA);
+            b.set(x, topY, z, d <= 17 ? (d >= 15 ? Material.RED_NETHER_BRICKS : Material.SMOOTH_RED_SANDSTONE) : h > 14 ? (r.nextInt(3) == 0 ? Material.BROWN_TERRACOTTA : Material.RED_TERRACOTTA) : top[r.nextInt(top.length)]);
+            for (int y = topY + 1; y <= Y + 40; y++) b.set(x, y, z, Material.AIR);
         }
         // světla na náměstí
         for (int a = 0; a < 8; a++) {
@@ -156,6 +160,7 @@ public final class Lobby implements Listener {
         for (int[] f : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) b.fill(rx + f[0], Y + 1, rz + f[1], rx + f[0], Y + 4, rz + f[1], Material.GRAY_CONCRETE);
         b.set(rx, Y + 9, rz - 2, Material.LIGHT_BLUE_STAINED_GLASS);
         decorate(b, r);
+        grand(b, r);
         earth(b);
         b.submit(done);
     }
@@ -281,12 +286,109 @@ public final class Lobby implements Listener {
         }
     }
 
+    // ================= v5: „VAU“ lobby =================
+    private void grand(U.BlockQueue.Builder b, java.util.Random r) {
+        // --- cesty prodloužené až k atrakcím + obří prstencové brány ---
+        for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            for (int t = 44; t <= 78; t++) for (int w2 = -1; w2 <= 1; w2++) { int x = dir[0] * t + dir[1] * w2, z = dir[1] * t + dir[0] * w2;
+                b.set(x, Y, z, w2 == 0 ? Material.POLISHED_BLACKSTONE : Material.POLISHED_BLACKSTONE_BRICKS); for (int y = 1; y <= 4; y++) b.set(x, Y + y, z, Material.AIR); }
+            for (int t = 50; t <= 78; t += 7) for (int side : new int[]{-2, 2}) { int x = dir[0] * t + dir[1] * side, z = dir[1] * t + dir[0] * side;
+                b.fill(x, Y - 6, z, x, Y, z, Material.POLISHED_BLACKSTONE); b.fill(x, Y + 1, z, x, Y + 3, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 4, z, Material.SEA_LANTERN); }
+            // brána: kruh o poloměru 7 kolmo na cestu
+            int gt = 47; Material[] ring = {Material.LIGHT_BLUE_STAINED_GLASS, Material.CYAN_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.MAGENTA_STAINED_GLASS};
+            for (int a = 0; a < 360; a += 2) { double rad = Math.toRadians(a);
+                for (double rr = 6.2; rr <= 7.6; rr += 0.7) { int u = (int) Math.round(Math.cos(rad) * rr), v = (int) Math.round(Math.sin(rad) * rr) + 7;
+                    if (v < 0) continue; int x = dir[0] * gt + dir[1] * u, z = dir[1] * gt + dir[0] * u;
+                    b.set(x, Y + 1 + v, z, a % 30 == 0 ? Material.SEA_LANTERN : rr > 7 ? Material.POLISHED_BLACKSTONE : ring[(a / 90) % 4]); } }
+        }
+        // --- východ: vesmírný výtah (věž do nebe) ---
+        int ex = 72, ez = 0;
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d > 6.5) continue;
+            b.set(ex + x, Y, ez + z, d > 5.5 ? Material.YELLOW_CONCRETE : (x + z) % 2 == 0 ? Material.WHITE_CONCRETE : Material.LIGHT_GRAY_CONCRETE); for (int y = 1; y <= 4; y++) b.set(ex + x, Y + y, ez + z, Material.AIR); }
+        for (int y = 1; y <= 150; y++) {
+            for (int[] c : new int[][]{{-2, -2}, {2, -2}, {-2, 2}, {2, 2}}) b.set(ex + c[0], Y + y, ez + c[1], y % 10 == 0 ? Material.SEA_LANTERN : Material.IRON_BLOCK);
+            if (y % 5 == 0) for (int k = -1; k <= 1; k++) { b.set(ex + k, Y + y, ez - 2, Material.IRON_BARS); b.set(ex + k, Y + y, ez + 2, Material.IRON_BARS); b.set(ex - 2, Y + y, ez + k, Material.IRON_BARS); b.set(ex + 2, Y + y, ez + k, Material.IRON_BARS); }
+            if (y % 30 == 0) for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) { double d = Math.hypot(x, z); if (d > 6.5 || d < 3) continue;
+                b.set(ex + x, Y + y, ez + z, d > 5.6 ? Material.CYAN_STAINED_GLASS : Material.WHITE_CONCRETE); if (d > 5.6 && (x + z) % 3 == 0) b.set(ex + x, Y + y + 1, ez + z, Material.END_ROD); }
+        }
+        b.set(ex, Y + 151, ez, Material.BEACON); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(ex + x, Y + 150, ez + z, Material.IRON_BLOCK);
+        // --- západ: hangár s přistálou vesmírnou lodí ---
+        int hx = -70, hz = 0;
+        for (int x = -12; x <= 12; x++) for (int z = -10; z <= 10; z++) { b.set(hx + x, Y, hz + z, (x + z) % 2 == 0 ? Material.GRAY_CONCRETE : Material.LIGHT_GRAY_CONCRETE); for (int y = 1; y <= 13; y++) b.set(hx + x, Y + y, hz + z, Material.AIR); }
+        for (int x = -12; x <= 12; x++) for (int y = 0; y <= 12; y++) { double arch = Math.sqrt(Math.max(0, 1 - (x / 12.5) * (x / 12.5))) * 12; if (y > arch || y < arch - 1.2) continue;
+            for (int z = -10; z <= 10; z++) if (z != 10 || y > 7 || Math.abs(x) > 6) b.set(hx + x, Y + 1 + y, hz + z, z % 4 == 0 ? Material.LIGHT_GRAY_CONCRETE : (y > 9 ? Material.LIGHT_BLUE_STAINED_GLASS : Material.WHITE_CONCRETE)); }
+        for (int x = -6; x <= 6; x++) for (int y = 0; y <= 7; y++) b.set(hx + x, Y + 1 + y, hz + 10, Material.AIR);   // vrata k cestě
+        // loď: trup, kokpit, křídla, motory
+        for (int z = -7; z <= 6; z++) { int rr = z > 3 ? 7 - z : 2; for (int x = -rr; x <= rr; x++) for (int y = 0; y <= rr; y++) if (x * x + y * y <= rr * rr + 1)
+            b.set(hx + x, Y + 2 + y, hz + z, y == rr && z > 2 ? Material.LIGHT_BLUE_STAINED_GLASS : (z % 3 == 0 ? Material.RED_CONCRETE : Material.WHITE_CONCRETE)); }
+        for (int x = -8; x <= 8; x++) for (int z = -5; z <= -1; z++) if (Math.abs(x) > 2 && Math.abs(x) - 2 <= z + 6) b.set(hx + x, Y + 3, hz + z, Material.LIGHT_GRAY_CONCRETE);
+        for (int s2 : new int[]{-1, 1}) { b.set(hx + s2, Y + 3, hz - 8, Material.SHROOMLIGHT); b.set(hx + s2 * 6, Y + 3, hz - 5, Material.SEA_LANTERN); b.fill(hx + s2 * 2, Y + 1, hz - 3, hx + s2 * 2, Y + 1, hz - 3, Material.IRON_BLOCK); }
+        // --- jih: sopka Olympus s lávou ---
+        int vx = 0, vz = 86, VR = 26, VH = 48;
+        for (int x = -VR; x <= VR; x++) for (int z = -VR; z <= VR; z++) { double d = Math.hypot(x, z); if (d > VR) continue;
+            int hh = (int) Math.round(VH * Math.pow(1 - d / VR, 1.15)); if (d < 4) hh = VH - 6;
+            for (int y = 0; y <= hh; y++) b.set(vx + x, Y + 1 + y, vz + z, y == hh ? (d < 5 ? Material.LAVA : r.nextInt(6) == 0 ? Material.MAGMA_BLOCK : Material.RED_TERRACOTTA) : y > hh - 3 ? Material.BLACKSTONE : Material.BASALT);
+            if (d < 4) b.set(vx + x, Y + 1 + hh - 1, vz + z, Material.MAGMA_BLOCK); }
+        // lávový proud dolů po svahu (k náměstí) – za sklem, aby nic nezapálil
+        for (int t = 5; t <= VR; t++) { int z = vz - t; int hh = (int) Math.round(VH * Math.pow(1 - t / (double) VR, 1.15)); b.set(vx + 6, Y + 1 + hh, z, Material.MAGMA_BLOCK); b.set(vx + 6, Y + 2 + hh, z, Material.ORANGE_STAINED_GLASS); }
+        // --- sever: krystalový kaňon a plovoucí ostrovy s ledopády ---
+        for (int i = 0; i < 14; i++) { int cx = -18 + r.nextInt(36), cz = -60 - r.nextInt(22), hgt = 8 + r.nextInt(16);
+            if (Math.abs(cx) <= 4) cx += cx < 0 ? -5 : 5;
+            Material cm = i % 3 == 0 ? Material.LIGHT_BLUE_STAINED_GLASS : i % 3 == 1 ? Material.PURPLE_STAINED_GLASS : Material.AMETHYST_BLOCK;
+            for (int y = 0; y < hgt; y++) { int rad = Math.max(0, 2 - y * 3 / hgt); for (int dx = -rad; dx <= rad; dx++) for (int dz = -rad; dz <= rad; dz++) if (dx * dx + dz * dz <= rad * rad + 1) b.set(cx + dx, Y + 1 + y, cz + dz, cm); }
+            b.set(cx, Y + 1 + hgt, cz, Material.END_ROD); }
+        int[][] isl = {{-20, -60, 34, 7}, {18, -66, 44, 6}, {0, -84, 56, 9}, {-34, -40, 26, 5}};
+        for (int[] is : isl) {
+            for (int x = -is[3]; x <= is[3]; x++) for (int z = -is[3]; z <= is[3]; z++) { double d = Math.hypot(x, z) / is[3]; if (d > 1) continue;
+                int dep = (int) Math.round((1 - d) * is[3] * 0.9) + 1;
+                for (int y = 0; y < dep; y++) b.set(is[0] + x, Y + is[2] - y, is[1] + z, y == 0 ? (d < 0.6 ? Material.MOSS_BLOCK : Material.RED_SAND) : y == dep - 1 ? Material.AMETHYST_BLOCK : Material.RED_TERRACOTTA);
+                if (y0(d) && r.nextInt(5) == 0) b.set(is[0] + x, Y + is[2] + 1, is[1] + z, r.nextBoolean() ? Material.AMETHYST_CLUSTER : Material.SHORT_GRASS); }
+            // ledopád z okraje ostrova až na zem
+            int fx = is[0] + is[3] - 1, fz = is[1];
+            for (int y = Y + 1; y <= Y + is[2]; y++) { b.set(fx, y, fz, Material.LIGHT_BLUE_STAINED_GLASS); if (y % 3 == 0) b.set(fx + 1, y, fz, Material.BLUE_ICE); }
+            b.set(is[0], Y + is[2] + 1, is[1], Material.SEA_LANTERN);
+        }
+        // --- neonová jednokolejka kolem lobby (poloměr 40, výška +9) ---
+        for (int a = 0; a < 3600; a += 3) { double rad = Math.toRadians(a / 10.0); int x = (int) Math.round(Math.cos(rad) * 40), z = (int) Math.round(Math.sin(rad) * 40);
+            b.set(x, Y + 9, z, Material.SMOOTH_QUARTZ_SLAB); }
+        for (int a = 0; a < 360; a += 6) { double rad = Math.toRadians(a); int x = (int) Math.round(Math.cos(rad) * 41), z = (int) Math.round(Math.sin(rad) * 41);
+            b.set(x, Y + 9, z, a % 12 == 0 ? Material.MAGENTA_STAINED_GLASS : Material.CYAN_STAINED_GLASS); }
+        for (int a = 7; a < 360; a += 30) { double rad = Math.toRadians(a); int x = (int) Math.round(Math.cos(rad) * 40), z = (int) Math.round(Math.sin(rad) * 40);
+            boolean hit = false; for (int[] o : new int[][]{{-14, -40}, {-30, -26}, {36, -14}, {26, -34}, {26, 36}, {32, 30}, {40, 24}}) if (Math.hypot(x - o[0], z - o[1]) < 8) hit = true;
+            if (hit) continue;
+            b.fill(x, Y - 4, z, x, Y + 8, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 8, z, Material.POLISHED_BLACKSTONE); }
+    }
+    private static boolean y0(double d) { return d < 0.85; }
+
     /** Úklid staré blokové Země (od verze 2.2 je Země 3D model, který se točí). */
     private void earth(U.BlockQueue.Builder b) {
         b.fill(-34 - 16, Y + 50 - 16, 66 - 16, -34 + 16, Y + 50 + 16, 66 + 16, Material.AIR);
     }
 
+    /** tramvaj na neonové jednokolejce (jezdí dokola) */
+    private org.bukkit.scheduler.BukkitTask tram;
+    private void spawnTram() {
+        if (tram != null) tram.cancel();
+        for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_tram")) e.remove();
+        java.util.List<org.bukkit.entity.BlockDisplay> parts = new java.util.ArrayList<>();
+        float[][] pp = {{-0.9f, 0f, -3f, 1.8f, 1.6f, 6f}, {-0.95f, 0.8f, -2.8f, 1.9f, 0.5f, 5.6f}, {-0.6f, 1.6f, -2.6f, 1.2f, 0.15f, 5.2f}, {-0.5f, 0.3f, 2.95f, 1.0f, 0.4f, 0.1f}};
+        Material[] mm = {Material.WHITE_CONCRETE, Material.CYAN_STAINED_GLASS, Material.MAGENTA_CONCRETE, Material.SEA_LANTERN};
+        Location l0 = new Location(pl.mars, 40, Y + 9.5, 0);
+        for (int i = 0; i < pp.length; i++) { float[] q = pp[i]; Material m = mm[i];
+            parts.add(pl.mars.spawn(l0, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(m.createBlockData()); d.setTeleportDuration(2); d.setPersistent(false); d.addScoreboardTag("ss_tram");
+                d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(q[0], q[1], q[2]), new org.joml.Quaternionf(), new org.joml.Vector3f(q[3], q[4], q[5]), new org.joml.Quaternionf())); })); }
+        double[] ang = {0};
+        tram = org.bukkit.Bukkit.getScheduler().runTaskTimer(pl, () -> {
+            ang[0] += 0.006;
+            Location l = new Location(pl.mars, Math.cos(ang[0]) * 40 + 0.5, Y + 9.5, Math.sin(ang[0]) * 40 + 0.5);
+            l.setYaw((float) Math.toDegrees(ang[0]));
+            for (var d : parts) if (d.isValid()) d.teleport(l);
+        }, 2, 2);
+    }
+
     public void spawnHolo() {
+        spawnTram();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_holo_lobby")) e.remove();
         Location l = new Location(pl.mars, 0.5, Y + 4.2, 6.5);
         TextDisplay holo = pl.mars.spawn(l, TextDisplay.class, t -> {
