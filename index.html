@@ -2910,9 +2910,26 @@ const EN = [
 EN.sort((a, b) => b[0].length - a[0].length);
 let lang = "cs";
 const tr = (s) => { let o = s; for (const [c, e] of EN) if (o.includes(c)) o = o.split(c).join(e); return o; };
+// co slovník nezná (popisy, žebříčky, zakoupené věci…), přeloží Google na pozadí; výsledky se pamatují v prohlížeči
+const CZ = /[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]/;
+let MT = {}; try { MT = JSON.parse(localStorage.getItem("ss_mt") || "{}"); } catch {}
+const wait = new Map();
+function mt(node, orig, cur) {
+  const key = cur.trim(); if (!key || key.length > 600) return;
+  if (MT[key]) { node.nodeValue = cur.replace(key, MT[key]); return; }
+  if (!wait.has(key)) {
+    wait.set(key, []);
+    fetch("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=cs&tl=en&q=" + encodeURIComponent(key)).then((r) => r.json()).then((j) => {
+      const en = (j[0] || []).map((x) => x[0]).join("");
+      if (!en) return; MT[key] = en; try { localStorage.setItem("ss_mt", JSON.stringify(MT)); } catch {}
+      for (const n of wait.get(key) || []) if (lang === "en" && n.isConnected && n.nodeValue.includes(key)) n.nodeValue = n.nodeValue.replace(key, en);
+    }).catch(() => {}).finally(() => wait.delete(key));
+  }
+  wait.get(key)?.push(node);
+}
 function walk(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n; (n = w.nextNode());) { const v = n.nodeValue; if (v.trim() && !n.parentElement.closest("script,style")) { const t = tr(v); if (t !== v) n.nodeValue = t; } }
+  for (let n; (n = w.nextNode());) { const v = n.nodeValue; if (v.trim() && !n.parentElement.closest("script,style")) { const t = tr(v); if (t !== v) n.nodeValue = t; if (CZ.test(t)) mt(n, v, t); } }
   root.querySelectorAll?.("[placeholder],[aria-label]").forEach((el) => { for (const a of ["placeholder", "aria-label"]) { const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } } });
 }
 let obs;
