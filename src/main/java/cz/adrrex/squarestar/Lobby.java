@@ -20,7 +20,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 42;
+    public static final int LOBBY_VER = 43;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -348,6 +348,7 @@ public final class Lobby implements Listener {
             for (int y = Y + 1; y <= Y + is[2]; y++) { b.set(fx, y, fz, Material.LIGHT_BLUE_STAINED_GLASS); if (y % 3 == 0) b.set(fx + 1, y, fz, Material.BLUE_ICE); }
             b.set(is[0], Y + is[2] + 1, is[1], Material.SEA_LANTERN);
         }
+        castle(b, r);
         // --- neonová jednokolejka kolem lobby (poloměr 40, výška +9) ---
         for (int a = 0; a < 3600; a += 3) { double rad = Math.toRadians(a / 10.0); int x = (int) Math.round(Math.cos(rad) * 40), z = (int) Math.round(Math.sin(rad) * 40);
             b.set(x, Y + 9, z, Material.SMOOTH_QUARTZ_SLAB); }
@@ -359,6 +360,68 @@ public final class Lobby implements Listener {
             b.fill(x, Y - 4, z, x, Y + 8, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 8, z, Material.POLISHED_BLACKSTONE); }
     }
     private static boolean y0(double d) { return d < 0.85; }
+
+    /** marsovský hrad (severovýchod): hradby, 4 kulaté věže, hlavní věž s majákem, lávový příkop, trůnní sál */
+    private void castle(U.BlockQueue.Builder b, java.util.Random r) {
+        int cx = 54, cz = -50, W = 12;
+        Material brick = Material.RED_NETHER_BRICKS, dark = Material.POLISHED_BLACKSTONE_BRICKS, glow = Material.ORANGE_STAINED_GLASS;
+        // srovnat terén a příkop
+        for (int x = -20; x <= 20; x++) for (int z = -20; z <= 20; z++) {
+            int ax = Math.abs(x), az = Math.abs(z);
+            for (int y = 1; y <= 45; y++) b.set(cx + x, Y + y, cz + z, Material.AIR);
+            boolean moat = Math.max(ax, az) >= 15 && Math.max(ax, az) <= 17;
+            for (int y = -4; y <= 0; y++) b.set(cx + x, Y + y, cz + z, y == 0 ? (moat ? Material.MAGMA_BLOCK : Math.max(ax, az) > 17 ? Material.RED_TERRACOTTA : (x + z) % 2 == 0 ? Material.POLISHED_BLACKSTONE : Material.POLISHED_BLACKSTONE_BRICKS) : Material.RED_SANDSTONE);
+            if (moat) { b.set(cx + x, Y, cz + z, Material.LAVA); b.set(cx + x, Y - 1, cz + z, Material.MAGMA_BLOCK); }
+        }
+        // most přes příkop k bráně (brána směrem na západ, k náměstí)
+        for (int x = -18; x <= -12; x++) for (int z = -2; z <= 2; z++) { b.set(cx + x, Y, cz + z, Math.abs(z) == 2 ? dark : Material.POLISHED_BLACKSTONE); if (Math.abs(z) == 2) b.set(cx + x, Y + 1, cz + z, Material.POLISHED_BLACKSTONE_WALL); }
+        for (int t = 36; t <= cx - 18; t++) for (int z = -1; z <= 1; z++) { b.set(t, Y, cz + z, z == 0 ? Material.POLISHED_BLACKSTONE : Material.POLISHED_BLACKSTONE_BRICKS); for (int y = 1; y <= 4; y++) b.set(t, Y + y, cz + z, Material.AIR); }
+        // hradby s cimbuřím a ochozem
+        for (int x = -W; x <= W; x++) for (int z = -W; z <= W; z++) {
+            if (Math.abs(x) != W && Math.abs(z) != W) continue;
+            for (int y = 1; y <= 10; y++) b.set(cx + x, Y + y, cz + z, y == 5 && (x + z) % 4 == 0 ? glow : y % 4 == 0 ? dark : brick);
+            if ((x + z) % 2 == 0) b.set(cx + x, Y + 11, cz + z, brick);
+        }
+        for (int x = -W + 1; x <= W - 1; x++) for (int z = -W + 1; z <= W - 1; z++) if (Math.abs(x) == W - 1 || Math.abs(z) == W - 1) b.set(cx + x, Y + 10, cz + z, Material.RED_NETHER_BRICK_SLAB);
+        // brána
+        for (int y = 1; y <= 6; y++) for (int z = -2; z <= 2; z++) if (y <= 5 || Math.abs(z) <= 1) b.set(cx - W, Y + y, cz + z, Material.AIR);
+        for (int z = -2; z <= 2; z++) b.set(cx - W - 1, Y + 7, cz + z, dark);
+        b.set(cx - W - 1, Y + 6, cz - 3, Material.SHROOMLIGHT); b.set(cx - W - 1, Y + 6, cz + 3, Material.SHROOMLIGHT);
+        // 4 kulaté věže s kuželovou střechou
+        for (int[] c : new int[][]{{-W, -W}, {W, -W}, {-W, W}, {W, W}}) {
+            int tx = cx + c[0], tz = cz + c[1];
+            for (int y = 1; y <= 22; y++) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) { double d = Math.hypot(x, z);
+                if (d > 4.2) continue;
+                if (d > 3.2) b.set(tx + x, Y + y, tz + z, y % 6 == 3 && (x == 0 || z == 0) ? glow : y % 5 == 0 ? dark : brick);
+                else if (y == 11 || y == 21) b.set(tx + x, Y + y, tz + z, Material.POLISHED_BLACKSTONE); }
+            for (int y = 0; y <= 9; y++) { double rad = 5.2 - y * 0.55; for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) { double d = Math.hypot(x, z);
+                if (d <= rad && d > rad - 1.3) b.set(tx + x, Y + 23 + y, tz + z, y % 3 == 0 ? Material.CRIMSON_HYPHAE : Material.RED_TERRACOTTA); } }
+            b.set(tx, Y + 33, tz, Material.END_ROD);
+        }
+        // hlavní věž (donjon) uprostřed s trůnním sálem
+        int K = 6;
+        for (int y = 1; y <= 30; y++) for (int x = -K; x <= K; x++) for (int z = -K; z <= K; z++) {
+            boolean wall = Math.abs(x) == K || Math.abs(z) == K;
+            if (wall) b.set(cx + x, Y + y, cz + z, (y % 7 == 3 || y % 7 == 4) && (Math.abs(x) % 3 == 1 || Math.abs(z) % 3 == 1) && !(Math.abs(x) == K && Math.abs(z) == K) ? glow : y % 7 == 0 ? dark : brick);
+            else if (y == 10 || y == 20) b.set(cx + x, Y + y, cz + z, Material.POLISHED_BLACKSTONE);
+        }
+        for (int x = -K; x <= K; x++) for (int z = -K; z <= K; z++) if ((Math.abs(x) == K || Math.abs(z) == K) && (x + z) % 2 == 0) b.set(cx + x, Y + 31, cz + z, brick);
+        for (int y = 1; y <= 4; y++) for (int z = -1; z <= 1; z++) b.set(cx - K, Y + y, cz + z, Material.AIR);   // vchod do donjonu
+        // věžička a maják na vrcholu
+        for (int y = 31; y <= 44; y++) { int rr = Math.max(0, 3 - (y - 31) / 4); for (int x = -rr; x <= rr; x++) for (int z = -rr; z <= rr; z++) if (Math.abs(x) == rr || Math.abs(z) == rr || rr == 0) b.set(cx + x, Y + y, cz + z, y > 40 ? Material.CRIMSON_HYPHAE : brick); }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(cx + x, Y + 30, cz + z, Material.IRON_BLOCK);
+        b.set(cx, Y + 31, cz, Material.BEACON); b.set(cx, Y + 32, cz, Material.RED_STAINED_GLASS);
+        for (int y = 33; y <= 44; y++) b.set(cx, Y + y, cz, Material.AIR);
+        // trůnní sál: červený koberec, zlatý trůn, lustry
+        for (int x = -K + 1; x <= K - 2; x++) b.set(cx + x, Y + 1, cz, Material.RED_CARPET);
+        b.set(cx + K - 1, Y + 1, cz, Material.GOLD_BLOCK); b.set(cx + K - 1, Y + 2, cz, Material.GOLD_BLOCK); b.set(cx + K - 2, Y + 1, cz, Material.POLISHED_BLACKSTONE_STAIRS);
+        b.set(cx + K - 1, Y + 1, cz - 1, Material.GOLD_BLOCK); b.set(cx + K - 1, Y + 1, cz + 1, Material.GOLD_BLOCK); b.set(cx + K - 1, Y + 3, cz, Material.RED_STAINED_GLASS);
+        for (int[] l : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) { b.set(cx + l[0], Y + 9, cz + l[1], Material.IRON_CHAIN); b.set(cx + l[0], Y + 8, cz + l[1], Material.SHROOMLIGHT); }
+        for (int[] l : new int[][]{{-K + 1, -K + 1}, {-K + 1, K - 1}, {K - 1, -K + 1}, {K - 1, K - 1}}) { b.set(cx + l[0], Y + 1, cz + l[1], Material.POLISHED_BLACKSTONE_WALL); b.set(cx + l[0], Y + 2, cz + l[1], Material.SOUL_LANTERN); }
+        // nádvoří: lucerny a krystaly
+        for (int[] l : new int[][]{{-9, -9}, {9, -9}, {-9, 9}, {9, 9}, {-9, 0}, {9, 0}, {0, -9}, {0, 9}}) { b.fill(cx + l[0], Y + 1, cz + l[1], cx + l[0], Y + 2, cz + l[1], Material.POLISHED_BLACKSTONE_WALL); b.set(cx + l[0], Y + 3, cz + l[1], Material.LANTERN); }
+        for (int i = 0; i < 8; i++) { int x = cx + (r.nextBoolean() ? 1 : -1) * (7 + r.nextInt(4)), z = cz + (r.nextBoolean() ? 1 : -1) * (7 + r.nextInt(4)); b.set(x, Y + 1, z, Material.AMETHYST_CLUSTER); }
+    }
 
     /** Úklid staré blokové Země (od verze 2.2 je Země 3D model, který se točí). */
     private void earth(U.BlockQueue.Builder b) {
