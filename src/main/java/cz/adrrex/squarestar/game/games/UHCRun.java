@@ -91,23 +91,33 @@ public final class UHCRun extends Game implements Listener {
     @Override protected void start() {
         int n = players.size(), i = 0;
         for (Player p : players) {
-            double a = i++ * Math.PI * 2 / Math.max(1, n) + rnd.nextDouble() * 0.3;
-            Location l = null;
-            for (int t = 0; t < 80 && l == null; t++) {                       // první místo na souši (ne ve vodě/lávě)
-                double r = 70 + rnd.nextInt(150);
-                int x = (int) Math.round(Math.cos(a + t * 0.11) * r), z = (int) Math.round(Math.sin(a + t * 0.11) * r);
-                int y = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-                Material under = w.getBlockAt(x, y, z).getType();
-                if (y < 62 || under == Material.WATER || under == Material.LAVA || under == Material.ICE || Tag.LEAVES.isTagged(under)) continue;
-                l = U.center(w, x, y + 1, z);
-            }
-            if (l == null) l = U.center(w, 0, w.getHighestBlockYAt(0, 0) + 1, 0);
-            l.setDirection(new Vector(-l.getX(), 0, -l.getZ()));
-            p.teleport(l);
+            double ang = i++ * Math.PI * 2 / Math.max(1, n) + rnd.nextDouble() * 0.3;
+            int r = 90 + rnd.nextInt(110);
+            int cx = (int) Math.round(Math.cos(ang) * r) >> 4, cz = (int) Math.round(Math.sin(ang) * r) >> 4;
             kit(p);
+            spot(p, cx, cz, ang, 0);
         }
         w.setTime(6000);
         broadcast("&eSbírej suroviny v &aoverworldu&e – rudy se &6samy taví&e a padají dvojnásobně! &7Prvních &f" + (GRACE >= 60 ? GRACE / 60 + " min" : GRACE + " s") + "&7 je klid zbraní. Za &f" + (SHRINK_FROM >= 60 ? SHRINK_FROM / 60 + " min" : SHRINK_FROM + " s") + "&7 se začne zmenšovat hrací plocha.");
+    }
+
+    /** místo na souši hledá v chunku načteném NA POZADÍ (dřív se generovalo až 80 chunků naráz a server zamrzl) */
+    private void spot(Player p, int cx, int cz, double ang, int tries) {
+        w.getChunkAtAsync(cx, cz).thenAccept(c -> {
+            if (state != State.RUNNING || !p.isOnline()) return;
+            Location best = null;
+            for (int k = 0; k < 40 && best == null; k++) {
+                int x = (cx << 4) + rnd.nextInt(16), z = (cz << 4) + rnd.nextInt(16);
+                int y = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                Material under = w.getBlockAt(x, y, z).getType();
+                if (y < 62 || under == Material.WATER || under == Material.LAVA || under == Material.ICE || Tag.LEAVES.isTagged(under)) continue;
+                best = U.center(w, x, y + 1, z);
+            }
+            if (best == null && tries < 6) { int nx = cx + (int) Math.round(Math.cos(ang + 1.3) * 2), nz = cz + (int) Math.round(Math.sin(ang + 1.3) * 2); spot(p, nx, nz, ang + 1.3, tries + 1); return; }
+            if (best == null) best = U.center(w, (cx << 4) + 8, w.getHighestBlockYAt((cx << 4) + 8, (cz << 4) + 8) + 1, (cz << 4) + 8);
+            best.setDirection(new Vector(-best.getX(), 0, -best.getZ()));
+            p.teleportAsync(best);
+        });
     }
 
     private void kit(Player p) {

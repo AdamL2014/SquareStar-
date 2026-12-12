@@ -38,7 +38,7 @@ public final class MarsCity extends Game {
         double x, y, z, yaw, v, vy; ArmorStand seat; ItemDisplay body; Interaction hit; Player driver;
     }
     private static final class D {
-        int money, job, stage, ore, deliveries; double tx, tz; long started; Entity passenger; int laserCd; Car car;
+        int money, job, stage, ore, deliveries, wanted, wantedT; double tx, tz, ty = 1; org.bukkit.boss.BossBar hud; long started; Entity passenger; int laserCd; Car car;
     }
     private final List<Car> cars = new ArrayList<>();
     private final Map<Player, D> data = new HashMap<>();
@@ -48,6 +48,11 @@ public final class MarsCity extends Game {
     private final int[][] pads = new int[4][2];                  // 0 kurýr, 1 taxi, 2 těžař, 3 výkup
     private static final String[] JOBS = {"&b📦 Kurýr", "&e🚕 Taxi", "&7⛏ Těžař"};
     private BukkitTask ticker;
+    /** plovoucí ostrovy: x, z, y (výška horní plochy nad oy), poloměr, typ (0 kosmodrom, 1 skleník, 2 trampolíny, 3 vyhlídka, 4 skládka, 5 kasino) */
+    private final List<int[]> islands = new ArrayList<>();
+    private static final String[] ISLE = {"&b🚀 Kosmodrom", "&a🌱 Skleník", "&d🤸 Trampolíny", "&e🔭 Vyhlídka", "&7🔧 Vrakoviště", "&6🎰 Zlatý ostrov"};
+    private final List<double[]> cash = new ArrayList<>();       // x, y, z
+    private final List<ItemDisplay> cashEnt = new ArrayList<>();
     private int ticks;
 
     public MarsCity(GameManager gm, int slot) { super(gm, GameType.MARSCITY, slot); }
@@ -92,12 +97,43 @@ public final class MarsCity extends Game {
             // adresy: chodník u každé strany
             addresses.add(new int[]{x0 + size / 2, z0 - 1}); addresses.add(new int[]{x0 - 1, z0 + size / 2});
         }
+        // plovoucí ostrovy nad městem (jako ve Wobbly Life – každý má svou atrakci), dostaneš se tam autem nebo světelným výtahem
+        for (int k = 0; k < 6; k++) {
+            double a = k * Math.PI / 3 + 0.4; int rr = 52 + (k % 2) * 16;
+            int ix = (int) Math.round(Math.cos(a) * rr), iz = (int) Math.round(Math.sin(a) * rr), iy = 26 + (k * 7) % 20, rad = 8 + rnd.nextInt(4);
+            islands.add(new int[]{ix, iz, iy, rad, k});
+            island(b, ix, iz, iy, rad, k, neon);
+            addresses.add(new int[]{ix + rad - 2, iz, iy + 1});
+        }
         // hranice města: kopule ze skla jen jako stěna (neprostupná, ať nikdo neuletí)
         for (int x = -R - 4; x <= R + 4; x++) for (int y = 1; y <= 64; y++) {
             Material m = y % 8 == 0 ? Material.GLOWSTONE : Material.BARRIER;
             b.set(ox + x, oy + y, oz - R - 4, m); b.set(ox + x, oy + y, oz + R + 4, m); b.set(ox - R - 4, oy + y, oz + x, m); b.set(ox + R + 4, oy + y, oz + x, m);
         }
         for (int x = -R - 4; x <= R + 4; x++) for (int z = -R - 4; z <= R + 4; z++) b.set(ox + x, oy + 65, oz + z, Material.BARRIER);
+    }
+
+    private void island(U.BlockQueue.Builder b, int cx, int cz, int top, int rad, int type, boolean neon) {
+        Material grass = type == 1 ? Material.MOSS_BLOCK : type == 5 ? Material.GOLD_BLOCK : type == 4 ? Material.GRAVEL : neon ? Material.WARPED_NYLIUM : Material.CRIMSON_NYLIUM;
+        for (int x = -rad; x <= rad; x++) for (int z = -rad; z <= rad; z++) {
+            double d = Math.sqrt(x * x + z * z) / rad; if (d > 1) continue;
+            int depth = (int) Math.round((1 - d) * rad * 0.9 + rnd.nextInt(2));
+            for (int y = 0; y <= depth; y++) b.set(ox + cx + x, oy + top - y, oz + cz + z, y == 0 ? grass : y < 3 ? Material.RED_TERRACOTTA : y == depth ? Material.MAGMA_BLOCK : Material.RED_SANDSTONE);
+            if (d > 0.93 && (x + z) % 3 == 0) b.set(ox + cx + x, oy + top + 1, oz + cz + z, neon ? Material.MAGENTA_STAINED_GLASS_PANE : Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        }
+        // díra uprostřed pro světelný výtah
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y <= rad; y++) b.set(ox + cx + x, oy + top - y, oz + cz + z, Material.AIR);
+        b.set(ox + cx, oy, oz + cz, Material.BEACON);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(ox + cx + x, oy - 1, oz + cz + z, Material.IRON_BLOCK);
+        int t = oy + top + 1;
+        switch (type) {
+            case 0 -> { for (int y = 0; y < 12; y++) { b.set(ox + cx + 4, t + y, oz + cz + 3, y > 9 ? Material.RED_CONCRETE : Material.WHITE_CONCRETE); } b.set(ox + cx + 4, t + 12, oz + cz + 3, Material.LIGHTNING_ROD); }
+            case 1 -> { for (int x = 3; x <= 6; x++) for (int z = -2; z <= 2; z++) { b.set(ox + cx + x, t, oz + cz + z, Material.FLOWERING_AZALEA); b.set(ox + cx + x, t + 3, oz + cz + z, Material.GLASS); } }
+            case 2 -> { for (int x = 3; x <= 6; x++) for (int z = -3; z <= 3; z += 3) b.set(ox + cx + x, t - 1, oz + cz + z, Material.SLIME_BLOCK); }
+            case 3 -> { for (int y = 0; y < 5; y++) b.set(ox + cx + 4, t + y, oz + cz, Material.QUARTZ_PILLAR); b.set(ox + cx + 4, t + 5, oz + cz, Material.SEA_LANTERN); }
+            case 4 -> { for (int k = 0; k < 6; k++) b.set(ox + cx + 3 + rnd.nextInt(4), t, oz + cz - 3 + rnd.nextInt(7), rnd.nextBoolean() ? Material.IRON_BLOCK : Material.ANVIL); }
+            default -> { for (int x = 3; x <= 5; x++) b.set(ox + cx + x, t, oz + cz, Material.GOLD_BLOCK); b.set(ox + cx + 4, t + 1, oz + cz, Material.BELL); }
+        }
     }
 
     private void building(U.BlockQueue.Builder b, int x0, int z0, int s, int h, Material wall, Material glass, boolean neon) {
@@ -174,7 +210,6 @@ public final class MarsCity extends Game {
         for (int i = 0; i < need; i++) { int side = i % 4, k = (i / 4) * 4 - 6; double px = side == 0 ? 12 : side == 1 ? -12 : k, pz = side == 2 ? 12 : side == 3 ? -12 : k;
             Car c = newCar(cx + px - 0.5, cz + pz - 0.5); c.yaw = side < 2 ? 0 : Math.PI / 2; cars.add(c); }
         for (Car c : cars) spawnCar(c);
-        MiniMap mm = new MiniMap(w, ox - R - 4, oz - R - 4, ox + R + 4, oz + R + 4, 1.0, true, oy - 8, oy + 40, () -> new ArrayList<>(alive), this::marks);
         int i = 0;
         for (Player p : players) {
             D d = new D(); data.put(p, d);
@@ -182,13 +217,15 @@ public final class MarsCity extends Game {
             p.teleport(new Location(w, ox + cx + Math.cos(a) * 5, oy + 1, oz + cz + Math.sin(a) * 5));
             p.getInventory().clear();
             p.getInventory().setItem(0, laser());
-            p.getInventory().setItemInOffHand(mm.item("&c🗺 Mapa Mars City"));
+            d.hud = Bukkit.createBossBar("", org.bukkit.boss.BarColor.RED, org.bukkit.boss.BarStyle.SOLID); d.hud.addPlayer(p);
         }
         for (int j = 0; j < 4; j++) {
             int[] pd = pads[j]; String t = j == 3 ? "&a💰 Výkup marsitu" : JOBS[j];
             spawn(new Location(w, ox + pd[0] + 0.5, oy + 3, oz + pd[1] + 0.5), TextDisplay.class, e -> { e.text(U.c(t + "\n&7stoupni si sem")); e.setBillboard(Display.Billboard.CENTER); e.setBackgroundColor(Color.fromARGB(120, 0, 0, 0)); });
         }
-        if (System.getProperty("ssdebug") != null) pl.getLogger().info("MC pads courier=" + (ox + pads[0][0]) + "," + (oy + 1) + "," + (oz + pads[0][1]) + " cars=" + cars.size() + " addr=" + addresses.size() + " ores=" + ores.size() + " car0=" + (ox + cars.get(cars.size() - 1).x) + "," + (oz + cars.get(cars.size() - 1).z));
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("MC pads courier=" + (ox + pads[0][0]) + "," + (oy + 1) + "," + (oz + pads[0][1]) + " cars=" + cars.size() + " addr=" + addresses.size() + " ores=" + ores.size() + " isle0=" + (ox + islands.get(0)[0]) + "," + (oy + islands.get(0)[2]) + "," + (oz + islands.get(0)[1]) + " car0=" + (ox + cars.get(cars.size() - 1).x) + "," + (oz + cars.get(cars.size() - 1).z));
+        for (int[] is : islands) spawn(new Location(w, ox + is[0] + 0.5, oy + is[2] + 4, oz + is[1] + 0.5), TextDisplay.class, e -> { e.text(U.c(ISLE[is[4]])); e.setBillboard(Display.Billboard.CENTER); e.setBackgroundColor(Color.fromARGB(120, 0, 0, 0)); e.setViewRange(3f); });
+        broadcast("&d☁ Nad městem plují &fostrovy&d! Dostaneš se tam &fautem &dnebo &bsvětelným výtahem &d(stoupni si do paprsku). Sbírej &6💰 pytle s penězi&d!");
         ticker = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1);
     }
     private ItemStack laser() {
@@ -246,6 +283,9 @@ public final class MarsCity extends Game {
         w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 0.7f, 2f);
         if (r != null && r.getHitEntity() instanceof Player o) {
             if (safe(o.getLocation()) || safe(p.getLocation())) { U.bar(p, "&7Pod kopulí na náměstí se nestřílí."); return; }
+            D od = data.get(o);
+            if (od != null && od.wanted > 0) { int bounty = 20 * od.wanted; d.money += bounty; U.bar(p, "&a+" + bounty + " kreditů &7(odměna za hledaného)"); od.wanted = 0; }
+            else { d.wanted = Math.min(5, d.wanted + 1); d.wantedT = 0; U.title(p, "", "&e" + "★".repeat(d.wanted) + " &cjsi hledaný!"); }
             o.damage(4.0, p);
             w.spawnParticle(Particle.ELECTRIC_SPARK, o.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.1);
         }
@@ -272,10 +312,16 @@ public final class MarsCity extends Game {
         if (state != State.RUNNING) return;
         ticks++;
         for (Car c : cars) drive(c);
+        if (ticks % 300 == 1 && cash.size() < 8) spawnCash();
+        if (ticks % 3 == 0) for (int i = 0; i < cashEnt.size(); i++) { ItemDisplay e = cashEnt.get(i); if (e.isValid()) e.setRotation(ticks * 6f, 0); }
         for (Player p : new ArrayList<>(alive)) {
             D d = data.get(p); if (d == null) continue;
             if (d.laserCd > 0) d.laserCd--;
             if (ticks % 4 == 0) job(p, d);
+            lift(p);
+            if (ticks % 2 == 0) pickCash(p, d);
+            if (d.wanted > 0 && ++d.wantedT > 600) { d.wanted--; d.wantedT = 0; }
+            if (ticks % 5 == 0) hud(p, d);
             if (ticks % 10 == 0) U.bar(p, "&a💰 " + d.money + " kreditů &8| " + (d.job == 0 ? "&7Bez práce – stoupni si na pad" : JOBS[d.job - 1] + " &8| &f" + jobText(d)) + (d.job > 0 ? " &8| &7" + (int) dist(p, d.tx, d.tz) + " m" : ""));
             if (d.job > 0 && ticks % 10 == 0) w.spawnParticle(Particle.END_ROD, new Location(w, ox + d.tx + 0.5, oy + 1 + (ticks / 10 % 20), oz + d.tz + 0.5), 1, 0, 0, 0, 0);
         }
@@ -297,8 +343,8 @@ public final class MarsCity extends Game {
             if (d.job != j + 1) startJob(p, d, j + 1);
             return;
         }
-        if (d.job == 1 && dist(p, d.tx, d.tz) < 3.5) {
-            int pay = 45 + (int) (Math.hypot(d.tx - pads[0][0], d.tz - pads[0][1]) / 2.5);
+        if (d.job == 1 && dist(p, d.tx, d.tz) < 3.5 && Math.abs(l.getY() - oy - d.ty) < 4) {
+            int pay = 45 + (int) (Math.hypot(d.tx - pads[0][0], d.tz - pads[0][1]) / 2.5) + (d.ty > 5 ? 40 : 0);
             long secs = (System.currentTimeMillis() - d.started) / 1000; if (secs < 45) pay += 25;
             d.money += pay; d.deliveries++;
             U.title(p, "&a+" + pay + " kreditů", secs < 45 ? "&eRychlé doručení +25!" : "&7Balík doručen");
@@ -325,7 +371,57 @@ public final class MarsCity extends Game {
         else { nextTarget(d); if (j == 2) { spawnPassenger(d); U.title(p, JOBS[1], "&7Vezmi si auto a vyzvedni pasažéra"); } else { U.title(p, JOBS[0], "&7Doruč balík k červenému ✖ na mapě"); p.getInventory().setItem(1, U.item(Material.BUNDLE, 1, "&b📦 Balík")); } }
         U.sound(p, Sound.UI_BUTTON_CLICK, 1.2f);
     }
-    private void nextTarget(D d) { int[] a = addresses.get(rnd.nextInt(addresses.size())); d.tx = a[0]; d.tz = a[1]; d.started = System.currentTimeMillis(); }
+    private void nextTarget(D d) {
+        int[] a; do a = addresses.get(rnd.nextInt(addresses.size())); while (d.job == 2 && a.length > 2);   // taxi jen po zemi
+        d.tx = a[0]; d.tz = a[1]; d.ty = a.length > 2 ? a[2] + 1 : 1; d.started = System.currentTimeMillis();
+    }
+
+    // ---------------- Wobbly Life věci ----------------
+    /** světelný výtah: paprsek z majáku tě vynese na ostrov a na konci postrčí na trávu */
+    private void lift(Player p) {
+        Location l = p.getLocation(); if (p.getVehicle() != null) return;
+        for (int[] is : islands) {
+            double dx = l.getX() - ox - is[0] - 0.5, dz = l.getZ() - oz - is[1] - 0.5;
+            if (Math.abs(dx) > 1.4 || Math.abs(dz) > 1.4) continue;
+            double y = l.getY() - oy;
+            if (y < is[2] + 1.2) { p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, 8, 12, false, false, false)); p.setFallDistance(0); if (ticks % 3 == 0) w.spawnParticle(Particle.END_ROD, l, 2, 0.3, 0.2, 0.3, 0.02); }
+            else if (y < is[2] + 3) { p.removePotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION); p.setFallDistance(0); p.setVelocity(new Vector(1, 0.15, 0).rotateAroundY(-Math.toRadians(l.getYaw())).multiply(0.55)); }
+            return;
+        }
+        // trampolíny na ostrově
+        if (l.clone().add(0, -0.2, 0).getBlock().getType() == Material.SLIME_BLOCK && p.getVelocity().getY() < 0.1) { p.setVelocity(p.getVelocity().setY(1.25)); U.sound(p, Sound.BLOCK_SLIME_BLOCK_FALL, 1.4f); }
+    }
+    private void spawnCash() {
+        double x, y, z;
+        if (rnd.nextInt(3) == 0) { int[] is = islands.get(rnd.nextInt(islands.size())); x = is[0] - 4 + rnd.nextInt(3); z = is[1] + 3 + rnd.nextInt(3); y = is[2] + 1.6; }
+        else { int[] a = addresses.get(rnd.nextInt(addresses.size())); x = a[0]; z = a[1]; y = a.length > 2 ? a[2] + 1.6 : 1.6; }
+        double[] c = {x + 0.5, y, z + 0.5}; cash.add(c);
+        cashEnt.add(spawn(new Location(w, ox + c[0], oy + c[1], oz + c[2]), ItemDisplay.class, e -> { e.setItemStack(new ItemStack(Material.GOLD_BLOCK)); e.setGlowing(true); e.setGlowColorOverride(Color.YELLOW);
+            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.6f, 0.6f, 0.6f), new Quaternionf())); e.setBrightness(new Display.Brightness(15, 15)); }));
+    }
+    private void pickCash(Player p, D d) {
+        Location l = p.getLocation();
+        for (int i = 0; i < cash.size(); i++) { double[] c = cash.get(i);
+            if (Math.abs(l.getX() - ox - c[0]) < 1.6 && Math.abs(l.getZ() - oz - c[2]) < 1.6 && Math.abs(l.getY() - oy - c[1] + 1) < 2.2) {
+                int v = 25 + rnd.nextInt(40); d.money += v; U.title(p, "", "&6💰 +" + v + " kreditů"); U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 2f);
+                cash.remove(i); ItemDisplay e = cashEnt.remove(i); if (e.isValid()) e.remove(); return; } }
+    }
+    /** HUD nahoře místo mapy v ruce: šipka k cíli, vzdálenost, peníze a hvězdy hledanosti (GTA) */
+    private void hud(Player p, D d) {
+        if (d.hud == null) return;
+        double tx, tz; String what;
+        if (d.job > 0) { tx = d.tx; tz = d.tz; what = d.ty > 5 ? "&d☁ cíl na ostrově" : "&c✖ cíl"; }
+        else { int best = 0; double bd = 1e9; for (int j = 0; j < 3; j++) { double q = dist(p, pads[j][0], pads[j][1]); if (q < bd) { bd = q; best = j; } } tx = pads[best][0]; tz = pads[best][1]; what = "&7práce: " + JOBS[best]; }
+        Location l = p.getLocation();
+        double bearing = Math.toDegrees(Math.atan2(-(ox + tx + 0.5 - l.getX()), oz + tz + 0.5 - l.getZ()));
+        double rel = ((bearing - l.getYaw()) % 360 + 540) % 360 - 180;
+        String[] ar = {"⬆", "⬈", "➡", "⬊", "⬇", "⬋", "⬅", "⬉"};
+        String arrow = ar[(int) Math.round(((rel + 360) % 360) / 45.0) % 8];
+        String stars = d.wanted > 0 ? " &8| &e" + "★".repeat(d.wanted) + "&8" + "★".repeat(5 - d.wanted) : "";
+        d.hud.setTitle(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', "&f&l" + arrow + " " + what + " &f" + (int) dist(p, tx, tz) + " m &8| &a💰 " + d.money + stars));
+        d.hud.setColor(d.wanted > 0 ? org.bukkit.boss.BarColor.RED : org.bukkit.boss.BarColor.BLUE);
+        d.hud.setProgress(Math.max(0, Math.min(1, 1 - (double) time / timeLimit())));
+    }
     private void spawnPassenger(D d) {
         d.passenger = spawn(new Location(w, ox + d.tx + 0.5, oy + 1, oz + d.tz + 0.5), ArmorStand.class, e -> {
             e.setArms(true); e.setBasePlate(false); e.setInvulnerable(true); e.setGravity(false);
@@ -374,7 +470,7 @@ public final class MarsCity extends Game {
     }
     private boolean solid(double x, double y, double z) { Block b = w.getBlockAt((int) Math.floor(ox + x), (int) Math.floor(oy + y), (int) Math.floor(oz + z)); return b.getType().isSolid(); }
 
-    @Override protected void onDestroy() { if (ticker != null) ticker.cancel(); }
+    @Override protected void onDestroy() { if (ticker != null) ticker.cancel(); for (D d : data.values()) if (d.hud != null) d.hud.removeAll(); }
     @Override protected void timeUp() {
         Player best = null; int bm = -1;
         for (Player p : alive) { D d = data.get(p); if (d != null && d.money > bm) { bm = d.money; best = p; } }
@@ -382,6 +478,6 @@ public final class MarsCity extends Game {
         end(best == null ? List.of() : List.of(best));
     }
     @Override protected void checkWin() { if (state == State.RUNNING && alive.isEmpty()) end(List.of()); }
-    @Override protected void onLeave(Player p) { D d = data.remove(p); if (d != null) { if (d.car != null) d.car.driver = null; if (d.passenger != null) d.passenger.remove(); } }
+    @Override protected void onLeave(Player p) { D d = data.remove(p); if (d != null) { if (d.hud != null) d.hud.removeAll(); if (d.car != null) d.car.driver = null; if (d.passenger != null) d.passenger.remove(); } }
     @Override protected String status(Player p) { D d = data.get(p); return "&a💰 " + (d == null ? 0 : d.money) + " kreditů &8| &7Čas: &e" + fmt(Math.max(0, timeLimit() - time)); }
 }
