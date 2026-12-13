@@ -25,7 +25,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 catch (IllegalArgumentException ex) { pl.getLogger().log(java.util.logging.Level.WARNING, "join " + a[1], ex); U.msg(p, "&cNeznámá hra. Možnosti: &e" + String.join(", ", names())); }
             }
             case "leave" -> { if (p != null) pl.games.leave(p); }
-            case "lobby", "spawn" -> { if (p != null) { if (pl.games.of(p) != null) pl.games.leave(p); else pl.lobby.send(p); } }
+            case "lobby", "spawn" -> { if (p != null && a[0].equalsIgnoreCase("spawn") && pl.survival != null && cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld())) { pl.survival.extras.spawn(p); return true; } if (p != null) { if (pl.games.of(p) != null) pl.games.leave(p); else pl.lobby.send(p); } }
             case "jazyk", "lang", "language" -> { if (p != null) pl.intro.openLang(p); }
             case "udrzba", "maintenance" -> {
                 if (!s.hasPermission("squarestar.admin")) { ChatFree.send(s, U.tc(s, "&cNa tohle nemáš práva.")); return true; }

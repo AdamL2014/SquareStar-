@@ -123,7 +123,7 @@ public final class Music implements CommandExecutor, Listener {
     // ---------------- uložené nastavení hráče ----------------
     private int vol(Player p) { return Math.max(10, Math.min(100, p.getPersistentDataContainer().getOrDefault(VOL, PersistentDataType.INTEGER, 60))); }
     private boolean wants(Player p) { return p.getPersistentDataContainer().getOrDefault(OFF, PersistentDataType.BYTE, (byte) 0) == 0; }
-    private boolean inLobby(Player p) { return p.getWorld() == pl.mars && pl.games.of(p) == null; }
+    private boolean inLobby(Player p) { return (p.getWorld() == pl.mars && pl.games.of(p) == null) || cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld()); }
     private List<String> playlist(Player p) {
         String s = p.getPersistentDataContainer().get(PL, PersistentDataType.STRING);
         List<String> l = new ArrayList<>();

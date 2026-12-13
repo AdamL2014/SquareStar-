@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.97
+version: 4.6.98
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -8,6 +8,11 @@ commands:
   survival:
     description: Survival s raketami a stroji
     aliases: [sv, surv]
+  rezidence:
+    description: Chraneny pozemek v survivalu
+    aliases: [res, residence, pozemek]
+  ostrovy:
+    description: Ostrovy miniher v survivalu
   stroje:
     description: Vesmirne stroje v redstone tydnu
   lyze:

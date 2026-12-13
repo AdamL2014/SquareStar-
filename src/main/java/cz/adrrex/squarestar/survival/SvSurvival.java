@@ -25,12 +25,13 @@ public final class SvSurvival implements Listener {
     final SquareStar pl;
     public final Machines machines;
     final Rocket rocket;
+    public SvExtras extras;
     private final Random rnd = new Random();
 
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        machines = new Machines(pl); rocket = new Rocket(pl);
+        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         // kyslík na Měsíci a Venuši
@@ -47,6 +48,11 @@ public final class SvSurvival implements Listener {
         Location l = new Location(pl.mars, -3.5, cz.adrrex.squarestar.Lobby.Y + 1, 13.5); l.setDirection(new org.bukkit.util.Vector(0, 0, -1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, "&a&l🌍 SURVIVAL", "&7Rakety • stroje • planety &8· &eklikni", "npc");
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0x3a7bd5), Material.IRON_PICKAXE); m.addScoreboardTag(NPC); m.setPersistent(false); });
+        // velké logo SURVIVAL (tráva a hlína) nad NPC – obrázek z resource packu (znak \uE9B0)
+        pl.mars.spawn(l.clone().add(0, 3.6, 0), org.bukkit.entity.TextDisplay.class, t -> { t.text(net.kyori.adventure.text.Component.text("\uE9B0"));
+            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); t.setShadowed(false); t.setPersistent(false); t.addScoreboardTag(NPC);
+            t.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(1.6f, 1.6f, 1.6f), new org.joml.Quaternionf())); });
     }
     @EventHandler public void npcClick(org.bukkit.event.player.PlayerInteractEntityEvent e) {
         if (e.getRightClicked().getScoreboardTags().contains(NPC)) { e.setCancelled(true); enter(e.getPlayer()); }
@@ -77,6 +83,8 @@ public final class SvSurvival implements Listener {
         if (name.equals(SURV)) {
             w.getPopulators().add(new Gen.OrePop("titan_ore", 0.006, -50, 40));
             w.getPopulators().add(new Gen.CraterPop());
+            w.getPopulators().add(new SvExtras.Dungeon());
+            extras.ensureHub(w);
             w.setDifficulty(Difficulty.NORMAL);
         } else {
             w.setDifficulty(Difficulty.PEACEFUL);
@@ -136,7 +144,7 @@ public final class SvSurvival implements Listener {
         Location to = null;
         String s = p.getPersistentDataContainer().get(U.key("sv_loc"), PersistentDataType.STRING);
         if (s != null) { String[] a = s.split(","); World lw = world(a[0]); if (lw != null) to = new Location(lw, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); }
-        if (to == null) to = w.getSpawnLocation().add(0.5, 0, 0.5);
+        if (to == null) to = extras.hub(w).add(0, 0, 4);
         p.teleport(to);
     }
     @EventHandler(priority = EventPriority.HIGHEST) public void world(PlayerChangedWorldEvent e) {
@@ -188,7 +196,7 @@ public final class SvSurvival implements Listener {
         Player p = e.getPlayer();
         if (!is(p.getWorld())) return;
         Location bed = p.getRespawnLocation();
-        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? bed : world(SURV).getSpawnLocation().add(0.5, 0, 0.5));
+        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? bed : extras.hub(world(SURV)).add(0, 0, 4));
     }
 
     // ---------------- kyslík ----------------
