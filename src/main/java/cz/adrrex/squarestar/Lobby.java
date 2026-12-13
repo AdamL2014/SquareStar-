@@ -20,7 +20,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 49;
+    public static final int LOBBY_VER = 51;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -154,14 +154,7 @@ public final class Lobby implements Listener {
             int cx = (int) (Math.cos(ang) * dist), cz = (int) (Math.sin(ang) * dist), rr = 1 + r.nextInt(2);
             b.sphere(cx, Y + 1, cz, rr, p -> b.set(p[0], p[1], p[2], r.nextBoolean() ? Material.BLACKSTONE : Material.BASALT));
         }
-        // raketa
-        int rx = 32, rz = 30;
-        for (int y = 0; y < 16; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++)
-            if (x * x + z * z <= 5) b.set(rx + x, Y + 1 + y, rz + z, y % 5 == 4 ? Material.RED_CONCRETE : Material.WHITE_CONCRETE);
-        for (int y = 0; y < 5; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
-            if (y < 3 || (x == 0 && z == 0)) b.set(rx + x, Y + 17 + y, rz + z, Material.RED_CONCRETE);
-        for (int[] f : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) b.fill(rx + f[0], Y + 1, rz + f[1], rx + f[0], Y + 4, rz + f[1], Material.GRAY_CONCRETE);
-        b.set(rx, Y + 9, rz - 2, Material.LIGHT_BLUE_STAINED_GLASS);
+        rocketPad(b, 32, 30);
         decorate(b, r);
         castleIsland(b, r);
         clearIslands(b);   // ostrovy miniher zrušeny (4.6.102)
@@ -376,8 +369,39 @@ public final class Lobby implements Listener {
             {"UHCRUN", "&6&l⚔ UHC RUN", 315, Material.ORANGE_STAINED_GLASS, Material.GRASS_BLOCK}};
     public static final int ISLE_D = 84, ISLE_R = 13;
     public static int[] isleCenter(int i) { double a = Math.toRadians((int) ISLES[i][2]); return new int[]{(int) Math.round(Math.cos(a) * ISLE_D), (int) Math.round(Math.sin(a) * ISLE_D)}; }
+    /** bloková raketa na startovací rampě: kulatý trup s pruhy, okénka, kužel špičky, 4 velké křidélka, motory, servisní věž s lávkou */
+    private void rocketPad(U.BlockQueue.Builder b, int rx, int rz) {
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) if (x * x + z * z <= 26) for (int y = 1; y <= 34; y++) b.set(rx + x, Y + y, rz + z, Material.AIR);
+        // rampa
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) { double d = Math.hypot(x, z); if (d > 5.2) continue;
+            b.set(rx + x, Y, rz + z, d > 4.4 ? Material.YELLOW_CONCRETE : d < 1.6 ? Material.MAGMA_BLOCK : (x + z & 1) == 0 ? Material.GRAY_CONCRETE : Material.LIGHT_GRAY_CONCRETE); }
+        // motory
+        for (int[] e : new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) { b.set(rx + e[0], Y + 1, rz + e[1], Material.HEAVY_CORE.isBlock() ? Material.HEAVY_CORE : Material.ANVIL); b.set(rx + e[0], Y + 2, rz + e[1], Material.BLAST_FURNACE); }
+        // trup (r = 2.6), výška 3..24
+        for (int y = 3; y <= 24; y++) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) { double d = Math.hypot(x, z); if (d > 2.6) continue;
+            boolean shell = d > 1.6; Material m = !shell ? Material.AIR : (y == 8 || y == 18) ? Material.BLACK_CONCRETE : (y >= 10 && y <= 12) ? Material.RED_CONCRETE : Material.WHITE_CONCRETE;
+            if (shell && (y == 15 || y == 21) && (x == 0 || z == 0)) m = Material.LIGHT_BLUE_STAINED_GLASS;
+            b.set(rx + x, Y + y, rz + z, m); }
+        // špička (kužel)
+        for (int y = 25; y <= 31; y++) { double rr = 2.6 * (31 - y) / 7.0 + 0.4;
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (Math.hypot(x, z) <= rr) b.set(rx + x, Y + y, rz + z, y >= 29 ? Material.RED_CONCRETE : Material.WHITE_CONCRETE); }
+        b.set(rx, Y + 32, rz, Material.LIGHTNING_ROD);
+        // křidélka
+        for (int[] f : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int k = 3; k <= 5; k++) for (int y = 3; y <= 3 + (6 - k) * 2; y++)
+            b.set(rx + f[0] * k, Y + y, rz + f[1] * k, Material.RED_CONCRETE);
+        // servisní věž s lávkou a světly
+        int tx = rx + 4, tz = rz - 4;
+        for (int y = 1; y <= 26; y++) { b.set(tx, Y + y, tz, Material.IRON_BARS); b.set(tx + 1, Y + y, tz, (y % 4 == 0) ? Material.ORANGE_CONCRETE : Material.IRON_BARS);
+            b.set(tx, Y + y, tz - 1, Material.IRON_BARS); b.set(tx + 1, Y + y, tz - 1, Material.IRON_BARS); if (y % 6 == 0) b.set(tx, Y + y, tz, Material.SEA_LANTERN); }
+        for (int k = 1; k <= 2; k++) { b.set(tx - k, Y + 20, tz + k, Material.IRON_TRAPDOOR.isBlock() ? Material.SMOOTH_STONE_SLAB : Material.SMOOTH_STONE_SLAB); }
+        b.set(tx, Y + 27, tz, Material.SEA_LANTERN); b.set(tx + 1, Y + 27, tz - 1, Material.REDSTONE_BLOCK);
+    }
     /** smaže staré ostrovy miniher, mosty, brány a paprsky (lobby a hrad zůstanou) */
     private void clearIslands(U.BlockQueue.Builder b) {
+        for (int x = -110; x <= 110; x++) for (int z = -110; z <= 110; z++) { double h = Math.hypot(x, z); if (h < 55.5 || h > 106 || Math.hypot(x - 86, z) <= 25) continue;
+            double a = Math.toDegrees(Math.atan2(z, x)); if (a < 0) a += 360; boolean near = false;
+            for (Object[] o : ISLES) { double da = Math.abs(((a - (int) o[2]) + 540) % 360 - 180); if (Math.toRadians(da) * h < ISLE_R + 4 || da < 6) near = true; }
+            if (near) for (int y = -32; y <= 30; y++) b.set(x, Y + y, z, Material.AIR); }
         for (int i = 0; i < ISLES.length; i++) { double ang = Math.toRadians((int) ISLES[i][2]);
             for (double t = 56; t <= ISLE_D + ISLE_R + 2; t += 0.5) for (int w2 = -ISLE_R - 1; w2 <= ISLE_R + 1; w2++) {
                 if (t < ISLE_D - ISLE_R - 1 && Math.abs(w2) > 3) continue;
@@ -745,7 +769,7 @@ public final class Lobby implements Listener {
             p.showTitle(net.kyori.adventure.title.Title.title(U.c("&c&l✦ &6&lSQUARE&c&lSTAR &c&l✦"), U.c(Lang.t(p, "&7Vítej na Marsu, &e") + p.getName() + "&7!"),
                     net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(600), java.time.Duration.ofMillis(2500), java.time.Duration.ofMillis(800))));
             p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.3f);
-            p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 40, 0.6, 1, 0.6, 0.08);
+            p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(0, 1, 0), 20, 0.6, 1, 0.6, 0.05);
         }, 20);
     }
 

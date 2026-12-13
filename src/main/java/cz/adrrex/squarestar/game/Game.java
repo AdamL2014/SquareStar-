@@ -118,6 +118,13 @@ public abstract class Game {
             if (d > R - 0.5 && d <= R + 0.5) for (int h = 1; h <= 5; h++) b.set(ox + x, y + h, oz + z, h == 1 ? Material.POLISHED_BLACKSTONE_WALL
                     : (h == 5 && ((x + z) & 3) == 0) ? Material.SEA_LANTERN : Material.LIGHT_BLUE_STAINED_GLASS);
             if (d <= R + 0.5) { for (int h = 1; h <= 5; h++) if (d <= R - 0.5) b.set(ox + x, y + h, oz + z, Material.AIR); b.set(ox + x, y + 6, oz + z, Material.BARRIER); } }
+        // skleněná kupole nad čekárnou + sloupy se světly
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { double d = Math.hypot(x, z); if (d > R + 0.5) continue;
+            int h = (int) Math.round(Math.sqrt(Math.max(0, (R + 0.5) * (R + 0.5) - d * d)) * 0.55);
+            b.set(ox + x, y + 6 + h, oz + z, (x == 0 && z == 0) ? Material.SEA_LANTERN : (x + z) % 4 == 0 ? Material.WHITE_STAINED_GLASS : Material.LIGHT_BLUE_STAINED_GLASS);
+            for (int k = 7; k < 6 + h; k++) b.set(ox + x, y + k, oz + z, Material.AIR); }
+        for (int a = 0; a < 360; a += 60) { double rad = Math.toRadians(a); int x = (int) Math.round(Math.cos(rad) * (R - 1)), z = (int) Math.round(Math.sin(rad) * (R - 1));
+            for (int h = 1; h <= 5; h++) b.set(ox + x, y + h, oz + z, h == 5 ? Material.SEA_LANTERN : Material.QUARTZ_PILLAR); }
         for (int k = 0; k < 4; k++) { int x = k < 2 ? (k == 0 ? 4 : -4) : 0, z = k >= 2 ? (k == 2 ? 4 : -4) : 0; b.set(ox + x, y + 1, oz + z, Material.LANTERN); }
         record(b);
         b.submit(() -> {

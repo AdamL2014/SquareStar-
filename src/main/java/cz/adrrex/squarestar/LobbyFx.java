@@ -474,7 +474,7 @@ public final class LobbyFx implements Listener {
             if (tick % 5 == 0) {
                 for (int i = 0; i < 6; i++) {
                     double ang = Math.random() * Math.PI * 2, r = 10 + Math.random() * 60;
-                    pl.mars.spawnParticle(Particle.END_ROD, Math.cos(ang) * r, Lobby.Y + 22 + Math.random() * 45, Math.sin(ang) * r + 20, 1, 0, 0, 0, 0);
+                    pl.mars.spawnParticle(Particle.ELECTRIC_SPARK, Math.cos(ang) * r, Lobby.Y + 22 + Math.random() * 45, Math.sin(ang) * r + 20, 1, 0, 0, 0, 0);
                 }
                 for (ItemDisplay d : spinners) if (d.isValid()) pl.mars.spawnParticle(Particle.ENCHANT, d.getLocation(), 3, 0.3, 0.3, 0.3, 0.4);
             }
