@@ -120,7 +120,8 @@ resource-pack:
 # Port musí být na hostingu otevřený (MineKeep: přidat port / "Network" v panelu). Vypnutí: enabled: false
 web:
   enabled: true
-  port: 8123
+  # MineKeep povoluje porty 2053/2083/2087/2096 -> web pak běží na https://squarestar.minekeep.dev:2053
+  port: 2053
   # web bez otevreneho portu: bezplatny Cloudflare tunel (https adresa ...trycloudflare.com)
   tunnel: true
   # adresa webu, kterou hra ukaze u /web

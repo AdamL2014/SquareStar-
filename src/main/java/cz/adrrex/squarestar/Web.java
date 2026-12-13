@@ -30,7 +30,9 @@ public final class Web {
     public Web(SquareStar pl) {
         this.pl = pl;
         if (!pl.getConfig().getBoolean("web.enabled", true)) return;
-        int port = pl.getConfig().getInt("web.port", 8123);
+        // MineKeep pouští ven jen porty 2053/2083/2087/2096 – starý port 8123 přepneme
+        if (pl.getConfig().getInt("web.port", 2053) == 8123) { pl.getConfig().set("web.port", 2053); pl.saveConfig(); }
+        int port = pl.getConfig().getInt("web.port", 2053);
         try (InputStream in = pl.getResource("web/index.html")) { page = in == null ? "<h1>SquareStar</h1>".getBytes(StandardCharsets.UTF_8) : in.readAllBytes(); }
         catch (Exception e) { page = "<h1>SquareStar</h1>".getBytes(StandardCharsets.UTF_8); }
         try {
@@ -62,7 +64,7 @@ public final class Web {
                 String host = String.valueOf(ex.getRequestHeaders().getFirst("Host"));
                 String pub = pl.getConfig().getString("web.public-url", "https://squarestar.netlify.app");
                 // adresa tunelu se po každém restartu mění -> prohlížeč by zapomněl přihlášení; posíláme na stálou adresu webu
-                if ((path.equals("/") || path.equals("/index.html")) && host.contains("trycloudflare") && pub != null && pub.startsWith("http")) {
+                if ((path.equals("/") || path.equals("/index.html")) && (host.contains("trycloudflare") || host.contains("minekeep.dev")) && pub != null && pub.startsWith("http")) {
                     ex.getResponseHeaders().add("Location", pub); ex.sendResponseHeaders(302, -1); ex.close(); return; }
                 if (path.equals("/") || path.equals("/index.html")) send(ex, 200, "text/html; charset=utf-8", page);
                 else send(ex, 404, "text/plain; charset=utf-8", "404".getBytes(StandardCharsets.UTF_8));

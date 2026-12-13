@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.98
+version: 4.6.99
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -11,6 +11,9 @@ commands:
   rezidence:
     description: Chraneny pozemek v survivalu
     aliases: [res, residence, pozemek]
+  trh:
+    description: Trziste - pronajem obchodu
+    aliases: [obchody, market]
   ostrovy:
     description: Ostrovy miniher v survivalu
   stroje:

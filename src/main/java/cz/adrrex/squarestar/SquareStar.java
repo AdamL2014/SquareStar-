@@ -131,6 +131,7 @@ public final class SquareStar extends JavaPlugin {
             if (args.length > 0 && args[0].equalsIgnoreCase("give") && p.isOp()) { for (String id : cz.adrrex.squarestar.survival.SvItems.DEF.keySet()) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.endsWith("_ore") ? 8 : 4)); return true; }
             survival.enter(p); return true; }, null);
         bind("rezidence", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.extras.resCmd(p, args); return true; }, null);
+        bind("trh", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.extras.trh(p, args); return true; }, null);
         bind("ostrovy", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.extras.isles(p); return true; }, null);
         bind("stroje", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;

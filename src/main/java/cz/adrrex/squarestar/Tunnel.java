@@ -45,7 +45,7 @@ public final class Tunnel {
             try {
                 long started = System.currentTimeMillis();
                 File bin = binary();
-                int port = pl.getConfig().getInt("web.port", 8123);
+                int port = pl.getConfig().getInt("web.port", 2053);
                 proc = new ProcessBuilder(bin.getAbsolutePath(), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:" + port)
                         .redirectErrorStream(true).directory(bin.getParentFile()).start();
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {

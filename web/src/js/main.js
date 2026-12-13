@@ -33,13 +33,20 @@ const live = {
   },
 };
 // web na GitHubu: adresu serveru (Cloudflare tunel …trycloudflare.com) zveřejňuje plugin přes ntfy.sh
+async function ok(base, ms = 4000) {
+  try { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+    const r = await fetch(base + "/api/status", { cache: "no-store", signal: c.signal }); clearTimeout(t); return r.ok; } catch { return false; }
+}
+/** najde server: 1) stálá adresa MineKeep (port 2053), 2) nejnovější fungující tunel z ntfy */
 async function findTunnel() {
-  if (!cfg.tunnelTopic || location.port === "8123" || /trycloudflare\.com$/.test(location.hostname)) return;
+  if (location.port === "2053" || location.port === "8123" || /trycloudflare\.com$/.test(location.hostname)) return;
+  if (cfg.stableApi && await ok(cfg.stableApi)) { cfg.apiBase = cfg.stableApi; document.querySelector(".livebar")?.remove(); return; }
+  if (!cfg.tunnelTopic) return;
   try {
     const txt = await (await fetch(`https://ntfy.sh/${cfg.tunnelTopic}/json?poll=1&since=12h`, { cache: "no-store" })).text();
-    const lines = txt.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.event === "message" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(m.message));
-    if (lines.length) { cfg.apiBase = lines[lines.length - 1].message; document.querySelector(".livebar")?.remove(); }
-  } catch { /* ntfy nedostupné – web zůstane offline */ }
+    const urls = txt.trim().split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l).message; } catch { return null; } }).filter((u) => u && /trycloudflare/.test(u)).reverse();
+    for (const u of urls.slice(0, 4)) if (await ok(u, 3500)) { cfg.apiBase = u; document.querySelector(".livebar")?.remove(); return; }
+  } catch {}
 }
 if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
 startAccount(cfg); startWardrobe(); startLang(); startMarsCube($("marsCube"));
