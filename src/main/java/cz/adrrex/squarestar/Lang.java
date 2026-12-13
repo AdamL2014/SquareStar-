@@ -29,7 +29,15 @@ public final class Lang {
         String l = p.locale().getLanguage();
         return !l.equals("cs") && !l.equals("sk");
     }
-    public static void set(Player p, String lang) { p.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, lang); }
+    public static void set(Player p, String lang) { p.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, lang); I18n.apply(p); }
+    /** jazyk hráče: cs / sk / en (volba přes /jazyk má přednost před jazykem hry) */
+    public static String code(Player p) {
+        if (p == null) return "cs";
+        String v = p.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
+        if (v != null) return v;
+        String l = p.locale().getLanguage();
+        return l.equals("cs") || l.equals("sk") ? l : "en";
+    }
 
     /** přeloží text (s &-barvami) podle jazyka hráče */
     /** poslední hráč, pro kterého se překládalo (Gui podle něj pozná hráče z Bedrocku) */

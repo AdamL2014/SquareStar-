@@ -217,7 +217,7 @@ public final class Ranks implements Listener {
         if (bedrock(p)) declined.add(p.getUniqueId());
         Rank r = of(p);
         boolean g = glyphsEverywhere();
-        p.playerListName((g ? glyphBadge(r) : textBadge(r)).append(U.c(nameColor(r) + p.getName() + " " + pl.levels.tag(p).trim() + platform(p) + " &8⏱ &7" + playtime(p, true))));
+        p.playerListName(Country.flag(p, g).append(g ? glyphBadge(r) : textBadge(r)).append(U.c(nameColor(r) + p.getName() + " " + pl.levels.tag(p).trim() + platform(p) + " &8⏱ &7" + playtime(p, true))));
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
         String tn = String.format("ss_s%02d%s", r.sort, bedrock(p) ? "b" : "j");
         Team t = sb.getTeam(tn);

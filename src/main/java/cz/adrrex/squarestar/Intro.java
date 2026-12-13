@@ -183,6 +183,7 @@ public final class Intro implements Listener {
         LangHolder h = new LangHolder();
         h.inv = Bukkit.createInventory(h, 9, Gui.title(9, "&f&lJazyk / Language"));
         h.inv.setItem(2, U.tag(Gui.icon("flag_cz", "&f&lČeština", "&7Klikni pro češtinu"), "ss_lang", "cs"));
+        h.inv.setItem(4, U.tag(U.item(org.bukkit.Material.BLUE_BANNER, 1, "&f&lSlovenčina", "&7Klikni pre slovenčinu"), "ss_lang", "sk"));
         h.inv.setItem(6, U.tag(Gui.icon("flag_en", "&f&lEnglish", "&7Click for English"), "ss_lang", "en"));
         p.openInventory(h.inv);
     }
@@ -197,7 +198,7 @@ public final class Intro implements Listener {
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1, 1.2f);
         if (pl.games.of(p) == null) pl.lobby.giveItems(p);
         U.title(p, l.equals("en") ? "&6&lWelcome to Mars!" : "&6&lVítej na Marsu!", "&f" + p.getName());
-        U.msg(p, l.equals("en") ? "&aLanguage: &fEnglish &7(change: &e/ss lang&7)" : "&aJazyk: &fčeština &7(změna: &e/ss jazyk&7)");
+        U.msg(p, l.equals("en") ? "&aLanguage: &fEnglish &7(change: &e/ss lang&7)" : l.equals("sk") ? "&aJazyk: &fslovenčina &7(zmena: &e/ss jazyk&7)" : "&aJazyk: &fčeština &7(změna: &e/ss jazyk&7)");
     }
 
     @EventHandler public void sneak(PlayerToggleSneakEvent e) {

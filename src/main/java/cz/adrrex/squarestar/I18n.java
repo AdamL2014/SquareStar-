@@ -31,6 +31,9 @@ public final class I18n implements Translator {
     private static final Pattern CZ = Pattern.compile("[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]");
     private static final Pattern CZW = Pattern.compile("(?iu)\\b(a|je|na|se|ve|do|za|od|pro|jsi|máš|tvůj|tvoje|hra|hry|hráč|hráči|kolo|vyhrál|zbývá|obchod|kup|koupit|cena|zpět|zavřít|nastavení|jazyk|mince|kreditů|úroveň|klikni|vyber|hrát|nový|nová|nové|další|minihra|minihry|lobby|tým|týmy|vítěz|konec|start|čekání|ostatní|pravý|levý|klik|dostaneš|neměl|nemáš|jen|už|ještě|teď|kdo|co|kde|když|nebo|ale|tady|tam|své|svůj|tě|ti|si)\\b");
     private static final Map<String, String> EN = new ConcurrentHashMap<>();
+    private static final Map<String, String> SK = new ConcurrentHashMap<>();
+    private static final Set<String> PENDING_SK = ConcurrentHashMap.newKeySet();
+    private static File fileSk;
     private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
     private static boolean on;
     private static File file;
@@ -43,6 +46,13 @@ public final class I18n implements Translator {
         file = p.dataFile("translate-en.yml");
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         for (String k : y.getKeys(false)) { String cs = y.getString(k + ".cs"), en = y.getString(k + ".en"); if (cs != null && en != null) EN.put(cs, en); }
+        fileSk = p.dataFile("translate-sk.yml");
+        YamlConfiguration ys = YamlConfiguration.loadConfiguration(fileSk);
+        for (String k : ys.getKeys(false)) { String cs = ys.getString(k + ".cs"), sk = ys.getString(k + ".sk"); if (cs != null && sk != null) SK.put(cs, sk); }
+        Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler public void join(org.bukkit.event.player.PlayerJoinEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> apply(e.getPlayer()), 5); }
+            @org.bukkit.event.EventHandler public void loc(org.bukkit.event.player.PlayerLocaleChangeEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> apply(e.getPlayer()), 1); }
+        }, p);
         GlobalTranslator.translator().addSource(new I18n());
         on = true;
         Bukkit.getScheduler().runTaskTimerAsynchronously(p, I18n::save, 20L * 60, 20L * 60);
@@ -73,13 +83,14 @@ public final class I18n implements Translator {
         if (!c.key().startsWith(PFX)) return null;
         String cs = c.key().substring(PFX.length());
         String lang = locale == null ? "cs" : locale.getLanguage();
-        String out = ("cs".equals(lang) || "sk".equals(lang)) ? cs : english(cs);
+        String out = "cs".equals(lang) ? cs : "sk".equals(lang) ? slovak(cs) : english(cs);
         Component r = LEG.deserialize(out).decoration(TextDecoration.ITALIC, false);
         return c.children().isEmpty() ? r : r.append(c.children());
     }
 
     private static void items(org.bukkit.entity.Player p) {
-        Locale loc = Lang.en(p) ? Locale.ENGLISH : Locale.forLanguageTag("cs");
+        String code = Lang.code(p);
+        Locale loc = code.equals("en") ? Locale.ENGLISH : code.equals("sk") ? Locale.forLanguageTag("sk") : Locale.forLanguageTag("cs");
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
             org.bukkit.inventory.ItemStack it = inv.getItem(i);
@@ -99,12 +110,13 @@ public final class I18n implements Translator {
     }
     /** null = anglický překlad ještě není hotový (zkusíme příště) */
     private static Component render(Component c, Locale loc) {
-        if (loc == Locale.ENGLISH && !ready(c)) return null;
+        if (!loc.getLanguage().equals("cs") && !ready(c, loc.getLanguage())) return null;
         return GlobalTranslator.render(c, loc);
     }
-    private static boolean ready(Component c) {
-        if (c instanceof TranslatableComponent t && t.key().startsWith(PFX)) { String cs = t.key().substring(PFX.length()); if (!EN.containsKey(cs)) { english(cs); if (!EN.containsKey(cs)) return false; } }
-        for (Component x : c.children()) if (!ready(x)) return false;
+    private static boolean ready(Component c, String lang) {
+        Map<String, String> m = lang.equals("sk") ? SK : EN;
+        if (c instanceof TranslatableComponent t && t.key().startsWith(PFX)) { String cs = t.key().substring(PFX.length()); if (!m.containsKey(cs)) { if (lang.equals("sk")) slovak(cs); else english(cs); if (!m.containsKey(cs)) return false; } }
+        for (Component x : c.children()) if (!ready(x, lang)) return false;
         return true;
     }
 
@@ -118,6 +130,59 @@ public final class I18n implements Translator {
         return dict;
     }
 
+    /** slovenská verze (Google na pozadí, mezitím čeština – Slováci jí rozumí) */
+    public static String slovak(String cs) {
+        String hit = SK.get(cs);
+        if (hit != null) return hit;
+        if (PENDING_SK.add(cs)) Bukkit.getScheduler().runTaskAsynchronously(pl, () -> { try { String sk = segments(cs, "sk"); if (!sk.isBlank()) { SK.put(cs, sk); dirty = true; } } catch (Exception ignored) { } finally { PENDING_SK.remove(cs); } });
+        return cs;
+    }
+    /** volba z /jazyk má přednost: Paperu nastavíme jazyk hráče, podle kterého pak překládá úplně všechno */
+    public static void apply(org.bukkit.entity.Player p) {
+        String v = p.getPersistentDataContainer().get(new org.bukkit.NamespacedKey("squarestar", "lang"), org.bukkit.persistence.PersistentDataType.STRING);
+        if (v == null) return;
+        Locale want = v.equals("en") ? Locale.US : v.equals("sk") ? Locale.forLanguageTag("sk-SK") : Locale.forLanguageTag("cs-CZ");
+        if (p.locale().getLanguage().equals(want.getLanguage())) return;
+        try {
+            Object h = p.getClass().getMethod("getHandle").invoke(p);
+            for (Class<?> c = h.getClass(); c != null; c = c.getSuperclass()) {
+                try { java.lang.reflect.Field f = c.getDeclaredField("adventure$locale"); f.setAccessible(true); f.set(h, want);
+                    try { java.lang.reflect.Field g = c.getDeclaredField("language"); g.setAccessible(true); g.set(h, want.toString().toLowerCase()); } catch (NoSuchFieldException ignored) { }
+                    // jazyk, podle kterého Paper překládá při odesílání paketů (atribut síťového spojení)
+                    try {
+                        Object conn = field(h, "connection");                 // ServerGamePacketListenerImpl
+                        Object net = field(conn, "connection");               // Connection
+                        Object ch = field(net, "channel");                    // netty Channel
+                        Class<?> pa = Class.forName("io.papermc.paper.adventure.PaperAdventure", true, Bukkit.getServer().getClass().getClassLoader());
+                        Object key = pa.getField("LOCALE_ATTRIBUTE").get(null);
+                        Object attr = ch.getClass().getMethod("attr", Class.forName("io.netty.util.AttributeKey", true, ch.getClass().getClassLoader())).invoke(ch, key);
+                        attr.getClass().getMethod("set", Object.class).invoke(attr, want);
+                    } catch (Exception ex) { pl.getLogger().warning("Jazyk spojeni " + p.getName() + ": " + ex); }
+                    if (System.getProperty("ssdebug") != null) pl.getLogger().info("Jazyk " + p.getName() + " -> " + want + " (locale() = " + p.locale() + ")");
+                    break; } catch (NoSuchFieldException ignored) { }
+            }
+        } catch (Exception ex) { pl.getLogger().warning("Jazyk hrace " + p.getName() + " nejde nastavit: " + ex); }
+    }
+    private static Object field(Object o, String name) throws Exception {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try { java.lang.reflect.Field f = c.getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException ignored) { }
+        }
+        throw new NoSuchFieldException(name);
+    }
+    private static String segments(String cs, String tl) {
+        Matcher m = Pattern.compile("((?:[&§][0-9a-fk-orx])*)([^&§]*)").matcher(cs);
+        StringBuilder b = new StringBuilder();
+        while (m.find()) {
+            if (m.group(0).isEmpty()) { if (m.end() >= cs.length()) break; continue; }
+            String codes = m.group(1), txt = m.group(2);
+            b.append(codes);
+            if (txt.isBlank() || !txt.matches(".*\\p{L}{2,}.*")) { b.append(txt); continue; }
+            String lead = txt.replaceAll("^(\\s*).*$", "$1"), trail = txt.replaceAll("^.*?(\\s*)$", "$1");
+            Translate.Res r = Translate.to(txt.trim(), tl);
+            b.append(lead).append(r == null ? txt.trim() : r.text()).append(trail);
+        }
+        return b.toString();
+    }
     /** přeloží každý barevný úsek zvlášť, ať barvy zůstanou na svém místě */
     private static void fetch(String cs) {
         try {
@@ -145,5 +210,8 @@ public final class I18n implements Translator {
         int i = 0;
         for (Map.Entry<String, String> e : EN.entrySet()) { y.set("t" + i + ".cs", e.getKey()); y.set("t" + i + ".en", e.getValue()); i++; }
         try { y.save(file); } catch (Exception ex) { pl.getLogger().warning("translate-en.yml: " + ex.getMessage()); }
+        YamlConfiguration ys = new YamlConfiguration(); int j = 0;
+        for (Map.Entry<String, String> e : SK.entrySet()) { ys.set("t" + j + ".cs", e.getKey()); ys.set("t" + j + ".sk", e.getValue()); j++; }
+        try { if (fileSk != null) ys.save(fileSk); } catch (Exception ex) { pl.getLogger().warning("translate-sk.yml: " + ex.getMessage()); }
     }
 }
