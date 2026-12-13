@@ -134,6 +134,7 @@ public final class GameManager implements Listener {
 
     /** podmenu kategorie – všechny hry z kategorie najednou */
     public void openCat(Player p, Cat c) {
+        if (gameDialog(p, c.title, "Vyber si hru – klikni a hned jdeš do čekárny.", c.games)) return;
         MenuHolder h = new MenuHolder();
         h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, c.title)));
         int[] pos = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
@@ -142,10 +143,34 @@ public final class GameManager implements Listener {
         p.openInventory(h.inv);
     }
 
+    /** moderní okno (Dialog) místo truhlového menu; Bedrock a chyba = staré menu */
+    private boolean gameDialog(Player p, String title, String sub, java.util.List<GameType> list) {
+        if (cz.adrrex.squarestar.Ranks.bedrock(p)) return false;
+        try {
+            var once = net.kyori.adventure.text.event.ClickCallback.Options.builder().uses(1).lifetime(java.time.Duration.ofMinutes(5)).build();
+            java.util.List<io.papermc.paper.registry.data.dialog.ActionButton> btn = new java.util.ArrayList<>();
+            for (GameType g : list) {
+                int waiting = games.stream().filter(x -> x.type == g && x.joinable()).mapToInt(x -> x.players.size()).sum(), playing = playing(g);
+                String lbl = cz.adrrex.squarestar.Lang.t(p, g.display);
+                var label = U.c((playing > 0 ? "&a● " : waiting > 0 ? "&e● " : "&7○ ") + "&f&l" + lbl + (waiting + playing > 0 ? " &8(" + (waiting + playing) + ")" : ""));
+                var tip = U.c("&7" + cz.adrrex.squarestar.Lang.t(p, g.desc) + "\n&7Hráči: &f" + g.min + "–" + g.max + "\n&7Čeká: &a" + waiting + " &8| &7Hraje: &e" + playing);
+                btn.add(io.papermc.paper.registry.data.dialog.ActionButton.create(label, tip, 170,
+                        io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, () -> join(p, g)), once)));
+            }
+            var d = io.papermc.paper.dialog.Dialog.create(f -> f.empty()
+                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(cz.adrrex.squarestar.Lang.t(p, title))).canCloseWithEscape(true)
+                            .body(java.util.List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, sub) + "\n&a● &7hraje se  &e● &7čeká se  &7○ &7volno"), 360))).build())
+                    .type(io.papermc.paper.registry.data.dialog.type.DialogType.multiAction(btn,
+                            io.papermc.paper.registry.data.dialog.ActionButton.create(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Zavřít")), null, 120, null), 2)));
+            p.showDialog(d); p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.4f); return true;
+        } catch (Throwable t) { pl.getLogger().warning("Okno her: " + t); return false; }
+    }
+
     static final class PvpHolder implements InventoryHolder { Inventory inv; @Override public @NotNull Inventory getInventory() { return inv; } }
 
     /** výběr PvP režimu (otevírá se z NPC „PvP“ i z menu minihry) */
     public void openPvp(Player p) {
+        if (gameDialog(p, "&c&l⚔ PvP", "Vyber si režim souboje.", GameType.PVP_MODES)) return;
         PvpHolder h = new PvpHolder();
         h.inv = Bukkit.createInventory(h, 27, cz.adrrex.squarestar.Gui.title(27, cz.adrrex.squarestar.Lang.t(p, "&f&l⚔ Vyber si PvP")));
         int[] pos = {11, 12, 13, 14, 15};

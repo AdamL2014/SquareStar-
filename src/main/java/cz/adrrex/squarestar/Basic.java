@@ -73,7 +73,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             }
             case "discord" -> {
                 String d = pl.getConfig().getString("links.discord", "");
-                ChatFree.send(s, U.tc(s, d.isEmpty() ? "&7Discord zatím nemáme – sleduj &bvidriftvideo.netlify.app" : "&9&lDiscord: &f" + d)
+                ChatFree.send(s, U.tc(s, d.isEmpty() ? "&7Discord zatím nemáme – sleduj &bsquarestar.netlify.app" : "&9&lDiscord: &f" + d)
                         .clickEvent(d.isEmpty() ? null : net.kyori.adventure.text.event.ClickEvent.openUrl(d)));
             }
             case "afk" -> { if (p != null) setAfk(p, !afk.contains(p.getUniqueId())); }

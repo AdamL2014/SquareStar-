@@ -162,7 +162,7 @@ public final class Ranks implements Listener {
                 + " &8│ &7Ping: " + pc + ping + " ms &8│ &7TPS: " + tc + String.format(java.util.Locale.ROOT, "%.1f", tps)
                 + "\n&7" + (en ? "Playing" : "Hraješ") + ": &6" + game + "\n"
                 + "&8» &e" + (en ? tip[1] : tip[0]) + " &8«\n")
-                .append(wave("vidriftvideo.netlify.app", tabTick, false)).append(Component.text("\n"));
+                .append(wave("squarestar.netlify.app", tabTick, false)).append(Component.text("\n"));
         p.sendPlayerListHeaderAndFooter(header, footer);
     }
 

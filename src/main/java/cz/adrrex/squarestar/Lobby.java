@@ -20,7 +20,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 46;
+    public static final int LOBBY_VER = 47;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -164,7 +164,7 @@ public final class Lobby implements Listener {
         b.set(rx, Y + 9, rz - 2, Material.LIGHT_BLUE_STAINED_GLASS);
         decorate(b, r);
         castleIsland(b, r);
-        gameIslands(b, r);
+        clearIslands(b);   // ostrovy miniher zrušeny (4.6.102)
         earth(b);
         b.submit(done);
     }
@@ -376,6 +376,15 @@ public final class Lobby implements Listener {
             {"UHCRUN", "&6&l⚔ UHC RUN", 315, Material.ORANGE_STAINED_GLASS, Material.GRASS_BLOCK}};
     public static final int ISLE_D = 84, ISLE_R = 13;
     public static int[] isleCenter(int i) { double a = Math.toRadians((int) ISLES[i][2]); return new int[]{(int) Math.round(Math.cos(a) * ISLE_D), (int) Math.round(Math.sin(a) * ISLE_D)}; }
+    /** smaže staré ostrovy miniher, mosty, brány a paprsky (lobby a hrad zůstanou) */
+    private void clearIslands(U.BlockQueue.Builder b) {
+        for (int i = 0; i < ISLES.length; i++) { double ang = Math.toRadians((int) ISLES[i][2]);
+            for (double t = 56; t <= ISLE_D + ISLE_R + 2; t += 0.5) for (int w2 = -ISLE_R - 1; w2 <= ISLE_R + 1; w2++) {
+                if (t < ISLE_D - ISLE_R - 1 && Math.abs(w2) > 3) continue;
+                int x = (int) Math.round(Math.cos(ang) * t - Math.sin(ang) * w2), z = (int) Math.round(Math.sin(ang) * t + Math.cos(ang) * w2);
+                if (Math.hypot(x, z) <= 56 || Math.hypot(x - 86, z) <= 25) continue;
+                for (int y = -25; y <= 30; y++) b.set(x, Y + y, z, Material.AIR); } }
+    }
     private void gameIslands(U.BlockQueue.Builder b, java.util.Random r) {
         for (int i = 0; i < ISLES.length; i++) {
             int[] c = isleCenter(i); int cx = c[0], cz = c[1]; Material top = (Material) ISLES[i][4], glass = (Material) ISLES[i][3];
@@ -457,6 +466,7 @@ public final class Lobby implements Listener {
     /** nápisy nad portály */
     private void isleLabels() {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_isle_label")) e.remove();
+        if (true) return;   // ostrovy zrušeny
         for (int i = 0; i < ISLES.length; i++) { double ang = Math.toRadians((int) ISLES[i][2]); String t = (String) ISLES[i][1]; String game = (String) ISLES[i][0];
             int nx = (int) Math.round(Math.cos(ang) * (ISLE_D - 7)), nz = (int) Math.round(Math.sin(ang) * (ISLE_D - 7));
             Location l = new Location(pl.mars, nx + 0.5, Y + 1, nz + 0.5); l.setDirection(new org.bukkit.util.Vector(-Math.cos(ang), 0, -Math.sin(ang)));
@@ -477,7 +487,7 @@ public final class Lobby implements Listener {
     }
     /** menu ostrovů: klikneš a jsi na ostrově u NPC */
     public void islesMenu(Player p) {
-        if (pl.mars == null || pl.games.of(p) != null) { U.msg(p, "&cOstrovy jsou v lobby (&e/ss lobby&c)."); return; }
+        U.msg(p, "&7Ostrovy miniher už nejsou – hry najdeš u NPC na spawnu."); if (true) return;
         var inv = org.bukkit.Bukkit.createInventory(new IsleHolder(), 9, U.c("&8🏝 Ostrovy miniher"));
         Material[] ic = {Material.RED_BED, Material.BOW, Material.SNOWBALL, Material.FEATHER, Material.FIREWORK_ROCKET, Material.POWDER_SNOW_BUCKET, Material.GOLDEN_APPLE};
         for (int i = 0; i < ISLES.length; i++) inv.setItem(i + 1, U.item(ic[i], 1, (String) ISLES[i][1], "&7Klikni = teleport na ostrov"));
