@@ -119,7 +119,7 @@ public final class Ski extends Game {
         for (Ramp r : ramps) stars.add(new double[]{r.x, ground(r.x, r.z + r.len) + 3.2, r.z + r.len + 5, 0});
     }
 
-    @Override public Location waitSpot() { return U.center(w, ox, oy + (int) Math.floor(ground(0, -3)) + 2, oz - 3); }
+    @Override protected int waitY() { return oy + (int) Math.floor(ground(0, 0)) + 25; }   // čekárna nad startem (hráč je v ní, ne nad ní)
     @Override protected int voidY() { return oy + (int) base(L) - 30; }
     @Override protected int timeLimit() { return 240; }
     @Override public boolean canExitVehicle(Player p) { return state != State.RUNNING; }

@@ -110,15 +110,15 @@ public abstract class Game {
 
     void build() {
         U.BlockQueue.Builder b = pl.queue.builder(w);
-        // čekárna nad mapou
-        int y = waitY();
-        b.fill(ox - 5, y, oz - 5, ox + 5, y, oz + 5, Material.LIGHT_BLUE_STAINED_GLASS);
-        b.fill(ox - 5, y + 1, oz - 5, ox + 5, y + 4, oz - 5, Material.BARRIER);
-        b.fill(ox - 5, y + 1, oz + 5, ox + 5, y + 4, oz + 5, Material.BARRIER);
-        b.fill(ox - 5, y + 1, oz - 5, ox - 5, y + 4, oz + 5, Material.BARRIER);
-        b.fill(ox + 5, y + 1, oz - 5, ox + 5, y + 4, oz + 5, Material.BARRIER);
-        b.fill(ox - 5, y + 5, oz - 5, ox + 5, y + 5, oz + 5, Material.BARRIER);
-        b.set(ox, y, oz, Material.SEA_LANTERN);
+        // čekárna nad mapou: kulatá plošina se vzorem, skleněné stěny, světla, kupole
+        int y = waitY(); int R = 7;
+        for (int x = -R - 1; x <= R + 1; x++) for (int z = -R - 1; z <= R + 1; z++) { double d = Math.hypot(x, z);
+            if (d <= R + 0.5) b.set(ox + x, y, oz + z, d < 1.5 ? Material.SEA_LANTERN : d > R - 0.5 ? Material.POLISHED_BLACKSTONE_BRICKS
+                    : ((int) d % 2 == 0) ? Material.LIGHT_BLUE_CONCRETE : Material.WHITE_CONCRETE);
+            if (d > R - 0.5 && d <= R + 0.5) for (int h = 1; h <= 5; h++) b.set(ox + x, y + h, oz + z, h == 1 ? Material.POLISHED_BLACKSTONE_WALL
+                    : (h == 5 && ((x + z) & 3) == 0) ? Material.SEA_LANTERN : Material.LIGHT_BLUE_STAINED_GLASS);
+            if (d <= R + 0.5) { for (int h = 1; h <= 5; h++) if (d <= R - 0.5) b.set(ox + x, y + h, oz + z, Material.AIR); b.set(ox + x, y + 6, oz + z, Material.BARRIER); } }
+        for (int k = 0; k < 4; k++) { int x = k < 2 ? (k == 0 ? 4 : -4) : 0, z = k >= 2 ? (k == 2 ? 4 : -4) : 0; b.set(ox + x, y + 1, oz + z, Material.LANTERN); }
         record(b);
         b.submit(() -> {
             if (destroyed) return;
