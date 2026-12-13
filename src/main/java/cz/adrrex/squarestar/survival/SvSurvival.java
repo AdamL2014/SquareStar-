@@ -48,7 +48,7 @@ public final class SvSurvival implements Listener {
         Location l = new Location(pl.mars, -3.5, cz.adrrex.squarestar.Lobby.Y + 1, 13.5); l.setDirection(new org.bukkit.util.Vector(0, 0, -1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, "&a&l🌍 SURVIVAL", "&7Rakety • stroje • planety &8· &eklikni", "npc");
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0x3a7bd5), Material.IRON_PICKAXE); m.addScoreboardTag(NPC); m.setPersistent(false); });
-        logo3d(new Location(pl.mars, -3.5, cz.adrrex.squarestar.Lobby.Y + 4.6, 13.5));
+        logo3d(new Location(pl.mars, -3.5, cz.adrrex.squarestar.Lobby.Y + 4.3, 13.5));
     }
     // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
     private final java.util.List<org.bukkit.entity.BlockDisplay> logo = new java.util.ArrayList<>();
@@ -63,7 +63,7 @@ public final class SvSurvival implements Listener {
     private void logo3d(Location at) {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("sv_logo")) e.remove();
         logo.clear(); logoLetter.clear(); logoBase.clear(); logoSize.clear(); logoAt = at;
-        String txt = "SURVIVAL"; float px = 0.2f, gap = 0.2f, depth = 0.35f;
+        String txt = "SURVIVAL"; float px = 0.26f, gap = 0.16f, depth = 0.3f;
         float total = txt.length() * (5 * px) + (txt.length() - 1) * gap;
         for (int li = 0; li < txt.length(); li++) {
             String rows = null; for (String f : FONT) if (f.charAt(0) == txt.charAt(li)) rows = f.substring(2);
@@ -72,13 +72,18 @@ public final class SvSurvival implements Listener {
             for (int y = 0; y < 7; y++) { int x = 0;
                 while (x < 5) { if (r[y].charAt(x) != '1') { x++; continue; }
                     int run = x; while (run < 5 && r[y].charAt(run) == '1') run++;
-                    Material m = y <= 2 ? Material.GRASS_BLOCK : y == 6 ? Material.COARSE_DIRT : Material.DIRT;
+                    Material m = y <= 1 ? Material.LIME_CONCRETE : y <= 3 ? Material.LIME_TERRACOTTA : y <= 5 ? Material.GREEN_CONCRETE : Material.GREEN_TERRACOTTA;
                     org.joml.Vector3f pos = new org.joml.Vector3f(x0 - run * px, (6 - y) * px, -depth / 2), size = new org.joml.Vector3f((run - x) * px, px, depth);
                     final int L = li;
                     var d = pl.mars.spawn(at, org.bukkit.entity.BlockDisplay.class, e -> { e.setBlock(m.createBlockData()); e.setPersistent(false); e.addScoreboardTag("sv_logo");
                         e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); e.setInterpolationDuration(3);
                         e.setTransformation(new org.bukkit.util.Transformation(pos, new org.joml.Quaternionf(), size, new org.joml.Quaternionf())); });
                     logo.add(d); logoLetter.add(L); logoBase.add(pos); logoSize.add(size);
+                    org.joml.Vector3f sp = new org.joml.Vector3f(pos.x - 0.06f, pos.y - 0.06f, pos.z + depth), ss = new org.joml.Vector3f(size.x + 0.12f, size.y + 0.12f, 0.12f);
+                    var sh = pl.mars.spawn(at, org.bukkit.entity.BlockDisplay.class, e -> { e.setBlock(Material.BLACK_CONCRETE.createBlockData()); e.setPersistent(false); e.addScoreboardTag("sv_logo");
+                        e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); e.setInterpolationDuration(3);
+                        e.setTransformation(new org.bukkit.util.Transformation(sp, new org.joml.Quaternionf(), ss, new org.joml.Quaternionf())); });
+                    logo.add(sh); logoLetter.add(L); logoBase.add(sp); logoSize.add(ss);
                     x = run; }
             }
             // tmavý obrys/stín za písmenem

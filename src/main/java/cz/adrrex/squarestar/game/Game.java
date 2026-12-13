@@ -257,6 +257,7 @@ public abstract class Game {
         gm.map.remove(p);
         gm.hideName(p, false);
         dropBoard(p);
+        if (p.isInsideVehicle()) p.leaveVehicle();   // teleport ze sedla jinak selže / hodí hráče jinam
         onLeave(p);
         if (toLobby && p.isOnline()) pl.lobby.send(p);
         if (state == State.ENDING) return;
