@@ -61,6 +61,7 @@ public final class SvZones implements Listener {
         Player a = e.getDamager() instanceof Player p ? p : e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
         if (a == null || a == v) return;
         if (v.getLocation().getX() > PVP_X && a.getLocation().getX() > PVP_X) return;
+        if (Math.abs(v.getLocation().getX()) <= 50 && Math.abs(v.getLocation().getZ()) <= 50 && Math.abs(a.getLocation().getX()) <= 50 && Math.abs(a.getLocation().getZ()) <= 50) return;   // PvP u fontány (spawn město)
         e.setCancelled(true);
         U.bar(a, "&a🛡 Tady je bezpečná zóna &8| &7PvP je jen za červenou hranicí &c⚔ &7(x > " + PVP_X + ")");
     }

@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 73;
+    public static final int LOBBY_VER = 74;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -390,13 +390,13 @@ public final class Lobby implements Listener {
     /** most z okraje lobby (r=54) k ostrovu, libovolný směr, bez děr */
     private void bridgeTo(U.BlockQueue.Builder b, int tx, int tz, int stopR) {
         double len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len, px = -uz, pz = ux;
-        for (double t = 53; t <= len - stopR + 1; t += 0.3) for (double w2 = -6.0; w2 <= 6.0; w2 += 0.3) {   // široký koridor: srovná terén kolem cesty, žádné příkopy ani jámy kolem lamp
+        for (double t = 40; t <= len - stopR + 1; t += 0.3) for (double w2 = -6.0; w2 <= 6.0; w2 += 0.3) {   // široký koridor: srovná terén kolem cesty, žádné příkopy ani jámy kolem lamp
             if (Math.abs(w2) <= 2.4) continue;
             int x = (int) Math.round(ux * t + px * w2), z = (int) Math.round(uz * t + pz * w2);
             for (int y = 1; y <= 45; y++) b.set(x, Y + y, z, Material.AIR);
             for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);
             b.set(x, Y, z, topMat(x, z)); }
-        for (double t = 53; t <= len - stopR + 1; t += 0.3) for (double w2 = -2.4; w2 <= 2.4; w2 += 0.3) {
+        for (double t = 40; t <= len - stopR + 1; t += 0.3) for (double w2 = -2.4; w2 <= 2.4; w2 += 0.3) {
             int x = (int) Math.round(ux * t + px * w2), z = (int) Math.round(uz * t + pz * w2); boolean side = Math.abs(w2) > 1.8;
             b.set(x, Y, z, side ? Material.POLISHED_BLACKSTONE_BRICKS : Math.abs(w2) < 0.4 ? Material.RED_NETHER_BRICKS : Material.POLISHED_BLACKSTONE);
             for (int y = 1; y <= 45; y++) b.set(x, Y + y, z, Material.AIR);
@@ -1329,6 +1329,7 @@ public final class Lobby implements Listener {
     }
 
     public void giveItems(Player p) {
+        if (cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld())) return;   // v survivalu žádné lobby věci
         // úklid zdvojených lobby itemů (mimo jejich sloty)
         for (int i = 9; i < 36; i++) if (U.tagOf(p.getInventory().getItem(i), "ss_lobby") != null) p.getInventory().setItem(i, null);
         place(p, 0, Gui.skin(p, U.tag(U.item(Material.COMPASS, 1, "&6&l✦ Minihry &7(pravý klik)", "&7Vyber si minihru na Marsu"), "ss_lobby", "games"), "icon_menu_games"));

@@ -75,7 +75,14 @@ public final class Mod implements CommandExecutor, TabCompleter, Listener {
         if (until > 0 && until < System.currentTimeMillis()) { y.set("mutes." + id, null); save(); return false; }
         return true;
     }
-    public String muteInfo(UUID id) { return "&cMáš ztlumený chat (" + left(y.getLong("mutes." + id + ".until")) + "). &7Důvod: &f" + y.getString("mutes." + id + ".reason", "-"); }
+    public String muteInfo(UUID id) { Player p = Bukkit.getPlayer(id); return muteText(p != null && Lang.en(p), left(y.getLong("mutes." + id + ".until")), y.getString("mutes." + id + ".reason", "-")); }
+    /** celá zpráva o ztlumení v JEDNOM jazyce hráče (český důvod se u angličtiny přeloží, pokud je to známá fráze) */
+    static String muteText(boolean en, String len, String reason) {
+        if (!en) return "&cMáš ztlumený chat (" + len + "). &7Důvod: &f" + reason;
+        String r = reason.toLowerCase(Locale.ROOT).replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ů", "u").replace("ý", "y").replace("č", "c").replace("ď", "d").replace("ě", "e").replace("ň", "n").replace("ř", "r").replace("š", "s").replace("ť", "t").replace("ž", "z");
+        String reasonEn = r.contains("nehodn") || r.contains("chovani") ? "Inappropriate behavior in chat" : r.contains("spam") ? "Spam" : r.contains("nadav") || r.contains("vulg") || r.contains("urazk") ? "Insults / vulgar language" : r.contains("reklam") ? "Advertising" : r.contains("varovani") ? "Repeated warnings" : r.contains("caps") ? "Excessive caps" : reason;
+        return "&cYou are muted (" + len.replace("navždy", "permanently") + "). &7Reason: &f" + reasonEn;
+    }
 
     @Override public boolean onCommand(@NotNull CommandSender s, @NotNull Command c, @NotNull String l, String @NotNull [] a) {
         String n = c.getName();
@@ -99,7 +106,7 @@ public final class Mod implements CommandExecutor, TabCompleter, Listener {
                     if (t instanceof Player p) p.kick(U.c("&c&lBan na SquareStaru\n\n&7Důvod: &f" + reason + "\n&7Délka: &f" + len));
                     U.all("&c⛔ " + a[0] + " &7dostal ban &8(" + len + ")&7: &f" + reason);
                 } else {
-                    if (t instanceof Player p) U.msg(p, "&c🔇 Byl jsi ztlumen &8(" + len + ")&7. Důvod: &f" + reason);
+                    if (t instanceof Player p) ChatFree.send(p, U.c(U.PREFIX + muteText(Lang.en(p), len, reason).replace("Máš ztlumený chat", "Byl jsi ztlumen").replace("You are muted", "You have been muted")));
                     staffMsg("&7" + s.getName() + " ztlumil &e" + a[0] + " &8(" + len + ")&7: " + reason);
                 }
                 ChatFree.send(s, U.tc(s, "&a✔ Hotovo."));
@@ -147,11 +154,11 @@ public final class Mod implements CommandExecutor, TabCompleter, Listener {
 
     // ---------- vynucení ----------
     @EventHandler(priority = EventPriority.LOWEST) public void chat(AsyncChatEvent e) {
-        if (muted(e.getPlayer().getUniqueId())) { e.setCancelled(true); e.getPlayer().sendMessage(U.c(muteInfo(e.getPlayer().getUniqueId()))); }
+        if (muted(e.getPlayer().getUniqueId())) { e.setCancelled(true); ChatFree.send(e.getPlayer(), U.c(muteInfo(e.getPlayer().getUniqueId()))); }
     }
     @EventHandler(priority = EventPriority.LOWEST) public void cmd(PlayerCommandPreprocessEvent e) {
         String c = e.getMessage().substring(1).split(" ")[0].toLowerCase(Locale.ROOT);
-        if (BLOCKED_WHEN_MUTED.contains(c) && muted(e.getPlayer().getUniqueId())) { e.setCancelled(true); e.getPlayer().sendMessage(U.c(muteInfo(e.getPlayer().getUniqueId()))); }
+        if (BLOCKED_WHEN_MUTED.contains(c) && muted(e.getPlayer().getUniqueId())) { e.setCancelled(true); ChatFree.send(e.getPlayer(), U.c(muteInfo(e.getPlayer().getUniqueId()))); }
     }
     @EventHandler public void login(AsyncPlayerPreLoginEvent e) {
         String key = "bans." + e.getUniqueId();

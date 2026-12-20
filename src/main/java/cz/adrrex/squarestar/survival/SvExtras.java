@@ -519,7 +519,7 @@ public final class SvExtras implements Listener {
     }
     private boolean denied(Player p, Location l) {
         if (!SvSurvival.is(l.getWorld()) || p.isOp()) return false;
-        if (SvSurvival.SURV.equals(l.getWorld().getName()) && Math.abs(l.getBlockX()) <= 50 && Math.abs(l.getBlockZ()) <= 50) return true;   // spawn město
+        if (SvSurvival.SURV.equals(l.getWorld().getName()) && Math.abs(l.getBlockX()) <= 6 && Math.abs(l.getBlockZ()) <= 6) return true;   // spawn město
         Res r = at(l); return r != null && !r.owner.equals(p.getUniqueId()) && !r.members.contains(p.getUniqueId());
     }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void protBreak(BlockBreakEvent e) { if (denied(e.getPlayer(), e.getBlock().getLocation())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c🏡 Tohle je cizí pozemek."); } }

@@ -198,6 +198,14 @@ public final class SvSurvival implements Listener {
         byte[] inv = pdc.get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY);
         byte[] ec = pdc.get(U.key("sv_ec"), PersistentDataType.BYTE_ARRAY);
         try { if (inv != null) p.getInventory().setContents(ItemStack.deserializeItemsFromBytes(inv)); if (ec != null) p.getEnderChest().setContents(ItemStack.deserializeItemsFromBytes(ec)); } catch (Exception ignored) { }
+        // úklid: lobby věci (menu, klíče od beden) v survivalu nemají co dělat; klíče se jen uschovají a vrátí se v lobby
+        var keepKeys = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it == null) continue;
+            if (U.tagOf(it, "ss_lobby") != null) p.getInventory().setItem(i, null);
+            else if (it.getType() == Material.TRIPWIRE_HOOK && it.hasItemMeta() && it.getItemMeta().hasDisplayName() && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName()).contains("klíč")) { keepKeys.add(it); p.getInventory().setItem(i, null); } }
+        if (!keepKeys.isEmpty()) { byte[] old = pdc.get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY); var all = new java.util.ArrayList<ItemStack>(keepKeys);
+            try { if (old != null) all.addAll(java.util.Arrays.asList(ItemStack.deserializeItemsFromBytes(old))); } catch (Exception ignored) { }
+            pdc.set(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(all)); }
         p.setGameMode(GameMode.SURVIVAL); p.setAllowFlight(false); p.setFlying(false);
         p.setHealth(Math.max(1, Math.min(20, pdc.getOrDefault(U.key("sv_hp"), PersistentDataType.DOUBLE, 20.0))));
         p.setFoodLevel(pdc.getOrDefault(U.key("sv_food"), PersistentDataType.INTEGER, 20));
@@ -230,7 +238,9 @@ public final class SvSurvival implements Listener {
         SvExtras.resetScale(p);
         p.setGameMode(GameMode.ADVENTURE); p.setHealth(20); p.setFoodLevel(20); p.setLevel(0); p.setExp(0);
         for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType());
-        if (l.getWorld() == pl.mars) Bukkit.getScheduler().runTask(pl, () -> { pl.lobby.restoreInv(p); pl.lobby.giveItems(p); });
+        if (l.getWorld() == pl.mars) Bukkit.getScheduler().runTask(pl, () -> { pl.lobby.restoreInv(p); pl.lobby.giveItems(p);
+            byte[] kb = p.getPersistentDataContainer().get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY);
+            if (kb != null) { p.getPersistentDataContainer().remove(U.key("sv_keys")); try { for (var k : ItemStack.deserializeItemsFromBytes(kb)) p.getInventory().addItem(k).values().forEach(r -> p.getWorld().dropItem(p.getLocation(), r)); } catch (Exception ignored) { } } });
     }
     private final java.util.Map<java.util.UUID, Location> lastPos = new java.util.HashMap<>();
     @EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent e) { if (is(e.getTo().getWorld()) && e.hasChangedBlock()) lastPos.put(e.getPlayer().getUniqueId(), e.getTo().clone()); }
