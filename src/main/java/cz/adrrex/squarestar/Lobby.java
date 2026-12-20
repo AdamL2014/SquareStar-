@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 57;
+    public static final int LOBBY_VER = 58;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -508,8 +508,8 @@ public final class Lobby implements Listener {
         int dz = LAB_DOOR_Z;
         for (int x = -4; x <= 4; x++) for (int z = dz - 2; z <= dz; z++) for (int y = 1; y <= 6; y++) b.set(cx + x, Y + y, z, Material.AIR);
         for (int x = -4; x <= 4; x++) for (int y = 0; y <= 7; y++) { boolean frame = Math.abs(x) >= 3 || y >= 6; if (frame) b.set(cx + x, Y + y, dz, y == 7 || Math.abs(x) == 4 ? Material.CHISELED_DEEPSLATE : Material.DEEPSLATE_BRICKS); }
-        for (int x = -2; x <= 2; x++) for (int y = 1; y <= 5; y++) b.set(cx + x, Y + y, dz, (x == 0 || y == 3) ? Material.WAXED_COPPER_BLOCK : Material.IRON_BLOCK);
-        b.set(cx, Y + 3, dz - 1, Material.REDSTONE_LAMP); b.set(cx - 3, Y + 7, dz - 1, Material.LANTERN); b.set(cx + 3, Y + 7, dz - 1, Material.LANTERN);
+        for (int x = -2; x <= 2; x++) for (int y = 1; y <= 5; y++) b.set(cx + x, Y + y, dz, Material.BARRIER);   // neviditelná výplň, vzhled dělá vlastní model (labDeco)
+        b.set(cx, Y + 7, dz - 1, Material.SEA_LANTERN); b.set(cx - 3, Y + 7, dz - 1, Material.LANTERN); b.set(cx + 3, Y + 7, dz - 1, Material.LANTERN);
         for (int x = -4; x <= 4; x++) b.set(cx + x, Y, dz - 1, Material.POLISHED_BLACKSTONE_BRICKS);
     }
     /** ostrov kosmodromu na jihu: most z lobby, velká raketa s interiérem, malá rampa pro zkušební starty */
@@ -774,6 +774,11 @@ public final class Lobby implements Listener {
                 pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, d -> { var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_neon")); it.setItemMeta(m);
                     d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(1.2f);
                     d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY(phi), new org.joml.Vector3f((float) (ch * 1.02), 1f, 1f), new org.joml.Quaternionf())); }); } }
+        // vlastní model dveří do trezoru (5 x 5 bloků, tloušťka 1)
+        var vit = new org.bukkit.inventory.ItemStack(Material.PAPER); var vm = vit.getItemMeta(); vm.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_vault")); vit.setItemMeta(vm);
+        pl.mars.spawn(new Location(pl.mars, cx + 0.5, Y + 3.5, LAB_DOOR_Z + 0.5), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(vit); d.setPersistent(false); d.addScoreboardTag("ss_deco");
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.8f);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
         // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
         int[][] desks = {{-9, 7}, {9, 7}, {-5, 12}, {5, 12}};
         for (int i = 0; i < desks.length; i++) { int tx = cx + desks[i][0], tz = hz + desks[i][1];
