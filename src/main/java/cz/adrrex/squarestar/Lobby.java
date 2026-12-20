@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 72;
+    public static final int LOBBY_VER = 73;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -398,7 +398,7 @@ public final class Lobby implements Listener {
             b.set(x, Y, z, topMat(x, z)); }
         for (double t = 53; t <= len - stopR + 1; t += 0.3) for (double w2 = -2.4; w2 <= 2.4; w2 += 0.3) {
             int x = (int) Math.round(ux * t + px * w2), z = (int) Math.round(uz * t + pz * w2); boolean side = Math.abs(w2) > 1.8;
-            b.set(x, Y, z, side ? Material.POLISHED_BLACKSTONE_BRICKS : Math.abs(w2) < 0.4 ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE);
+            b.set(x, Y, z, side ? Material.POLISHED_BLACKSTONE_BRICKS : Math.abs(w2) < 0.4 ? Material.RED_NETHER_BRICKS : Material.POLISHED_BLACKSTONE);
             for (int y = 1; y <= 45; y++) b.set(x, Y + y, z, Material.AIR);
             for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);   // podloží, ať cesta nevisí
             if (side) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); if (((int) t) % 6 == 0) { b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.SEA_LANTERN); } } }
@@ -513,7 +513,7 @@ public final class Lobby implements Listener {
             for (int y = 1; y <= 45; y++) b.set(x, Y + y, z, Material.AIR);
             for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);
             if (d >= 2.5) { b.set(x, Y, z, topMat(x, z)); continue; }
-            if (d < 1.5) { boolean mid = Math.min(Math.abs(x - cx), Math.abs(z - rz)) == 0 && ((dv < 1.5 && x == cx) || (dh < 1.5 && z == rz)); b.set(x, Y, z, mid ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE); continue; }
+            if (d < 1.5) { boolean mid = Math.min(Math.abs(x - cx), Math.abs(z - rz)) == 0 && ((dv < 1.5 && x == cx) || (dh < 1.5 && z == rz)); b.set(x, Y, z, mid ? Material.RED_NETHER_BRICKS : Material.POLISHED_BLACKSTONE); continue; }
             b.set(x, Y, z, Material.POLISHED_BLACKSTONE_BRICKS); b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL);
             if ((x + z) % 6 == 0) { b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.SEA_LANTERN); } }
         int hz = cz + 2;   // střed sálu
