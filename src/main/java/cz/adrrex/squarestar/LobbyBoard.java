@@ -17,7 +17,7 @@ public final class LobbyBoard implements Listener {
 
     public LobbyBoard(SquareStar pl) {
         this.pl = pl;
-        Bukkit.getScheduler().runTaskTimer(pl, this::update, 60, 40);
+        Bukkit.getScheduler().runTaskTimer(pl, this::update, 5, 10);   // hned po připojení (dřív až po 2 s)
     }
 
     private void update() {

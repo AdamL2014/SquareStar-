@@ -45,20 +45,20 @@ public final class SvSurvival implements Listener {
     private void npc() {
         if (pl.mars == null) return;
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC)) e.remove();
-        Location l = new Location(pl.mars, -19.5, cz.adrrex.squarestar.Lobby.Y + 1, 10.5); l.setDirection(new org.bukkit.util.Vector(1, 0, -0.5));
+        Location l = new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 1, 8.5); l.setDirection(new org.bukkit.util.Vector(1, 0, -1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, "&a&l🌍 SURVIVAL", "&7Rakety • stroje • planety &8· &eklikni", "npc");
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0x3a7bd5), Material.IRON_PICKAXE); m.addScoreboardTag(NPC); m.setPersistent(false); });
-        logo3d(new Location(pl.mars, -19.5, cz.adrrex.squarestar.Lobby.Y + 4.6, 10.5));
+        logo3d(new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 4.4, 8.5));
     }
     // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
     /** logo z Adamova obrázku (3D model v resource packu), plynule se vznáší; když se na něj podíváš, poskočí a zatočí se */
     private org.bukkit.entity.ItemDisplay logoD; private org.bukkit.scheduler.BukkitTask logoTask;
     private void logo3d(Location at) {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("sv_logo")) e.remove();
-        logoAt = at; Location l = at.clone(); l.setYaw(-63.4f); l.setPitch(0);   // čelem ke spawnu
+        logoAt = at; Location l = at.clone(); l.setDirection(new org.bukkit.util.Vector(0.5 - at.getX(), 0, 0.5 - at.getZ())); l.setPitch(0);   // čelem ke spawnu
         var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "sv_logo")); it.setItemMeta(m);
         logoD = pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.addScoreboardTag("sv_logo");
-            e.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.FIXED); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+            e.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             e.setInterpolationDuration(10); e.setTransformation(tr(0, 0)); });
         if (logoTask != null) logoTask.cancel();
         logoTask = Bukkit.getScheduler().runTaskTimer(pl, this::logoTick, 10, 10);

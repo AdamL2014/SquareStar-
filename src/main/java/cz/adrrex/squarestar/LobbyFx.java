@@ -30,7 +30,7 @@ public final class LobbyFx implements Listener {
     private final List<ItemDisplay> spinners = new ArrayList<>();
     private ItemDisplay earth, clouds, moon; private double moonAng;
     /** Měsíc obíhá Zemi (střed Země 0.5, Y+85, 30.5), mírně nakloněná dráha */
-    private Location moonPos(double a) { double R = 82; return new Location(pl.mars, 0.5 + Math.cos(a) * R, Lobby.Y + 85 + Math.sin(a) * 14, 30.5 + Math.sin(a) * R); }
+    private Location moonPos(double a) { double R = 58; return new Location(pl.mars, 0.5 + Math.cos(a) * R, Lobby.Y + 85 + Math.sin(a) * 4, 30.5 + Math.sin(a) * R); }
     private float earthSpin, cloudSpin;
     private final Map<String, Mannequin> npcs = new LinkedHashMap<>();
     private double phase, orbit;
@@ -187,7 +187,7 @@ public final class LobbyFx implements Listener {
         Location at = new Location(pl.mars, 0.5, Lobby.Y + 85, 30.5);
         earth = earthPart(at, "earth", s);
         clouds = earthPart(at, "earth_clouds", s * 1.06f);
-        moon = earthPart(moonPos(0), "moon", s * 0.27f); moon.setTeleportDuration(20);
+        moon = earthPart(moonPos(0), "moon", s * 0.12f); moon.setTeleportDuration(20);
     }
 
     private ItemDisplay earthPart(Location at, String model, float s) {
@@ -483,7 +483,7 @@ public final class LobbyFx implements Listener {
                 pl.crates.idle();
                 earthSpin += (float) Math.toRadians(8); cloudSpin += (float) Math.toRadians(11);
                 rotate(earth, earthSpin, es); rotate(clouds, cloudSpin, es * 1.06f);
-                if (moon != null && moon.isValid()) { moonAng += Math.toRadians(1.5); moon.teleport(moonPos(moonAng)); rotate(moon, (float) moonAng, es * 0.27f); }
+                if (moon != null && moon.isValid()) { moonAng += Math.toRadians(1.5); moon.teleport(moonPos(moonAng)); rotate(moon, (float) moonAng, es * 0.12f); }
                 spin += (float) Math.toRadians(120);
                 for (ItemDisplay d : spinners) {
                     if (!d.isValid()) continue;
