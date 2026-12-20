@@ -49,7 +49,8 @@ public final class UHCRun extends Game implements Listener {
     @Override protected void afterBuild() {
         Bukkit.getPluginManager().registerEvents(this, pl);
         WorldBorder wb = w.getWorldBorder();
-        wb.setCenter(0, 0); wb.setSize(START_SIZE); wb.setDamageAmount(2.0); wb.setDamageBuffer(1.0); wb.setWarningDistance(12);
+        // čekárna je daleko od středu (x=1000), proto je hranice zatím obří a bez zranění; zapne se až po přenosu hráčů (start())
+        wb.setCenter(0, 0); wb.setSize(50000000); wb.setDamageAmount(0); wb.setDamageBuffer(1.0); wb.setWarningDistance(12);
     }
     @Override protected void onDestroy() {
         HandlerList.unregisterAll(this);
@@ -98,6 +99,11 @@ public final class UHCRun extends Game implements Listener {
             spot(p, cx, cz, ang, 0);
         }
         w.setTime(6000);
+        Bukkit.getScheduler().runTaskLater(pl, () -> {                       // hranice až když jsou všichni přenesení (přenos čeká na načtení chunků)
+            if (state != State.RUNNING) return;
+            WorldBorder wb = w.getWorldBorder();
+            wb.setSize(START_SIZE); wb.setDamageAmount(2.0);
+        }, 20 * 12);
         broadcast("&eSbírej suroviny v &aoverworldu&e – rudy se &6samy taví&e a padají dvojnásobně! &7Prvních &f" + (GRACE >= 60 ? GRACE / 60 + " min" : GRACE + " s") + "&7 je klid zbraní. Za &f" + (SHRINK_FROM >= 60 ? SHRINK_FROM / 60 + " min" : SHRINK_FROM + " s") + "&7 se začne zmenšovat hrací plocha.");
     }
 

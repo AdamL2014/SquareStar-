@@ -21,17 +21,18 @@ import java.util.Random;
  */
 public final class SvSurvival implements Listener {
     public static SvSurvival I;
-    public static final String SURV = "ss_survival", MOON = "ss_moon", VENUS = "ss_venus", STATION = "ss_station";
+    public static final String SURV = "ss_survival", MOON = "ss_moon", VENUS = "ss_venus", STATION = "ss_station", MARKET = "ss_market";
     final SquareStar pl;
     public final Machines machines;
     final Rocket rocket;
     public SvExtras extras;
+    public SvZones zones;
     private final Random rnd = new Random();
 
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this);
+        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         // kyslík na Měsíci a Venuši
@@ -90,11 +91,11 @@ public final class SvSurvival implements Listener {
     @EventHandler public void npcHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
         if (e.getEntity().getScoreboardTags().contains(NPC)) { e.setCancelled(true); if (e.getDamager() instanceof Player p) enter(p); }
     }
-    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION)); }
+    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET)); }
     /** gravitace na planetách (null = normální logika serveru) */
     public static Double gravity(World w) {
         if (w == null) return null;
-        return switch (w.getName()) { case MOON -> 0.016; case STATION -> 0.02; case VENUS -> 0.07; case SURV -> 0.08; default -> null; };
+        return switch (w.getName()) { case MOON -> 0.016; case STATION -> 0.02; case VENUS -> 0.07; case SURV, MARKET -> 0.08; default -> null; };
     }
 
     // ---------------- světy ----------------
@@ -104,7 +105,7 @@ public final class SvSurvival implements Listener {
         switch (name) {
             case MOON -> c.environment(World.Environment.NORMAL).generator(new Gen.Moon());   // ne END – tam by se spustil boj s drakem
             case VENUS -> c.environment(World.Environment.NETHER).generator(new Gen.Venus());
-            case STATION -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
+            case STATION, MARKET -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
             default -> c.environment(World.Environment.NORMAL);
         }
         w = c.createWorld();
@@ -114,8 +115,13 @@ public final class SvSurvival implements Listener {
             w.getPopulators().add(new Gen.OrePop("titan_ore", 0.006, -50, 40));
             w.getPopulators().add(new Gen.CraterPop());
             w.getPopulators().add(new SvExtras.Dungeon());
+            zones.apply(w);
             extras.ensureHub(w);
             w.setDifficulty(Difficulty.NORMAL);
+        } else if (name.equals(MARKET)) {
+            w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+            w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setTime(6000); w.setStorm(false);
+            extras.buildMarket(w);
         } else {
             w.setDifficulty(Difficulty.PEACEFUL);
             w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, name.equals(VENUS));

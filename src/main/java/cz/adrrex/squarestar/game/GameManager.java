@@ -99,7 +99,36 @@ public final class GameManager implements Listener {
         return U.tag(it, "ss_menu", g.name());
     }
 
+    /** Java hráči: menu miniher jako obrázkové dlaždice (kreslené pozadí z resource packu) */
+    private boolean tiles(Player p) {
+        if (cz.adrrex.squarestar.Ranks.bedrock(p) || !cz.adrrex.squarestar.Gui.enabled) return false;
+        MenuHolder h = new MenuHolder();
+        h.inv = Bukkit.createInventory(h, 54, cz.adrrex.squarestar.Gui.selector(cz.adrrex.squarestar.Lang.t(p, "&f&l✦ Minihry na Marsu")));
+        Cat[] cats = Cat.values();
+        ItemStack[] icons = new ItemStack[6]; String[] tags = new String[6];
+        icons[0] = U.item(Material.DIAMOND_SWORD, 1, "&c&l⚔ PvP", "&71v1, všichni proti všem, 5v5, 10v10, sumo", "&7Celkem hraje: &e" + playingPvp(), "", "&e▶ Klikni pro výběr režimu");
+        { var im = icons[0].getItemMeta(); im.setItemModel(new org.bukkit.NamespacedKey("squarestar", "icon_pvp")); icons[0].setItemMeta(im); } tags[0] = "PVPMENU";
+        for (int i = 0; i < Math.min(4, cats.length); i++) { Cat c = cats[i]; int playing = c.games.stream().mapToInt(this::playing).sum();
+            StringBuilder names = new StringBuilder(); for (GameType g : c.games) names.append(names.length() == 0 ? "" : "&7, ").append("&f").append(g.display);
+            icons[1 + i] = U.item(c.icon, 1, c.title, "&7" + c.desc + ":", names.toString(), "", "&7Celkem hraje: &e" + playing, "", "&e▶ Klikni pro výběr hry");
+            if (playing > 0) { var im = icons[1 + i].getItemMeta(); im.setEnchantmentGlintOverride(true); icons[1 + i].setItemMeta(im); }
+            tags[1 + i] = "CAT:" + c.name(); }
+        boolean vote = cz.adrrex.squarestar.RedstoneWeek.voting();
+        icons[5] = U.item(Material.REDSTONE_BLOCK, 1, "&c&l⚡ Redstone týden", "&7Téma: &e" + pl.redstone.theme(), vote ? "&d&lDnes se hlasuje!" : "&7Hlasování: &fneděle", "", "&e▶ Klikni pro vstup");
+        { var im = icons[5].getItemMeta(); im.setItemModel(new org.bukkit.NamespacedKey("squarestar", "icon_redstone")); icons[5].setItemMeta(im); } tags[5] = "REDSTONE";
+        for (int t = 0; t < 6; t++) { if (icons[t] == null) continue; int tc = t % 3, tr = t / 3;
+            for (int dr = 0; dr < 2; dr++) for (int dc = 0; dc < 3; dc++) { int slot = (1 + 2 * tr + dr) * 9 + 3 * tc + dc;
+                h.inv.setItem(slot, dr == 0 && dc == 1 ? U.tag(icons[t], "ss_menu", tags[t]) : cz.adrrex.squarestar.Gui.blank("ss_menu", tags[t])); } }
+        h.inv.setItem(4, U.tag(U.item(Material.FIREWORK_ROCKET, 1, "&a&l▶ Rychlá hra", "&7Pošle tě do hry, kde už čekají hráči.", "", "&e▶ Klikni a hraj"), "ss_menu", "QUICK"));
+        if (pl.progress != null) h.inv.setItem(0, U.tag(U.item(Material.WRITABLE_BOOK, 1, "&e&l★ Úkoly a profil", "&7Splněno dnes: &a" + pl.progress.questsDone(p) + "&7/3", pl.progress.dailyReady(p) ? "&a&lDenní odměna čeká!" : "&7Denní odměna: vyzvednuta", "", "&e▶ Klikni"), "ss_menu", "PROFILE"));
+        GameType last = lastType.get(p.getUniqueId());
+        if (last != null) h.inv.setItem(8, U.tag(U.item(last.icon, 1, "&b&l↻ Hrát znovu", "&7Naposledy: &f" + last.display, "", "&e▶ Klikni pro připojení"), "ss_menu", last.name()));
+        p.openInventory(h.inv);
+        return true;
+    }
+
     public void openMenu(Player p) {
+        if (tiles(p)) return;
         if (menuDialog(p)) return;
         MenuHolder h = new MenuHolder();
         h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, "&f&l✦ Minihry na Marsu")));

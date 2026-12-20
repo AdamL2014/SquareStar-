@@ -58,6 +58,14 @@ public final class Gui implements org.bukkit.event.Listener {
     public static Component title(int size, String legacy) { return make((char) (0xE200 + rows(size)), legacy); }
     /** panel kosmetiky ve stylu Essential Wardrobe (jen 54 slotů) */
     public static Component wardrobe(String legacy) { return make('\uE266', legacy); }
+    /** panel s obrázkovými dlaždicemi (6 dlaždic 3×2 sloty uprostřed) – výběr miniher */
+    public static Component selector(String legacy) { return make('\uE270', legacy); }
+    /** průhledný (neviditelný) item – vyplní zbytek dlaždice, aby šlo kliknout kamkoli do ní */
+    public static org.bukkit.inventory.ItemStack blank(String tagKey, String tagVal) {
+        var it = new org.bukkit.inventory.ItemStack(org.bukkit.Material.PAPER); var m = it.getItemMeta();
+        m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "tile_blank")); m.setHideTooltip(true); it.setItemMeta(m);
+        return U.tag(it, tagKey, tagVal);
+    }
     /** zlato-modrý panel pro bedny */
     public static Component crate(int size, String legacy) { return make((char) (0xE200 + rows(size)), legacy); }
     /** růžový panel pro kosmetiku */

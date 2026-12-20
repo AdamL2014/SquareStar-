@@ -40,7 +40,8 @@ import java.util.*;
 public final class SvExtras implements Listener {
     private final SquareStar pl;
     private final SvSurvival sv;
-    static final int HUB_VER = 3;
+    static final int HUB_VER = 4;
+    static final int MY = 100, MARKET_VER = 1;
     /** ostrovy miniher: název, ikona, x, z (výška 190) */
     static final Object[][] ISLES = {
             {"&c🛏 BedWars ostrov", Material.RED_BED, 66, 0}, {"&e🏹 SkyWars ostrov", Material.BOW, 33, 57}, {"&b❄ Spleef aréna", Material.SNOW_BLOCK, -33, 57},
@@ -73,7 +74,7 @@ public final class SvExtras implements Listener {
 
     // ================= spawn město =================
     public Location hub(World w) { return new Location(w, 0.5, hubY(w) + 1, 0.5); }
-    private int hubY(World w) { var k = new NamespacedKey("squarestar", "sv_hub_y"); Integer y = w.getPersistentDataContainer().get(k, PersistentDataType.INTEGER); return y == null ? w.getHighestBlockYAt(0, 0) : y; }
+    int hubY(World w) { var k = new NamespacedKey("squarestar", "sv_hub_y"); Integer y = w.getPersistentDataContainer().get(k, PersistentDataType.INTEGER); return y == null ? w.getHighestBlockYAt(0, 0) : y; }
     public void ensureHub(World w) {
         var vk = new NamespacedKey("squarestar", "sv_hub_ver");
         if (w.getPersistentDataContainer().getOrDefault(vk, PersistentDataType.INTEGER, 0) < HUB_VER) {
@@ -85,7 +86,7 @@ public final class SvExtras implements Listener {
             w.getPersistentDataContainer().set(vk, PersistentDataType.INTEGER, HUB_VER);
             w.setSpawnLocation(0, y + 1, 4);
         }
-        Bukkit.getScheduler().runTaskLater(pl, () -> { npcs(w); stallLabels(w); }, 20);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { npcs(w); World mk = sv.world(SvSurvival.MARKET); if (mk != null) stallLabels(mk); }, 20);
     }
     private void buildHub(World w, int y) {
         Random r = new Random(7);
@@ -96,11 +97,6 @@ public final class SvExtras implements Listener {
             for (int k = 0; k >= -4; k--) { Block b = w.getBlockAt(x, y + k, z); if (k == 0) b.setType(d > R - 1.2 ? Material.MOSSY_STONE_BRICKS : (int) d % 6 == 0 ? Material.POLISHED_ANDESITE : ((x + z) & 1) == 0 ? Material.STONE_BRICKS : Material.CRACKED_STONE_BRICKS, false);
                 else if (b.getType().isAir() || b.isLiquid()) b.setType(Material.STONE, false); }
         }
-        // kašna uprostřed
-        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) { double d = Math.hypot(x, z); if (d > 3.4) continue;
-            if (d > 2.4) w.getBlockAt(x, y + 1, z).setType(Material.STONE_BRICK_WALL, false); else w.getBlockAt(x, y, z).setType(Material.WATER, false); }
-        for (int k = 1; k <= 3; k++) w.getBlockAt(0, y + k, 0).setType(Material.CHISELED_STONE_BRICKS, false);
-        w.getBlockAt(0, y + 4, 0).setType(Material.SEA_LANTERN, false);
         // lampy kolem náměstí
         for (int a = 0; a < 8; a++) { double an = a * Math.PI / 4; int x = (int) Math.round(Math.cos(an) * 12), z = (int) Math.round(Math.sin(an) * 12);
             for (int k = 1; k <= 3; k++) w.getBlockAt(x, y + k, z).setType(Material.DARK_OAK_FENCE, false); w.getBlockAt(x, y + 4, z).setType(Material.LANTERN, false); }
@@ -129,14 +125,8 @@ public final class SvExtras implements Listener {
         for (int k = 0; k <= 4; k++) for (int x = -3 + k; x <= 3 - k; x++) for (int z = -3 + k; z <= 3 - k; z++) w.getBlockAt(x, y + 17 + k, -9 + z).setType(Material.DEEPSLATE_TILES, false);
         w.getBlockAt(0, y + 13, -6).setType(Material.CLOCK.isBlock() ? Material.STONE : Material.GOLD_BLOCK, false); w.getBlockAt(0, y + 12, -7).setType(Material.BELL, false);
         for (int k = 1; k <= 2; k++) w.getBlockAt(0, y + k, -7).setType(Material.AIR, false);
-        // tržiště: 8 stánků k pronájmu (kruh 40 bloků od kašny)
-        for (int i = 0; i < STALLS; i++) { int[] c = stall(i); Material roof = wool[i % wool.length];
-            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) { w.getBlockAt(c[0] + x, y, c[1] + z).setType(Material.SPRUCE_PLANKS, false);
-                if (Math.abs(x) == 2 && Math.abs(z) == 2) for (int k = 1; k <= 3; k++) w.getBlockAt(c[0] + x, y + k, c[1] + z).setType(Material.STRIPPED_SPRUCE_LOG, false);
-                w.getBlockAt(c[0] + x, y + 4, c[1] + z).setType(((x + z) & 1) == 0 ? roof : Material.WHITE_WOOL, false); }
-            w.getBlockAt(c[0], y + 1, c[1]).setType(Material.BARREL, false);
-            for (int x = -1; x <= 1; x++) if (x != 0) w.getBlockAt(c[0] + x, y + 1, c[1]).setType(Material.SPRUCE_SLAB, false);
-            w.getBlockAt(c[0], y + 3, c[1]).setType(Material.LANTERN, false); }
+        buildFountain(w, y);
+        portal(w, 0, y, 24, "&d&l🛒 TRŽIŠTĚ\n&7stánky ve vzduchu");
         // brána a vlajky
         for (int[] g : new int[][]{{0, R}, {0, -R}, {R, 0}, {-R, 0}}) for (int k = 1; k <= 5; k++) {
             w.getBlockAt(g[0] + (g[1] != 0 ? 2 : 0), y + k, g[1] + (g[0] != 0 ? 2 : 0)).setType(Material.STONE_BRICK_WALL, false);
@@ -173,8 +163,8 @@ public final class SvExtras implements Listener {
         p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1.3f); w.spawnParticle(Particle.PORTAL, p.getLocation(), 40, 0.5, 1, 0.5, 0.5);
     }
     // ================= tržiště (pronajímatelné obchody) =================
-    static final int STALLS = 8;
-    static int[] stall(int i) { double an = (i + 0.5) * Math.PI * 2 / STALLS; return new int[]{(int) Math.round(Math.cos(an) * 40), (int) Math.round(Math.sin(an) * 40)}; }
+    static final int STALLS = 16;
+    static int[] stall(int i) { double an = (i + 0.5) * Math.PI * 2 / STALLS; return new int[]{(int) Math.round(Math.cos(an) * 26), (int) Math.round(Math.sin(an) * 26)}; }
     static final class Stall { UUID owner; String name = "Obchod"; int price = 10; }
     final Stall[] stalls = new Stall[STALLS];
     private final Map<UUID, Integer> earnings = new HashMap<>();
@@ -190,17 +180,17 @@ public final class SvExtras implements Listener {
         for (int i = 0; i < STALLS; i++) { Stall st = stalls[i]; if (st == null) continue; y.set("s" + i + ".owner", st.owner.toString()); y.set("s" + i + ".name", st.name); y.set("s" + i + ".price", st.price); }
         for (var e : earnings.entrySet()) y.set("earn." + e.getKey(), e.getValue());
         try { y.save(stallFile); } catch (Exception ex) { pl.getLogger().warning("trh: " + ex.getMessage()); }
-        World w = Bukkit.getWorld(SvSurvival.SURV); if (w != null) stallLabels(w);
+        World w = Bukkit.getWorld(SvSurvival.MARKET); if (w != null) stallLabels(w);
     }
     private int stallAt(Block b) {
-        if (b == null || !SvSurvival.SURV.equals(b.getWorld().getName()) || b.getType() != Material.BARREL) return -1;
-        int y = hubY(b.getWorld()); if (b.getY() != y + 1) return -1;
+        if (b == null || !SvSurvival.MARKET.equals(b.getWorld().getName()) || b.getType() != Material.BARREL) return -1;
+        if (b.getY() != MY + 1) return -1;
         for (int i = 0; i < STALLS; i++) { int[] c = stall(i); if (b.getX() == c[0] && b.getZ() == c[1]) return i; }
         return -1;
     }
     void stallLabels(World w) {
         for (var e : w.getEntities()) if (e.getScoreboardTags().contains("sv_stall")) e.remove();
-        int y = hubY(w);
+        int y = MY;
         for (int i = 0; i < STALLS; i++) { int[] c = stall(i); Stall st = stalls[i];
             String t = st == null ? "&a&l🛒 VOLNÝ OBCHOD\n&7Pronájem: &e/trh &7(" + RENT + " ⛃)" : "&6&l🛒 " + st.name + "\n&7" + Bukkit.getOfflinePlayer(st.owner).getName() + " &8· &e" + st.price + " ⛃/kus";
             w.spawn(new Location(w, c[0] + 0.5, y + 2.6, c[1] + 0.5), org.bukkit.entity.TextDisplay.class, d -> { d.text(U.c(t)); d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
@@ -219,12 +209,12 @@ public final class SvExtras implements Listener {
             case "zrusit", "cancel" -> { if (mine < 0) { U.msg(p, "&cNemáš obchod."); return; } stalls[mine] = null; saveStalls(); U.msg(p, "&eObchod uvolněn. Věci v sudu tam zůstaly – vyber si je hned!"); }
             case "vydelek", "earnings" -> { int n = earnings.getOrDefault(p.getUniqueId(), 0); if (n <= 0) { U.msg(p, "&7Zatím nic nevyděláno."); return; } earnings.remove(p.getUniqueId()); saveStalls(); pl.coins.add(p, n, "trh"); U.msg(p, "&a+" + n + " ⛃ z tvého obchodu!"); }
             default -> {
-                Market h = new Market(); h.inv = Bukkit.createInventory(h, 27, U.c("&8🛒 Tržiště – pronájem obchodu")); 
+                Market h = new Market(); h.inv = Bukkit.createInventory(h, 36, U.c("&8🛒 Tržiště – pronájem obchodu")); 
                 for (int i = 0; i < STALLS; i++) { Stall st = stalls[i];
                     ItemStack it = st == null ? U.item(Material.LIME_WOOL, 1, "&a🛒 Stánek " + (i + 1) + " &7– volný", "&7Pronájem napořád: &e" + RENT + " ⛃", "&eKlikni a je tvůj")
                             : U.item(Material.RED_WOOL, 1, "&c🛒 Stánek " + (i + 1) + " &7– " + st.name, "&7Majitel: &f" + Bukkit.getOfflinePlayer(st.owner).getName(), "&7Cena: &e" + st.price + " ⛃/kus");
-                    h.inv.setItem(10 + i + (i >= 4 ? 1 : 0), U.tag(it, "sv_stall", String.valueOf(i))); }
-                h.inv.setItem(22, U.item(Material.BOOK, 1, "&6Jak to funguje", "&7Do sudu ve stánku dej věci na prodej.", "&e/trh cena <mince> &7– cena za kus", "&e/trh nazev <název> &7– jméno obchodu", "&e/trh vydelek &7– vyber si mince", "&e/trh zrusit &7– vrátit stánek"));
+                    h.inv.setItem(9 + i, U.tag(it, "sv_stall", String.valueOf(i))); }
+                h.inv.setItem(31, U.item(Material.BOOK, 1, "&6Jak to funguje", "&7Do sudu ve stánku dej věci na prodej.", "&e/trh cena <mince> &7– cena za kus", "&e/trh nazev <název> &7– jméno obchodu", "&e/trh vydelek &7– vyber si mince", "&e/trh zrusit &7– vrátit stánek"));
                 p.openInventory(h.inv);
             }
         }
@@ -238,7 +228,7 @@ public final class SvExtras implements Listener {
             if (stalls[i] != null) { U.bar(p, "&cTenhle stánek je obsazený."); return; }
             if (!pl.coins.pay(p, RENT)) { U.bar(p, "&cNa pronájem potřebuješ " + RENT + " ⛃."); return; }
             Stall st = new Stall(); st.owner = p.getUniqueId(); st.name = p.getName() + "ův obchod"; stalls[i] = st; saveStalls(); p.closeInventory();
-            U.title(p, "&a🛒 Máš obchod!", "&7Stánek " + (i + 1) + " na tržišti u spawnu"); return;
+            U.title(p, "&a🛒 Máš obchod!", "&7Stánek " + (i + 1) + " – portál na tržiště je u fontány"); return;
         }
         // nákup ze stánku
         if (e.getClickedInventory() != e.getInventory() || e.getCurrentItem() == null) return;
@@ -253,7 +243,7 @@ public final class SvExtras implements Listener {
         if (o != null) { pl.coins.add(o, cost, "trh"); U.msg(o, "&a🛒 " + p.getName() + " koupil " + n + "× u tebe (+" + cost + " ⛃)"); } else { earnings.merge(st.owner, cost, Integer::sum); saveStalls(); }
         p.playSound(p, Sound.ENTITY_VILLAGER_YES, 1, 1.2f); openStall(p, h.stall);
     }
-    private Block barrel(World w, int i) { int[] c = stall(i); return w.getBlockAt(c[0], hubY(w) + 1, c[1]); }
+    private Block barrel(World w, int i) { int[] c = stall(i); World m = Bukkit.getWorld(SvSurvival.MARKET); return m.getBlockAt(c[0], MY + 1, c[1]); }
     private void openStall(Player p, int i) {
         Block bar = barrel(p.getWorld(), i); if (!(bar.getState() instanceof org.bukkit.block.Barrel b)) return;
         Stall st = stalls[i]; Market h = new Market(); h.stall = i;
@@ -584,6 +574,66 @@ public final class SvExtras implements Listener {
         } }.runTaskTimer(pl, 0, 10);
     }
 
+
+    // ================= velká fontána, portál a tržiště ve vzduchu =================
+    private void buildFountain(World w, int y) {
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            double d = Math.hypot(x, z); if (d > 6.6) continue;
+            for (int k = 1; k <= 12; k++) w.getBlockAt(x, y + k, z).setType(Material.AIR, false);
+            Block f = w.getBlockAt(x, y, z), b = w.getBlockAt(x, y - 1, z);
+            if (d > 6.0) { f.setType(Material.QUARTZ_BLOCK, false); w.getBlockAt(x, y + 1, z).setType(Material.QUARTZ_SLAB, false); }
+            else { b.setType(d > 4.5 && d < 5.4 ? Material.SEA_LANTERN : Material.PRISMARINE_BRICKS, false); f.setType(Material.WATER, false); }
+            if (d <= 3.8) { f.setType(Material.QUARTZ_BLOCK, false); b.setType(Material.PRISMARINE_BRICKS, false);
+                if (d > 3.0) { w.getBlockAt(x, y + 1, z).setType(Material.QUARTZ_BLOCK, false); w.getBlockAt(x, y + 2, z).setType(Material.QUARTZ_SLAB, false); }
+                else w.getBlockAt(x, y + 1, z).setType(Material.WATER, false); }
+            if (d <= 1.2) for (int k = 1; k <= 3; k++) w.getBlockAt(x, y + k, z).setType(Material.CHISELED_QUARTZ_BLOCK, false);
+            if (d <= 2.2) { w.getBlockAt(x, y + 4, z).setType(Material.QUARTZ_BLOCK, false);
+                if (d > 1.5) w.getBlockAt(x, y + 5, z).setType(Material.QUARTZ_BLOCK, false); else if (d > 0.5) w.getBlockAt(x, y + 5, z).setType(Material.WATER, false); }
+        }
+        for (int k = 5; k <= 7; k++) w.getBlockAt(0, y + k, 0).setType(Material.CHISELED_QUARTZ_BLOCK, false);
+        w.getBlockAt(0, y + 8, 0).setType(Material.SEA_LANTERN, false); w.getBlockAt(0, y + 9, 0).setType(Material.LIGHTNING_ROD, false);
+        for (int a = 0; a < 8; a++) { double an = a * Math.PI / 4 + Math.PI / 8; int x = (int) Math.round(Math.cos(an) * 8.2), z = (int) Math.round(Math.sin(an) * 8.2);
+            for (int k = 1; k <= 3; k++) w.getBlockAt(x, y + k, z).setType(Material.QUARTZ_PILLAR, false); w.getBlockAt(x, y + 4, z).setType(Material.SEA_LANTERN, false); }
+    }
+    /** obloukový portál (rám z crying obsidiánu), vstup se hlídá v SvZones */
+    void portal(World w, int cx, int y, int cz, String label) {
+        for (int dx = -2; dx <= 2; dx++) for (int k = 1; k <= 5; k++) {
+            boolean frame = Math.abs(dx) == 2 || k == 5;
+            Block b = w.getBlockAt(cx + dx, y + k, cz);
+            b.setType(frame ? ((dx + k) % 2 == 0 ? Material.CRYING_OBSIDIAN : Material.OBSIDIAN) : Material.AIR, false); }
+        for (int dx = -2; dx <= 2; dx++) w.getBlockAt(cx + dx, y, cz).setType(Material.POLISHED_BLACKSTONE, false);
+        w.getBlockAt(cx - 3, y + 1, cz).setType(Material.SEA_LANTERN, false); w.getBlockAt(cx + 3, y + 1, cz).setType(Material.SEA_LANTERN, false);
+        for (var e : w.getNearbyEntities(new Location(w, cx + 0.5, y + 7, cz + 0.5), 1, 1, 1)) if (e.getScoreboardTags().contains("sv_portal")) e.remove();
+        w.spawn(new Location(w, cx + 0.5, y + 7, cz + 0.5), org.bukkit.entity.TextDisplay.class, d -> { d.text(U.c(label)); d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            d.addScoreboardTag("sv_portal"); d.setBackgroundColor(Color.fromARGB(140, 10, 0, 20)); d.setShadowed(true); });
+    }
+    /** tržiště: kruhová plošina ve vzduchu (void svět), 16 parcel, bariéra kolem, portál zpět */
+    public void buildMarket(World w) {
+        var vk = new NamespacedKey("squarestar", "sv_market_ver");
+        if (w.getPersistentDataContainer().getOrDefault(vk, PersistentDataType.INTEGER, 0) >= MARKET_VER) return;
+        int R = 40;
+        Material[] col = {Material.RED_CONCRETE, Material.ORANGE_CONCRETE, Material.YELLOW_CONCRETE, Material.LIME_CONCRETE, Material.GREEN_CONCRETE, Material.CYAN_CONCRETE, Material.LIGHT_BLUE_CONCRETE, Material.BLUE_CONCRETE,
+                Material.PURPLE_CONCRETE, Material.MAGENTA_CONCRETE, Material.PINK_CONCRETE, Material.BROWN_CONCRETE, Material.RED_CONCRETE, Material.ORANGE_CONCRETE, Material.LIME_CONCRETE, Material.BLUE_CONCRETE};
+        for (int x = -R - 3; x <= R + 3; x++) for (int z = -R - 3; z <= R + 3; z++) {
+            double d = Math.hypot(x, z);
+            if (d <= R) {
+                Material m = d > R - 1.2 ? Material.SEA_LANTERN : d <= 13 ? (((x + z) & 1) == 0 ? Material.QUARTZ_BLOCK : Material.POLISHED_DIORITE)
+                        : (Math.abs(x) <= 1 || Math.abs(z) <= 1 || Math.abs(Math.abs(x) - Math.abs(z)) <= 1) ? Material.STONE_BRICKS : ((x + z) & 1) == 0 ? Material.SMOOTH_STONE : Material.STONE;
+                w.getBlockAt(x, MY, z).setType(m, false); w.getBlockAt(x, MY - 1, z).setType(Material.STONE, false);
+            } else if (d > R + 0.5 && d <= R + 2.5) for (int k = MY - 3; k <= MY + 70; k++) w.getBlockAt(x, k, z).setType(Material.BARRIER, false);
+        }
+        for (int i = 0; i < STALLS; i++) { int[] c = stall(i);
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+                w.getBlockAt(c[0] + x, MY, c[1] + z).setType(Math.abs(x) == 3 || Math.abs(z) == 3 ? col[i] : Material.WHITE_CONCRETE, false);
+                if (Math.abs(x) == 3 && Math.abs(z) == 3) { w.getBlockAt(c[0] + x, MY + 1, c[1] + z).setType(Material.SPRUCE_FENCE, false); w.getBlockAt(c[0] + x, MY + 2, c[1] + z).setType(Material.SPRUCE_FENCE, false); w.getBlockAt(c[0] + x, MY + 3, c[1] + z).setType(Material.LANTERN, false); } }
+            w.getBlockAt(c[0], MY + 1, c[1]).setType(Material.BARREL, false); }
+        for (int a = 0; a < 8; a++) { double an = a * Math.PI / 4 + Math.PI / 8; int x = (int) Math.round(Math.cos(an) * 11), z = (int) Math.round(Math.sin(an) * 11);
+            for (int k = 1; k <= 4; k++) w.getBlockAt(x, MY + k, z).setType(Material.QUARTZ_PILLAR, false); w.getBlockAt(x, MY + 5, z).setType(Material.SEA_LANTERN, false); }
+        portal(w, 0, MY, 0, "&a&l🌍 ZPĚT DO SURVIVALU\n&7portál");
+        w.setSpawnLocation(0, MY + 1, 6);
+        w.getPersistentDataContainer().set(vk, PersistentDataType.INTEGER, MARKET_VER);
+    }
+
     // ================= dungeony =================
     public static final class Dungeon extends BlockPopulator {
         @Override public void populate(WorldInfo w, Random r, int cx, int cz, LimitedRegion reg) {
@@ -607,6 +657,13 @@ public final class SvExtras implements Listener {
                 if (reg.getBlockState(x0 + c[0], y0 + 1, z0 + c[1]) instanceof org.bukkit.block.Chest ch) {
                     ch.setLootTable(org.bukkit.loot.LootTables.SIMPLE_DUNGEON.getLootTable(), r.nextLong()); ch.update(true, false); }
             }
+            if (r.nextInt(3) == 0) { World ww = Bukkit.getWorld(w.getUID()); if (ww != null)
+                reg.spawn(new Location(ww, x0 + 4.5, y0 + 1, z0 + 6.5), org.bukkit.entity.WitherSkeleton.class, ws -> {
+                    ws.customName(U.c("&4&l☠ Strážce hrobky")); ws.setCustomNameVisible(true); ws.addScoreboardTag("sv_boss"); ws.setPersistent(true); ws.setRemoveWhenFarAway(false);
+                    ws.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(120); ws.setHealth(120);
+                    var eq = ws.getEquipment(); eq.setHelmet(new ItemStack(Material.IRON_HELMET)); eq.setChestplate(new ItemStack(Material.IRON_CHESTPLATE));
+                    ItemStack sw = new ItemStack(Material.IRON_SWORD); sw.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 3); eq.setItemInMainHand(sw);
+                    eq.setHelmetDropChance(0); eq.setChestplateDropChance(0); eq.setItemInMainHandDropChance(0); }); }
             // poklad navíc: meteoritová a titanová ruda ve stěnách
             for (int k = 0; k < 3; k++) reg.setBlockData(x0 + (r.nextBoolean() ? 0 : 8), y0 + 1 + r.nextInt(3), z0 + 1 + r.nextInt(7), Gen.data(r.nextBoolean() ? "meteorit_ore" : "titan_ore"));
         }
