@@ -73,6 +73,12 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 t.getInventory().addItem(k);
                 ChatFree.send(s, U.tc(s, "&aKlíč dán hráči " + t.getName()));
             }
+            case "lab" -> {
+                if (!(s instanceof Player pp)) return true;
+                var w = pl.mars; if (pp.getWorld() != w) { ChatFree.send(s, U.tc(s, "&cLaboratoř je v lobby na Marsu.")); return true; }
+                pp.teleport(new org.bukkit.Location(w, Lobby.LBX + 0.5, Lobby.Y + 1, Lobby.LBZ - 24.5, 0f, 0f));   // před bránou v údolí, rovná cesta dovnitř
+                ChatFree.send(s, U.tc(s, "&bLaboratoř: jdi rovně do brány v hoře."));
+            }
             case "rebuildlobby", "rebuild" -> {
                 if (!admin(s)) return true;
                 ChatFree.send(s, U.tc(s, "&ePřestavuji Mars lobby, nápis, raketu a NPC..."));
@@ -139,7 +145,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("hry", "znovu", "join", "leave", "lobby", "lag", "top", "novinky", "pratele", "redstone", "jazyk"));
-            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update"));
+            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("join")) out.addAll(names());
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) out.addAll(pl.items.defs.keySet());
         else if ((a.length == 3 && a[0].equalsIgnoreCase("give")) || (a.length == 2 && a[0].equalsIgnoreCase("key")))

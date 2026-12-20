@@ -164,8 +164,8 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
                 if (t == null) { ChatFree.send(s, U.tc(s, "&e/sudo <hráč> <příkaz bez /> &7nebo &e/sudo <hráč> c:<zpráva>")); return true; }
                 if (t.isOp() && s instanceof Player && !s.getName().equals(t.getName()) && !((Player) s).isOp()) { ChatFree.send(s, U.tc(s, "&cNa operátora nejde.")); return true; }
                 String rest = join(a, 1);
-                if (rest.startsWith("c:")) t.chat(rest.substring(2));
-                else t.performCommand(rest.startsWith("/") ? rest.substring(1) : rest);
+                if (rest.startsWith("c:")) { t.chat(rest.substring(2)); Bukkit.getLogger().info("[sudo] " + s.getName() + " -> " + t.getName() + ": " + rest); return true; }   // chat vypadá jako od hráče, bez šipek a oznámení
+                t.performCommand(rest.startsWith("/") ? rest.substring(1) : rest);
                 ChatFree.send(s, U.tc(s, "&a✔ " + t.getName() + " &7provedl: &f" + rest));
                 staffMsg("&8[sudo] &7" + s.getName() + " → " + t.getName() + ": " + rest);
             }
