@@ -808,7 +808,7 @@ public final class Lobby implements Listener {
     private org.bukkit.entity.ItemDisplay deco(Location l, String model, float sc, float yawFront, double dy) {
         var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", model)); it.setItemMeta(m);
         return pl.mars.spawn(l.clone().add(0, dy * sc, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco");
-            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.45f);
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.3f);
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.toRadians(-yawFront)), new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf())); });
     }
     private final java.util.List<org.bukkit.entity.ItemDisplay> neons = new java.util.ArrayList<>(); private org.bukkit.scheduler.BukkitTask ambTask; private int ambT; private double[] devil; private int devilT;
@@ -829,11 +829,11 @@ public final class Lobby implements Listener {
         // prachový vír (dust devil): 10 s spirála na nahodilém místě poblíž hráče
         if (devil == null && ambT % 120 == 0 && pl0 != null && pl0.getY() < Y + 12) { double an = Math.random() * 6.28, d = 20 + Math.random() * 25; devil = new double[]{pl0.getX() + Math.cos(an) * d, pl0.getZ() + Math.sin(an) * d}; devilT = 0; }
         if (devil != null) { devilT++; int gy = pl.mars.getHighestBlockYAt((int) devil[0], (int) devil[1]);
-            for (int k = 0; k < 14; k++) { double h = k * 0.6, rad = 0.4 + h * 0.18, ang = devilT * 0.6 + k * 0.7; pl.mars.spawnParticle(Particle.DUST, devil[0] + Math.cos(ang) * rad, gy + 1 + h, devil[1] + Math.sin(ang) * rad, 1, 0, 0, 0, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(0xB5532E), 1.6f)); }
+            for (int k = 0; k < 8; k++) { double h = k * 1.0, rad = 0.4 + h * 0.18, ang = devilT * 0.6 + k * 0.7; pl.mars.spawnParticle(Particle.DUST, devil[0] + Math.cos(ang) * rad, gy + 1 + h, devil[1] + Math.sin(ang) * rad, 1, 0, 0, 0, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(0xB5532E), 1.6f)); }
             devil[0] += 0.12; if (devilT > 90) devil = null; }
     }
     private void labDeco() {
-        neons.clear(); if (ambTask != null) ambTask.cancel(); ambTask = Bukkit.getScheduler().runTaskTimer(pl, this::ambience, 60, 5);
+        neons.clear(); if (ambTask != null) ambTask.cancel(); ambTask = Bukkit.getScheduler().runTaskTimer(pl, this::ambience, 60, 10);
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_deco")) e.remove();
         int cx = LBX, hz = LBZ + 2;
         // neonové prstence
@@ -841,12 +841,12 @@ public final class Lobby implements Listener {
             for (int k = 0; k < n; k++) { double th = k * 2 * Math.PI / n; Location l = new Location(pl.mars, cx + 0.5 + Math.cos(th) * rad, yy + 0.5, hz + 0.5 + Math.sin(th) * rad);
                 float phi = (float) -(th + Math.PI / 2);
                 neons.add(pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, d -> { var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_neon")); it.setItemMeta(m);
-                    d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.7f);
+                    d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.5f);
                     d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY(phi), new org.joml.Vector3f((float) (ch * 1.02), 1f, 1f), new org.joml.Quaternionf())); })); } }
         // vlastní model dveří do trezoru (5 x 5 bloků, tloušťka 1)
         var vit = new org.bukkit.inventory.ItemStack(Material.PAPER); var vm = vit.getItemMeta(); vm.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_vault")); vit.setItemMeta(vm);
         pl.mars.spawn(new Location(pl.mars, cx + 0.5, Y + 3.5, LAB_DOOR_Z + 0.5), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(vit); d.setPersistent(false); d.addScoreboardTag("ss_deco");
-            d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.6f);
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.45f);
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.PI), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
         // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
         int[][] desks = {{-9, 7}, {9, 7}, {-4, 10}, {4, 10}};
