@@ -797,6 +797,11 @@ public final class Lobby implements Listener {
         l.setYaw(180); l.setPitch(0);
         var g = pl.mars.spawn(l, org.bukkit.entity.IronGolem.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setPlayerCreated(true);
             m.addScoreboardTag("ss_mn"); m.setRemoveWhenFarAway(false); m.setCollidable(false); });
+        Location jl = l.clone(); jl.setYaw(0);   // sako: displeje na pevných souřadnicích (golem stojí, čelem k jihu)
+        jackets.add(bd(jl, Material.BLACK_CONCRETE, -0.6f, 1.05f, -0.42f, 1.2f, 0.95f, 0.84f));
+        bd(jl, Material.WHITE_CONCRETE, -0.2f, 1.12f, 0.4f, 0.4f, 0.82f, 0.04f); bd(jl, Material.RED_CONCRETE, -0.05f, 1.14f, 0.43f, 0.1f, 0.7f, 0.03f);
+        bd(jl, Material.GOLD_BLOCK, 0.3f, 1.55f, 0.4f, 0.08f, 0.08f, 0.05f); bd(jl, Material.GOLD_BLOCK, 0.3f, 1.3f, 0.4f, 0.08f, 0.08f, 0.05f);
+        bd(jl, Material.BLACK_CONCRETE, -0.62f, 1.95f, -0.3f, 0.3f, 0.12f, 0.6f); bd(jl, Material.BLACK_CONCRETE, 0.32f, 1.95f, -0.3f, 0.3f, 0.12f, 0.6f);   // ramena
         guards.add(g);   // stojí klidně na stráži, animuje se jen rukama (guardAnim)
     }
     /** 3D dekorace laboratoře z resource packu (monitory, počítače, židle, dort) + zářící neonové prstence (jas 15) */
@@ -909,7 +914,7 @@ public final class Lobby implements Listener {
         }
     }
     private void mineGuards() {
-        golemBase.clear(); guards.clear();
+        golemBase.clear(); guards.clear(); jackets.clear();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_mn")) e.remove();
         int gx = MINE_GATE[0], gz = MINE_GATE[1];
         for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, LBX + side * 7.5 + 0.5, Y + 1, LAB_DOOR_Z - 2.5), side);   // u dveří v laboratoři
@@ -924,13 +929,15 @@ public final class Lobby implements Listener {
     }
 
     /** hlídka golemů: chodí podél brány tam a zpět, otáčí se za hráčem a občas mávne rukou (jako v Minecraft eventu) */
-    private final java.util.List<org.bukkit.entity.IronGolem> guards = new java.util.ArrayList<>();
+    private final java.util.List<org.bukkit.entity.IronGolem> guards = new java.util.ArrayList<>(); private final java.util.List<org.bukkit.entity.BlockDisplay> jackets = new java.util.ArrayList<>();
     /** pomalá hlídka: golemové se střídavě rozmáchnou, každých ~12 s oba společně zasalutují (jiskry + kovový zvuk) */
     private void guardAnim() {
         guards.removeIf(g -> !g.isValid()); if (guards.size() < 2) return;
         boolean near = false; for (Player p : pl.mars.getPlayers()) if (p.getLocation().distanceSquared(guards.get(0).getLocation()) < 30 * 30) { near = true; break; }
         if (!near) return;
         int t = golemT;
+        if (t % 10 == 0) { boolean up = (t / 10) % 2 == 0; for (var j : jackets) if (j.isValid()) { j.setInterpolationDelay(0); j.setInterpolationDuration(20);   // dýchání saka
+            j.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.6f - (up ? 0.02f : 0), 1.05f, -0.42f - (up ? 0.02f : 0)), new org.joml.Quaternionf(), new org.joml.Vector3f(up ? 1.24f : 1.2f, 0.95f, up ? 0.88f : 0.84f), new org.joml.Quaternionf())); } }
         if (t % 60 == 0) guards.get((t / 60) % 2).swingMainHand();
         if (t % 240 == 120) { for (var g : guards) { g.swingMainHand(); g.swingOffHand(); pl.mars.spawnParticle(Particle.ELECTRIC_SPARK, g.getLocation().add(0, 2.2, 0), 14, 0.35, 0.3, 0.35, 0.05);
             pl.mars.playSound(g.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.8f, 0.7f); } }
