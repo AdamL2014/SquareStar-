@@ -189,7 +189,7 @@ public final class SvSurvival implements Listener {
     }
     @EventHandler(priority = EventPriority.HIGHEST) public void world(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer(); boolean from = is(e.getFrom()), to = is(p.getWorld());
-        if (!from && to) load(p);
+        if (!from && to) { if (e.getFrom() == pl.mars) pl.lobby.saveInv(p); load(p); }   // lobby věci (klíče, výhry z beden) se uloží, ať nezmizí
         else if (from && !to) store(p, e.getFrom());
     }
     private void load(Player p) {
@@ -230,7 +230,7 @@ public final class SvSurvival implements Listener {
         SvExtras.resetScale(p);
         p.setGameMode(GameMode.ADVENTURE); p.setHealth(20); p.setFoodLevel(20); p.setLevel(0); p.setExp(0);
         for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType());
-        if (l.getWorld() == pl.mars) Bukkit.getScheduler().runTask(pl, () -> pl.lobby.giveItems(p));
+        if (l.getWorld() == pl.mars) Bukkit.getScheduler().runTask(pl, () -> { pl.lobby.restoreInv(p); pl.lobby.giveItems(p); });
     }
     private final java.util.Map<java.util.UUID, Location> lastPos = new java.util.HashMap<>();
     @EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent e) { if (is(e.getTo().getWorld()) && e.hasChangedBlock()) lastPos.put(e.getPlayer().getUniqueId(), e.getTo().clone()); }

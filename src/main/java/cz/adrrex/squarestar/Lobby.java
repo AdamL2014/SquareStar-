@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 56;
+    public static final int LOBBY_VER = 57;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -500,6 +500,10 @@ public final class Lobby implements Listener {
         b.set(cx - 7, Y + 1, hz - 9, Material.BEACON); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(cx - 7 + x, Y, hz - 9 + z, Material.IRON_BLOCK);
         b.set(cx + 7, Y + 1, hz - 9, Material.RESPAWN_ANCHOR); b.set(cx + 5, Y + 1, hz - 10, Material.LIGHTNING_ROD); b.set(cx + 9, Y + 1, hz - 10, Material.LIGHTNING_ROD);
         for (int[] o : new int[][]{{-9, 7}, {9, 7}, {-5, 12}, {5, 12}}) { b.set(cx + o[0], Y + 1, hz + o[1], Material.CRAFTING_TABLE); b.set(cx + o[0], Y + 2, hz + o[1], Material.LANTERN); }
+        // neonové prstence: skutečná světla (vedle zářících displejů z labDeco)
+        var light = org.bukkit.Bukkit.createBlockData("minecraft:light[level=15]");
+        for (int k = 0; k < 20; k++) { double th = k * Math.PI / 10; b.set(cx + (int) Math.round(Math.cos(th) * 11.5), Y + 6, hz + (int) Math.round(Math.sin(th) * 11.5), light); }
+        for (int k = 0; k < 12; k++) { double th = k * Math.PI / 6; b.set(cx + (int) Math.round(Math.cos(th) * 7), Y + 10, hz + (int) Math.round(Math.sin(th) * 7), light); }
         // zamčené dveře do trezoru v zadní stěně (alkov + vrata z železa) – vedle stojí dva golemové
         int dz = LAB_DOOR_Z;
         for (int x = -4; x <= 4; x++) for (int z = dz - 2; z <= dz; z++) for (int y = 1; y <= 6; y++) b.set(cx + x, Y + y, z, Material.AIR);
@@ -751,7 +755,34 @@ public final class Lobby implements Listener {
         var antLamp = bd(dl, Material.RED_STAINED_GLASS, -0.08f, 0.62f, -0.08f, 0.16f, 0.16f, 0.16f);
         for (var x : new org.bukkit.entity.Entity[]{knot, strapL, strapR, rim, earL, earR, ant, antLamp}) g.addPassenger(x);
         g.addPassenger(helm); g.addPassenger(visor); g.addPassenger(pack);
-        golemBase.put(g.getUniqueId(), new double[]{l.getX(), l.getZ(), side});
+        // stojí klidně na stráži (žádné chození ani otáčení, to vypadalo divně)
+    }
+    /** 3D dekorace laboratoře z resource packu (monitory, počítače, židle, dort) + zářící neonové prstence (jas 15) */
+    private org.bukkit.entity.ItemDisplay deco(Location l, String model, float sc, float yawFront, double dy) {
+        var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", model)); it.setItemMeta(m);
+        return pl.mars.spawn(l.clone().add(0, dy * sc, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco");
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.6f);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.toRadians(-yawFront)), new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf())); });
+    }
+    private void labDeco() {
+        for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_deco")) e.remove();
+        int cx = LBX, hz = LBZ + 2;
+        // neonové prstence
+        for (int ring = 0; ring < 2; ring++) { int n = ring == 0 ? 20 : 12; double rad = ring == 0 ? 11.5 : 7, yy = Y + (ring == 0 ? 6.0 : 10.0), ch = 2 * Math.PI * rad / n;
+            for (int k = 0; k < n; k++) { double th = k * 2 * Math.PI / n; Location l = new Location(pl.mars, cx + 0.5 + Math.cos(th) * rad, yy + 0.5, hz + 0.5 + Math.sin(th) * rad);
+                float phi = (float) -(th + Math.PI / 2);
+                pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, d -> { var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_neon")); it.setItemMeta(m);
+                    d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(1.2f);
+                    d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY(phi), new org.joml.Vector3f((float) (ch * 1.02), 1f, 1f), new org.joml.Quaternionf())); }); } }
+        // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
+        int[][] desks = {{-9, 7}, {9, 7}, {-5, 12}, {5, 12}};
+        for (int i = 0; i < desks.length; i++) { int tx = cx + desks[i][0], tz = hz + desks[i][1];
+            double fx = cx - tx, fz = hz - tz, len = Math.hypot(fx, fz); fx /= len; fz /= len;   // směr ke středu sálu
+            float yawF = (float) Math.toDegrees(Math.atan2(-fx, fz)) - 180f;
+            deco(new Location(pl.mars, tx + 0.5 - fz * 0.2, Y + 2.0, tz + 0.5 + fx * 0.2), "deco_monitor", 0.8f, yawF, 0.5);
+            deco(new Location(pl.mars, tx + 0.5 + fz * 1.0, Y + 1.0, tz + 0.5 - fx * 1.0), "deco_pc", 0.9f, yawF, 0.5);
+            deco(new Location(pl.mars, tx + 0.5 + fx * 1.6, Y + 1.0, tz + 0.5 + fz * 1.6), "deco_chair", 0.85f, yawF + 180f, 0.5);
+            if (i == 2) deco(new Location(pl.mars, tx + 0.5 - fz * 0.9, Y + 2.0, tz + 0.5 + fx * 0.9), "deco_cake", 0.45f, yawF, 0.5); }
     }
     /** vesničané-horníci: v tunelu a jeskyni dolů mlátí krumpáčem do stěny (odlétají kousky kamene) */
     private org.bukkit.scheduler.BukkitTask minerTask; private int minerT;
@@ -777,9 +808,11 @@ public final class Lobby implements Listener {
         for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 60 && p.getLocation().getZ() < 150 && Math.abs(p.getLocation().getX() - MNX) < 40) { any = true; break; }
         if (!any) return;
         for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i); var pick = (org.bukkit.entity.ItemDisplay) m[1]; if (!pick.isValid()) continue;
-            double yr = (double) m[2]; boolean down = ((minerT + i) % 3) == 0;
-            pick.setInterpolationDelay(0); pick.setInterpolationDuration(3);
-            pick.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) -yr).rotateX(down ? 1.1f : -0.7f), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf()));
+            double yr = (double) m[2]; boolean down = ((minerT + i) % 4) < 2;
+            pick.setInterpolationDelay(0); pick.setInterpolationDuration(4);
+            var q = new org.joml.Quaternionf().rotateY((float) -yr).rotateX(down ? 0.9f : -0.8f);
+            var hv = new org.joml.Vector3f(0, -0.35f, 0); var rv = new org.joml.Vector3f(hv); q.transform(rv);   // otáčí se kolem rukojeti (ruky), ne kolem středu
+            pick.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(hv).sub(rv), q, new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf()));
             if (down) { Location h = pick.getLocation().add((double) m[3] * 0.7, -0.2, (double) m[4] * 0.7);
                 pl.mars.spawnParticle(Particle.BLOCK, h, 6, 0.12, 0.12, 0.12, Material.STONE.createBlockData());
                 if ((minerT + i) % 6 == 0) pl.mars.playSound(h, Sound.BLOCK_STONE_HIT, 0.5f, 0.8f + 0.1f * i); }
@@ -789,7 +822,6 @@ public final class Lobby implements Listener {
         golemBase.clear();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_mn")) e.remove();
         int gx = MINE_GATE[0], gz = MINE_GATE[1];
-        for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, gx + side * 5.0 + 0.5, Y + 1, gz - 1.5), side);   // u brány dolů
         for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, LBX + side * 5.5 + 0.5, Y + 1, LAB_DOOR_Z - 2.5), side);   // u dveří v laboratoři
         Location t = new Location(pl.mars, gx + 0.5, Y + 12.5, gz - 1.5);
         pl.mars.spawn(t, TextDisplay.class, d -> { d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); d.setPersistent(false); d.addScoreboardTag("ss_mn");
@@ -1103,7 +1135,7 @@ public final class Lobby implements Listener {
         isleLabels();
         rocketNpc();
         if (pl.rpg != null) pl.rpg.spawnNpc(new Location(pl.mars, 86 + 1.5, Y + 1, -15 + 4.5));
-        mineGuards(); miners();
+        mineGuards(); miners(); labDeco();
         pebbles();
         if (golemTask != null) golemTask.cancel();
         golemTask = Bukkit.getScheduler().runTaskTimer(pl, this::golemTick, 60, 1);
@@ -1128,6 +1160,16 @@ public final class Lobby implements Listener {
     public void saveInv(Player p) {
         byte[] data = org.bukkit.inventory.ItemStack.serializeItemsAsBytes(p.getInventory().getContents());
         p.getPersistentDataContainer().set(U.key("lobby_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY, data);
+    }
+
+    /** vrátí lobby inventář uložený před odchodem (survival, hra), pokud nějaký je */
+    public void restoreInv(Player p) {
+        var pdc = p.getPersistentDataContainer();
+        byte[] saved = pdc.get(U.key("lobby_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY);
+        if (saved == null) return;
+        pdc.remove(U.key("lobby_inv"));
+        try { p.getInventory().setContents(org.bukkit.inventory.ItemStack.deserializeItemsFromBytes(saved)); }
+        catch (IllegalArgumentException ex) { pl.getLogger().warning("Inventar " + p.getName() + " nelze obnovit: " + ex.getMessage()); }
     }
 
     public void send(Player p) {
