@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 65;
+    public static final int LOBBY_VER = 66;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -482,7 +482,7 @@ public final class Lobby implements Listener {
         double[][] sites = {{86, 0, 25}, {RKX, RKZ, 23}, {MNX, MNZ, 26}, {LBX, LBZ, 28}};
         java.util.List<int[]> placed = new java.util.ArrayList<>(java.util.Arrays.asList(ms));
         java.util.Random rr = new java.util.Random(2026);
-        for (int ring = 0; ring < 2; ring++) for (int k = 0; k < (ring == 0 ? 24 : 14); k++) {
+        for (int ring = 0; ring < 2; ring++) for (int k = 0; k < (ring == 0 ? 36 : 22); k++) {
             double a = (k + rr.nextDouble() * 0.6) * 2 * Math.PI / (ring == 0 ? 24 : 14), d = ring == 0 ? 96 + rr.nextInt(12) : 66 + rr.nextInt(10);
             int R = ring == 0 ? 11 + rr.nextInt(6) : 8 + rr.nextInt(5), H = R + 8 + rr.nextInt(14);
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d); boolean ok = Math.hypot(x, z) + R < islandR(a) - 4 && Math.hypot(x, z) - R > 58;
@@ -810,7 +810,7 @@ public final class Lobby implements Listener {
         var vit = new org.bukkit.inventory.ItemStack(Material.PAPER); var vm = vit.getItemMeta(); vm.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_vault")); vit.setItemMeta(vm);
         pl.mars.spawn(new Location(pl.mars, cx + 0.5, Y + 3.5, LAB_DOOR_Z + 0.5), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(vit); d.setPersistent(false); d.addScoreboardTag("ss_deco");
             d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.6f);
-            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.PI), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
         // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
         int[][] desks = {{-9, 7}, {9, 7}, {-4, 10}, {4, 10}};
         for (int i = 0; i < desks.length; i++) { int tx = cx + desks[i][0], tz = hz + desks[i][1];
