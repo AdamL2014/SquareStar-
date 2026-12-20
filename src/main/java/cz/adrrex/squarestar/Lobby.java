@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 64;
+    public static final int LOBBY_VER = 65;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -390,6 +390,12 @@ public final class Lobby implements Listener {
     /** most z okraje lobby (r=54) k ostrovu, libovolný směr, bez děr */
     private void bridgeTo(U.BlockQueue.Builder b, int tx, int tz, int stopR) {
         double len = Math.hypot(tx, tz), ux = tx / len, uz = tz / len, px = -uz, pz = ux;
+        for (double t = 53; t <= len - stopR + 1; t += 0.3) for (double w2 = -6.0; w2 <= 6.0; w2 += 0.3) {   // široký koridor: srovná terén kolem cesty, žádné příkopy ani jámy kolem lamp
+            if (Math.abs(w2) <= 2.4) continue;
+            int x = (int) Math.round(ux * t + px * w2), z = (int) Math.round(uz * t + pz * w2);
+            for (int y = 1; y <= 7; y++) b.set(x, Y + y, z, Material.AIR);
+            for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);
+            b.set(x, Y, z, topMat(x, z)); }
         for (double t = 53; t <= len - stopR + 1; t += 0.3) for (double w2 = -2.4; w2 <= 2.4; w2 += 0.3) {
             int x = (int) Math.round(ux * t + px * w2), z = (int) Math.round(uz * t + pz * w2); boolean side = Math.abs(w2) > 1.8;
             b.set(x, Y, z, side ? Material.POLISHED_BLACKSTONE_BRICKS : Math.abs(w2) < 0.4 ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE);
