@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 67;
+    public static final int LOBBY_VER = 68;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -497,7 +497,15 @@ public final class Lobby implements Listener {
     private void labIsland(U.BlockQueue.Builder b, java.util.Random r) {
         int cx = LBX, cz = LBZ;
         mountain(b, r, cx, cz, 28, 34, 0.04);
-        bridgeTo(b, cx, cz - 26, 4);   // cesta k vchodu
+        // údolí před vchodem: hory po stranách, rovná cesta přímo k bráně
+        int[][] flank = {{-17, -44, 13, 24}, {17, -44, 13, 24}, {-20, -62, 14, 28}, {20, -62, 14, 28}, {-15, -76, 12, 22}, {15, -76, 12, 22}};
+        for (int[] f : flank) mountain(b, r, cx + f[0], cz + f[1], f[2], f[3], 0.05);
+        bridgeTo(b, cx, cz - 62, 0);   // od kopule k ústí údolí
+        for (int z = cz - 62; z <= cz - 30; z++) for (int xw = -6; xw <= 6; xw++) { int x = cx + xw, ax = Math.abs(xw);
+            for (int y = 1; y <= 8; y++) b.set(x, Y + y, z, Material.AIR);
+            for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);
+            b.set(x, Y, z, ax > 2 ? topMat(x, z) : ax == 2 ? Material.POLISHED_BLACKSTONE_BRICKS : xw == 0 ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE);
+            if (ax == 2) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); if (z % 6 == 0) { b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.SEA_LANTERN); } } }
         int hz = cz + 2;   // střed sálu
         // sál: elipsoid 15 x 13
         for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) for (int y = 1; y <= 13; y++) { if ((x * x + z * z) / 225.0 + (y * y) / 169.0 > 1) continue;
