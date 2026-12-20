@@ -47,9 +47,9 @@ public final class SvSurvival implements Listener {
         if (pl.mars == null) return;
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC)) e.remove();
         Location l = new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 1, 8.5); l.setDirection(new org.bukkit.util.Vector(1, 0, -1));
-        pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, "&a&l🌍 SURVIVAL", "&7Rakety • stroje • planety &8· &eklikni", "npc");
-            cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0x3a7bd5), Material.IRON_PICKAXE); m.addScoreboardTag(NPC); m.setPersistent(false); });
-        logo3d(new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 4.4, 8.5));
+        pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, null, null, "npc");
+            cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.setPersistent(false); });
+        logo3d(new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 3.6, 8.5));
     }
     // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
     /** logo z Adamova obrázku (3D model v resource packu), plynule se vznáší; když se na něj podíváš, poskočí a zatočí se */
@@ -65,7 +65,7 @@ public final class SvSurvival implements Listener {
         logoTask = Bukkit.getScheduler().runTaskTimer(pl, this::logoTick, 10, 10);
     }
     private static org.bukkit.util.Transformation tr(float dy, float spin) {
-        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf().rotateY(spin), new org.joml.Vector3f(3.2f, 3.2f, 3.2f), new org.joml.Quaternionf());
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf().rotateY(spin), new org.joml.Vector3f(2.3f, 2.3f, 2.3f), new org.joml.Quaternionf());
     }
     private void logoTick() {
         if (logoD == null || !logoD.isValid()) return;

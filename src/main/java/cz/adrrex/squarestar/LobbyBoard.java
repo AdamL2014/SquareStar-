@@ -17,14 +17,16 @@ public final class LobbyBoard implements Listener {
 
     public LobbyBoard(SquareStar pl) {
         this.pl = pl;
-        Bukkit.getScheduler().runTaskTimer(pl, this::update, 5, 10);   // hned po připojení (dřív až po 2 s)
+        Bukkit.getScheduler().runTaskTimer(pl, () -> update(false), 5, 10);
+        Bukkit.getScheduler().runTaskTimer(pl, () -> update(true), 2, 2);   // nový hráč / konec cutscény: tabule hned, ne až za chvíli   // hned po připojení (dřív až po 2 s)
     }
 
-    private void update() {
-        tick++;
+    private void update(boolean onlyFresh) {
+        if (!onlyFresh) tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
             boolean lobby = p.getWorld() == pl.mars && pl.games.of(p) == null && !pl.intro.active(p);
             Scoreboard sb = boards.get(p.getUniqueId());
+            if (onlyFresh && (sb != null || !lobby)) continue;
             if (!lobby) {
                 if (sb != null) { boards.remove(p.getUniqueId()); if (p.getScoreboard() == sb) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard()); }
                 continue;

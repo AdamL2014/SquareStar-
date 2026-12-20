@@ -33,9 +33,9 @@ import java.util.*;
  * za hru dostaneš lístky ★, které u pokladny vyměníš za mince.
  */
 public final class Arcade implements Listener, CommandExecutor {
-    static final int AX = 240, NZ = -10;               // střed haly (x) a severní zeď (z)
+    static final int AX = 700, NZ = -10;               // střed haly (x) a severní zeď (z)
     static final int W = 16, H = 12;                   // mřížka obrazovky
-    private static final int VER = 3;
+    private static final int VER = 4;
     /** 8 automatů: severní a jižní řada (stejné hry, víc kusů) */
     static final int[] OFFS = {-9, -3, 3, 9};
     static final String[][] ROWS = {{"snake", "dodge", "catch", "snake"}, {"catch", "snake", "dodge", "catch"}};
@@ -76,6 +76,7 @@ public final class Arcade implements Listener, CommandExecutor {
     private void build(World w, Runnable done) {
         int y = yy();
         var b = pl.queue.builder(w);
+        b.fill(222, y - 4, -14, 258, y + 14, 14, Material.AIR);   // stará herna (x=240) pryč, je teď daleko za hradem
         int x0 = AX - 14, x1 = AX + 14, z0 = NZ, z1 = 10;
         // podlaha: šachovnice + neonové pruhy
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {

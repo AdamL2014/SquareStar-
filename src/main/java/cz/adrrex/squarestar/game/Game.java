@@ -103,6 +103,26 @@ public abstract class Game {
     protected int waitY() { return oy + 45; }
     public Location waitSpot() { return U.center(w, ox, waitY() + 1, oz); }
     protected Location specSpot() { return U.center(w, ox, oy + 15, oz); }
+    /** krátká nápověda k ovládání hry (odpočet, start) */
+    protected String controls() {
+        return switch (type.name()) {
+            case "BEAT" -> "levý klik = červený meč, pravý klik = modrý, TNT se neseká";
+            case "SKI" -> "W/S = rychlost, A/D = zatáčení, Shift = brzda";
+            case "PARKOUR", "ONLYUP", "SPEEDRUN" -> "skákej, Sprint + mezerník = dlouhý skok; Q = zpět na checkpoint";
+            case "DROPPER" -> "padej mezi překážkami, A/D/W/S = směr ve vzduchu";
+            case "SPLEEF" -> "kopej sníh pod ostatními, nepadej";
+            case "TNTRUN" -> "běž a neustávej, bloky pod tebou mizí";
+            case "BEDWARS", "EGGWARS" -> "braň postel/vejce, sbírej suroviny a kupuj u obchodníka";
+            case "SKYWARS" -> "vyber truhly na ostrově, nenech se shodit";
+            case "UHCRUN" -> "těž, craftuj a přežij; hranice se zmenšuje";
+            case "MURDER" -> "detektiv střílí, vrah bodá – hraj nenápadně";
+            case "HIDESEEK" -> "schovávající se mění v blok (pravý klik), hledač ho hledá";
+            case "BUILDBATTLE" -> "postav téma na svém pozemku";
+            case "LUCKYTOWER" -> "lámej šťastné bloky a vyhraj";
+            default -> "řiď se nápovědou v hře";
+        };
+    }
+
     public boolean joinable() { return (state == State.BUILDING || state == State.WAITING || state == State.COUNTDOWN) && players.size() < maxPlayers(); }
     public boolean isPlaced(Block b) { return placed.contains(U.pack(b.getX(), b.getY(), b.getZ())); }
     public void markPlaced(Block b) { if (placed.add(U.pack(b.getX(), b.getY(), b.getZ()))) placedList.add(new int[]{b.getX(), b.getY(), b.getZ()}); }
@@ -359,7 +379,11 @@ public abstract class Game {
                 if (players.size() >= maxPlayers() && countdown > 5) countdown = 5;
                 for (Player p : players) {
                     U.bar(p, "&aStart za &f" + countdown + " s &8| &6" + type.display + " &8| &aMapa: &f" + waitMap());
-                    if (countdown <= 5) { U.title(p, "&6" + countdown, "&7" + type.display); U.sound(p, Sound.BLOCK_NOTE_BLOCK_HAT, 1.5f); }
+                    if (countdown <= 5) { String cc = countdown >= 4 ? "&a" : countdown >= 2 ? "&e" : "&c";
+                        U.title(p, cc + "&l" + countdown, "&7" + type.display + " &8| &f" + controls());
+                        U.sound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f + (5 - countdown) * 0.18f);
+                        p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1.2, 0), 10, 0.6, 0.5, 0.6, 0.03); }
+                    else if (countdown % 10 == 0 && countdown < 40) U.msg(p, "&6🎮 Ovládání: &f" + controls());
                 }
                 if (--countdown < 0) begin();
             }
@@ -414,8 +438,9 @@ public abstract class Game {
         for (Player p : players) {
             U.reset(p, mode());
             pl.applyGravity(p);
-            U.title(p, "&a&lSTART!", "&7" + type.display);
-            U.sound(p, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.6f);
+            U.title(p, "&a&l✦ START! ✦", "&7" + type.display + " &8| &f" + controls());
+            U.sound(p, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.6f); U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.2f);
+            p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1, 0), 40, 0.8, 0.8, 0.8, 0.12);
         }
         start();
         // krátké „jak se hraje" pro všechny na začátku (jako na velkých serverech)

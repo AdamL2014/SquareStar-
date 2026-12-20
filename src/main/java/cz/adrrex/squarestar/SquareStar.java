@@ -46,6 +46,8 @@ public final class SquareStar extends JavaPlugin {
     public Ai ai;
     public Meteors meteors;
     public Coins coins;
+    public Rpg rpg;
+    public Discord discord;
     public Progress progress;
     public Party party;
     public Emotes emotes;
@@ -114,6 +116,8 @@ public final class SquareStar extends JavaPlugin {
         new Announcer(this);
         getServer().getPluginManager().registerEvents(new Country(this), this);
         getServer().getPluginManager().registerEvents(new Pat(this), this);
+        rpg = new Rpg(this); getServer().getPluginManager().registerEvents(rpg, this);
+        discord = new Discord(this);
         survival = new cz.adrrex.squarestar.survival.SvSurvival(this);
         bind("survival", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;
@@ -199,7 +203,7 @@ public final class SquareStar extends JavaPlugin {
     }
 
     @Override public void onDisable() {
-        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) survival.machines.shutdown(); }
+        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (discord != null) discord.shutdown(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) survival.machines.shutdown(); }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);

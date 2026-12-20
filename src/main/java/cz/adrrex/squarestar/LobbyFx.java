@@ -30,7 +30,7 @@ public final class LobbyFx implements Listener {
     private final List<ItemDisplay> spinners = new ArrayList<>();
     private ItemDisplay earth, clouds, moon; private double moonAng;
     /** Měsíc obíhá Zemi (střed Země 0.5, Y+85, 30.5), mírně nakloněná dráha */
-    private Location moonPos(double a) { double R = 58; return new Location(pl.mars, 0.5 + Math.cos(a) * R, Lobby.Y + 85 + Math.sin(a) * 4, 30.5 + Math.sin(a) * R); }
+    private Location moonPos(double a) { double R = 72; return new Location(pl.mars, 0.5 + Math.cos(a) * R, Lobby.Y + 58 + Math.sin(a) * 6, 30.5 + Math.sin(a) * R); }
     private float earthSpin, cloudSpin;
     private final Map<String, Mannequin> npcs = new LinkedHashMap<>();
     private double phase, orbit;
@@ -300,7 +300,7 @@ public final class LobbyFx implements Listener {
 
     // ---------------- NPC ----------------
     public static void npc(Mannequin m, String name, String desc, String look) {
-        label(m, name + "\n" + desc);
+        if (name != null) label(m, name + "\n" + desc); else m.setCustomNameVisible(false);
         m.setImmovable(true);
         m.setAI(false);
         m.setInvulnerable(true);
