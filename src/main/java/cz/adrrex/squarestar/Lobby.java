@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 60;
+    public static final int LOBBY_VER = 61;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -397,25 +397,25 @@ public final class Lobby implements Listener {
     /** DOLY: hora s rudami, obří brána (padací mříž se zvedne, když přijdeš), chodba s kolejemi do jeskyně s lávou a ametysty */
     private void mineIsland(U.BlockQueue.Builder b, java.util.Random r) {
         int cx = MNX, cz = MNZ, R = 24;
-        island(b, r, cx, cz, R, Material.GRAVEL, Material.STONE);
+        island(b, r, cx, cz, R, Material.RED_SAND, Material.RED_TERRACOTTA);
         bridgeTo(b, cx, cz, R);
         Material[] ores = {Material.COAL_ORE, Material.IRON_ORE, Material.COPPER_ORE, Material.GOLD_ORE, Material.REDSTONE_ORE, Material.LAPIS_ORE, Material.DIAMOND_ORE, Material.EMERALD_ORE};
         int hx = cx, hz = cz + 6;   // hora za bránou (brána na jižní straně, k lobby)
         for (int x = -19; x <= 19; x++) for (int z = -16; z <= 16; z++) { double d = Math.hypot(x, z * 1.15) / 19; if (d > 1) continue;
             int h = (int) Math.round((1 - d * d) * 24);
-            for (int y = 1; y <= h; y++) { Material m = y == h && r.nextInt(3) == 0 ? Material.COBBLESTONE : r.nextInt(14) == 0 ? ores[r.nextInt(ores.length)] : r.nextInt(6) == 0 ? Material.ANDESITE : r.nextInt(8) == 0 ? Material.TUFF : Material.STONE;
+            for (int y = 1; y <= h; y++) { Material m = y == h && r.nextInt(3) == 0 ? Material.RED_TERRACOTTA : r.nextInt(14) == 0 ? ores[r.nextInt(ores.length)] : r.nextInt(5) == 0 ? Material.ORANGE_TERRACOTTA : r.nextInt(6) == 0 ? Material.BROWN_TERRACOTTA : r.nextInt(4) == 0 ? Material.RED_SANDSTONE : Material.TERRACOTTA;
                 b.set(hx + x, Y + y, hz + z, m); } }
         // chodba (5 široká, 6 vysoká) od brány na jih dovnitř hory
         int gz = hz - 15;   // čelo hory
         for (int z = gz - 1; z <= hz + 9; z++) for (int x = -3; x <= 3; x++) for (int y = 1; y <= 7; y++) {
             boolean wall = Math.abs(x) == 3 || y == 7;
-            b.set(hx + x, Y + y, z, wall ? (r.nextInt(9) == 0 ? ores[r.nextInt(ores.length)] : Material.STONE) : Material.AIR); }
-        for (int z = gz; z <= hz + 9; z++) { b.set(hx, Y, z, Material.GRAVEL); b.set(hx, Y + 1, z, Material.RAIL); if ((z - gz) % 5 == 0) { for (int y = 1; y <= 6; y++) { b.set(hx - 2, Y + y, z, Material.STRIPPED_SPRUCE_LOG); b.set(hx + 2, Y + y, z, Material.STRIPPED_SPRUCE_LOG); }
+            b.set(hx + x, Y + y, z, wall ? (r.nextInt(9) == 0 ? ores[r.nextInt(ores.length)] : r.nextInt(3) == 0 ? Material.RED_SANDSTONE : Material.TERRACOTTA) : Material.AIR); }
+        for (int z = gz; z <= hz + 9; z++) { b.set(hx, Y, z, Material.SMOOTH_RED_SANDSTONE); b.set(hx, Y + 1, z, Material.RAIL); if ((z - gz) % 5 == 0) { for (int y = 1; y <= 6; y++) { b.set(hx - 2, Y + y, z, Material.STRIPPED_SPRUCE_LOG); b.set(hx + 2, Y + y, z, Material.STRIPPED_SPRUCE_LOG); }
             for (int x = -2; x <= 2; x++) b.set(hx + x, Y + 6, z, Material.STRIPPED_SPRUCE_LOG); b.set(hx, Y + 5, z, Material.LANTERN); } }
         // jeskyně na konci
         int jz = hz + 9;
         for (int x = -8; x <= 8; x++) for (int z = -1; z <= 10; z++) for (int y = 0; y <= 9; y++) { double d = Math.hypot(x / 8.0, Math.hypot((z - 5) / 6.0, (y - 3) / 6.0)); if (d > 1) continue;
-            b.set(hx + x, Y + y, jz + z, y == 0 ? Material.STONE : Material.AIR); }
+            b.set(hx + x, Y + y, jz + z, y == 0 ? Material.RED_SANDSTONE : Material.AIR); }
         for (int x = -3; x <= 0; x++) for (int z = 5; z <= 8; z++) b.set(hx + x + 4, Y, jz + z, Material.LAVA);
         for (int[] a : new int[][]{{-6, 4, 1}, {-5, 7, 1}, {6, 2, 2}, {-4, 9, 3}}) { b.set(hx + a[0], Y + a[2], jz + a[1], Material.AMETHYST_BLOCK); b.set(hx + a[0], Y + a[2] + 1, jz + a[1], Material.AMETHYST_CLUSTER); }
         b.set(hx - 5, Y + 1, jz + 2, Material.CHEST); b.set(hx + 5, Y + 1, jz + 8, Material.GLOW_LICHEN.isBlock() ? Material.SHROOMLIGHT : Material.SHROOMLIGHT); b.set(hx, Y + 6, jz + 5, Material.SHROOMLIGHT);
