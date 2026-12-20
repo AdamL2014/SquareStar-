@@ -2,6 +2,7 @@ package cz.adrrex.squarestar;
 
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -724,6 +725,10 @@ public final class Lobby implements Listener {
     /** dva železní golemové u brány dolů: vesmírná helma (sklo) a batoh (sud) na zádech */
     private final java.util.Map<java.util.UUID, double[]> golemBase = new java.util.HashMap<>(); private int golemT = 0;
     private org.bukkit.scheduler.BukkitTask golemTask;
+    private org.bukkit.entity.BlockDisplay bd(Location l, Material m, float x, float y, float z, float sx, float sy, float sz) {
+        return pl.mars.spawn(l, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(m.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_mn");
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(x, y, z), new org.joml.Quaternionf(), new org.joml.Vector3f(sx, sy, sz), new org.joml.Quaternionf())); });
+    }
     /** golem s vesmírnou helmou a batohem; hlídkuje podél dveří (golemTick) */
     private void guard(Location l, int side) {
         l.setYaw(180); l.setPitch(0);
@@ -733,18 +738,58 @@ public final class Lobby implements Listener {
         var helm = pl.mars.spawn(dl, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(Material.LIGHT_BLUE_STAINED_GLASS.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_mn");
             d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.55f, -0.75f, -0.75f), new org.joml.Quaternionf(), new org.joml.Vector3f(1.1f, 1.0f, 1.1f), new org.joml.Quaternionf())); });
-        var visor = pl.mars.spawn(dl, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(Material.ORANGE_STAINED_GLASS.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_mn");
-            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.4f, -0.55f, 0.33f), new org.joml.Quaternionf(), new org.joml.Vector3f(0.8f, 0.45f, 0.05f), new org.joml.Quaternionf())); });
-        var pack = pl.mars.spawn(dl, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(Material.BARREL.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_mn");
-            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.45f, -1.9f, -1.25f), new org.joml.Quaternionf(), new org.joml.Vector3f(0.9f, 1.0f, 0.55f), new org.joml.Quaternionf())); });
+        var visor = pl.mars.spawn(dl, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(Material.YELLOW_STAINED_GLASS.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_mn"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.46f, -0.62f, 0.33f), new org.joml.Quaternionf(), new org.joml.Vector3f(0.92f, 0.6f, 0.05f), new org.joml.Quaternionf())); });
+        var pack = bd(dl, Material.BROWN_WOOL, -0.5f, -2.0f, -1.3f, 1.0f, 1.2f, 0.65f);                 // pytel na zádech
+        var knot = bd(dl, Material.ORANGE_WOOL, -0.2f, -0.8f, -1.1f, 0.4f, 0.25f, 0.35f);                // uzel nahoře
+        var strapL = bd(dl, Material.BLACK_CONCRETE, -0.45f, -1.9f, -0.62f, 0.12f, 1.0f, 0.65f);
+        var strapR = bd(dl, Material.BLACK_CONCRETE, 0.33f, -1.9f, -0.62f, 0.12f, 1.0f, 0.65f);
+        var rim = bd(dl, Material.QUARTZ_BLOCK, -0.65f, -0.82f, -0.85f, 1.3f, 0.14f, 1.3f);               // límec přilby
+        var earL = bd(dl, Material.IRON_BLOCK, -0.72f, -0.5f, -0.25f, 0.18f, 0.4f, 0.45f);
+        var earR = bd(dl, Material.IRON_BLOCK, 0.54f, -0.5f, -0.25f, 0.18f, 0.4f, 0.45f);
+        var ant = bd(dl, Material.END_ROD, -0.04f, 0.2f, -0.04f, 0.08f, 0.45f, 0.08f);
+        var antLamp = bd(dl, Material.RED_STAINED_GLASS, -0.08f, 0.62f, -0.08f, 0.16f, 0.16f, 0.16f);
+        for (var x : new org.bukkit.entity.Entity[]{knot, strapL, strapR, rim, earL, earR, ant, antLamp}) g.addPassenger(x);
         g.addPassenger(helm); g.addPassenger(visor); g.addPassenger(pack);
         golemBase.put(g.getUniqueId(), new double[]{l.getX(), l.getZ(), side});
+    }
+    /** vesničané-horníci: v tunelu a jeskyni dolů mlátí krumpáčem do stěny (odlétají kousky kamene) */
+    private org.bukkit.scheduler.BukkitTask minerTask; private int minerT;
+    private final java.util.List<Object[]> miners = new java.util.ArrayList<>();
+    private void miners() {
+        miners.clear();
+        for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_miner")) e.remove();
+        int hx = MNX, hz = MNZ + 6, jz = hz + 9;
+        double[][] spots = {{hx - 2.2, hz + 2, 90}, {hx + 2.2, hz + 5, 270}, {hx - 6.8, jz + 4, 90}, {hx + 6.8, jz + 7, 270}, {hx - 5.5, jz + 9, 180}};
+        Villager.Profession[] pr = {Villager.Profession.TOOLSMITH, Villager.Profession.MASON, Villager.Profession.ARMORER, Villager.Profession.WEAPONSMITH, Villager.Profession.MASON};
+        for (int i = 0; i < spots.length; i++) { double[] sp = spots[i]; Location l = new Location(pl.mars, sp[0] + 0.5, Y + 1, sp[1] + 0.5, (float) sp[2], 0); int k = i;
+            var v = pl.mars.spawn(l, Villager.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setCollidable(false); m.setProfession(pr[k]); m.addScoreboardTag("ss_miner"); m.setRemoveWhenFarAway(false); });
+            double yr = Math.toRadians(sp[2]); double fx = -Math.sin(yr), fz = Math.cos(yr);   // směr pohledu
+            var pick = pl.mars.spawn(l.clone().add(fx * 0.55, 1.0, fz * 0.55), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(new org.bukkit.inventory.ItemStack(Material.IRON_PICKAXE)); d.setPersistent(false); d.addScoreboardTag("ss_miner");
+                d.setInterpolationDuration(4); d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) -yr), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf())); });
+            miners.add(new Object[]{v, pick, yr, fx, fz, l});
+        }
+        if (minerTask != null) minerTask.cancel();
+        minerTask = Bukkit.getScheduler().runTaskTimer(pl, this::minerTick, 40, 4);
+    }
+    private void minerTick() {
+        minerT++; boolean any = false;
+        for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 60 && p.getLocation().getZ() < 150 && Math.abs(p.getLocation().getX() - MNX) < 40) { any = true; break; }
+        if (!any) return;
+        for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i); var pick = (org.bukkit.entity.ItemDisplay) m[1]; if (!pick.isValid()) continue;
+            double yr = (double) m[2]; boolean down = ((minerT + i) % 3) == 0;
+            pick.setInterpolationDelay(0); pick.setInterpolationDuration(3);
+            pick.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) -yr).rotateX(down ? 1.1f : -0.7f), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf()));
+            if (down) { Location h = pick.getLocation().add((double) m[3] * 0.7, -0.2, (double) m[4] * 0.7);
+                pl.mars.spawnParticle(Particle.BLOCK, h, 6, 0.12, 0.12, 0.12, Material.STONE.createBlockData());
+                if ((minerT + i) % 6 == 0) pl.mars.playSound(h, Sound.BLOCK_STONE_HIT, 0.5f, 0.8f + 0.1f * i); }
+        }
     }
     private void mineGuards() {
         golemBase.clear();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_mn")) e.remove();
         int gx = MINE_GATE[0], gz = MINE_GATE[1];
-        for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, gx + side * 6.5 + 0.5, Y + 1, gz - 1.5), side);   // u brány dolů
+        for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, gx + side * 5.0 + 0.5, Y + 1, gz - 1.5), side);   // u brány dolů
         for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, LBX + side * 5.5 + 0.5, Y + 1, LAB_DOOR_Z - 2.5), side);   // u dveří v laboratoři
         Location t = new Location(pl.mars, gx + 0.5, Y + 12.5, gz - 1.5);
         pl.mars.spawn(t, TextDisplay.class, d -> { d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); d.setPersistent(false); d.addScoreboardTag("ss_mn");
@@ -1058,7 +1103,7 @@ public final class Lobby implements Listener {
         isleLabels();
         rocketNpc();
         if (pl.rpg != null) pl.rpg.spawnNpc(new Location(pl.mars, 86 + 1.5, Y + 1, -15 + 4.5));
-        mineGuards();
+        mineGuards(); miners();
         pebbles();
         if (golemTask != null) golemTask.cancel();
         golemTask = Bukkit.getScheduler().runTaskTimer(pl, this::golemTick, 60, 1);
