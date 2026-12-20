@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 58;
+    public static final int LOBBY_VER = 60;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -135,7 +135,7 @@ public final class Lobby implements Listener {
             int topY = Y + h;
             int bottom = Y - 5 - (int) ((R - d) / 6);
             for (int y = Math.min(bottom, topY - 4); y < topY; y++) b.set(x, y, z, y < topY - 2 ? (h > 8 && r.nextInt(5) == 0 ? Material.TERRACOTTA : Material.RED_SANDSTONE) : Material.RED_TERRACOTTA);
-            b.set(x, topY, z, d <= 17 ? (d >= 15 ? Material.RED_NETHER_BRICKS : Material.SMOOTH_RED_SANDSTONE) : h > 14 ? (r.nextInt(3) == 0 ? Material.BROWN_TERRACOTTA : Material.RED_TERRACOTTA) : top[r.nextInt(top.length)]);
+            b.set(x, topY, z, d <= 17 ? (d >= 15 ? Material.RED_NETHER_BRICKS : Material.SMOOTH_RED_SANDSTONE) : h > 14 ? (r.nextInt(3) == 0 ? Material.BROWN_TERRACOTTA : Material.RED_TERRACOTTA) : topMat(x, z));
             for (int y = topY + 1; y <= Y + 40; y++) b.set(x, y, z, Material.AIR);
         }
         // světla na náměstí
@@ -429,6 +429,11 @@ public final class Lobby implements Listener {
         for (int[] o : new int[][]{{-9, -4}, {9, -4}, {-12, 0}, {12, 1}}) { b.set(hx + o[0], Y + 1, gz + o[1] - 6, ores[r.nextInt(ores.length)]); b.set(hx + o[0], Y + 2, gz + o[1] - 6, Material.LANTERN); }
     }
     public static final int[] MINE_GATE = {MNX, MNZ + 6 - 15 - 1};
+    /** povrch Marsu: velké plynulé skvrny (písek / terakota) místo náhodné šachovnice */
+    private static Material topMat(int x, int z) {
+        double n = Math.sin(x / 9.0) + Math.cos(z / 11.0) + Math.sin((x + z) / 17.0) + 0.5 * Math.sin(x / 3.7 + z / 5.3);
+        return n > 1.5 ? Material.RED_TERRACOTTA : n < -1.5 ? Material.ORANGE_TERRACOTTA : n > 0.9 ? Material.TERRACOTTA : Material.RED_SAND;
+    }
     /** jeden obří ostrov: terén navazuje na kruhové náměstí, hrad, kosmodrom, doly i laboratoř */
     private static double islandR(double a) { return 124 + 5 * Math.sin(3 * a) + 4 * Math.cos(5 * a + 1); }
     private void megaIsland(U.BlockQueue.Builder b, java.util.Random r) {
@@ -446,7 +451,7 @@ public final class Lobby implements Listener {
             int h = (int) Math.round(Math.max(-1, nd) * (1 - t) + dune * t);
             int topY = Y + h, dep = Math.min(46, (int) (6 + (rr - d) * 0.42) + r.nextInt(2));
             for (int y = topY - dep; y < topY; y++) b.set(x, y, z, y <= topY - dep + 1 ? Material.MAGMA_BLOCK : y < topY - 2 ? (r.nextInt(6) == 0 ? Material.BLACKSTONE : Material.RED_SANDSTONE) : Material.RED_TERRACOTTA);
-            b.set(x, topY, z, top[r.nextInt(top.length)]);
+            b.set(x, topY, z, topMat(x, z));
             for (int y = topY + 1; y <= Y + 26; y++) b.set(x, y, z, Material.AIR);
         }
     }
@@ -464,6 +469,19 @@ public final class Lobby implements Listener {
     private void mountains(U.BlockQueue.Builder b, java.util.Random r) {
         int[][] ms = {{-92, -40, 16, 26}, {70, -66, 15, 22}, {-58, -82, 13, 20}, {-38, 108, 12, 18}, {85, 70, 13, 20}, {-105, 0, 14, 22}};
         for (int[] m : ms) mountain(b, r, m[0], m[1], m[2], m[3], 0.07);
+        // další hory dokola: dva prstence, nikam, kde je hrad, kosmodrom, doly, laboratoř nebo jiná hora
+        double[][] sites = {{86, 0, 25}, {RKX, RKZ, 23}, {MNX, MNZ, 26}, {LBX, LBZ, 28}};
+        java.util.List<int[]> placed = new java.util.ArrayList<>(java.util.Arrays.asList(ms));
+        java.util.Random rr = new java.util.Random(2026);
+        for (int ring = 0; ring < 2; ring++) for (int k = 0; k < (ring == 0 ? 24 : 14); k++) {
+            double a = (k + rr.nextDouble() * 0.6) * 2 * Math.PI / (ring == 0 ? 24 : 14), d = ring == 0 ? 96 + rr.nextInt(12) : 66 + rr.nextInt(10);
+            int R = ring == 0 ? 11 + rr.nextInt(6) : 8 + rr.nextInt(5), H = R + 8 + rr.nextInt(14);
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d); boolean ok = Math.hypot(x, z) + R < islandR(a) - 4 && Math.hypot(x, z) - R > 58;
+            for (double[] st : sites) if (Math.hypot(x - st[0], z - st[1]) < st[2] + R + 3) ok = false;
+            for (int[] m : placed) if (Math.hypot(x - m[0], z - m[1]) < m[2] + R + 2) ok = false;
+            if (!ok) continue;
+            placed.add(new int[]{x, z, R, H}); mountain(b, r, x, z, R, H, 0.07);
+        }
     }
     /** LABORATOŘ v hoře: tunel dovnitř, velký sál s koulí z diamantu, vybavení a zamčené dveře do trezoru hlídané golemy */
     public static final int LAB_DOOR_Z = LBZ + 18;
@@ -755,13 +773,13 @@ public final class Lobby implements Listener {
         var antLamp = bd(dl, Material.RED_STAINED_GLASS, -0.08f, 0.62f, -0.08f, 0.16f, 0.16f, 0.16f);
         for (var x : new org.bukkit.entity.Entity[]{knot, strapL, strapR, rim, earL, earR, ant, antLamp}) g.addPassenger(x);
         g.addPassenger(helm); g.addPassenger(visor); g.addPassenger(pack);
-        // stojí klidně na stráži (žádné chození ani otáčení, to vypadalo divně)
+        guards.add(g);   // stojí klidně na stráži, animuje se jen rukama (guardAnim)
     }
     /** 3D dekorace laboratoře z resource packu (monitory, počítače, židle, dort) + zářící neonové prstence (jas 15) */
     private org.bukkit.entity.ItemDisplay deco(Location l, String model, float sc, float yawFront, double dy) {
         var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", model)); it.setItemMeta(m);
         return pl.mars.spawn(l.clone().add(0, dy * sc, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco");
-            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.6f);
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.45f);
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.toRadians(-yawFront)), new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf())); });
     }
     private void labDeco() {
@@ -772,12 +790,12 @@ public final class Lobby implements Listener {
             for (int k = 0; k < n; k++) { double th = k * 2 * Math.PI / n; Location l = new Location(pl.mars, cx + 0.5 + Math.cos(th) * rad, yy + 0.5, hz + 0.5 + Math.sin(th) * rad);
                 float phi = (float) -(th + Math.PI / 2);
                 pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, d -> { var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_neon")); it.setItemMeta(m);
-                    d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(1.2f);
+                    d.setItemStack(it); d.setPersistent(false); d.addScoreboardTag("ss_deco"); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setViewRange(0.7f);
                     d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY(phi), new org.joml.Vector3f((float) (ch * 1.02), 1f, 1f), new org.joml.Quaternionf())); }); } }
         // vlastní model dveří do trezoru (5 x 5 bloků, tloušťka 1)
         var vit = new org.bukkit.inventory.ItemStack(Material.PAPER); var vm = vit.getItemMeta(); vm.setItemModel(new org.bukkit.NamespacedKey("squarestar", "deco_vault")); vit.setItemMeta(vm);
         pl.mars.spawn(new Location(pl.mars, cx + 0.5, Y + 3.5, LAB_DOOR_Z + 0.5), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(vit); d.setPersistent(false); d.addScoreboardTag("ss_deco");
-            d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.8f);
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.6f);
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
         // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
         int[][] desks = {{-9, 7}, {9, 7}, {-5, 12}, {5, 12}};
@@ -824,7 +842,7 @@ public final class Lobby implements Listener {
         }
     }
     private void mineGuards() {
-        golemBase.clear();
+        golemBase.clear(); guards.clear();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_mn")) e.remove();
         int gx = MINE_GATE[0], gz = MINE_GATE[1];
         for (int side : new int[]{-1, 1}) guard(new Location(pl.mars, LBX + side * 5.5 + 0.5, Y + 1, LAB_DOOR_Z - 2.5), side);   // u dveří v laboratoři
@@ -839,8 +857,19 @@ public final class Lobby implements Listener {
     }
 
     /** hlídka golemů: chodí podél brány tam a zpět, otáčí se za hráčem a občas mávne rukou (jako v Minecraft eventu) */
+    private final java.util.List<org.bukkit.entity.IronGolem> guards = new java.util.ArrayList<>();
+    /** pomalá hlídka: golemové se střídavě rozmáchnou, každých ~12 s oba společně zasalutují (jiskry + kovový zvuk) */
+    private void guardAnim() {
+        guards.removeIf(g -> !g.isValid()); if (guards.size() < 2) return;
+        boolean near = false; for (Player p : pl.mars.getPlayers()) if (p.getLocation().distanceSquared(guards.get(0).getLocation()) < 30 * 30) { near = true; break; }
+        if (!near) return;
+        int t = golemT;
+        if (t % 60 == 0) guards.get((t / 60) % 2).swingMainHand();
+        if (t % 240 == 120) { for (var g : guards) { g.swingMainHand(); g.swingOffHand(); pl.mars.spawnParticle(Particle.ELECTRIC_SPARK, g.getLocation().add(0, 2.2, 0), 14, 0.35, 0.3, 0.35, 0.05);
+            pl.mars.playSound(g.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.8f, 0.7f); } }
+    }
     private void golemTick() {
-        golemT++; if (golemBase.isEmpty()) return;
+        golemT++; guardAnim(); if (golemBase.isEmpty()) return;
         boolean any = false; for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 40 && p.getLocation().getZ() < 150 && p.getLocation().getX() > -110 && p.getLocation().getX() < 40) { any = true; break; }
         if (!any) return;
         double t = golemT / 20.0;
