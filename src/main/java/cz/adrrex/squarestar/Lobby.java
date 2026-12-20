@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 61;
+    public static final int LOBBY_VER = 62;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -823,11 +823,22 @@ public final class Lobby implements Listener {
                 d.setInterpolationDuration(4); d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) -yr), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf())); });
             miners.add(new Object[]{v, pick, yr, fx, fz, l});
         }
+        // vozík s rudou jezdí po kolejích tam a zpět (plynulá interpolace, jedna entita + náklad)
+        Location c0 = new Location(pl.mars, hx + 0.5, Y + 1.45, hz - 8 + 0.5);
+        cart = pl.mars.spawn(c0, org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(new org.bukkit.inventory.ItemStack(Material.MINECART)); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(59);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.PI / 2), new org.joml.Vector3f(1.1f, 1.1f, 1.1f), new org.joml.Quaternionf())); });
+        cartLoad = pl.mars.spawn(c0.clone().add(0, 0.35, 0), org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(Material.RAW_IRON_BLOCK.createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(59);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.3f, 0, -0.3f), new org.joml.Quaternionf(), new org.joml.Vector3f(0.6f, 0.4f, 0.6f), new org.joml.Quaternionf())); });
         if (minerTask != null) minerTask.cancel();
         minerTask = Bukkit.getScheduler().runTaskTimer(pl, this::minerTick, 40, 4);
     }
+    private org.bukkit.entity.ItemDisplay cart; private org.bukkit.entity.BlockDisplay cartLoad;
     private void minerTick() {
-        minerT++; boolean any = false;
+        minerT++;
+        if (cart != null && cart.isValid() && minerT % 15 == 0) {   // každé 3 s nový cíl, klient jede plynule
+            boolean fwd = (minerT / 15) % 2 == 0; double z = MNZ + 6 + (fwd ? 8 : -8) + 0.5;
+            Location t = new Location(pl.mars, MNX + 0.5, Y + 1.45, z, 0, 0); cart.teleport(t); if (cartLoad != null && cartLoad.isValid()) cartLoad.teleport(t.clone().add(0, 0.35, 0));
+            if (minerT % 30 == 0) pl.mars.playSound(t, Sound.ENTITY_MINECART_RIDING, 0.4f, 0.8f); } boolean any = false;
         for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 60 && p.getLocation().getZ() < 150 && Math.abs(p.getLocation().getX() - MNX) < 40) { any = true; break; }
         if (!any) return;
         for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i); var pick = (org.bukkit.entity.ItemDisplay) m[1]; if (!pick.isValid()) continue;
