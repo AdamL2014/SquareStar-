@@ -116,7 +116,15 @@ public final class UHCRun extends Game implements Listener {
             if (best == null && tries < 6) { int nx = cx + (int) Math.round(Math.cos(ang + 1.3) * 2), nz = cz + (int) Math.round(Math.sin(ang + 1.3) * 2); spot(p, nx, nz, ang + 1.3, tries + 1); return; }
             if (best == null) best = U.center(w, (cx << 4) + 8, w.getHighestBlockYAt((cx << 4) + 8, (cz << 4) + 8) + 1, (cz << 4) + 8);
             best.setDirection(new Vector(-best.getX(), 0, -best.getZ()));
-            p.teleportAsync(best);
+            // načti i okolní chunky, pak teleport kousek nad zem + chvíli pomalé padání (dřív hráč propadl, než klient dostal terén)
+            final Location to = best.add(0, 0.5, 0); int bx = to.getBlockX() >> 4, bz = to.getBlockZ() >> 4;
+            java.util.List<java.util.concurrent.CompletableFuture<?>> fs = new java.util.ArrayList<>();
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) fs.add(w.getChunkAtAsync(bx + dx, bz + dz));
+            java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> {
+                if (!p.isOnline()) return;
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 80, 0, false, false, false));
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE, 100, 4, false, false, false));
+                p.teleportAsync(to); }));
         });
     }
 

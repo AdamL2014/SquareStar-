@@ -70,7 +70,7 @@ public final class Beat extends Game {
                 String[] h = r.readLine().split(",");
                 List<Note> l = new ArrayList<>(); String ln;
                 int prev = -1000; double half = 600.0 / Double.parseDouble(h[0]), f0 = Double.parseDouble(h[1]) * 20;
-                while ((ln = r.readLine()) != null) { String[] c = ln.split(","); if (c.length == 4) { int hit = (int) Math.round(Math.round((Integer.parseInt(c[0]) - f0) / half) * half + f0); if (hit - prev < MINGAP) continue; prev = hit; { int kd = Integer.parseInt(c[3]); l.add(new Note(hit, Integer.parseInt(c[1]), Integer.parseInt(c[2]), kd == 2 ? 2 : 0)); } } }
+                while ((ln = r.readLine()) != null) { String[] c = ln.split(","); if (c.length == 4) { int hit = (int) Math.round(Math.round((Integer.parseInt(c[0]) - f0) / half) * half + f0); if (hit - prev < MINGAP) continue; prev = hit; { int kd = Integer.parseInt(c[3]); l.add(new Note(hit, Integer.parseInt(c[1]), Integer.parseInt(c[2]), kd == 2 ? 2 : kd == 1 ? 1 : 0)); } } }
                 return new Chart(Double.parseDouble(h[0]), Double.parseDouble(h[1]), Double.parseDouble(h[2]), l.size(), l);
             } catch (Exception e) { return null; }
         });
@@ -161,32 +161,32 @@ public final class Beat extends Game {
         // podlaha
         b.fill(cx - W, oy - 2, z0, cx + W, oy - 2, z1, Material.BLACK_CONCRETE);        // propast po stranách
         b.fill(cx - 3, oy, z0, cx + 3, oy, z1, Material.BLACK_CONCRETE);                // „most“, po kterém jedou kostky
-        b.fill(cx - 3, oy - 1, z0, cx + 3, oy - 1, z1, Material.RED_NETHER_BRICKS);
+        b.fill(cx - 3, oy - 1, z0, cx + 3, oy - 1, z1, Material.BLACK_CONCRETE);
         // stěny + střecha (špičatá)
-        b.fill(cx - W, oy - 1, z0, cx - W, oy + 9, z1, Material.RED_NETHER_BRICKS);
-        b.fill(cx + W, oy - 1, z0, cx + W, oy + 9, z1, Material.RED_NETHER_BRICKS);
+        b.fill(cx - W, oy - 1, z0, cx - W, oy + 9, z1, Material.BLACK_CONCRETE);
+        b.fill(cx + W, oy - 1, z0, cx + W, oy + 9, z1, Material.BLACK_CONCRETE);
         int[] hh = new int[2 * W + 1];
         for (int dx = -W; dx <= W; dx++) {
             hh[dx + W] = oy + 9 + (int) Math.round((W - Math.abs(dx)) * 4.0 / W);
-            b.fill(cx + dx, hh[dx + W] - 1, z0, cx + dx, hh[dx + W], z1, Material.RED_NETHER_BRICKS);
+            b.fill(cx + dx, hh[dx + W] - 1, z0, cx + dx, hh[dx + W], z1, Material.BLACK_CONCRETE);
         }
         // zadní zeď (za hráčem) a koncová zeď s rozžhaveným středem
         for (int dx = -W; dx <= W; dx++) {
             b.fill(cx + dx, oy + 1, z1, cx + dx, hh[dx + W], z1, Material.BLACK_CONCRETE);
-            if (Math.abs(dx) < W) b.fill(cx + dx, oy + 1, z0 - 1, cx + dx, hh[dx + W] - 2, z0 - 1, Material.RED_CONCRETE);
+            if (Math.abs(dx) < W) b.fill(cx + dx, oy + 1, z0 - 1, cx + dx, hh[dx + W] - 2, z0 - 1, (dx + 100) % 2 == 0 ? Material.BLUE_CONCRETE : Material.BLACK_CONCRETE);
         }
         // vodorovný pruh po stěnách
-        b.fill(cx - W, oy + 5, z0, cx - W, oy + 5, z1 - 1, Material.RED_TERRACOTTA);
-        b.fill(cx + W, oy + 5, z0, cx + W, oy + 5, z1 - 1, Material.RED_TERRACOTTA);
+        b.fill(cx - W, oy + 5, z0, cx - W, oy + 5, z1 - 1, Material.BLUE_CONCRETE);
+        b.fill(cx + W, oy + 5, z0, cx + W, oy + 5, z1 - 1, Material.BLUE_CONCRETE);
         // brány: obrys „domečku“ z jasných čar (každých 8 bloků)
         for (int z = oz - 8; z >= z0; z -= 8) {
-            for (int y = 1; y <= 8; y++) for (int sd : new int[]{-W, W}) { b.set(cx + sd, oy + y, z, Material.RED_CONCRETE); li.add(new int[]{cx + sd, oy + y, z}); }
-            for (int dx = -W; dx <= W; dx++) { int y = hh[dx + W] - 1; b.set(cx + dx, y, z, Material.RED_CONCRETE); li.add(new int[]{cx + dx, y, z}); }
+            for (int y = 1; y <= 8; y++) for (int sd : new int[]{-W, W}) { b.set(cx + sd, oy + y, z, Material.LIGHT_BLUE_CONCRETE); li.add(new int[]{cx + sd, oy + y, z}); }
+            for (int dx = -W; dx <= W; dx++) { int y = hh[dx + W] - 1; b.set(cx + dx, y, z, Material.LIGHT_BLUE_CONCRETE); li.add(new int[]{cx + dx, y, z}); }
         }
         // světelné čáry na podlaze (v dálce se sbíhají)
-        for (int x : new int[]{-3, -1, 1, 3}) for (int z = z0; z <= z1 - 1; z++) { b.set(cx + x, oy, z, Material.RED_CONCRETE); li.add(new int[]{cx + x, oy, z}); }
+        for (int x : new int[]{-3, -1, 1, 3}) for (int z = z0; z <= z1 - 1; z++) { b.set(cx + x, oy, z, Material.LIGHT_BLUE_CONCRETE); li.add(new int[]{cx + x, oy, z}); }
         // hranice zóny zásahu
-        b.fill(cx - 3, oy, oz - 3, cx + 3, oy, oz - 3, Material.PINK_CONCRETE);
+        b.fill(cx - 3, oy, oz - 3, cx + 3, oy, oz - 3, Material.WHITE_CONCRETE);
         // neviditelné bariéry kolem hráče: hýbe se jen do stran
         b.fill(cx - 4, oy + 1, oz - 1, cx - 4, oy + 9, oz + 2, Material.BARRIER);
         b.fill(cx + 4, oy + 1, oz - 1, cx + 4, oy + 9, oz + 2, Material.BARRIER);
@@ -212,11 +212,14 @@ public final class Beat extends Game {
             makeHud(p, s);
             p.setWalkSpeed(0.2f);
             p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 250, false, false, false));
-            ItemStack sw = cz.adrrex.squarestar.Cosmetics.model(Material.DIAMOND_SWORD, "saber_red", "&c&lSvětelný meč", "&7Klikni (levé i pravé) na červenou kostku", "&7Pohybuj se &fA/D &7a uhýbej zdem", "&4TNT netrefuj!");
+            ItemStack sw = cz.adrrex.squarestar.Cosmetics.model(Material.DIAMOND_SWORD, "saber_red", "&c&lSvětelný meč", "&7Levé tlačítko = červená kostka, pravé = modrá", "&7Pohybuj se &fA/D &7a uhýbej zdem", "&4TNT netrefuj!");
             var m = sw.getItemMeta(); m.setUnbreakable(true); m.addItemFlags(org.bukkit.inventory.ItemFlag.values()); sw.setItemMeta(m);
             p.getInventory().setItem(0, sw); p.getInventory().setHeldItemSlot(0);
+            ItemStack sb = cz.adrrex.squarestar.Cosmetics.model(Material.DIAMOND_SWORD, "saber_blue", "&9&lModrý světelný meč", "&7Pravé tlačítko = modrá kostka");
+            var mb = sb.getItemMeta(); mb.setUnbreakable(true); mb.addItemFlags(org.bukkit.inventory.ItemFlag.values()); sb.setItemMeta(mb);
+            p.getInventory().setItemInOffHand(sb);
         }
-        broadcast("&d&lNEON BEAT! &7Hraje &d" + songName(song) + " &8(" + Math.round(ch.bpm) + " BPM, " + ch.notes + " kostek)&7. &cČervené kostky seknout (levé nebo pravé tlačítko), &fA/D &7uhýbej zdem. &4TNT netrefuj!");
+        broadcast("&d&lNEON BEAT! &7Hraje &d" + songName(song) + " &8(" + Math.round(ch.bpm) + " BPM, " + ch.notes + " kostek)&7. &cČervené = levé tlačítko, &9modré = pravé, &fA/D &7uhýbej zdem. &4TNT netrefuj!");
         task = Bukkit.getScheduler().runTaskTimer(pl, this::loop, 1, 1);
     }
 
@@ -272,9 +275,23 @@ public final class Beat extends Game {
         t++;
     }
 
+    private final List<org.bukkit.entity.BlockDisplay> lasers = new ArrayList<>();
+    private void lasers(int beat) {
+        double cx = sx(0) + 0.5;
+        if (lasers.isEmpty()) for (int i = 0; i < 10; i++) { final int k = i;
+            Location l = new Location(w, cx + (k % 2 == 0 ? -7 : 7), oy + 2 + (k % 3), oz - 14 - k * 7);
+            lasers.add(spawn(l, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock((k % 4 == 0 ? Material.WHITE_CONCRETE : Material.LIGHT_BLUE_CONCRETE).createBlockData());
+                d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(4f); d.setPersistent(false); d.setInterpolationDuration(4); })); }
+        for (int i = 0; i < lasers.size(); i++) { var d = lasers.get(i); if (!d.isValid()) continue;
+            float ang = (float) Math.toRadians((i % 2 == 0 ? 1 : -1) * (25 + ((beat + i) % 4) * 15));
+            Quaternionf q = new Quaternionf().rotateZ(ang).rotateY((float) Math.toRadians(i % 3 == 0 ? 20 : -10));
+            boolean on = (beat + i) % 3 != 0;
+            d.setInterpolationDelay(0); d.setTransformation(new Transformation(new Vector3f(-0.05f, 0, -0.05f), q, new Vector3f(0.1f, on ? 22f : 0.01f, 0.1f), new Quaternionf())); }
+    }
     private void pulse(int beat) {
+        lasers(beat);
         boolean sw = (beat / 8) % 2 == 1;           // po 8 dobách se strany prohodí (jako v originále)
-        BlockData red = Bukkit.createBlockData(Material.RED_CONCRETE), dim = Bukkit.createBlockData(Material.RED_TERRACOTTA), flash = Bukkit.createBlockData(Material.PINK_CONCRETE);
+        BlockData red = Bukkit.createBlockData((beat / 16) % 2 == 1 ? Material.RED_CONCRETE : Material.LIGHT_BLUE_CONCRETE), dim = Bukkit.createBlockData(Material.BLUE_CONCRETE), flash = Bukkit.createBlockData(Material.WHITE_CONCRETE);
         BlockData left = sw ? dim : red, right = sw ? red : dim;
         for (var e : st.entrySet()) {
             Player p = e.getKey(); if (!p.isOnline()) continue;
@@ -329,7 +346,7 @@ public final class Beat extends Game {
             Vector v = new Vector(rnd.nextGaussian(), rnd.nextGaussian(), rnd.nextGaussian()).normalize();
             w.spawnParticle(Particle.ELECTRIC_SPARK, c, 0, v.getX(), v.getY(), v.getZ(), 0.25 + rnd.nextDouble() * 0.2);
         }
-        w.spawnParticle(Particle.DUST, c, 5, .15, .15, .15, 0, REDD);
+        w.spawnParticle(Particle.DUST, c, 5, .15, .15, .15, 0, kind == 1 ? BLUED : REDD);
         Material m = Material.RED_CONCRETE;
         boolean horiz = rnd.nextBoolean();
         for (int sgn = -1; sgn <= 1; sgn += 2) {
@@ -359,7 +376,7 @@ public final class Beat extends Game {
         Location mid = eye.clone().add(look.clone().multiply(1.6)).add(side.clone().multiply(-0.55)).add(up2.clone().multiply(-0.55));
         double ang = Math.PI * (0.15 + 0.2 * rnd.nextDouble());
         Vector dir = side.clone().multiply(-Math.cos(ang)).add(up2.clone().multiply(Math.sin(ang)));
-        for (double k = -0.6; k <= 0.6; k += 0.12) p.spawnParticle(Particle.DUST, mid.clone().add(dir.clone().multiply(k)), 1, 0, 0, 0, 0, REDD);
+        for (double k = -0.6; k <= 0.6; k += 0.12) p.spawnParticle(Particle.DUST, mid.clone().add(dir.clone().multiply(k)), 1, 0, 0, 0, 0, kind == 1 ? BLUED : REDD);
     }
 
     /** plovoucí skóre u zásahu */
@@ -387,7 +404,7 @@ public final class Beat extends Game {
     private void speedLines(Player p, St s) {
         for (int i = 0; i < 2; i++) {
             Location l = new Location(w, s.sx + (rnd.nextDouble() - .5) * 9, oy + 1 + rnd.nextDouble() * 5, oz + 0.5 - D + rnd.nextDouble() * 6);
-            p.spawnParticle(Particle.DUST, l, 0, 0, 0, 0, 0, REDD);
+            p.spawnParticle(Particle.DUST, l, 0, 0, 0, 0, 0, BLUED);
         }
     }
 
@@ -451,7 +468,7 @@ public final class Beat extends Game {
         if (s == null || !alive.contains(p)) return;
         int kind; Action a = e.getAction();
         if (a == Action.LEFT_CLICK_AIR || a == Action.LEFT_CLICK_BLOCK) kind = 0;
-        else if ((a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK) && e.getHand() == EquipmentSlot.HAND) kind = 0;
+        else if ((a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK) && e.getHand() == EquipmentSlot.HAND) kind = 1;   // pravé = modrý meč
         else return;
         e.setCancelled(true);
         swing(p, s, kind);
@@ -540,7 +557,7 @@ public final class Beat extends Game {
     @Override protected void onLeave(Player p) { p.setWalkSpeed(0.2f); p.removePotionEffect(PotionEffectType.JUMP_BOOST); if (ch != null) p.stopSound(key(), SoundCategory.RECORDS); votes.remove(p); }
     @Override protected void timeUp() { finish(); }
     @Override protected void checkWin() { if (state == State.RUNNING && alive.isEmpty()) finish(); }
-    @Override protected void onDestroy() { if (task != null) task.cancel(); for (Player p : players) { p.setWalkSpeed(0.2f); p.removePotionEffect(PotionEffectType.JUMP_BOOST); if (ch != null) p.stopSound(key(), SoundCategory.RECORDS); } }
+    @Override protected void onDestroy() { for (var d : lasers) d.remove(); lasers.clear(); if (task != null) task.cancel(); for (Player p : players) { p.setWalkSpeed(0.2f); p.removePotionEffect(PotionEffectType.JUMP_BOOST); if (ch != null) p.stopSound(key(), SoundCategory.RECORDS); } }
 
     /** menu výběru písničky (klik na item / v inventáři) */
     private static final class Ui implements Listener {

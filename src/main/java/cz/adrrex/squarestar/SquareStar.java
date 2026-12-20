@@ -113,6 +113,7 @@ public final class SquareStar extends JavaPlugin {
         tunnel = new Tunnel(this); tunnel.start();
         new Announcer(this);
         getServer().getPluginManager().registerEvents(new Country(this), this);
+        getServer().getPluginManager().registerEvents(new Pat(this), this);
         survival = new cz.adrrex.squarestar.survival.SvSurvival(this);
         bind("survival", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;

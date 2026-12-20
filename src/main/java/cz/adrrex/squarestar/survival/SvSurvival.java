@@ -163,7 +163,9 @@ public final class SvSurvival implements Listener {
         }
         for (int[] m : mods) { int dx = -Integer.signum(m[0]), dz = -Integer.signum(m[1]); for (int k = 1; k <= 2; k++) w.getBlockAt(m[0] + dx * 3, y + k, m[1] + dz * 3).setType(Material.AIR, false); }
         w.getBlockAt(10, y + 1, 0).setType(Material.CRAFTING_TABLE, false); w.getBlockAt(10, y + 1, 1).setType(Material.FURNACE, false);
-        w.getBlockAt(-10, y + 1, 0).setType(Material.CHEST, false); w.getBlockAt(0, y + 1, 10).setType(Material.RED_BED, false);
+        w.getBlockAt(-10, y + 1, 0).setType(Material.CHEST, false); { var bf = (org.bukkit.block.data.type.Bed) Material.RED_BED.createBlockData(); bf.setPart(org.bukkit.block.data.type.Bed.Part.FOOT); bf.setFacing(org.bukkit.block.BlockFace.SOUTH);
+          var bh = (org.bukkit.block.data.type.Bed) Material.RED_BED.createBlockData(); bh.setPart(org.bukkit.block.data.type.Bed.Part.HEAD); bh.setFacing(org.bukkit.block.BlockFace.SOUTH);
+          w.getBlockAt(0, y + 1, 10).setBlockData(bf, false); w.getBlockAt(0, y + 1, 11).setBlockData(bh, false); }
         w.getBlockAt(0, y + 1, -10).setType(Material.ENCHANTING_TABLE, false);
     }
 
@@ -175,7 +177,9 @@ public final class SvSurvival implements Listener {
         String s = p.getPersistentDataContainer().get(U.key("sv_loc"), PersistentDataType.STRING);
         if (s != null) { String[] a = s.split(","); World lw = world(a[0]); if (lw != null) to = new Location(lw, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); }
         if (to == null) to = extras.hub(w).add(0, 0, 4);
-        p.teleport(to);
+        // chunk se načte dřív, než hráče přeneseme (jinak propadl do země), + krátké pomalé padání
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 80, 0, false, false, false));
+        p.teleportAsync(to.add(0, 0.2, 0));
     }
     @EventHandler(priority = EventPriority.HIGHEST) public void world(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer(); boolean from = is(e.getFrom()), to = is(p.getWorld());
