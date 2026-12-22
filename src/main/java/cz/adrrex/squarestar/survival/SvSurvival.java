@@ -27,12 +27,13 @@ public final class SvSurvival implements Listener {
     final Rocket rocket;
     public SvExtras extras;
     public SvZones zones;
+    public SvLife life;
     private final Random rnd = new Random();
 
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras);
+        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         // kyslík na Měsíci a Venuši
@@ -95,12 +96,13 @@ public final class SvSurvival implements Listener {
     /** gravitace na planetách (null = normální logika serveru) */
     public static Double gravity(World w) {
         if (w == null) return null;
-        return switch (w.getName()) { case MOON -> 0.016; case STATION -> 0.02; case VENUS -> 0.07; case SURV, MARKET -> 0.08; default -> null; };
+        return switch (w.getName()) { case MOON -> 0.016; case STATION -> 0.02; case VENUS -> 0.07; case MARKET -> 0.08; default -> null; };
     }
 
     // ---------------- světy ----------------
     public World world(String name) {
         World w = Bukkit.getWorld(name); if (w != null) return w;
+        if (name.equals(SURV)) resetOldSurvival();
         WorldCreator c = new WorldCreator(name);
         switch (name) {
             case MOON -> c.environment(World.Environment.NORMAL).generator(new Gen.Moon());   // ne END – tam by se spustil boj s drakem
@@ -113,11 +115,10 @@ public final class SvSurvival implements Listener {
         w.setKeepSpawnInMemory(false);
         if (name.equals(SURV)) {
             w.getPopulators().add(new Gen.OrePop("titan_ore", 0.006, -50, 40));
-            w.getPopulators().add(new Gen.CraterPop());
             w.getPopulators().add(new SvExtras.Dungeon());
             zones.apply(w);
-            extras.ensureHub(w);
             w.setDifficulty(Difficulty.NORMAL);
+            w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
             w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setTime(6000); w.setStorm(false);
@@ -131,6 +132,20 @@ public final class SvSurvival implements Listener {
             buildPad(w);
         }
         return w;
+    }
+    /** jednorázově: starý marsovský survival se přejmenuje (nemaže), vznikne nový normální svět */
+    private void resetOldSurvival() {
+        java.io.File marker = new java.io.File(pl.getDataFolder(), "survival_v2.done");
+        if (marker.exists()) return;
+        java.io.File dir = new java.io.File(Bukkit.getWorldContainer(), SURV);
+        if (dir.exists()) {
+            java.io.File to = new java.io.File(Bukkit.getWorldContainer(), SURV + "_old_" + new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date()));
+            int i = 1; while (to.exists()) to = new java.io.File(Bukkit.getWorldContainer(), SURV + "_old_" + (i++));
+            if (dir.renameTo(to)) pl.getLogger().info("Starý survival přesunut do " + to.getName());
+            else { pl.getLogger().warning("Starý survival se nepodařilo přejmenovat – nový svět nevznikne čistý."); return; }
+        }
+        machines.all.keySet().removeIf(k -> k.startsWith(SURV));
+        try { pl.getDataFolder().mkdirs(); marker.createNewFile(); } catch (Exception ignored) { }
     }
     /** přistávací rampa na planetě (u 0,0) */
     public Location padOf(World w) {
@@ -179,10 +194,12 @@ public final class SvSurvival implements Listener {
     public void enter(Player p) {
         if (is(p.getWorld())) { U.msg(p, "&7Už jsi v survivalu."); return; }
         World w = world(SURV); if (w == null) { U.msg(p, "&cSurvival se nepodařilo načíst."); return; }
+        if (life.plotOf(p.getUniqueId()) == null) { life.openMap(p); return; }   // nejdřív výběr biomu na mapě
         Location to = null;
         String s = p.getPersistentDataContainer().get(U.key("sv_loc"), PersistentDataType.STRING);
-        if (s != null) { String[] a = s.split(","); World lw = world(a[0]); if (lw != null) to = new Location(lw, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); }
-        if (to == null) to = extras.hub(w).add(0, 0, 4);
+        if (s != null) { try { String[] a = s.split(","); World lw = world(a[0]); if (lw != null) to = new Location(lw, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); } catch (Exception ignored) { } }
+        if (to == null) to = life.home(p);
+        if (to == null) { life.openMap(p); return; }
         // chunk se načte dřív, než hráče přeneseme (jinak propadl do země), + krátké pomalé padání
         p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 80, 0, false, false, false));
         p.teleportAsync(to.add(0, 0.2, 0));
@@ -214,14 +231,9 @@ public final class SvSurvival implements Listener {
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (is(p.getWorld())) extras.kit(p); }, 5);
         if (inv == null) {   // první vstup: startovní balíček a vysvětlení
             p.getInventory().addItem(new ItemStack(Material.STONE_PICKAXE), new ItemStack(Material.BREAD, 8), new ItemStack(Material.TORCH, 16));
-            U.title(p, "&a&l🌍 SURVIVAL", "&7Najdi kráter po meteoritu a začni stavět");
-            U.msg(p, "&a&lVítej v survivalu! &7Postup:");
-            U.msg(p, "&71) Najdi &5kráter po meteoritu &7a vytěž &5meteorit &7(padají i z nebe!)");
-            U.msg(p, "&72) Roztav ho v peci na &5meteoritové pláty &7→ vyrob &e☀ solární panely");
-            U.msg(p, "&73) Pod Y 40 najdeš &ftitan&7. Z něj &6⚙ motor&7, &7⚒ drtič &7a &b🔩 montážní linku");
-            U.msg(p, "&74) Spoj stroje &fhřídelemi &7(hromosvody) se zdrojem pohonu – kola se roztočí");
-            U.msg(p, "&75) Na lince vyrob &cdíly rakety&7, postav &craketovou rampu &7a leť na &fMěsíc&7, &bstanici &7nebo &6Venuši&7!");
-            U.msg(p, "&7Recepty strojů: &e/survival recepty &7| zpět do lobby: &e/lobby");
+            U.title(p, "&a&l🌍 SURVIVAL", cz.adrrex.squarestar.Lang.en(p) ? "&7Build, mine, explore" : "&7Stavěj, těž, objevuj");
+            U.msg(p, cz.adrrex.squarestar.Lang.en(p) ? "&a&lWelcome to survival! &7Your residence is protected." : "&a&lVítej v survivalu! &7Tvoje rezidence je chráněná.");
+            U.msg(p, cz.adrrex.squarestar.Lang.en(p) ? "&7Menu: &e/rez &7| teleport to a friend: &e/tpsurvive <player> &7| back: &e/lobby" : "&7Menu: &e/rez &7| teleport ke kamarádovi: &e/tpsurvive <hráč> &7| zpět: &e/lobby");
         }
     }
     private void store(Player p, World from) {
@@ -248,7 +260,7 @@ public final class SvSurvival implements Listener {
         Player p = e.getPlayer();
         if (!is(p.getWorld())) return;
         Location bed = p.getRespawnLocation();
-        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? bed : extras.hub(world(SURV)).add(0, 0, 4));
+        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation());
     }
 
     // ---------------- kyslík ----------------

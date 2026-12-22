@@ -73,7 +73,7 @@ public final class SvExtras implements Listener {
     }
 
     // ================= spawn město =================
-    public Location hub(World w) { return new Location(w, 0.5, hubY(w) + 1, 0.5); }
+    public Location hub(World w) { return SvSurvival.SURV.equals(w.getName()) ? w.getSpawnLocation().add(0.5, 0, 0.5) : new Location(w, 0.5, hubY(w) + 1, 0.5); }
     int hubY(World w) { var k = new NamespacedKey("squarestar", "sv_hub_y"); Integer y = w.getPersistentDataContainer().get(k, PersistentDataType.INTEGER); return y == null ? w.getHighestBlockYAt(0, 0) : y; }
     public void ensureHub(World w) {
         var vk = new NamespacedKey("squarestar", "sv_hub_ver");
@@ -396,7 +396,7 @@ public final class SvExtras implements Listener {
     // ================= /spawn =================
     public void spawn(Player p) {
         World w = sv.world(SvSurvival.SURV); if (w == null) return;
-        ensureHub(w); p.teleport(hub(w).add(0, 0, 4)); p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
+        sv.life.goHome(p);
     }
 
     // ================= batoh =================
@@ -518,9 +518,7 @@ public final class SvExtras implements Listener {
         return null;
     }
     private boolean denied(Player p, Location l) {
-        if (!SvSurvival.is(l.getWorld()) || p.isOp()) return false;
-        if (SvSurvival.SURV.equals(l.getWorld().getName()) && Math.abs(l.getBlockX()) <= 6 && Math.abs(l.getBlockZ()) <= 6) return true;   // spawn město
-        Res r = at(l); return r != null && !r.owner.equals(p.getUniqueId()) && !r.members.contains(p.getUniqueId());
+        return SvSurvival.SURV.equals(l.getWorld().getName()) && !p.isOp() && sv.life.denied(p, l);   // rezidence řeší SvLife
     }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void protBreak(BlockBreakEvent e) { if (denied(e.getPlayer(), e.getBlock().getLocation())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c🏡 Tohle je cizí pozemek."); } }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void protPlace(BlockPlaceEvent e) { if (denied(e.getPlayer(), e.getBlock().getLocation())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c🏡 Tohle je cizí pozemek."); } }
@@ -528,7 +526,7 @@ public final class SvExtras implements Listener {
         if (e.getClickedBlock() == null || e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Material m = e.getClickedBlock().getType();
         boolean guarded = m.name().contains("CHEST") || m.name().contains("BARREL") || m.name().contains("SHULKER") || m.name().contains("FURNACE") || m.name().contains("DOOR") || m.name().contains("GATE") || m == Material.HOPPER || m == Material.NOTE_BLOCK;
-        if (guarded && denied(e.getPlayer(), e.getClickedBlock().getLocation()) && !(SvSurvival.SURV.equals(e.getClickedBlock().getWorld().getName()) && Math.abs(e.getClickedBlock().getX()) <= 50 && Math.abs(e.getClickedBlock().getZ()) <= 50)) {
+        if (guarded && denied(e.getPlayer(), e.getClickedBlock().getLocation())) {
             e.setCancelled(true); U.bar(e.getPlayer(), "&c🏡 Tohle je cizí pozemek."); }
     }
     public void resCmd(Player p, String[] a) {

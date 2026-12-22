@@ -86,8 +86,8 @@ public final class SvZones implements Listener {
             }
         } else if (SvSurvival.MARKET.equals(wn)) {
             if (Math.abs(to.getX() - 0.5) < 1.6 && Math.abs(to.getZ() - 0.5) < 1.0 && to.getY() >= SvExtras.MY && to.getY() < SvExtras.MY + 5) {
-                World s = sv.world(SvSurvival.SURV); if (s == null) return;
-                jump(p, new Location(s, 0.5, ex.hubY(s) + 1, 28.5, 0, 0), "&a&l🌍 SPAWN", "&7Zpátky u fontány");
+                Location h = sv.life.home(p); if (h == null) { sv.life.openMap(p); return; }
+                jump(p, h, "&a&l🌍 SURVIVAL", "&7Zpátky doma");
             }
         }
     }

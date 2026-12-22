@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.140
+version: 4.6.141
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -8,9 +8,12 @@ commands:
   survival:
     description: Survival s raketami a stroji
     aliases: [sv, surv]
+  tpsurvive:
+    description: Zadost o teleport k hraci v survivalu
+    aliases: [tps]
   rezidence:
-    description: Chraneny pozemek v survivalu
-    aliases: [res, residence, pozemek]
+    description: Rezidence v survivalu (/rez mapa|home|add|ban|info)
+    aliases: [rez, res, residence, pozemek]
   trh:
     description: Trziste - pronajem obchodu
     aliases: [obchody, market]
