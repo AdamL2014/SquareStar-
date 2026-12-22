@@ -1043,7 +1043,7 @@ public final class Lobby implements Listener {
     private org.bukkit.entity.ItemDisplay rocketD; private org.bukkit.entity.Interaction rocketHit;
     private final java.util.List<org.bukkit.entity.ArmorStand> seats = new java.util.ArrayList<>();
     private boolean flying; private int boardCd = -1;
-    private static final float RK_S = 10f;
+    private static final float RK_S = 15.4f;
     private Location rocketBase() { return new Location(pl.mars, RKX + 0.5, Y + 1, RKZ - 2.5); }
     private void standRocket() {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_rkd")) e.remove();
