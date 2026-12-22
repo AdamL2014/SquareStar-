@@ -24,7 +24,7 @@ public final class LobbyBoard implements Listener {
     private void update(boolean onlyFresh) {
         if (!onlyFresh) tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            boolean lobby = p.getWorld() == pl.mars && pl.games.of(p) == null && !pl.intro.active(p);
+            boolean lobby = p.getWorld() == pl.mars && pl.games.of(p) == null;   // tabule hned po připojení
             Scoreboard sb = boards.get(p.getUniqueId());
             if (onlyFresh && (sb != null || !lobby)) continue;
             if (!lobby) {
@@ -44,33 +44,35 @@ public final class LobbyBoard implements Listener {
     private void draw(Player p, Scoreboard sb) {
         var old = sb.getObjective("ssl");
         if (old != null) old.unregister();
-        var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, U.c(Lang.t(p, "&6&l✦ &e&lSQUARE&6&lSTAR &6&l✦")));
+        int hue = tick; String[] tc = {"&6", "&e", "&6", "&e"};
+        var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, U.c(Lang.t(p, "&6&l✦ " + tc[hue % 4] + "&lSQUARE" + tc[(hue + 1) % 4] + "&lSTAR &6&l✦")));
         o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
         o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
-        List<String> l = new ArrayList<>();
-        Ranks.Rank r = pl.ranks.of(p);
-        int on = Bukkit.getOnlinePlayers().size();
         boolean en = Lang.en(p);
-        String w = en ? (on == 1 ? "player" : "players") : (on == 1 ? "hráč" : (on >= 2 && on <= 4) ? "hráči" : "hráčů");
-        l.add("&a● &f&l" + on + " &7" + w + " online");
-        l.add("&7" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8Lobby");
-        l.add(" ");
-        l.add("&fRank: " + r.color + cap(r.name()));
-        l.add("&fLevel: &b✦" + pl.levels.level(p));
-        l.add("&fMince: &6" + pl.coins.get(p) + " " + Coins.ICON);
-        l.add("  ");
+        int on = Bukkit.getOnlinePlayers().size();
+        int lvl = pl.levels.level(p);
+        int xp = pl.levels.xp(p), spent = 0; for (int i = 1; i < lvl; i++) spent += Levels.need(i);
+        int need = Math.max(1, Levels.need(lvl)), cur = Math.max(0, Math.min(need, xp - spent)), f = cur * 10 / need;
+        String sep = "&8&m                      ";
+        List<net.kyori.adventure.text.Component> l = new ArrayList<>();
+        l.add(U.c("&8" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8• &a● &f" + on + " &7online"));
+        l.add(U.c(sep));
+        l.add(U.c("&7" + (en ? "Rank" : "Rank") + " &8» ").append(pl.ranks.badge(p)));
+        l.add(U.c("&b✦ &f" + (en ? "Level " : "Level ") + "&b" + lvl + " &8[&a" + "▮".repeat(f) + "&7" + "▯".repeat(10 - f) + "&8]"));
+        l.add(U.c("&6" + Coins.ICON + " &f" + (en ? "Coins " : "Mince ") + "&6" + pl.coins.get(p)));
+        l.add(U.c(" "));
         if (pl.progress != null) {
-            l.add("&fDenní úkoly: &a" + pl.progress.questsDone(p) + "&7/3");
-            l.add("&fOdměna: " + (pl.progress.dailyReady(p) ? "&a&lpřipravená! &7/odmena" : "&7zítra"));
-            l.add("&fÚspěchy: &e" + pl.progress.achCount(p));
+            l.add(U.c("&e☑ &f" + (en ? "Daily quests " : "Denní úkoly ") + "&a" + pl.progress.questsDone(p) + "&7/3"));
+            l.add(U.c("&d🎁 &f" + (en ? "Reward " : "Odměna ") + (pl.progress.dailyReady(p) ? (en ? "&a&lready! &7/reward" : "&a&lpřipravená! &7/odmena") : (en ? "&7tomorrow" : "&7zítra"))));
+            l.add(U.c("&6★ &f" + (en ? "Achievements " : "Úspěchy ") + "&e" + pl.progress.achCount(p)));
         }
-        l.add("   ");
-        if (pl.party != null && pl.party.of(p) != null && pl.party.of(p).members.size() > 1) l.add("&fParta: &9" + pl.party.of(p).members.size() + " hráčů");
-        l.add("&fVe hrách: &e" + pl.games.activePlayers());
-        l.add("    ");
-        l.add("&e&lSQUARESTAR &7na Marsu");
-        int sc = l.size();
-        for (String s : l) o.getScore(Lang.t(p, s).replace('&', '§')).setScore(sc--);
+        l.add(U.c("  "));
+        if (pl.party != null && pl.party.of(p) != null && pl.party.of(p).members.size() > 1) l.add(U.c("&9👥 &f" + (en ? "Party " : "Parta ") + "&9" + pl.party.of(p).members.size()));
+        l.add(U.c("&a▶ &f" + (en ? "In games " : "Ve hrách ") + "&e" + pl.games.activePlayers()));
+        l.add(U.c(sep + "&r"));
+        l.add(U.c("&e&lSQUARESTAR &7" + (en ? "on Mars" : "na Marsu")));
+        int sc = l.size(), i = 0;
+        for (var c : l) { var sc2 = o.getScore("§" + Integer.toHexString(i / 16) + "§" + Integer.toHexString(i % 16) + "§r"); sc2.customName(c); sc2.setScore(sc--); i++; }
     }
 
     private static String cap(String s) { return s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT); }

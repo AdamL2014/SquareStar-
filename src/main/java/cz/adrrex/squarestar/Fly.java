@@ -16,8 +16,8 @@ public final class Fly implements CommandExecutor {
     private static final NamespacedKey KEY = new NamespacedKey("squarestar", "fly");
     /** VIP a vyšší ranky, všichni influenceři a vyšší tým (Helper, Builder a Hráč ne) */
     public static final Set<Ranks.Rank> ALLOWED = EnumSet.of(Ranks.Rank.VIP, Ranks.Rank.MVP, Ranks.Rank.LEGENDA,
-            Ranks.Rank.YOUTUBER, Ranks.Rank.STREAMER, Ranks.Rank.VIDRIFTER, Ranks.Rank.TIKTOKER, Ranks.Rank.KICK, Ranks.Rank.TWITCH, Ranks.Rank.INSTAGRAM, Ranks.Rank.PARTNER,
-            Ranks.Rank.MODERATOR, Ranks.Rank.ADMIN, Ranks.Rank.DEVELOPER, Ranks.Rank.OWNER);
+            Ranks.Rank.YOUTUBER, Ranks.Rank.STREAMER, Ranks.Rank.VIDRIFTER, Ranks.Rank.TIKTOKER, Ranks.Rank.KICK, Ranks.Rank.TWITCH, Ranks.Rank.INSTAGRAMER, Ranks.Rank.INSTAGRAMERKA, Ranks.Rank.WHATSAPPER, Ranks.Rank.PARTNER,
+            Ranks.Rank.MODERATOR, Ranks.Rank.ADMIN, Ranks.Rank.DEVELOPER, Ranks.Rank.OWNER, Ranks.Rank.COOWNER);
     private final SquareStar pl;
     public Fly(SquareStar pl) { this.pl = pl; }
 

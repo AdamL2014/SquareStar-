@@ -104,7 +104,7 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         if (p.isOp() || r.admin) return -1;
         switch (r) {
             case MODERATOR, HELPER, BUILDER -> { return -1; }
-            case VIP, MVP, LEGENDA, VIDRIFTER, YOUTUBER, STREAMER, TIKTOKER, KICK, TWITCH, INSTAGRAM, PARTNER -> { return pl.getConfig().getInt("ai.limit-vip", 10); }
+            case VIP, MVP, LEGENDA, VIDRIFTER, YOUTUBER, STREAMER, TIKTOKER, KICK, TWITCH, INSTAGRAMER, INSTAGRAMERKA, WHATSAPPER, PARTNER -> { return pl.getConfig().getInt("ai.limit-vip", 10); }
             default -> { return pl.getConfig().getInt("ai.limit-free", 3); }
         }
     }

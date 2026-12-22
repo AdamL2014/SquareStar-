@@ -102,11 +102,13 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 if (a.length < 3) { ChatFree.send(s, U.tc(s, "&c/ss rank <hráč> <" + String.join("|", Arrays.stream(Ranks.Rank.values()).map(r -> r.name().toLowerCase(Locale.ROOT)).toList()) + ">")); return true; }
                 Player t = Bukkit.getPlayerExact(a[1]);
                 if (t == null) { ChatFree.send(s, U.tc(s, "&cHráč není online.")); return true; }
-                try { Ranks.Rank r = Ranks.Rank.valueOf(a[2].toUpperCase(Locale.ROOT));
+                try { Ranks.Rank r = Ranks.Rank.valueOf(a[2].toUpperCase(Locale.ROOT).replace("-", "").replace("_", ""));
                     // OWNER smí dávat/brát jen jiný OWNER nebo konzole (admin ne)
                     boolean owner = !(s instanceof Player sp) || pl.ranks.of(sp) == Ranks.Rank.OWNER;
                     if (!owner && (r == Ranks.Rank.OWNER || pl.ranks.of(t) == Ranks.Rank.OWNER)) { ChatFree.send(s, U.tc(s, "&cRank OWNER může dávat nebo brát jen majitel serveru.")); return true; }
                     if (!owner && (r == Ranks.Rank.ADMIN || r == Ranks.Rank.DEVELOPER) && pl.ranks.of((Player) s) != Ranks.Rank.OWNER && pl.ranks.of((Player) s) != Ranks.Rank.ADMIN) { ChatFree.send(s, U.tc(s, "&cNa tento rank nemáš práva.")); return true; }
+                    if (r == Ranks.Rank.OWNER && pl.ranks.ownerTaken(t.getUniqueId())) { ChatFree.send(s, U.tc(s, "&cOWNER může být jen jeden. Nejdřív ho musí odebrat stávající majitel.")); return true; }
+                    if (!owner && (r == Ranks.Rank.COOWNER || pl.ranks.of(t) == Ranks.Rank.COOWNER)) { ChatFree.send(s, U.tc(s, "&cRank CO-OWNER může dávat jen majitel.")); return true; }
                     pl.ranks.set(t, r); ChatFree.send(s, U.tc(s, "&a" + t.getName() + " má rank " + r.color + r.name())); }
                 catch (IllegalArgumentException ex) { ChatFree.send(s, U.tc(s, "&cNeznámý rank.")); }
             }

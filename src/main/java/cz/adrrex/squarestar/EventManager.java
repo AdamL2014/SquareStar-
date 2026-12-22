@@ -52,7 +52,7 @@ public final class EventManager implements CommandExecutor, TabCompleter, Listen
     private boolean allowed(CommandSender s) {
         if (!(s instanceof Player p)) return true;
         var r = pl.ranks.of(p);
-        return p.isOp() || r == Ranks.Rank.OWNER || r == Ranks.Rank.ADMIN || r == Ranks.Rank.DEVELOPER;
+        return p.isOp() || r == Ranks.Rank.OWNER || r == Ranks.Rank.COOWNER || r == Ranks.Rank.ADMIN || r == Ranks.Rank.DEVELOPER;
     }
 
     @Override public boolean onCommand(@NotNull CommandSender s, @NotNull Command c, @NotNull String l, String @NotNull [] a) {

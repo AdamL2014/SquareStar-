@@ -28,7 +28,8 @@ public final class Ranks implements Listener {
         OWNER("&4&l", true, 0), ADMIN("&c&l", true, 1), MODERATOR("&e&l", false, 3), HELPER("&a&l", false, 4), BUILDER("&6&l", false, 5),
         YOUTUBER("&c&l", false, 7), STREAMER("&5&l", false, 12), VIDRIFTER("&b&l", false, 13), LEGENDA("&d&l", false, 14), MVP("&b&l", false, 15), VIP("&a&l", false, 16), HRAC("&7", false, 17),
         TIKTOKER("&d&l", false, 8), DEVELOPER("&2&l", true, 2), PARTNER("&6&l", false, 6),
-        KICK("&a&l", false, 10), TWITCH("&5&l", false, 9), INSTAGRAM("&d&l", false, 11);
+        KICK("&a&l", false, 10), TWITCH("&5&l", false, 9), INSTAGRAMER("&d&l", false, 11),
+        INSTAGRAMERKA("&d&l", false, 11), WHATSAPPER("&2&l", false, 11), COOWNER("&6&l", true, 0);
         public final String color; public final boolean admin; public final int sort;
         Rank(String c, boolean a, int s) { color = c; admin = a; sort = s; }
         public char glyph() { return (char) (0xE000 + ordinal()); }
@@ -59,9 +60,16 @@ public final class Ranks implements Listener {
         // záloha přímo v datech hráče (přežije i smazání souboru s ranky)
         if (r == null) r = p.getPersistentDataContainer().get(PDC, org.bukkit.persistence.PersistentDataType.STRING);
         if (r == null) return Rank.HRAC;
+        if (r.equals("INSTAGRAM")) return Rank.INSTAGRAMER;   // starý název
         try { return Rank.valueOf(r); } catch (IllegalArgumentException e) { return Rank.HRAC; }
     }
 
+    /** kolik hráčů má uložený rank OWNER (smí být jen jeden) */
+    public boolean ownerTaken(UUID except) {
+        var sec = data.getConfigurationSection("players"); if (sec == null) return false;
+        for (String k : sec.getKeys(false)) if ("OWNER".equals(sec.getString(k)) && !k.equals(String.valueOf(except))) return true;
+        return false;
+    }
     public void set(Player p, Rank r) {
         Rank before = of(p);
         // OWNER = operátor (všechna práva); kdo o OWNER přijde, přijde i o OP
@@ -79,8 +87,14 @@ public final class Ranks implements Listener {
         if (r == Rank.HRAC) return Component.empty();
         if (r == Rank.VIDRIFTER) return link(U.c("&8[&b&lVID&d&lRIFTER&8]")).append(Component.text(" "));
         if (r == Rank.TIKTOKER) return U.c("&8[&b&lTIK&d&lTOKER&8] ");
-        if (r == Rank.INSTAGRAM) return U.c("&8[&5&lINSTA&d&lGRAM&8] ");
+        if (r == Rank.INSTAGRAMER || r == Rank.INSTAGRAMERKA) return U.c("&8[&5&lINSTA&d&lGRAM" + (r == Rank.INSTAGRAMERKA ? "ERKA" : "ER") + "&8] ");
+        if (r == Rank.COOWNER) return U.c("&8[&6&lCO-OWNER&8] ");
         return U.c("&8[" + r.color + r.name() + "&8] ");
+    }
+    /** odznak ranku pro tabuli: obrázek, kdo odmítl resource pack, dostane text */
+    public Component badge(Player p) {
+        Rank r = of(p);
+        return declined.contains(p.getUniqueId()) ? U.c(r.color + r.name()) : glyphBadge(r);
     }
     private Component glyphBadge(Rank r) {
         Component g = Component.text(String.valueOf(r.glyph())).font(FONT).color(NamedTextColor.WHITE);
@@ -180,12 +194,12 @@ public final class Ranks implements Listener {
         admin.addAll(builder);
         admin.addAll(List.of("squarestar.admin", "minecraft.command.whitelist", "minecraft.command.op", "minecraft.command.deop", "minecraft.command.effect",
                 "minecraft.command.kill", "minecraft.command.say", "minecraft.command.difficulty", "minecraft.command.gamerule", "grim.*", "grim.exempt.false"));
-        DEF.put(Rank.OWNER, admin); DEF.put(Rank.ADMIN, admin); DEF.put(Rank.DEVELOPER, admin); DEF.put(Rank.MODERATOR, mod); DEF.put(Rank.HELPER, helper); DEF.put(Rank.BUILDER, builder);
+        DEF.put(Rank.OWNER, admin); DEF.put(Rank.COOWNER, admin); DEF.put(Rank.ADMIN, admin); DEF.put(Rank.DEVELOPER, admin); DEF.put(Rank.MODERATOR, mod); DEF.put(Rank.HELPER, helper); DEF.put(Rank.BUILDER, builder);
     }
     /** je hráč (podle UUID) v týmu? – funguje i před připojením */
     public boolean staffByUuid(UUID id) {
         String r = data.getString("players." + id);
-        return r != null && (r.equals("OWNER") || r.equals("ADMIN") || r.equals("DEVELOPER"));
+        return r != null && (r.equals("OWNER") || r.equals("COOWNER") || r.equals("ADMIN") || r.equals("DEVELOPER"));
     }
 
     public void applyPerms(Player p) {
