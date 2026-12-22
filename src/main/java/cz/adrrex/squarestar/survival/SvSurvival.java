@@ -108,7 +108,7 @@ public final class SvSurvival implements Listener {
             case MOON -> c.environment(World.Environment.NORMAL).generator(new Gen.Moon());   // ne END – tam by se spustil boj s drakem
             case VENUS -> c.environment(World.Environment.NETHER).generator(new Gen.Venus());
             case STATION, MARKET -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
-            default -> c.environment(World.Environment.NORMAL);
+            default -> { c.environment(World.Environment.NORMAL); if (name.equals(SURV)) c.type(WorldType.AMPLIFIED); }   // amplified = opravdové vysoké hory, hluboká údolí a řeky v nich
         }
         w = c.createWorld();
         if (w == null) return null;
@@ -135,7 +135,7 @@ public final class SvSurvival implements Listener {
     }
     /** jednorázově: starý marsovský survival se přejmenuje (nemaže), vznikne nový normální svět */
     private void resetOldSurvival() {
-        java.io.File marker = new java.io.File(pl.getDataFolder(), "survival_v2.done");
+        java.io.File marker = new java.io.File(pl.getDataFolder(), "survival_v3.done");
         if (marker.exists()) return;
         java.io.File dir = new java.io.File(Bukkit.getWorldContainer(), SURV);
         if (dir.exists()) {
@@ -145,6 +145,7 @@ public final class SvSurvival implements Listener {
             else { pl.getLogger().warning("Starý survival se nepodařilo přejmenovat – nový svět nevznikne čistý."); return; }
         }
         machines.all.keySet().removeIf(k -> k.startsWith(SURV));
+        if (life != null) life.resetAll();   // rezidence patří ke starému světu
         try { pl.getDataFolder().mkdirs(); marker.createNewFile(); } catch (Exception ignored) { }
     }
     /** přistávací rampa na planetě (u 0,0) */

@@ -76,6 +76,9 @@ public final class SvLife implements Listener {
         borderTask = Bukkit.getScheduler().runTaskTimer(pl, this::borderTick, 40, 20);
     }
 
+    /** nový svět = staré rezidence a základní chunky už neplatí */
+    public void resetAll() { plots.clear(); base.clear(); picking.clear(); save(); }
+
     // ---------------- úložiště ----------------
     private void load() {
         if (!file.exists()) return;
@@ -179,6 +182,21 @@ public final class SvLife implements Listener {
     private final Map<UUID, Sel> picking = new HashMap<>();
     private BukkitTaskHolder tick;
     private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
+    /** Rychlé spirálové hledání biomu bez generování chunků (locateNearestBiome v amplified blokuje server). */
+    private int[] findBiome(World w, int ox, int oz, Sel sel) {
+        int y = sel == Sel.MOUNTAINS ? 140 : 70, step = 48, max = 4000;
+        for (int r = 0; r <= max; r += step) {
+            for (int a = -r; a <= r; a += step) {
+                for (int side = 0; side < 4; side++) {
+                    int x = side == 0 ? ox - r : side == 1 ? ox + r : ox + a, z = side == 2 ? oz - r : side == 3 ? oz + r : oz + a;
+                    if (side < 2) { x = side == 0 ? ox - r : ox + r; z = oz + a; }
+                    if (sel.has(w.getBiome(x, y, z))) return new int[]{x, z};
+                    if (r == 0) break;
+                }
+            }
+        }
+        return null;
+    }
     private void claim(Player p, Sel sel) {
         if (plots.containsKey(p.getUniqueId())) { goHome(p); return; }
         World w = sv.world(SvSurvival.SURV); if (w == null) { U.msg(p, t(p, "&cSurvival se nepodařilo načíst.", "&cCould not load survival.")); return; }
@@ -186,15 +204,15 @@ public final class SvLife implements Listener {
         int[] b = base.get(sel.name());
         if (b == null) {
             Location origin = new Location(w, Math.cos(sel.ordinal()) * 800, 64, Math.sin(sel.ordinal()) * 800);
-            var res = w.locateNearestBiome(origin, 6400, 64, 64, sel.biomes);
-            if (res == null) { U.msg(p, t(p, "&cTenhle biom se nepodařilo najít. Zkus jiný.", "&cCould not find this biome. Try another one.")); return; }
-            b = new int[]{res.getLocation().getBlockX() >> 4, res.getLocation().getBlockZ() >> 4}; base.put(sel.name(), b); save();
+            long t0 = System.nanoTime(); int[] f = findBiome(w, origin.getBlockX(), origin.getBlockZ(), sel); pl.getLogger().info("locate " + sel.name() + " " + ((System.nanoTime() - t0) / 1000000) + "ms -> " + (f == null ? "null" : f[0] + "," + f[1]));
+            if (f == null) { U.msg(p, t(p, "&cTenhle biom se nepodařilo najít. Zkus jiný.", "&cCould not find this biome. Try another one.")); return; }
+            b = new int[]{f[0] >> 4, f[1] >> 4}; base.put(sel.name(), b); save();
         }
         int bx = b[0] * 16 + 8, bz = b[1] * 16 + 8;
         picking.put(p.getUniqueId(), sel);
-        w.getChunkAtAsync(bx >> 4, bz >> 4).thenAccept(c -> Bukkit.getScheduler().runTask(pl, () -> {
+        pl.getLogger().info("claim chunk load " + (bx >> 4) + "," + (bz >> 4)); w.getChunkAtAsync(bx >> 4, bz >> 4).whenComplete((c, ex) -> Bukkit.getScheduler().runTask(pl, () -> { pl.getLogger().info("claim chunk ready " + (ex == null) + " " + ex);
             int y = w.getHighestBlockAt(bx, bz, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 25;
-            p.teleportAsync(new Location(w, bx + 0.5, y, bz + 0.5, 0, 25)).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> pickMode(p), 15)); }));
+            p.teleportAsync(new Location(w, bx + 0.5, y, bz + 0.5, 0, 25)).whenComplete((ok, e2) -> pl.getLogger().info("claim tp " + ok + " " + e2)).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> pickMode(p), 15)); }));
     }
     private ItemStack pickItem(Player p, boolean ok) {
         return U.tag(ok ? U.item(Material.EMERALD, 1, t(p, "&a&l✔ Rezidence TADY", "&a&l✔ Residence HERE"), t(p, "&7Pravý klik: postaví se na chunku pod tebou", "&7Right-click: built on the chunk below you"))

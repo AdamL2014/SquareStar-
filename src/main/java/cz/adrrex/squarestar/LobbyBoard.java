@@ -48,8 +48,8 @@ public final class LobbyBoard implements Listener {
         if (pl.ranks.hasPack(p)) {   // Mars ikonka + logo SquareStar z resource packu
             var f = net.kyori.adventure.key.Key.key("squarestar", "ranks");
             title = net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                    .append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.text("\ue100").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE))
-                    .append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+                    .append(net.kyori.adventure.text.Component.text(" ").font(net.kyori.adventure.key.Key.key("minecraft","default"))).append(net.kyori.adventure.text.Component.text("\ue100").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE))
+                    .append(net.kyori.adventure.text.Component.text(" ").font(net.kyori.adventure.key.Key.key("minecraft","default"))).append(net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
         } else title = U.c(Lang.t(p, "&c♂ &6&lSQUARE&e&lSTAR &c♂"));
         var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, title);
         o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
