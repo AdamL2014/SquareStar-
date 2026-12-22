@@ -33,7 +33,7 @@ public final class Motd implements Listener {
     }
 
     @EventHandler public void ping(PaperServerListPingEvent e) {
-        String top = "<gradient:#ffd23f:#ff8a1f:#ff2d2d><bold>        ✦ SQUARESTAR ✦</bold></gradient> <dark_gray>[<gray>1.21.11</gray>]";
+        String top = "<gradient:#ffd23f:#ff8a1f:#ff2d2d><bold>        ♂ SQUARESTAR ♂</bold></gradient> <dark_gray>[<gray>1.21.11</gray>]";
         String bottom;
         if (maintenance()) {
             bottom = "       <red><bold>⚠ ÚDRŽBA</bold></red> <gray>– brzy zpět, stavíme!</gray>";

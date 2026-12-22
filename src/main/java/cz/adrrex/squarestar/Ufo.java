@@ -80,7 +80,7 @@ public final class Ufo implements CommandExecutor {
         double total = dir.length();
         Vector step = dir.clone().normalize().multiply(0.4);
         int ticks = (int) (total / 0.4);
-        for (Player p : pl.mars.getPlayers()) if (pl.games.of(p) == null) U.bar(p, "&a✦ &fNad kopulí prolétá UFO! &7Podívej se na oblohu.");
+        for (Player p : pl.mars.getPlayers()) if (pl.games.of(p) == null) U.bar(p, "&a♂ &fNad kopulí prolétá UFO! &7Podívej se na oblohu.");
         new BukkitRunnable() {
             int t = 0; double spin = 0;
             @Override public void run() {

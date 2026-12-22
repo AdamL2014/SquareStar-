@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 public final class U {
     private U() {}
     private static final LegacyComponentSerializer LEG = LegacyComponentSerializer.legacyAmpersand();
-    public static final String PREFIX = "&8[&c✦ &6SquareStar&8] &7";
+    public static final String PREFIX = "&8[&c♂ &6SquareStar&8] &7";
 
     public static String fmtTime(int s) { s = Math.max(0, s); return String.format("%d:%02d", s / 60, s % 60); }
     public static Component c(String s) { return I18n.wrap(s); }

@@ -95,10 +95,10 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
         E.put("fly", new String[]{"&f&l✈ Letím!", "dělá letadlo", "flies like a plane"});
         E.put("sit", new String[]{"&7&l☕", "si sedl", "sits down"});
         E.put("dead", new String[]{"&c&l☠ ...", "umřel (naoko)", "plays dead"});
-        E.put("bow", new String[]{"&6&l✦ Poklona ✦", "se klaní", "bows"});
+        E.put("bow", new String[]{"&6&l♂ Poklona ♂", "se klaní", "bows"});
         E.put("gg", new String[]{"&a&lGG!", "říká GG", "says GG"});
         E.put("love", new String[]{"&c&l❤ ❤ ❤", "posílá lásku", "sends love"});
-        E.put("clap", new String[]{"&6&l✦ Bravo! ✦", "tleská", "claps"});
+        E.put("clap", new String[]{"&6&l♂ Bravo! ♂", "tleská", "claps"});
         E.put("rage", new String[]{"&4&l⚡ GRR! ⚡", "zuří", "is angry"});
         E.put("rocket", new String[]{"&6&l➹ START!", "odlétá na Mars", "blasts off"});
     }
@@ -277,7 +277,7 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
                 if (t % 3 == 0 && t < 30) for (int k = 0; k < 5; k++) w.spawnParticle(Particle.DUST, f.clone().add((Math.random() - .5) * 1.6, 1.2 + Math.random() * 1.4, (Math.random() - .5) * 1.6), 1, 0, 0, 0, 0, dust(rainbow(Math.random()), 1.3f));
                 if (t == 2) floatText(up, "&a&lGG", 26, 1.0f, 1.8f);
             }
-            case "clap" -> { if (t % 8 == 0 && t < 36) { w.spawnParticle(Particle.CRIT, f.clone().add(0, 1.4, 0).add(f.getDirection().multiply(0.6)), 14, 0.25, 0.2, 0.25, 0.25); if (t % 16 == 0) floatText(up, "&6✦", 16, 0.6f, 1.2f); } }
+            case "clap" -> { if (t % 8 == 0 && t < 36) { w.spawnParticle(Particle.CRIT, f.clone().add(0, 1.4, 0).add(f.getDirection().multiply(0.6)), 14, 0.25, 0.2, 0.25, 0.25); if (t % 16 == 0) floatText(up, "&6♂", 16, 0.6f, 1.2f); } }
             case "sleep" -> { if (t > 16 && t % 28 == 0) floatText(f.clone().add(0, 0.9, 0), "&9&lz", 36, 1.0f, 1f); }
             case "rage" -> { if (t % 8 == 0) ring(f.clone().add(0, 0.2, 0), 0.6 + (t % 16) * 0.05, 18, dust(0xFF2020, 1.4f)); if (t % 12 == 0) floatText(up, "&4&l⚡", 16, 0.5f, 1.5f); }
             case "bow" -> { if (t == 2) for (int k = 0; k < 3; k++) ring(f.clone().add(0, 0.1 + k * 0.05, 0), 0.8 + k * 0.5, 18 + k * 6, dust(k == 1 ? 0xFFD60A : 0xFFFFFF, 1.1f)); }

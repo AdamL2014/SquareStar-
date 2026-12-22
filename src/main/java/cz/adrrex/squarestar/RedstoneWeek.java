@@ -164,7 +164,7 @@ public final class RedstoneWeek implements Listener {
         if (rewarded.contains(p.getUniqueId().toString())) {
             ItemStack k = pl.crates.key("legendary", 2);
             if (k != null) p.getInventory().addItem(k);
-            U.title(p, "&6&l✦ VYHRÁL JSI REDSTONE TÝDEN ✦", "&e2x legendární klíč");
+            U.title(p, "&6&l♂ VYHRÁL JSI REDSTONE TÝDEN ♂", "&e2x legendární klíč");
             pl.levels.add(p, 500, "Redstone týden");
             rewarded.remove(p.getUniqueId().toString());
             data.set("pending-reward-all", rewarded); data.set("pending-reward", null); save();

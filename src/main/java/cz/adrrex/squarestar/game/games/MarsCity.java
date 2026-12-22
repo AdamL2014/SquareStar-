@@ -365,7 +365,7 @@ public final class MarsCity extends Game {
         ticker = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1);
     }
     private ItemStack laser() {
-        ItemStack it = U.item(Material.BLAZE_ROD, 1, "&c✦ Omračovací laser", "&7Pravý klik: vystřelí laser", "&7Nezabíjí – jen omráčí a vezme kousek kreditů");
+        ItemStack it = U.item(Material.BLAZE_ROD, 1, "&c♂ Omračovací laser", "&7Pravý klik: vystřelí laser", "&7Nezabíjí – jen omráčí a vezme kousek kreditů");
         ItemMeta m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); it.setItemMeta(m); return it;
     }
     private List<MiniMap.Mark> marks(Player p) {
@@ -732,7 +732,7 @@ public final class MarsCity extends Game {
         ores.remove(U.pack(b.getX(), b.getY(), b.getZ()));
         int n = b.getType() == Material.EMERALD_ORE ? 3 : 1;
         b.setType(Material.RED_TERRACOTTA, false);
-        d.ore += n; p.getInventory().addItem(U.item(Material.REDSTONE, n, "&c✦ Marsit"));
+        d.ore += n; p.getInventory().addItem(U.item(Material.REDSTONE, n, "&c♂ Marsit"));
         U.sound(p, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f);
         w.spawnParticle(Particle.DUST, b.getLocation().add(0.5, 0.8, 0.5), 10, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(Color.RED, 1.2f));
         // ruda se po čase obnoví

@@ -47,7 +47,7 @@ public final class CmdGuard implements Listener {
         if (!blocked) return;
         e.setCancelled(true);
         if (SECRET.contains(base) || label.contains(":"))
-            U.msg(p, "&fTento server běží na &6&lvlastních pluginech &fna míru od &bAdrrexStudio&f ✦ &7(SquareStar)");
+            U.msg(p, "&fTento server běží na &6&lvlastních pluginech &fna míru od &bAdrrexStudio&f ♂ &7(SquareStar)");
         else U.msg(p, "&cTenhle příkaz neexistuje. &7Nápověda: &e/ss");
     }
 
@@ -62,7 +62,7 @@ public final class CmdGuard implements Listener {
 
     /** vlastní nápověda místo výpisu všech příkazů serveru */
     public static void help(Player p) {
-        String[] l = {"&6&l✦ SQUARESTAR – PŘÍKAZY ✦",
+        String[] l = {"&6&l♂ SQUARESTAR – PŘÍKAZY ♂",
                 "&e/hry &7– menu miniher  &8| &e/ss znovu &7– hrát znovu", "&e/profil &7– profil, &e/odmena &7– denní odměna, &e/ukoly &7– denní úkoly, &e/uspechy",
                 "&e/parta <hráč> &7– hrát s kamarády  &8| &e/pc &7– chat party", "&e/spawn &7nebo &e/lobby &7– zpět na Mars", "&e/ss leave &7– opustit hru",
                 "&e/pritel &7– přátelé  &8| &e/msg &7a &e/r &7– soukromé zprávy",

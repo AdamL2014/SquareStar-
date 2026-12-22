@@ -113,7 +113,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 catch (IllegalArgumentException ex) { ChatFree.send(s, U.tc(s, "&cNeznámý rank.")); }
             }
             default -> {
-                ChatFree.send(s, U.tc(s, "&c&l✦ SquareStar &7- příkazy"));
+                ChatFree.send(s, U.tc(s, "&c&l♂ SquareStar &7- příkazy"));
                 for (String h : Lobby.help()) ChatFree.send(s, U.tc(s, h));
                 if (s.hasPermission("squarestar.admin")) {
                     ChatFree.send(s, U.tc(s, "&c/ss give <item> [hráč] [počet] &7- vesmírné itemy"));

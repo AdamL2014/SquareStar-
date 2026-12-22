@@ -157,7 +157,7 @@ public final class Cosmetics implements Listener {
         return it;
     }
 
-    public ItemStack menuItem() { return U.tag(model(Material.NETHER_STAR, "star_shard", "&d&l✦ Kosmetika &7(pravý klik)", "&7Stopy, čepice, pety, balónky a aury"), "ss_lobby", "cosmetics"); }
+    public ItemStack menuItem() { return U.tag(model(Material.NETHER_STAR, "star_shard", "&d&l♂ Kosmetika &7(pravý klik)", "&7Stopy, čepice, pety, balónky a aury"), "ss_lobby", "cosmetics"); }
 
     /** nasadí čepici v lobby */
     public void apply(Player p) {

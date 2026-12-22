@@ -115,7 +115,7 @@ public final class EventManager implements CommandExecutor, TabCompleter, Listen
         h.inv.setItem(39, U.tag(U.item(Material.LIME_CONCRETE, 1, "&a&l+ 1 hráč", "&7Shift = +5"), "ss_ev", "plus"));
         h.inv.setItem(41, U.tag(U.item(lowGravity ? Material.FEATHER : Material.ANVIL, 1, "&b&lGravitace: " + (lowGravity ? "&aNízká (Mars)" : "&cNormální (Země)"), "&7Klikni pro přepnutí"), "ss_ev", "gravity"));
         boolean running = game != null || custom;
-        h.inv.setItem(43, U.tag(U.item(running ? Material.ORANGE_CONCRETE : Material.BELL, 1, running ? "&6&l▶ SPUSTIT EVENT" : "&d&l✦ OZNÁMIT EVENT",
+        h.inv.setItem(43, U.tag(U.item(running ? Material.ORANGE_CONCRETE : Material.BELL, 1, running ? "&6&l▶ SPUSTIT EVENT" : "&d&l♂ OZNÁMIT EVENT",
                 running ? "&7Přihlášeno: &e" + (custom ? joined.size() : game.players.size()) + "&7/" + max : "&7Pošle všem pozvánku", running ? (custom ? "&7Klikni = start (" + (mode == Mode.BUILD ? "stavění" : "místnost") + ")" : "&7Klikni = start hry") : "&7Hráči se připojí přes &e/event join"), "ss_ev", running ? "start" : "announce"));
         if (running) h.inv.setItem(49, U.tag(U.item(Material.BARRIER, 1, "&c&lZrušit event"), "ss_ev", "stop"));
         p.openInventory(h.inv);
@@ -203,7 +203,7 @@ public final class EventManager implements CommandExecutor, TabCompleter, Listen
             started = true;
             removeNpc();
             for (UUID u : joined) { Player o = Bukkit.getPlayer(u); if (o == null) continue;
-                U.title(o, mode == Mode.BUILD ? "&6&l✦ STAVĚJTE! ✦" : "&d&l★ EVENT ZAČÍNÁ ★", mode == Mode.BUILD ? "&7Tvůj pozemek je tvůj – ukaž, co umíš!" : "&7Poslouchej " + host);
+                U.title(o, mode == Mode.BUILD ? "&6&l♂ STAVĚJTE! ♂" : "&d&l★ EVENT ZAČÍNÁ ★", mode == Mode.BUILD ? "&7Tvůj pozemek je tvůj – ukaž, co umíš!" : "&7Poslouchej " + host);
                 o.playSound(o.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1.2f);
                 if (mode == Mode.BUILD) o.setGameMode(GameMode.CREATIVE); }
             U.all("&d&l★ EVENT &6" + eventName() + " &dzačal! &7(" + joined.size() + " hráčů)");

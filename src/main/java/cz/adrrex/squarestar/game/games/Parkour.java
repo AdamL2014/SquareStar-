@@ -386,7 +386,7 @@ public final class Parkour extends Game {
                 Location pl2 = p.getLocation(), c = r.seat.getLocation();
                 if (Math.abs(pl2.getX() - c.getX()) < 1.7 && Math.abs(pl2.getZ() - c.getZ()) < 1.7 && Math.abs(pl2.getY() - c.getY()) < 1.6) {
                     r.rider = p; riding.put(p, r); r.seat.addPassenger(p); r.wait = 0;
-                    U.title(p, "&b✦ Vznášedlo", "&7Vyskoč (mezerník / Shift) u zelené plošiny!");
+                    U.title(p, "&b◆ Vznášedlo", "&7Vyskoč (mezerník / Shift) u zelené plošiny!");
                     U.sound(p, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
                     break;
                 }

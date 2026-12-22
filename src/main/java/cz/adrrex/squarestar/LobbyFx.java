@@ -598,9 +598,78 @@ public final class LobbyFx implements Listener {
         ChatFree.send(p, U.c(en ? "&e&l▶ CLICK HERE &7to open VidRift" : "&e&l▶ KLIKNI SEM &7a otevři VidRift")
                 .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(url))
                 .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c("&b" + url))));
-        U.title(p, "&b&lVid&d&lRift", en ? "&7Watch a movie! Link is in chat" : "&7Podívej se na film! Odkaz je v chatu");
+        U.title(p, "&b&lVid&d&lRift", en ? "&7Welcome to the cinema!" : "&7Vítej v kině!");
+        ChatFree.send(p, U.c(en ? "&7Cinema: click the screen to open a video." : "&7Kino: klikni na plátno a otevřeš video."));
+        cinemaGo(p);
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1.4f);
         if (vidrift != null && vidrift.isValid()) { vidrift.swingMainHand(); pl.mars.spawnParticle(Particle.NOTE, vidrift.getLocation().add(0, 2.3, 0), 5, 0.4, 0.2, 0.4, 1); }
+    }
+
+    // ---------------- KINO VidRift: sál mimo lobby, na plátně se střídají videa z VidRiftu ----------------
+    private static final int CIN_X = 400, CIN_Z = 400;
+    private TextDisplay cinScreen; private int cinIdx;
+    private java.util.List<String[]> cinVideos() {
+        var out = new java.util.ArrayList<String[]>();
+        for (String l : pl.getConfig().getStringList("cinema.videos")) { String[] a = l.split("\\|", 2); if (a.length == 2) out.add(new String[]{a[0].trim(), a[1].trim()}); }
+        if (out.isEmpty()) out.add(new String[]{"Video od Adrrexe", "https://vidriftvideo.netlify.app/#/v/bb59ce54-8f45-44f0-b7ae-e85088654cd3"});
+        return out;
+    }
+    private void buildCinema() {
+        World w = pl.mars; int y = Lobby.Y, x0 = CIN_X - 11, x1 = CIN_X + 11, z0 = CIN_Z, z1 = CIN_Z + 26;
+        if (w.getBlockAt(CIN_X, y, z1 - 2).getType() == Material.BLACK_CONCRETE) { startCinemaScreen(); return; }   // už postaveno
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int h = 0; h <= 11; h++) {
+            boolean wall = x == x0 || x == x1 || z == z0 || z == z1, roof = h == 11, floor = h == 0;
+            Material m = floor ? ((x + z & 1) == 0 ? Material.BLACK_CONCRETE : Material.GRAY_CONCRETE) : roof ? Material.BLACK_CONCRETE : wall ? (h % 4 == 0 ? Material.PURPLE_CONCRETE : Material.BLACK_CONCRETE) : Material.AIR;
+            w.getBlockAt(x, y + h, z).setType(m, false); }
+        for (int x = x0 + 3; x <= x1 - 3; x += 4) for (int z = z0 + 4; z <= z1 - 3; z += 6) w.getBlockAt(x, y + 11, z).setType(Material.SEA_LANTERN, false);
+        for (int z = z0 + 2; z <= z1 - 1; z++) { w.getBlockAt(CIN_X, y + 1, z).setType(Material.RED_CARPET, false); }
+        for (int r = 0; r < 7; r++) { int z = z0 + 9 + r * 2, base = y + r;
+            for (int x = x0 + 1; x <= x1 - 1; x++) { for (int h = y + 1; h <= base; h++) w.getBlockAt(x, h, z).setType(Material.BLACK_CONCRETE, false); w.getBlockAt(x, base, z + 1).setType(Material.BLACK_CONCRETE, false);
+                if (Math.abs(x - CIN_X) >= 2) { var d = (org.bukkit.block.data.type.Stairs) Material.RED_NETHER_BRICK_STAIRS.createBlockData(); d.setFacing(org.bukkit.block.BlockFace.NORTH);
+                    w.getBlockAt(x, base + 1, z + 1).setBlockData(d, false); w.getBlockAt(x, base + 1, z).setType(Material.AIR, false); } else w.getBlockAt(x, base + 1, z).setType(Material.RED_CARPET, false); } }
+        for (int x = CIN_X - 9; x <= CIN_X + 9; x++) for (int h = 2; h <= 9; h++) w.getBlockAt(x, y + h, z0 + 1).setType(x == CIN_X - 9 || x == CIN_X + 9 || h == 2 || h == 9 ? Material.QUARTZ_BLOCK : Material.SMOOTH_QUARTZ, false);
+        for (int x = CIN_X - 2; x <= CIN_X + 2; x++) for (int h = 1; h <= 2; h++) w.getBlockAt(x, y + h, z1 - 1).setType(Material.AIR, false);
+        for (int x = CIN_X - 2; x <= CIN_X + 2; x++) w.getBlockAt(x, y + 3, z1 - 1).setType(Material.LIGHT_BLUE_CONCRETE, false);
+        w.getBlockAt(CIN_X - 3, y + 1, z1 - 1).setType(Material.SEA_LANTERN, false); w.getBlockAt(CIN_X + 3, y + 1, z1 - 1).setType(Material.SEA_LANTERN, false);
+        w.getBlockAt(CIN_X, y, z1 - 2).setType(Material.BLACK_CONCRETE, false);
+        w.getBlockAt(x0, y + 5, z0 + 12).setType(Material.AIR, false);
+        for (var e : w.getEntities()) if (e.getScoreboardTags().contains("ss_cin")) e.remove();
+        startCinemaScreen();
+    }
+    private void startCinemaScreen() {
+        World w = pl.mars; int y = Lobby.Y;
+        if (cinScreen != null && cinScreen.isValid()) return;
+        for (var e : w.getNearbyEntities(new Location(w, CIN_X, y + 5, CIN_Z + 13), 14, 12, 16)) if (e.getScoreboardTags().contains("ss_cin")) e.remove();
+        cinScreen = w.spawn(new Location(w, CIN_X + 0.5, y + 3.2, CIN_Z + 1.9, 0, 0), TextDisplay.class, d -> { d.setPersistent(false); d.addScoreboardTag("ss_cin"); d.setBillboard(Display.Billboard.FIXED);
+            d.setBackgroundColor(Color.fromARGB(255, 8, 8, 24)); d.setBrightness(new Display.Brightness(15, 15)); d.setLineWidth(400); d.setViewRange(3f);
+            d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f((float) Math.PI, 0, 1, 0), new Vector3f(6f, 6f, 6f), new AxisAngle4f())); });
+        w.spawn(new Location(w, CIN_X + 0.5, y + 2, CIN_Z + 2.2), org.bukkit.entity.Interaction.class, i -> { i.setInteractionWidth(18f); i.setInteractionHeight(7f); i.setPersistent(false); i.addScoreboardTag("ss_cin"); i.addScoreboardTag("ss_cin_screen"); });
+        w.spawn(new Location(w, CIN_X + 0.5, y + 1, CIN_Z + 25.5), org.bukkit.entity.Interaction.class, i -> { i.setInteractionWidth(5f); i.setInteractionHeight(3f); i.setPersistent(false); i.addScoreboardTag("ss_cin"); i.addScoreboardTag("ss_cin_exit"); });
+        w.spawn(new Location(w, CIN_X + 0.5, y + 4.2, CIN_Z + 25.4, 180, 0), TextDisplay.class, d -> { d.setPersistent(false); d.addScoreboardTag("ss_cin"); d.setBillboard(Display.Billboard.CENTER); d.text(U.c("&a&l⬅ VÝCHOD &7(klikni)")); });
+        Bukkit.getScheduler().runTaskTimer(pl, t -> { if (cinScreen == null || !cinScreen.isValid()) { t.cancel(); return; }
+            var v = cinVideos(); String[] cur = v.get(cinIdx++ % v.size());
+            cinScreen.text(U.c("\n&b&lVid&d&lRift &7— &fKINO\n\n&e&l▶ " + cur[0] + "\n\n&7Klikni na plátno a otevřeš video\n&8" + (cinIdx % v.size() + 1) + "/" + v.size() + "\n"));
+        }, 10, 120);
+    }
+    private void cinemaGo(Player p) {
+        buildCinema();
+        p.teleportAsync(new Location(pl.mars, CIN_X + 0.5, Lobby.Y + 1, CIN_Z + 23.5, 0, 0));
+    }
+    private void cinemaOpen(Player p) {
+        var v = cinVideos(); String[] cur = v.get(Math.floorMod(cinIdx - 1, v.size()));
+        ChatFree.send(p, U.c("&8» &b&lVid&d&lRift &7— &f" + cur[0]));
+        ChatFree.send(p, U.c(Lang.en(p) ? "&e&l▶ CLICK HERE &7to watch the video" : "&e&l▶ KLIKNI SEM &7a přehraj video").clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(cur[1]))
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c("&b" + cur[1]))));
+        p.playSound(p, Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1.4f);
+    }
+    @EventHandler public void cinemaClick(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        var t = e.getRightClicked().getScoreboardTags();
+        if (t.contains("ss_cin_screen")) { e.setCancelled(true); cinemaOpen(e.getPlayer()); }
+        else if (t.contains("ss_cin_exit")) { e.setCancelled(true); e.getPlayer().teleportAsync(new Location(pl.mars, 0.5, Lobby.Y + 1, 0.5)); }
+    }
+    @EventHandler public void cinemaHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+        var t = e.getEntity().getScoreboardTags(); if (!(e.getDamager() instanceof Player p)) return;
+        if (t.contains("ss_cin_screen")) { e.setCancelled(true); cinemaOpen(p); } else if (t.contains("ss_cin_exit")) { e.setCancelled(true); p.teleportAsync(new Location(pl.mars, 0.5, Lobby.Y + 1, 0.5)); }
     }
 
     // ---------------- interakce ----------------

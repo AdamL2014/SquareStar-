@@ -61,7 +61,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             }
             case "pravidla" -> {
                 for (String r : pl.getConfig().getStringList("rules").isEmpty() ? List.of(
-                        "&6&l✦ PRAVIDLA SQUARESTAR ✦",
+                        "&6&l♂ PRAVIDLA SQUARESTAR ♂",
                         "&e1. &fBuď slušný – žádné nadávky, urážky ani spam.",
                         "&e2. &fŽádné cheaty, hacky, makra ani X-ray.",
                         "&e3. &fNezneužívej chyby (bugy) – nahlas je přes &e/report&f.",

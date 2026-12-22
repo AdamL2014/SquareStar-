@@ -83,7 +83,7 @@ crates:
       - "item:DIAMOND:3:10"
       - "key:legendary:1:5"
   legendary:
-    name: "&6&l✦ Legendární bedna"
+    name: "&6&l♂ Legendární bedna"
     location: [4, 100, 9]
     rewards:
       - "space:laser_pistol:1:30"
@@ -175,3 +175,7 @@ translate:
   chat: true
   # cely server (chat, menu, predmety, hologramy, NPC, titulky) do anglictiny pro hrace s anglickou hrou
   server: true
+
+cinema:
+  videos:
+    - "Video od Adrrexe|https://vidriftvideo.netlify.app/#/v/bb59ce54-8f45-44f0-b7ae-e85088654cd3"

@@ -26,6 +26,7 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.Color;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -72,6 +73,7 @@ public final class SvLife implements Listener {
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
         Bukkit.getPluginManager().registerEvents(this, pl);
+        borderTask = Bukkit.getScheduler().runTaskTimer(pl, this::borderTick, 40, 20);
     }
 
     // ---------------- úložiště ----------------
@@ -173,29 +175,83 @@ public final class SvLife implements Listener {
         p.teleportAsync(new Location(m, 0.5, SvExtras.MY + 1, 6.5, 180, 0)); p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
         U.msg(p, t(p, "&d🛒 Tržiště – bez PvP. Obchod si pronajmeš přes &e/trh", "&d🛒 Market – no PvP. Rent a stall with &e/trh"));
     }
+    // ---------------- výběr místa: hráč se vznáší nad biomem a sám zvolí chunk ----------------
+    private final Map<UUID, Sel> picking = new HashMap<>();
+    private BukkitTaskHolder tick;
+    private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
     private void claim(Player p, Sel sel) {
         if (plots.containsKey(p.getUniqueId())) { goHome(p); return; }
         World w = sv.world(SvSurvival.SURV); if (w == null) { U.msg(p, t(p, "&cSurvival se nepodařilo načíst.", "&cCould not load survival.")); return; }
-        U.msg(p, t(p, "&7Hledám volné místo v biomu &f" + sel.cs + "&7… (chvilku to trvá)", "&7Looking for a free spot in &f" + sel.en + "&7… (takes a moment)"));
+        U.msg(p, t(p, "&7Hledám biom &f" + sel.cs + "&7… (chvilku to trvá)", "&7Looking for &f" + sel.en + "&7… (takes a moment)"));
         int[] b = base.get(sel.name());
         if (b == null) {
             Location origin = new Location(w, Math.cos(sel.ordinal()) * 800, 64, Math.sin(sel.ordinal()) * 800);
             var res = w.locateNearestBiome(origin, 6400, 64, 64, sel.biomes);
             if (res == null) { U.msg(p, t(p, "&cTenhle biom se nepodařilo najít. Zkus jiný.", "&cCould not find this biome. Try another one.")); return; }
-            b = new int[]{res.getLocation().getBlockX() >> 4, res.getLocation().getBlockZ() >> 4}; base.put(sel.name(), b);
+            b = new int[]{res.getLocation().getBlockX() >> 4, res.getLocation().getBlockZ() >> 4}; base.put(sel.name(), b); save();
         }
-        int cx = 0, cz = 0; boolean ok = false; int tries = 0;
-        outer:
-        for (int r = 0; r <= 40; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) {
-            if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
-            int tx = b[0] + 2 * i, tz = b[1] + 2 * j;   // mezi rezidencemi je vždy volný chunk
-            if (taken(plots.values(), tx, tz)) continue;
-            int x = tx * 16 + 8, z = tz * 16 + 8; Block top = w.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-            if (top.isLiquid() || top.getType() == Material.LAVA) continue;
-            if (++tries < 30 && !sel.has(w.getBiome(x, top.getY(), z))) continue;   // nejdřív přesně v biomu, pak i v okolí
-            cx = tx; cz = tz; ok = true; break outer;
-        }
-        if (!ok) { U.msg(p, t(p, "&cNenašlo se volné místo, zkus jiný biom.", "&cNo free spot found, try another biome.")); return; }
+        int bx = b[0] * 16 + 8, bz = b[1] * 16 + 8;
+        picking.put(p.getUniqueId(), sel);
+        w.getChunkAtAsync(bx >> 4, bz >> 4).thenAccept(c -> Bukkit.getScheduler().runTask(pl, () -> {
+            int y = w.getHighestBlockAt(bx, bz, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 25;
+            p.teleportAsync(new Location(w, bx + 0.5, y, bz + 0.5, 0, 25)).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> pickMode(p), 15)); }));
+    }
+    private ItemStack pickItem(Player p, boolean ok) {
+        return U.tag(ok ? U.item(Material.EMERALD, 1, t(p, "&a&l✔ Rezidence TADY", "&a&l✔ Residence HERE"), t(p, "&7Pravý klik: postaví se na chunku pod tebou", "&7Right-click: built on the chunk below you"))
+                        : U.item(Material.BARRIER, 1, t(p, "&c&l✖ Zrušit", "&c&l✖ Cancel"), t(p, "&7Zpět do lobby", "&7Back to the lobby")), "ss_life", ok ? "pick_ok" : "pick_no");
+    }
+    private void pickMode(Player p) {
+        if (!p.isOnline() || !picking.containsKey(p.getUniqueId())) return;
+        p.setAllowFlight(true); p.setFlying(true); p.setInvulnerable(true);
+        p.getInventory().setItem(3, pickItem(p, true)); p.getInventory().setItem(5, pickItem(p, false)); p.getInventory().setHeldItemSlot(3);
+        U.title(p, "&a&l🏡 " + t(p, "VYBER SI MÍSTO", "PICK YOUR SPOT"), t(p, "&7Leť a klikni smaragdem tam, kde chceš bydlet", "&7Fly and click the emerald where you want to live"));
+        if (tick == null) { tick = new BukkitTaskHolder(); tick.t = Bukkit.getScheduler().runTaskTimer(pl, this::pickTick, 5, 5); }
+    }
+    private void pickEnd(Player p) {
+        picking.remove(p.getUniqueId());
+        for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it != null && U.tagOf(it, "ss_life") != null) p.getInventory().setItem(i, null); }
+        p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
+    }
+    /** důvod, proč tu rezidence nejde (null = jde) */
+    private String badSpot(Player p, Sel sel, int cx, int cz) {
+        World w = p.getWorld();
+        if (!freeChunk(cx, cz)) return t(p, "Je tu jiná rezidence (nech 1 chunk mezeru).", "Another residence is too close (keep a 1 chunk gap).");
+        w.getChunkAt(cx, cz);
+        Block mid = w.getHighestBlockAt(cx * 16 + 8, cz * 16 + 8, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        if (mid.isLiquid()) return t(p, "Tady je voda.", "There is water here.");
+        try { if (!w.getChunkAt(cx, cz).getStructures().isEmpty()) return t(p, "Tady je struktura (vesnice, chrám, důl…).", "There is a structure here (village, temple, mine…)."); } catch (Throwable ignored) { }
+        if (sel != null && !sel.has(w.getBiome(cx * 16 + 8, mid.getY(), cz * 16 + 8))) return t(p, "Tohle není vybraný biom – leť blíž.", "This is not the chosen biome – fly closer.");
+        return null;
+    }
+    private boolean freeChunk(int cx, int cz) {
+        for (Plot o : plots.values()) if (Math.abs(o.cx - cx) <= 1 && Math.abs(o.cz - cz) <= 1) return false;   // mezi rezidencemi zůstane volný chunk
+        return true;
+    }
+    private void pickTick() {
+        if (picking.isEmpty() && tick != null) { tick.t.cancel(); tick = null; return; }
+        for (UUID u : new ArrayList<>(picking.keySet())) { Player p = Bukkit.getPlayer(u);
+            if (p == null || !SvSurvival.SURV.equals(p.getWorld().getName())) { if (p != null && !SvSurvival.is(p.getWorld())) pickEnd(p); else if (p == null) picking.remove(u); continue; }
+            int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4; World w = p.getWorld();
+            String bad = badSpot(p, picking.get(u), cx, cz); boolean ok = bad == null;
+            Particle.DustOptions dust = new Particle.DustOptions(ok ? Color.LIME : Color.RED, 2f);
+            for (int i = 0; i <= 16; i += 2) for (int[] e : new int[][]{{i, 0}, {i, 16}, {0, i}, {16, i}}) {
+                int x = cx * 16 + e[0], z = cz * 16 + e[1]; int y = w.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1;
+                for (int k = 0; k < 4; k++) p.spawnParticle(Particle.DUST, x, y + k, z, 1, 0, 0, 0, 0, dust); }
+            U.bar(p, (ok ? "&a🏡 " + t(p, "Volný chunk – klikni smaragdem", "Free chunk – click the emerald") : "&c⛔ " + bad) + " &8| &7" + biomeName(p, p.getLocation())); }
+    }
+    @EventHandler public void pickClick(org.bukkit.event.player.PlayerInteractEvent e) {
+        Player p = e.getPlayer(); var it = e.getItem(); if (it == null) return; String tg = U.tagOf(it, "ss_life"); if (tg == null || !picking.containsKey(p.getUniqueId())) return;
+        e.setCancelled(true); if (e.getAction() == org.bukkit.event.block.Action.PHYSICAL) return;
+        if (tg.equals("pick_no")) { pickEnd(p); p.performCommand("lobby"); return; }
+        int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4; World w = p.getWorld();
+        String bad = badSpot(p, picking.get(p.getUniqueId()), cx, cz);
+        if (bad != null) { U.msg(p, "&c" + bad); p.playSound(p, Sound.ENTITY_VILLAGER_NO, 1, 1); return; }
+        Sel sel = picking.get(p.getUniqueId()); pickEnd(p); create(p, sel, cx, cz);
+    }
+    @EventHandler public void pickDrop(org.bukkit.event.player.PlayerDropItemEvent e) { if (U.tagOf(e.getItemDrop().getItemStack(), "ss_life") != null) e.setCancelled(true); }
+    @EventHandler public void pickInv(InventoryClickEvent e) { var it = e.getCurrentItem(); if (it != null && U.tagOf(it, "ss_life") != null && !(e.getInventory().getHolder() instanceof MapHolder)) e.setCancelled(true); }
+    private void create(Player p, Sel sel, int cx, int cz) {
+        World w = sv.world(SvSurvival.SURV);
         Plot pt = new Plot(); pt.owner = p.getUniqueId(); pt.ownerName = p.getName(); pt.name = p.getName(); pt.biome = sel.name(); pt.cx = cx; pt.cz = cz;
         plots.put(pt.owner, pt); save();
         buildPlot(w, pt);
@@ -207,14 +263,6 @@ public final class SvLife implements Listener {
     /** ohrazení chunku (zeď + rohové sloupy se svítilnou) a cedule */
     private void buildPlot(World w, Plot pt) {
         int x0 = pt.cx * 16, z0 = pt.cz * 16;
-        for (int i = 0; i < 16; i++) for (int side = 0; side < 4; side++) {
-            int x = side < 2 ? x0 + i : (side == 2 ? x0 : x0 + 15), z = side < 2 ? (side == 0 ? z0 : z0 + 15) : z0 + i;
-            Block g = w.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES); if (g.isLiquid()) continue;
-            Block a = g.getRelative(0, 1, 0); if (!a.getType().isAir() && !a.isPassable()) continue;
-            boolean corner = (i == 0 || i == 15) && (side < 2);
-            if (corner) { for (int k = 1; k <= 3; k++) g.getRelative(0, k, 0).setType(Material.STONE_BRICK_WALL, false); g.getRelative(0, 4, 0).setType(Material.LANTERN, false); }
-            else a.setType(Material.STONE_BRICK_WALL);
-        }
         Location h = homeOf(w, pt); Block sb = w.getBlockAt(h.getBlockX() + 2, h.getBlockY(), h.getBlockZ());
         sb.setType(Material.OAK_SIGN);
         if (sb.getState() instanceof Sign s) { var f = s.getSide(Side.FRONT);
@@ -246,7 +294,19 @@ public final class SvLife implements Listener {
     }
 
     // ---------------- vstup do rezidence, banlist, hlášky ----------------
-    @EventHandler public void quit(PlayerQuitEvent e) { lastChunk.remove(e.getPlayer().getUniqueId()); tpReq.remove(e.getPlayer().getUniqueId()); }
+    private org.bukkit.scheduler.BukkitTask borderTask;
+    /** hranice rezidence: jemné částice, když jsi uvnitř nebo těsně vedle (žádná zeď z bloků) */
+    private void borderTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) { if (!SvSurvival.SURV.equals(p.getWorld().getName()) || picking.containsKey(p.getUniqueId())) continue;
+            int pcx = p.getLocation().getBlockX() >> 4, pcz = p.getLocation().getBlockZ() >> 4;
+            for (Plot pt : plots.values()) { if (Math.abs(pt.cx - pcx) > 1 || Math.abs(pt.cz - pcz) > 1) continue;
+                boolean mine = pt.allowed(p.getUniqueId()); var dust = new Particle.DustOptions(mine ? Color.fromRGB(0x55FF55) : Color.fromRGB(0xFFAA00), 1.4f);
+                for (int i = 0; i <= 16; i += 2) for (int[] e : new int[][]{{i, 0}, {i, 16}, {0, i}, {16, i}}) {
+                    int x = pt.cx * 16 + e[0], z = pt.cz * 16 + e[1]; if (Math.abs(x - p.getLocation().getX()) > 24 || Math.abs(z - p.getLocation().getZ()) > 24) continue;
+                    double y = p.getWorld().getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1.2;
+                    p.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, dust); } } }
+    }
+    @EventHandler public void quit(PlayerQuitEvent e) { if (picking.containsKey(e.getPlayer().getUniqueId())) pickEnd(e.getPlayer()); lastChunk.remove(e.getPlayer().getUniqueId()); tpReq.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void move(PlayerMoveEvent e) {
         if (e.getTo() == null || !SvSurvival.SURV.equals(e.getTo().getWorld().getName())) return;
         int cx = e.getTo().getBlockX() >> 4, cz = e.getTo().getBlockZ() >> 4;

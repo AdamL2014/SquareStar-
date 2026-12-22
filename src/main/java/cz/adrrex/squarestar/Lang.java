@@ -651,8 +651,8 @@ public final class Lang {
         a("bodů)! Nové téma:", "points)! New theme:");
         a("tě rozbil hvězdou!", "smashed you with a star!");
         a("===== VÝSLEDKY =====", "===== RESULTS =====");
-        a("✦ VYHRÁL JSI REDSTONE TÝDEN ✦", "✦ YOU WON REDSTONE WEEK ✦");
-        a("✦ VÍTĚZSTVÍ ✦", "✦ VICTORY ✦");
+        a("♂ VYHRÁL JSI REDSTONE TÝDEN ♂", "♂ YOU WON REDSTONE WEEK ♂");
+        a("♂ VÍTĚZSTVÍ ♂", "♂ VICTORY ♂");
         a("➹ Běž k raketě!", "➹ Run to the rocket!");
         a("Levný mob", "Cheap mob");
         a("Máš", "You have");

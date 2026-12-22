@@ -335,7 +335,7 @@ public abstract class Game {
         }
         if (!kits().isEmpty()) l.add("&fKit: &6" + kitOf(p));
         l.add("  ");
-        l.add("&fLevel: &b✦" + pl.levels.level(p));
+        l.add("&fLevel: &b◆" + pl.levels.level(p));
         l.add("   ");
         l.add("&e&lSQUARESTAR");
         return l;
@@ -346,7 +346,7 @@ public abstract class Game {
         if (time % 5 == 0 || hideNames() || sb.getTeams().isEmpty()) copyRankTeams(sb);
         var old = sb.getObjective("ss");
         if (old != null) old.unregister();
-        var o = sb.registerNewObjective("ss", org.bukkit.scoreboard.Criteria.DUMMY, U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l✦ &e&lSQUARE&6&lSTAR &6&l✦")));
+        var o = sb.registerNewObjective("ss", org.bukkit.scoreboard.Criteria.DUMMY, U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l♂ &e&lSQUARE&6&lSTAR &6&l♂")));
         o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
         o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         List<String> lines = boardLines(p);
@@ -438,7 +438,7 @@ public abstract class Game {
         for (Player p : players) {
             U.reset(p, mode());
             pl.applyGravity(p);
-            U.title(p, "&a&l✦ START! ✦", "&7" + type.display + " &8| &f" + controls());
+            U.title(p, "&a&l♂ START! ♂", "&7" + type.display + " &8| &f" + controls());
             U.sound(p, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.6f); U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.2f);
             p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1, 0), 40, 0.8, 0.8, 0.8, 0.12);
         }
@@ -446,7 +446,7 @@ public abstract class Game {
         // krátké „jak se hraje" pro všechny na začátku (jako na velkých serverech)
         for (Player p : players) {
             ChatFree.send(p, U.c("&8&m                                             "));
-            ChatFree.send(p, U.c(Lang.t(p, "  &6&l✦ " + type.display.toUpperCase(java.util.Locale.ROOT) + " ✦")));
+            ChatFree.send(p, U.c(Lang.t(p, "  &6&l♂ " + type.display.toUpperCase(java.util.Locale.ROOT) + " ♂")));
             ChatFree.send(p, U.c(Lang.t(p, "  &f" + type.desc)));
             ChatFree.send(p, U.c(Lang.t(p, "  &7Mapa: &a" + mapName() + "  &7Hráčů: &a" + players.size() + "  &7Hodně štěstí!")));
             ChatFree.send(p, U.c("&8&m                                             "));
@@ -511,7 +511,7 @@ public abstract class Game {
         String names = winners.isEmpty() ? "&7nikdo" : String.join("&7, &a", winners.stream().map(Player::getName).toList());
         for (Player p : players) {
             boolean win = winners.contains(p);
-            U.title(p, win ? "&6&l✦ VÍTĚZSTVÍ ✦" : "&c&lKONEC HRY", "&7Vyhrál: &a" + names);
+            U.title(p, win ? "&6&l♂ VÍTĚZSTVÍ ♂" : "&c&lKONEC HRY", "&7Vyhrál: &a" + names);
             U.sound(p, win ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 1f);
         }
         if (pl.stats != null) for (Player p : players) { pl.stats.add(p, "games", 1); if (winners.contains(p)) pl.stats.add(p, "wins", 1); }
@@ -556,7 +556,7 @@ public abstract class Game {
     private void summary(Player p, boolean win, String names, int kills, int coins, int xp) {
         String line = "&8&m                                             ";
         ChatFree.send(p, U.c(line));
-        ChatFree.send(p, U.c(Lang.t(p, "  " + (win ? "&6&l✦ VÍTĚZSTVÍ ✦" : "&c&lKONEC HRY") + " &8– &e" + type.display)));
+        ChatFree.send(p, U.c(Lang.t(p, "  " + (win ? "&6&l♂ VÍTĚZSTVÍ ♂" : "&c&lKONEC HRY") + " &8– &e" + type.display)));
         ChatFree.send(p, U.c(Lang.t(p, "  &7Mapa: &f" + mapName() + "  &7Čas: &f" + fmt(time))));
         ChatFree.send(p, U.c(Lang.t(p, "  &7Vítěz: &a" + names)));
         if (!gameKills.isEmpty()) {
@@ -570,7 +570,7 @@ public abstract class Game {
         ChatFree.send(p, U.c(Lang.t(p, "  &7Tvoje zabití: &c" + kills + "  &7Odměna: &6+" + coins + " " + cz.adrrex.squarestar.Coins.ICON + " &b+" + xp + " XP")));
         ChatFree.send(p, U.c(Lang.t(p, "  ")).append(U.c(Lang.t(p, "&a&l[▶ HRÁT ZNOVU]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss znovu"))
                 .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c(Lang.t(p, "&eDalší hra: " + type.display))))).append(U.c("   "))
-                .append(U.c(Lang.t(p, "&e&l[✦ JINÁ HRA]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss hry"))));
+                .append(U.c(Lang.t(p, "&e&l[♂ JINÁ HRA]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss hry"))));
         ChatFree.send(p, U.c(line));
     }
 

@@ -232,7 +232,7 @@ public final class Christmas implements Listener, CommandExecutor {
         ItemStack k = switch (d) { case 6 -> pl.crates.key("common", 1); case 12, 18 -> pl.crates.key("rare", 1); case 24 -> pl.crates.key("legendary", 1); default -> null; };
         if (k != null) for (ItemStack left : p.getInventory().addItem(k).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
         if (d == 1) pl.cosmetics.grant(p, "hat:SANTA");
-        if (extra(d) != null) U.msg(p, "&d&l✦ &dBonus: &f" + extra(d));
+        if (extra(d) != null) U.msg(p, "&d&l♂ &dBonus: &f" + extra(d));
         U.title(p, "&c&l❄ " + d + ". PROSINCE ❄", "&6+" + coinsFor(d) + " " + Coins.ICON + (extra(d) != null ? " &7+ &d" + extra(d) : ""));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1.6f);
         p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1.5, 0), 40, 0.5, 0.5, 0.5, 0.1);

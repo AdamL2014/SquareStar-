@@ -184,7 +184,7 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         for (String x : r) sb.append("• ").append(x).append("\n\n");
         try {
             Dialog d = Dialog.create(f -> f.empty()
-                    .base(DialogBase.builder(Component.text(en ? "✦ AdrrexAI – rules" : "✦ AdrrexAI – pravidla", NamedTextColor.AQUA, TextDecoration.BOLD))
+                    .base(DialogBase.builder(Component.text(en ? "♂ AdrrexAI – rules" : "♂ AdrrexAI – pravidla", NamedTextColor.AQUA, TextDecoration.BOLD))
                             .canCloseWithEscape(true)
                             .body(List.of(DialogBody.plainMessage(Component.text(en ? "Please confirm before you use the AI:" : "Před použitím AI to prosím potvrď:", NamedTextColor.YELLOW), 340),
                                     DialogBody.plainMessage(Component.text(sb.toString().strip(), NamedTextColor.WHITE), 340)))
@@ -215,8 +215,8 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
                     ask(p, t); }); }, ONCE)));
         l.add(ActionButton.create(Component.text(en ? "↺ New topic" : "↺ Nové téma", NamedTextColor.GRAY), null, 150,
                 DialogAction.customClick((view, aud) -> Bukkit.getScheduler().runTask(pl, () -> { history.remove(p.getUniqueId()); open(p); }), ONCE)));
-        String[][] ideas = en ? new String[][]{{"✦", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}, {"★", "What's new on the server?"}}
-                : new String[][]{{"✦", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}, {"★", "Co je na serveru nového?"}};
+        String[][] ideas = en ? new String[][]{{"♂", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}, {"★", "What's new on the server?"}}
+                : new String[][]{{"♂", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}, {"★", "Co je na serveru nového?"}};
         for (String[] i : ideas) l.add(ActionButton.create(Component.text(i[0] + " ", net.kyori.adventure.text.format.TextColor.color(0x7fdcff)).append(Component.text(i[1], NamedTextColor.WHITE)), null, 150,
                 DialogAction.customClick((view, aud) -> Bukkit.getScheduler().runTask(pl, () -> ask(p, i[1])), ONCE)));
         return l;
@@ -336,8 +336,8 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         ChatFree.send(p, U.raw(""));
         ChatFree.send(p, U.raw(en ? "   &f&lHi! What would you like to ask?" : "   &f&lAhoj! Na co se chceš zeptat?"));
         ChatFree.send(p, U.raw(""));
-        String[][] ideas = en ? new String[][]{{"✦", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}}
-                : new String[][]{{"✦", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}};
+        String[][] ideas = en ? new String[][]{{"♂", "How do I play Mars City?"}, {"✎", "How do I get a pet?"}, {"➜", "Help me with my quests"}}
+                : new String[][]{{"♂", "Jak se hraje Mars City?"}, {"✎", "Jak získám peta?"}, {"➜", "Pomoz mi s úkolem"}};
         for (String[] i : ideas) ChatFree.send(p, Component.text("   ").append(chip(i[0], i[1], "/ai " + i[1], true, en ? "Click to ask" : "Klikni a zeptej se")));
         ChatFree.send(p, U.raw(""));
         ChatFree.send(p, Component.text("   ").append(chip("✍", en ? "Ask anything…                    " : "Zeptej se na cokoliv…          ", "/ai ", false, en ? "Click and type your question" : "Klikni a napiš otázku")));

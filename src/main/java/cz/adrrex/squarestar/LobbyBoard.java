@@ -44,8 +44,14 @@ public final class LobbyBoard implements Listener {
     private void draw(Player p, Scoreboard sb) {
         var old = sb.getObjective("ssl");
         if (old != null) old.unregister();
-        int hue = tick; String[] tc = {"&6", "&e", "&6", "&e"};
-        var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, U.c(Lang.t(p, "&6&l✦ " + tc[hue % 4] + "&lSQUARE" + tc[(hue + 1) % 4] + "&lSTAR &6&l✦")));
+        net.kyori.adventure.text.Component title;
+        if (pl.ranks.hasPack(p)) {   // Mars ikonka + logo SquareStar z resource packu
+            var f = net.kyori.adventure.key.Key.key("squarestar", "ranks");
+            title = net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                    .append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.text("\ue100").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE))
+                    .append(net.kyori.adventure.text.Component.text(" ")).append(net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+        } else title = U.c(Lang.t(p, "&c♂ &6&lSQUARE&e&lSTAR &c♂"));
+        var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, title);
         o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
         o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         boolean en = Lang.en(p);
@@ -53,12 +59,12 @@ public final class LobbyBoard implements Listener {
         int lvl = pl.levels.level(p);
         int xp = pl.levels.xp(p), spent = 0; for (int i = 1; i < lvl; i++) spent += Levels.need(i);
         int need = Math.max(1, Levels.need(lvl)), cur = Math.max(0, Math.min(need, xp - spent)), f = cur * 10 / need;
-        String sep = "&8&m                      ";
+        String sep = "&4&m  &c&m  &6&m  &e&m    &6&m  &c&m  &4&m  ";
         List<net.kyori.adventure.text.Component> l = new ArrayList<>();
-        l.add(U.c("&8" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8• &a● &f" + on + " &7online"));
+        l.add(U.c("&6" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8• &a● &f" + on + " &7online"));
         l.add(U.c(sep));
         l.add(U.c("&7" + (en ? "Rank" : "Rank") + " &8» ").append(pl.ranks.badge(p)));
-        l.add(U.c("&b✦ &f" + (en ? "Level " : "Level ") + "&b" + lvl + " &8[&a" + "▮".repeat(f) + "&7" + "▯".repeat(10 - f) + "&8]"));
+        l.add(U.c("&b◆ &f" + (en ? "Level " : "Level ") + "&b" + lvl + " &8[&a" + "▮".repeat(f) + "&7" + "▯".repeat(10 - f) + "&8]"));
         l.add(U.c("&6" + Coins.ICON + " &f" + (en ? "Coins " : "Mince ") + "&6" + pl.coins.get(p)));
         l.add(U.c(" "));
         if (pl.progress != null) {
@@ -70,7 +76,7 @@ public final class LobbyBoard implements Listener {
         if (pl.party != null && pl.party.of(p) != null && pl.party.of(p).members.size() > 1) l.add(U.c("&9👥 &f" + (en ? "Party " : "Parta ") + "&9" + pl.party.of(p).members.size()));
         l.add(U.c("&a▶ &f" + (en ? "In games " : "Ve hrách ") + "&e" + pl.games.activePlayers()));
         l.add(U.c(sep + "&r"));
-        l.add(U.c("&e&lSQUARESTAR &7" + (en ? "on Mars" : "na Marsu")));
+        l.add(U.c("&c♂ &6&lSQUARESTAR &c" + (en ? "on Mars" : "na Marsu")));
         int sc = l.size(), i = 0;
         for (var c : l) { var sc2 = o.getScore("§" + Integer.toHexString(i / 16) + "§" + Integer.toHexString(i % 16) + "§r"); sc2.customName(c); sc2.setScore(sc--); i++; }
     }

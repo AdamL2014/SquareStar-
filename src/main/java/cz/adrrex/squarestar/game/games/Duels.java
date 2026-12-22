@@ -98,7 +98,7 @@ public final class Duels extends Game {
 
     private String scoreLine() {
         StringBuilder sb = new StringBuilder();
-        for (Player p : players) { if (sb.length() > 0) sb.append("  ✦  "); sb.append(p.getName()).append(' ').append(wins.getOrDefault(p, 0)); }
+        for (Player p : players) { if (sb.length() > 0) sb.append("  ♂  "); sb.append(p.getName()).append(' ').append(wins.getOrDefault(p, 0)); }
         return sb.toString();
     }
 

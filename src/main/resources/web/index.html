@@ -1561,7 +1561,7 @@ function startStage(canvas) {
     play(id) { emote = RIG.anims[id] ? id : null; t0 = performance.now(); api.emoteId = id; },
     stop() { run = false; }, resume() { if (!run) { run = true; requestAnimationFrame(frame); } },
   };
-  const SYM = { dance: "♪", twerk: "♫", love: "❤", sleep: "z", gg: "GG", clap: "✦", rage: "⚡", hi: "✌", cheer: "★", bow: "✦", rocket: "▲", spin: "★" };
+  const SYM = { dance: "♪", twerk: "♫", love: "❤", sleep: "z", gg: "GG", clap: "♂", rage: "⚡", hi: "✌", cheer: "★", bow: "♂", rocket: "▲", spin: "★" };
   function frame(now) {
     if (!run) return;
     const W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
@@ -2764,7 +2764,7 @@ function price(id) {
 }
 ITEMS.forEach((i) => { i.price = price(i.id); i.r = i.price < 0 ? "a" : i.price >= 300 ? "l" : i.price >= 150 ? "e" : i.price >= 100 ? "v" : "b"; });
 /* emoty ze serveru (/emote) */
-const EMO_SYM = { cheer: "★", hi: "HI", dance: "♪", twerk: "♫", spin: "↻", sleep: "z", swim: "≈", fly: "➶", sit: "⌐", dead: "☠", bow: "✦", gg: "GG", love: "❤", clap: "✦✦", rage: "⚡", rocket: "▲" };
+const EMO_SYM = { cheer: "★", hi: "HI", dance: "♪", twerk: "♫", spin: "↻", sleep: "z", swim: "≈", fly: "➶", sit: "⌐", dead: "☠", bow: "♂", gg: "GG", love: "❤", clap: "♂♂", rage: "⚡", rocket: "▲" };
 const EMOTES = [["Jásání", "cheer"], ["Mávání", "hi"], ["Tanec", "dance"], ["Twerk", "twerk"], ["Tornádo", "spin"], ["Spaní", "sleep"], ["Plavání vzduchem", "swim"], ["Letadlo", "fly"], ["Sednout", "sit"], ["Mrtvý (naoko)", "dead"], ["Poklona", "bow"], ["GG", "gg"], ["Láska", "love"], ["Tleskání", "clap"], ["Vztek", "rage"], ["Odlet na Mars", "rocket"]];
 
 const RAR = { b: ["Běžné", "#9aa3b5"], v: ["Vzácné", "#3ddc84"], e: ["Epické", "#b06bff"], l: ["Legendární", "#ffc83d"], a: ["Advent", "#5ee7ff"] };
@@ -2793,7 +2793,7 @@ function renderGrid() {
   let html = "", n = 0;
   if (W.tab === "emoty") {
     const l = EMOTES.filter(([x]) => !q || x.toLowerCase().includes(q)); n = l.length;
-    html = l.map(([x, p]) => { const own = W.ownEm.has(x); return `<button class="wc emote" style="--rc:#ff8a1f" data-wd="emote" data-v="${esc(x)}"><span class="wc-r">Emote</span><div class="wc-art"><i class="wc-glow"></i><span class="emo">${EMO_SYM[p] || "✦"}</span></div><b>${esc(x)}</b><span class="wc-foot"><em>Zahrát · /emote ${esc(p)}</em></span></button>`; }).join("");
+    html = l.map(([x, p]) => { const own = W.ownEm.has(x); return `<button class="wc emote" style="--rc:#ff8a1f" data-wd="emote" data-v="${esc(x)}"><span class="wc-r">Emote</span><div class="wc-art"><i class="wc-glow"></i><span class="emo">${EMO_SYM[p] || "♂"}</span></div><b>${esc(x)}</b><span class="wc-foot"><em>Zahrát · /emote ${esc(p)}</em></span></button>`; }).join("");
   } else if (W.tab === "outfity") {
     n = W.outfits.length;
     html = W.outfits.map((o, i) => `<button class="wc outfit${i === W.oi ? " sel" : ""}" style="--rc:#5ee7ff" data-wd="outfit" data-v="${i}"><span class="wc-r">Outfit</span><div class="wc-art mini"><i class="wc-glow"></i>${Object.values(o.eq).slice(0, 4).map((id) => sprite(item(id).sp, colOf(item(id)))).join("") || "<em>prázdný</em>"}</div><b>${esc(o.name)}</b><span class="wc-foot"><em>${Object.keys(o.eq).length} věci</em></span></button>`).join("");
@@ -2824,7 +2824,7 @@ function renderPanel() {
 
 /* ---------- 3D postava (canvas renderer, modely ze serveru, animace emotů z BetterModel) ---------- */
 let stage = null;
-const SHAPE = { flames: "●", hearts: "❤", notes: "♪", sparkle: "✦", snow: "❄" };
+const SHAPE = { flames: "●", hearts: "❤", notes: "♪", sparkle: "♂", snow: "❄" };
 const spriteImg = new Map();
 function petImg(it) {
   const k = it.id; if (spriteImg.has(k)) return spriteImg.get(k);
@@ -2839,7 +2839,7 @@ function renderRig() {
     hat: hat ? { model: hat.model } : null,
     
     balloon: e.balonek ? item(e.balonek).model : null,
-    trail: tr ? { id: tr.id.slice(6), shape: SHAPE[tr.sp] || "✦", color: colOf(tr) } : null,
+    trail: tr ? { id: tr.id.slice(6), shape: SHAPE[tr.sp] || "♂", color: colOf(tr) } : null,
     aura: e.aura ? { id: e.aura.split(":")[1], color: colOf(item(e.aura)) } : null,
   });
 }

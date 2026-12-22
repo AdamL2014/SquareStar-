@@ -98,7 +98,7 @@ public final class Intro implements Listener {
         p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.6f);
         p.playSound(p, Sound.MUSIC_DISC_OTHERSIDE, SoundCategory.RECORDS, 0.8f, 1f);   // „filmová“ hudba na pozadí – doznívá i po skončení intra
         musicUntil.put(p.getUniqueId(), System.currentTimeMillis() + 195_000L);
-        var bar = net.kyori.adventure.bossbar.BossBar.bossBar(U.c("&6&l✦ &e&lSQUARE&c&lSTAR &6&l✦"), 0f, net.kyori.adventure.bossbar.BossBar.Color.RED, net.kyori.adventure.bossbar.BossBar.Overlay.PROGRESS);
+        var bar = net.kyori.adventure.bossbar.BossBar.bossBar(U.c("&6&l♂ &e&lSQUARE&c&lSTAR &6&l♂"), 0f, net.kyori.adventure.bossbar.BossBar.Color.RED, net.kyori.adventure.bossbar.BossBar.Overlay.PROGRESS);
         bars.put(p.getUniqueId(), bar); p.showBossBar(bar);
         final int total = shots.stream().mapToInt(x -> x.ticks).sum();
         BukkitRunnable r = new BukkitRunnable() {

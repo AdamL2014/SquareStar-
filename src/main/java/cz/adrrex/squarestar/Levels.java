@@ -26,9 +26,9 @@ public final class Levels {
         if (pl.stats != null) pl.stats.setXp(p, xp(p));
         if (!quiet) U.msg(p, "&b+" + amount + " XP &7(" + why + ") &8| &7Level &e" + after + " &8(" + rest(p) + "/" + need(after) + ")");
         if (after > before) {
-            U.title(p, "&6&l✦ LEVEL " + after + " ✦", "&eNový level! Jen tak dál!");
+            U.title(p, "&6&l♂ LEVEL " + after + " ♂", "&eNový level! Jen tak dál!");
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1.4f);
-            U.all("&6✦ &e" + p.getName() + " &7dosáhl &6levelu " + after + "&7!");
+            U.all("&6♂ &e" + p.getName() + " &7dosáhl &6levelu " + after + "&7!");
             if (pl.coins != null) pl.coins.add(p, 20, "nový level");
             // každých 5 levelů bonusový klíč
             if (after % 5 == 0) {
@@ -58,6 +58,6 @@ public final class Levels {
     public String tag(Player p) {
         int l = level(p);
         String c = l >= 50 ? "&c" : l >= 30 ? "&6" : l >= 20 ? "&d" : l >= 10 ? "&b" : "&7";
-        return "&8[" + c + "✦" + l + "&8] ";
+        return "&8[" + c + "◆" + l + "&8] ";
     }
 }

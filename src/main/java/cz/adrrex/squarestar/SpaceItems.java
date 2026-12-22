@@ -37,7 +37,7 @@ public final class SpaceItems implements Listener {
         add("plasma_sword", Material.IRON_SWORD, "&5&lPlazmový meč", null, "&7Zapálí nepřítele plazmou");
         add("moon_rock", Material.FLINT, "&7&lMěsíční kámen", null, "&7Pravý klik: krátce se vzneseš");
         add("space_ration", Material.COOKED_BEEF, "&e&lVesmírná porce", null, "&7Jídlo astronautů");
-        add("star_shard", Material.AMETHYST_SHARD, "&e&l✦ Hvězdný úlomek", null, "&7Vzácný sběratelský kousek");
+        add("star_shard", Material.AMETHYST_SHARD, "&e&l♂ Hvězdný úlomek", null, "&7Vzácný sběratelský kousek");
         add("black_hole", Material.ECHO_SHARD, "&5&l◉ Mini černá díra", null, "&7Pravý klik: hodíš ji před sebe", "&7Přitáhne a podrží hráče!", "&7Zničíš ji úderem, jinak zmizí za &e20 s");
     }
 

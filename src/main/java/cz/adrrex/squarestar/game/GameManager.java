@@ -103,7 +103,7 @@ public final class GameManager implements Listener {
     private boolean tiles(Player p) {
         if (cz.adrrex.squarestar.Ranks.bedrock(p) || !cz.adrrex.squarestar.Gui.enabled) return false;
         MenuHolder h = new MenuHolder();
-        h.inv = Bukkit.createInventory(h, 54, cz.adrrex.squarestar.Gui.selector(cz.adrrex.squarestar.Lang.t(p, "&f&l✦ Minihry na Marsu")));
+        h.inv = Bukkit.createInventory(h, 54, cz.adrrex.squarestar.Gui.selector(cz.adrrex.squarestar.Lang.t(p, "&f&l♂ Minihry na Marsu")));
         Cat[] cats = Cat.values();
         ItemStack[] icons = new ItemStack[6]; String[] tags = new String[6];
         icons[0] = U.item(Material.DIAMOND_SWORD, 1, "&c&l⚔ PvP", "&71v1, všichni proti všem, 5v5, 10v10, sumo", "&7Celkem hraje: &e" + playingPvp(), "", "&e▶ Klikni pro výběr režimu");
@@ -131,7 +131,7 @@ public final class GameManager implements Listener {
         if (tiles(p)) return;
         if (menuDialog(p)) return;
         MenuHolder h = new MenuHolder();
-        h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, "&f&l✦ Minihry na Marsu")));
+        h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, "&f&l♂ Minihry na Marsu")));
         // PvP = podmenu (stejně jako dřív)
         ItemStack pv = U.item(Material.DIAMOND_SWORD, 1, "&c&l⚔ PvP", "&7Vyber si, jaké PvP chceš:", "&f1v1&7, &fvšichni proti všem&7, &f5v5&7, &f10v10&7, &fsumo", "",
                 "&7Celkem hraje: &e" + playingPvp(), "", "&e▶ Klikni pro výběr režimu");
@@ -192,7 +192,7 @@ public final class GameManager implements Listener {
             GameType last = lastType.get(p.getUniqueId());
             if (last != null) btn.add(dbtn(p, "&b&l↻ Znovu: &f" + last.display, null, 170, () -> join(p, last)));
             var d = io.papermc.paper.dialog.Dialog.create(f -> f.empty()
-                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l✦ Minihry na Marsu"))).canCloseWithEscape(true)
+                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l♂ Minihry na Marsu"))).canCloseWithEscape(true)
                             .body(java.util.List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Vyber si, co chceš hrát.")), 360))).build())
                     .type(io.papermc.paper.registry.data.dialog.type.DialogType.multiAction(btn,
                             io.papermc.paper.registry.data.dialog.ActionButton.create(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Zavřít")), null, 120, null), 2)));

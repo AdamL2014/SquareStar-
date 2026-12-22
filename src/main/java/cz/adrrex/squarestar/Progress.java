@@ -207,7 +207,7 @@ public final class Progress implements CommandExecutor, Listener {
         h.inv = Bukkit.createInventory(h, 45, Gui.title(45, Lang.t(p, "&f&l★ Profil – " + p.getName())));
         int games = pl.stats.get(p, "games"), wins = pl.stats.get(p, "wins"), kills = pl.stats.get(p, "kills");
         ItemStack head = U.item(Material.PLAYER_HEAD, 1, "&e&l" + p.getName(),
-                "&7Level: &b✦" + pl.levels.level(p), "&7Mince: &6" + pl.coins.get(p) + " " + Coins.ICON, "",
+                "&7Level: &b◆" + pl.levels.level(p), "&7Mince: &6" + pl.coins.get(p) + " " + Coins.ICON, "",
                 "&7Odehrané hry: &f" + games, "&7Výhry: &a" + wins + " &8(" + (games == 0 ? 0 : wins * 100 / games) + " %)", "&7Vyřazení hráči: &c" + kills,
                 "&7Úspěchy: &e" + achCount(p) + "/" + ACHS.length, "&7Série denních odměn: &d" + streak(p));
         if (head.getItemMeta() instanceof SkullMeta sm) { sm.setOwningPlayer(p); head.setItemMeta(sm); }
@@ -231,7 +231,7 @@ public final class Progress implements CommandExecutor, Listener {
         }
         h.inv.setItem(31, U.tag(U.item(Material.GOLDEN_HELMET, 1, "&e&l🏆 Úspěchy", "&7Splněno: &e" + achCount(p) + "/" + ACHS.length, "", "&eKlikni pro zobrazení"), "ss_prof", "ach"));
         h.inv.setItem(30, U.tag(U.item(Material.EMERALD, 1, "&a&l" + Coins.ICON + " Obchod", "&eKlikni pro otevření"), "ss_prof", "shop"));
-        h.inv.setItem(32, U.tag(U.item(Material.COMPASS, 1, "&6&l✦ Minihry", "&eKlikni pro otevření"), "ss_prof", "games"));
+        h.inv.setItem(32, U.tag(U.item(Material.COMPASS, 1, "&6&l♂ Minihry", "&eKlikni pro otevření"), "ss_prof", "games"));
         // další funkce bez příkazů (pro hráče bez chatu)
         h.inv.setItem(37, U.tag(U.item(Material.CAKE, 1, "&9&lParta", "&7Hraj s kamarády", "&eKlikni pro otevření"), "ss_prof", "party"));
         h.inv.setItem(38, U.tag(U.item(Material.NAME_TAG, 1, "&d&lEmoty", "&7Zamávej, tancuj, oslavuj", "&eKlikni pro otevření"), "ss_prof", "emotes"));

@@ -92,6 +92,7 @@ public final class Ranks implements Listener {
         return U.c("&8[" + r.color + r.name() + "&8] ");
     }
     /** odznak ranku pro tabuli: obrázek, kdo odmítl resource pack, dostane text */
+    public boolean hasPack(Player p) { return !declined.contains(p.getUniqueId()); }
     public Component badge(Player p) {
         Rank r = of(p);
         return declined.contains(p.getUniqueId()) ? U.c(r.color + r.name()) : glyphBadge(r);
@@ -167,7 +168,7 @@ public final class Ranks implements Listener {
         Component logo = Component.text(String.valueOf((char) 0xE100)).font(FONT).color(NamedTextColor.WHITE);
         String line = "&8&m                                          ";
         Component header = Component.text("\n")
-                .append(!declined.contains(p.getUniqueId()) ? logo : wave("✦ SQUARESTAR ✦", tabTick, true))
+                .append(!declined.contains(p.getUniqueId()) ? logo : wave("♂ SQUARESTAR ♂", tabTick, true))
                 .append(U.c("\n" + (en ? "&7Minigames on Mars &8• &blow gravity" : "&7Minihry na Marsu &8• &bnízká gravitace") + "\n" + line + "\n"))
                 .append(U.c("&7" + (en ? "Rank" : "Rank") + ": " + r.color + r.name() + "  &8│  &7Level: &e" + lvl + "  &8│  &6" + Coins.ICON + " &e" + pl.coins.get(p) + "\n"))
                 .append(U.c("&7" + (en ? "Played" : "Odehráno") + ": &b" + playtime(p, false) + "\n"))
