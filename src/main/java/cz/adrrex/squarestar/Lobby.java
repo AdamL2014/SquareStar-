@@ -900,7 +900,7 @@ public final class Lobby implements Listener {
             {Material.RAW_IRON_BLOCK, -0.38f, 0.28f, -0.55f, 0.55f, 0.4f, 0.55f}, {Material.COPPER_ORE, 0.0f, 0.28f, 0.05f, 0.45f, 0.45f, 0.45f}, {Material.REDSTONE_ORE, -0.4f, 0.28f, 0.1f, 0.4f, 0.35f, 0.45f},
             {Material.BLACKSTONE, -0.5f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f},
             {Material.BLACKSTONE, -0.5f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}};
-        for (Object[] o : cp) { var d0 = pl.mars.spawn(c0, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(59); d.setViewRange(0.5f);
+        for (Object[] o : cp) { var d0 = pl.mars.spawn(c0, org.bukkit.entity.BlockDisplay.class, d -> { d.setTeleportDuration(59); d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(59); d.setViewRange(0.5f);
                 d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f((float) o[1], (float) o[2], (float) o[3]), new org.joml.Quaternionf(), new org.joml.Vector3f((float) o[4], (float) o[5], (float) o[6]), new org.joml.Quaternionf())); });
             cartParts.add(d0); }
         if (minerTask != null) minerTask.cancel();
