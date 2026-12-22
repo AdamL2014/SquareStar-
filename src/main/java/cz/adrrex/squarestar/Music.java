@@ -61,9 +61,9 @@ public final class Music implements CommandExecutor, Listener {
             new Track("bounce", "squarestar:music.bounce", "Bounce – fingerspit", 235, Material.MUSIC_DISC_STAL),
             new Track("flurry", "squarestar:music.flurry", "Flurry – Hyper Potions", 155, Material.MUSIC_DISC_MELLOHI),
             new Track("calm4", "squarestar:music.calm4", "Magnetic Circuit (calm4) – Notch", 194, Material.MUSIC_DISC_11));
-    private static final List<String> AUTO = List.of("far", "relic", "otherside", "mall", "precipice", "creator");
+    private static final List<String> AUTO = List.of("far", "relic", "mall", "precipice", "creator");
     /** o Vánocích: vlastní vánoční písničky střídané s klidnými deskami */
-    private static final List<String> AUTO_XMAS = List.of("xmas1", "far", "xmas2", "otherside");
+    private static final List<String> AUTO_XMAS = List.of("xmas1", "far", "xmas2");
     private static final int[] SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40};
 
     private static Track track(String id) { for (Track t : CAT) if (t.id.equals(id)) return t; return null; }

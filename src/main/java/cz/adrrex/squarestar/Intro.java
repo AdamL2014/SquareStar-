@@ -35,24 +35,29 @@ public final class Intro implements Listener {
         List<Shot> l = new ArrayList<>();
         // 1) kosmický příjezd k planetě
         l.add(new Shot(new double[][]{{0, y + 240, -200}, {0, y + 160, -125}, {10, y + 100, -72}, {16, y + 70, -45}},
-                new double[][]{{0, y + 40, 20}, {0, y + 40, 20}, {0, y + 30, 10}, {0, y + 20, 5}}, 120,
+                new double[][]{{0, y + 40, 20}, {0, y + 40, 20}, {0, y + 30, 10}, {0, y + 20, 5}}, 70,
                 "Rok 2087. Lidstvo přistálo na Marsu…", "Year 2087. Humanity has landed on Mars…", "&6&lSQUARE&c&lSTAR", "&7Minihry na Marsu"));
         // 2) oblet kopule po kruhu (po cestě proletí UFO)
         double[][] op = new double[7][], ol = new double[7][];
         for (int i = 0; i < 7; i++) { double a2 = Math.toRadians(200 + i * 22); op[i] = new double[]{Math.cos(a2) * 64, y + 34 + i * 1.5, Math.sin(a2) * 64}; ol[i] = new double[]{0, y + 10, 0}; }
-        l.add(new Shot(op, ol, 140, "Rudá planeta. Nízká gravitace.", "The red planet. Low gravity.", "&c&lMARS", "&7Nízká gravitace"));
+        l.add(new Shot(op, ol, 60, "Rudá planeta. Nízká gravitace.", "The red planet. Low gravity.", "&c&lMARS", "&7Nízká gravitace"));
         // 3) nízký přelet kaňonem
         l.add(new Shot(new double[][]{{-90, y + 9, -62}, {-58, y + 6, -50}, {-30, y + 9, -38}, {-8, y + 5, -34}},
-                new double[][]{{-60, y + 6, -52}, {-32, y + 7, -40}, {-8, y + 6, -26}, {0, y + 6, -18}}, 110,
+                new double[][]{{-60, y + 6, -52}, {-32, y + 7, -40}, {-8, y + 6, -26}, {0, y + 6, -18}}, 55,
                 "Tady se nezávodí o čas. Závodí se o slávu.", "Here you don't race the clock. You race for glory.", "&e&lZÁVODY", "&7Rovery &8• &7Parkour &8• &7PvP"));
         // 4) průjezd vchodem do kopule
         l.add(new Shot(new double[][]{{0.5, y + 2.4, -66}, {0.5, y + 2.4, -34}, {0.5, y + 2.6, -13}, {0.5, y + 4, -2}},
-                new double[][]{{0.5, y + 3, 10}, {0.5, y + 3, 10}, {0.5, y + 3.5, 14}, {2, y + 6, 14}}, 120,
+                new double[][]{{0.5, y + 3, 10}, {0.5, y + 3, 10}, {0.5, y + 3.5, 14}, {2, y + 6, 14}}, 55,
                 "Vítej v kopuli SquareStar.", "Welcome to the SquareStar dome.", "&b&lKOPULE", "&718 miniher a herna"));
         // 5) jeřábový záběr okolo stromu a středu
         l.add(new Shot(new double[][]{{0.5, y + 4, -3}, {-12, y + 9, 6}, {-3, y + 14, 17}, {15, y + 11, 13}, {13, y + 4, 0}},
-                new double[][]{{6, y + 5, 5}, {6, y + 6, 5}, {8, y + 6, 5}, {4, y + 6, 4}, {0.5, y + 3, 0}}, 120,
+                new double[][]{{6, y + 5, 5}, {6, y + 6, 5}, {8, y + 6, 5}, {4, y + 6, 4}, {0.5, y + 3, 0}}, 70,
                 "Vyber si hru a ukaž, co v tobě je!", "Pick a game and show what you've got!", "&a&lZAČNI HRÁT", "&7Vyber si hru"));
+        // 6) rychlý nízký průlet přes střed, 7) stoupák nad lobby (trailer)
+        l.add(new Shot(new double[][]{{-34, y + 3, 6}, {-8, y + 2.5, 6}, {14, y + 3.5, 6}, {36, y + 5, 6}},
+                new double[][]{{-10, y + 3, 6}, {12, y + 3, 6}, {34, y + 4, 6}, {60, y + 6, 6}}, 40, "Hraj s kamarády.", "Play with friends.", "&d&lSPOLU", "&7Hraj s kamarády"));
+        l.add(new Shot(new double[][]{{0.5, y + 2, -10}, {0.5, y + 14, -10}, {0.5, y + 34, -9}, {0.5, y + 60, -6}},
+                new double[][]{{0.5, y + 8, 6}, {0.5, y + 18, 6}, {0.5, y + 30, 4}, {0.5, y + 30, 0}}, 50, "SquareStar. Tvůj Mars.", "SquareStar. Your Mars.", "&6&lSQUARE&c&lSTAR", "&7na Marsu"));
         return l;
     }
 
@@ -96,8 +101,6 @@ public final class Intro implements Listener {
         boolean en = Lang.en(p);
         p.stopSound(SoundCategory.RECORDS);
         p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.6f);
-        p.playSound(p, Sound.MUSIC_DISC_OTHERSIDE, SoundCategory.RECORDS, 0.8f, 1f);   // „filmová“ hudba na pozadí – doznívá i po skončení intra
-        musicUntil.put(p.getUniqueId(), System.currentTimeMillis() + 195_000L);
         var bar = net.kyori.adventure.bossbar.BossBar.bossBar(U.c("&6&l♂ &e&lSQUARE&c&lSTAR &6&l♂"), 0f, net.kyori.adventure.bossbar.BossBar.Color.RED, net.kyori.adventure.bossbar.BossBar.Overlay.PROGRESS);
         bars.put(p.getUniqueId(), bar); p.showBossBar(bar);
         final int total = shots.stream().mapToInt(x -> x.ticks).sum();
@@ -162,6 +165,7 @@ public final class Intro implements Listener {
         pl.lobby.giveItems(p);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1.2f);
         fireworks(p);
+
         afterIntro(p);
     }
     private void fireworks(Player p) {

@@ -1058,18 +1058,39 @@ public final class Lobby implements Listener {
             d.text(U.c("&b&l🚀 VELKÁ RAKETA\n&7Klikni a nastup &8→ &aSurvival")); d.setBackgroundColor(Color.fromARGB(140, 10, 10, 20)); d.setViewRange(2f); });
         flying = false; boardCd = -1;
     }
+    // interiér rakety: kabina postavená daleko od lobby, hráč v ní vidí odpočet; start se točí jako filmová scéna zvenku
+    private static final int CKX = -420, CKZ = 420;
+    private final java.util.Map<java.util.UUID, GameMode> riders = new java.util.HashMap<>(); private boolean cockpitBuilt;
+    private Location cockpitLoc() { return new Location(pl.mars, CKX + 0.5, Y + 1, CKZ + 0.5, 180f, 8f); }
+    private void buildCockpit() {
+        if (cockpitBuilt) return; cockpitBuilt = true;
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) for (int y = 0; y <= 6; y++) {
+            boolean wall = Math.abs(x) == 5 || Math.abs(z) == 5, floor = y == 0, roof = y == 6; Material m = Material.AIR;
+            if (floor) m = ((x + z) & 1) == 0 ? Material.SMOOTH_STONE : Material.POLISHED_DEEPSLATE;
+            else if (roof) m = (Math.abs(x) <= 1 || Math.abs(z) <= 1) ? Material.SEA_LANTERN : Material.IRON_BLOCK;
+            else if (wall) m = z == -5 && y >= 2 && y <= 5 && Math.abs(x) <= 4 ? Material.LIGHT_BLUE_STAINED_GLASS : (y == 1 || y == 5 ? Material.BLACKSTONE : Material.WHITE_CONCRETE);
+            pl.mars.getBlockAt(CKX + x, Y + y, CKZ + z).setType(m, false); }
+        for (int x = -3; x <= 3; x++) { pl.mars.getBlockAt(CKX + x, Y + 1, CKZ - 4).setType(Material.DEEPSLATE_TILES, false);
+            pl.mars.getBlockAt(CKX + x, Y + 2, CKZ - 4).setType(x % 2 == 0 ? Material.REDSTONE_LAMP : Material.COMPARATOR, false);
+            if (x % 2 == 0) { var bd = (org.bukkit.block.data.Lightable) Material.REDSTONE_LAMP.createBlockData(); bd.setLit(true); pl.mars.getBlockAt(CKX + x, Y + 2, CKZ - 4).setBlockData(bd, false); } }
+        for (int x : new int[]{-2, 0, 2}) { var st = (org.bukkit.block.data.type.Stairs) Material.QUARTZ_STAIRS.createBlockData(); st.setFacing(org.bukkit.block.BlockFace.NORTH);
+            pl.mars.getBlockAt(CKX + x, Y + 1, CKZ + 1).setBlockData(st, false); }
+        for (int x : new int[]{-4, 4}) for (int z : new int[]{-3, 0, 3}) pl.mars.getBlockAt(CKX + x, Y + 3, CKZ + z).setType(Material.SEA_LANTERN, false);
+    }
     private void board(Player p) {
         if (flying) { U.bar(p, Lang.en(p) ? "&cThe rocket is already flying." : "&cRaketa už letí."); return; }
-        for (var st : seats) if (st.getPassengers().contains(p)) return;
-        Location l = rocketBase().add(0, 5.5, 0); l.setYaw(p.getLocation().getYaw());
-        var seat = pl.mars.spawn(l, org.bukkit.entity.ArmorStand.class, a -> { a.setInvisible(true); a.setMarker(true); a.setGravity(false); a.setPersistent(false); a.addScoreboardTag("ss_rkd"); });
-        seat.addPassenger(p); seats.add(seat);
+        if (riders.containsKey(p.getUniqueId())) return;
+        buildCockpit();
+        riders.put(p.getUniqueId(), p.getGameMode() == GameMode.SPECTATOR ? GameMode.ADVENTURE : p.getGameMode());
+        p.setGameMode(GameMode.ADVENTURE); p.teleport(cockpitLoc());
         p.playSound(p, Sound.BLOCK_IRON_DOOR_CLOSE, 1, 1);
         if (boardCd < 0) { boardCd = 10;
             Bukkit.getScheduler().runTaskTimer(pl, t -> {
-                seats.removeIf(st -> { if (!st.isValid() || st.getPassengers().isEmpty()) { st.remove(); return true; } return false; });
-                if (seats.isEmpty()) { t.cancel(); boardCd = -1; return; }
-                if (boardCd > 0) { for (var st : seats) for (var e : st.getPassengers()) if (e instanceof Player q) { U.title(q, "&c&l" + boardCd, Lang.en(q) ? "&7Hold on – liftoff soon" : "&7Drž se – start za chvíli"); q.playSound(q, Sound.BLOCK_NOTE_BLOCK_HAT, 1, boardCd <= 3 ? 1.6f : 1f); }
+                riders.keySet().removeIf(u -> { Player q = Bukkit.getPlayer(u); return q == null || !q.isOnline(); });
+                if (riders.isEmpty()) { t.cancel(); boardCd = -1; return; }
+                if (boardCd > 0) { for (var u : riders.keySet()) { Player q = Bukkit.getPlayer(u); if (q == null) continue; Location c = cockpitLoc(); c.setYaw(q.getLocation().getYaw()); c.setPitch(q.getLocation().getPitch()); q.teleport(c);
+                        U.title(q, "&c&l" + boardCd, Lang.en(q) ? "&7Hold on – liftoff soon" : "&7Drž se – start za chvíli"); q.playSound(q, Sound.BLOCK_NOTE_BLOCK_BIT, 1, 0.6f + (10 - boardCd) * 0.12f);
+                        if (boardCd <= 4) q.playSound(q, Sound.ENTITY_WARDEN_HEARTBEAT, 1, 1f); }
                     pl.mars.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, rocketBase(), 14, 3, 0.2, 3, 0.02); boardCd--; return; }
                 t.cancel(); launch(); }, 20, 20); }
     }
@@ -1083,25 +1104,41 @@ public final class Lobby implements Listener {
     @EventHandler public void rocketSeatLeave(org.bukkit.event.entity.EntityDismountEvent e) {
         if (flying && e.getDismounted().getScoreboardTags().contains("ss_rkd")) e.setCancelled(true);   // za letu se nevystupuje
     }
+    @EventHandler public void rocketQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        GameMode gm = riders.remove(e.getPlayer().getUniqueId());
+        if (gm != null) { e.getPlayer().setGameMode(gm); e.getPlayer().teleport(rocketBase().add(0, 0.5, 6)); }
+    }
     private void launch() {
         flying = true; Location base = rocketBase();
+        for (var u : riders.keySet()) { Player q = Bukkit.getPlayer(u); if (q != null) { q.setGameMode(GameMode.SPECTATOR); q.teleport(base.clone().add(14, 3, 14)); } }
         pl.mars.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 3, 0.5f); pl.mars.playSound(base, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 4, 0.4f);
         final int[] k = {0};
         Bukkit.getScheduler().runTaskTimer(pl, task -> {
             k[0]++; double up = k[0] * k[0] * 0.045;
             Location to = base.clone().add(0, up, 0);
             if (rocketD != null && rocketD.isValid()) rocketD.teleport(to);
-            for (var st : seats) if (st.isValid()) st.teleport(to.clone().add(0, 5.5, 0), io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
             Location fl = to.clone().add(0, -0.3, 0);
             pl.mars.spawnParticle(Particle.FLAME, fl, 30, 1.2, 0.3, 1.2, 0.08); pl.mars.spawnParticle(Particle.LARGE_SMOKE, fl, 14, 1.6, 0.4, 1.6, 0.04);
             if (k[0] % 6 == 0) pl.mars.playSound(fl, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 2, 0.6f);
-            if (k[0] == 70) for (var st : seats) for (var en : st.getPassengers()) if (en instanceof Player q) { q.playSound(q, Sound.BLOCK_PORTAL_TRAVEL, 0.7f, 1.2f); U.title(q, "&d&l🌀 PORTÁL", Lang.en(q) ? "&7Heading to survival…" : "&7Letíš do survivalu…"); }
+            // filmová kamera: 1) od země vzhůru, 2) z boku za raketou, 3) zespodu při odletu
+            double ang = Math.toRadians(40 + k[0] * 0.9); double r = k[0] < 40 ? 26 : k[0] < 80 ? 22 : 30;
+            double cy = k[0] < 40 ? 3 : to.getY() + 8 - (k[0] < 80 ? 0 : 12);
+            Location cam = new Location(pl.mars, base.getX() + Math.cos(ang) * r, cy, base.getZ() + Math.sin(ang) * r);
+            Location aim = to.clone().add(0, 12, 0);
+            cam.setDirection(aim.toVector().subtract(cam.toVector()));
+            for (var u : riders.keySet()) { Player q = Bukkit.getPlayer(u); if (q == null) continue; q.teleport(cam);
+                if (k[0] == 70) { q.playSound(q, Sound.BLOCK_PORTAL_TRAVEL, 0.7f, 1.2f); U.title(q, "&d&l🌀 PORTÁL", Lang.en(q) ? "&7Flying over Mars…" : "&7Letíš nad Marsem…"); } }
             if (k[0] > 92) { task.cancel();
                 pl.mars.spawnParticle(Particle.FIREWORK, fl, 120, 3, 3, 3, 0.25);
-                var riders = new java.util.ArrayList<Player>(); for (var st : seats) for (var en : st.getPassengers()) if (en instanceof Player q) riders.add(q);
-                for (var st : seats) st.remove(); seats.clear();
                 if (rocketD != null) rocketD.remove();
-                for (Player q : riders) { q.leaveVehicle(); q.teleport(base.clone().add(0, 0.5, 6)); q.setFallDistance(0); q.spawnParticle(Particle.PORTAL, q.getLocation(), 200, 1, 1, 1, 0.6); pl.survival.enter(q); }
+                for (var en : new java.util.HashMap<>(riders).entrySet()) { Player q = Bukkit.getPlayer(en.getKey()); if (q == null) continue;
+                    q.setGameMode(en.getValue()); q.teleport(base.clone().add(0.5, 70, 8)); q.setFallDistance(0);   // zpět do lobby: seskok s padákem
+                    q.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 20 * 25, 0, false, false, false));
+                    U.title(q, "&b&l🪂 PADÁK", Lang.en(q) ? "&7Safe landing in the lobby" : "&7Bezpečné přistání v lobby"); q.playSound(q, Sound.ITEM_ELYTRA_FLYING, 1, 1);
+                    Bukkit.getScheduler().runTaskTimer(pl, tk -> { if (!q.isOnline() || q.isOnGround() || q.getWorld() != pl.mars) { tk.cancel(); q.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING); return; }
+                        Location c = q.getLocation().add(0, 3.2, 0); for (int i = 0; i < 16; i++) { double a = i * Math.PI / 8; q.getWorld().spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * 1.6, 0.4 * Math.sin(i * 0.8), Math.sin(a) * 1.6), 1, 0, 0, 0, 0, new Particle.DustOptions(i % 2 == 0 ? Color.WHITE : Color.fromRGB(0xE63946), 1.6f)); }
+                        q.getWorld().spawnParticle(Particle.CLOUD, q.getLocation().add(0, 1.8, 0), 1, 0.05, 0.05, 0.05, 0); }, 1, 1);  }
+                riders.clear();
                 Bukkit.getScheduler().runTaskLater(pl, this::standRocket, 200); }
         }, 1, 1);
     }

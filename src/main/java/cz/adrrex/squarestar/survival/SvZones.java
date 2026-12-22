@@ -189,7 +189,7 @@ public final class SvZones implements Listener {
         Bukkit.getScheduler().runTask(pl, () -> {
             if (!m.isValid() || FX.containsKey(m.getUniqueId())) return;
             if (boss) { fx(m, "fx_orb", 1.1f, 0.9f, 0.12f); fx2(m, "fx_ring", 1.9f, -0.2f, -0.08f); return; }
-            switch (m.getType()) { case ZOMBIE -> fx(m, "fx_ring", 0.9f, 0.1f, 0.18f); case SPIDER -> fx(m, "fx_web", 1.6f, -0.35f, 0.12f); case CREEPER -> fx(m, "fx_bolt", 1.3f, 0.2f, 0.3f); default -> {} }
+            switch (m.getType()) { case ZOMBIE -> fx(m, "fx_ring", 0.9f, 0.1f, 0.18f); case CREEPER -> fx(m, "fx_bolt", 1.3f, 0.2f, 0.3f); default -> {} }
         });
     }
     private static final Map<UUID, Object[]> FX = new HashMap<>();   // klíč -> {display, úhel, rychlost, měřítko, výška, mob}
