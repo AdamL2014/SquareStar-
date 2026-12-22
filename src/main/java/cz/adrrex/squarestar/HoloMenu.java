@@ -1,0 +1,78 @@
+package cz.adrrex.squarestar;
+
+import org.bukkit.*;
+import org.bukkit.command.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.bukkit.scheduler.BukkitTask;
+import java.util.*;
+
+/** 3D holografické menu: tlačítka z Display entit se vznášejí před hráčem (vidí je jen on), najetí pohledem je zvětší, klik spustí akci. */
+public class HoloMenu implements Listener, CommandExecutor {
+    private static final String TAG = "ss_holo";
+    private record Tile(Material icon, String cs, String en, String cmd) {}
+    private static final List<Tile> TILES = List.of(
+        new Tile(Material.COMPASS, "Minihry", "Minigames", "hry"), new Tile(Material.GRASS_BLOCK, "Survival", "Survival", "survival"),
+        new Tile(Material.NOTE_BLOCK, "Herna", "Arcade", "herna"), new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly"),
+        new Tile(Material.DIAMOND, "Kosmetika", "Cosmetics", "kosmetika"), new Tile(Material.JUKEBOX, "Hudba", "Music", "hudba"),
+        new Tile(Material.NAME_TAG, "Profil", "Profile", "profil"));
+    private static final class Session { final List<Entity> all = new ArrayList<>(); final Map<UUID, Integer> hit = new HashMap<>(); final List<ItemDisplay> icons = new ArrayList<>(); final List<TextDisplay> labels = new ArrayList<>(); Vector center; World w; int hover = -1; }
+    private final SquareStar pl; private final Map<UUID, Session> sessions = new HashMap<>(); private BukkitTask task;
+
+    public HoloMenu(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); }
+
+    @Override public boolean onCommand(CommandSender s, Command c, String l, String[] a) {
+        if (s instanceof Player p) { if (sessions.containsKey(p.getUniqueId())) close(p); else open(p); } return true;
+    }
+    public void open(Player p) {
+        close(p); boolean en = Lang.en(p); Session se = new Session(); se.w = p.getWorld();
+        Location eye = p.getEyeLocation(); Vector fwd = eye.getDirection().setY(0); if (fwd.lengthSquared() < 1e-6) fwd = new Vector(0, 0, 1); fwd.normalize();
+        Vector right = new Vector(-fwd.getZ(), 0, fwd.getX()).multiply(-1);   // vektor doprava od pohledu
+        Location mid = eye.clone().add(fwd.clone().multiply(3.3)); se.center = mid.toVector();
+        int per = 4;
+        for (int i = 0; i < TILES.size(); i++) {
+            Tile t = TILES.get(i); int row = i / per, col = i % per, inRow = Math.min(per, TILES.size() - row * per);
+            double ox = (col - (inRow - 1) / 2.0) * 1.25, oy = 0.55 - row * 1.35;
+            Location at = mid.clone().add(right.clone().multiply(ox)).add(0, oy, 0);
+            var icon = se.w.spawn(at, ItemDisplay.class, d -> { d.setItemStack(new ItemStack(t.icon)); d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
+                d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); d.setInterpolationDuration(4); scale(d, 0.8f); });
+            var label = se.w.spawn(at.clone().add(0, -0.62, 0), TextDisplay.class, d -> { d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
+                d.text(U.c("&f&l" + (en ? t.en : t.cs))); d.setBackgroundColor(Color.fromARGB(130, 10, 10, 20)); d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); });
+            var hit = se.w.spawn(at.clone().add(0, -0.45, 0), Interaction.class, d -> { d.setInteractionWidth(1.0f); d.setInteractionHeight(1.1f); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG); });
+            for (Entity e : List.of(icon, label, hit)) { p.showEntity(pl, e); se.all.add(e); }
+            se.hit.put(hit.getUniqueId(), i); se.icons.add(icon); se.labels.add(label);
+        }
+        var title = se.w.spawn(mid.clone().add(0, 1.55, 0), TextDisplay.class, d -> { d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
+            d.text(U.c("&6&l♂ SQUARESTAR &8| &7" + (en ? "look and click · Shift = close" : "podívej se a klikni · Shift = zavřít"))); d.setBackgroundColor(Color.fromARGB(150, 10, 10, 20)); d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); });
+        p.showEntity(pl, title); se.all.add(title);
+        sessions.put(p.getUniqueId(), se);
+        p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 1.3f);
+        if (task == null) task = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 2, 2);
+    }
+    private static void scale(Display d, float s) { d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf())); }
+    public void close(Player p) { var se = sessions.remove(p.getUniqueId()); if (se != null) for (Entity e : se.all) e.remove(); if (sessions.isEmpty() && task != null) { task.cancel(); task = null; } }
+    private void tick() {
+        for (UUID u : new ArrayList<>(sessions.keySet())) { Player p = Bukkit.getPlayer(u); var se = sessions.get(u);
+            if (p == null || !p.isOnline() || p.getWorld() != se.w || p.getLocation().toVector().distanceSquared(se.center) > 100) { if (p != null) close(p); else sessions.remove(u); continue; }
+            RayTraceResult r = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 7, 0.15, e -> se.hit.containsKey(e.getUniqueId()));
+            int h = r != null && r.getHitEntity() != null ? se.hit.get(r.getHitEntity().getUniqueId()) : -1;
+            if (h != se.hover) { if (se.hover >= 0) scale(se.icons.get(se.hover), 0.8f); if (h >= 0) { scale(se.icons.get(h), 1.15f); p.playSound(p, Sound.UI_BUTTON_CLICK, 0.4f, 1.6f); } se.hover = h; }
+            if (h >= 0) { se.icons.get(h).setRotation(se.icons.get(h).getLocation().getYaw(), 0); p.spawnParticle(Particle.END_ROD, se.icons.get(h).getLocation().add(0, 0.2, 0), 1, 0.25, 0.25, 0.25, 0.01); }
+        }
+    }
+    private boolean click(Player p, Entity e) {
+        var se = sessions.get(p.getUniqueId()); if (se == null || !e.getScoreboardTags().contains(TAG)) return false;
+        Integer i = se.hit.get(e.getUniqueId()); if (i == null) return true;
+        p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); String cmd = TILES.get(i).cmd; close(p); p.performCommand(cmd); return true;
+    }
+    @EventHandler public void rc(PlayerInteractEntityEvent e) { if (click(e.getPlayer(), e.getRightClicked())) e.setCancelled(true); }
+    @EventHandler public void lc(EntityDamageByEntityEvent e) { if (e.getDamager() instanceof Player p && click(p, e.getEntity())) e.setCancelled(true); }
+    @EventHandler public void sneak(PlayerToggleSneakEvent e) { if (e.isSneaking() && sessions.containsKey(e.getPlayer().getUniqueId())) close(e.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { close(e.getPlayer()); }
+    public void disable() { for (UUID u : new ArrayList<>(sessions.keySet())) { Player p = Bukkit.getPlayer(u); if (p != null) close(p); } }
+}

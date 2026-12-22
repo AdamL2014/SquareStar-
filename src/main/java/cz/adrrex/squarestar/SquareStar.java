@@ -14,6 +14,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.List;
 
 public final class SquareStar extends JavaPlugin {
+    public HoloMenu holoMenu;
     public static SquareStar I;
     public World mars, arenas;
     public U.BlockQueue queue;
@@ -182,6 +183,7 @@ public final class SquareStar extends JavaPlugin {
             U.all(on ? "&c&l⚠ ÚDRŽBA ZAPNUTA &7- na serveru zůstává jen tým." : "&a&l✔ Údržba skončila &7- server je zase otevřený!");
             return true;
         });
+        holoMenu = new HoloMenu(this); var hmc = getCommand("menu"); if (hmc != null) hmc.setExecutor(holoMenu);
         var ec = getCommand("emote"); if (ec != null) { ec.setExecutor(em); ec.setTabCompleter(em); }
         Commands cmd = new Commands(this);
         var pc = getCommand("ss");
