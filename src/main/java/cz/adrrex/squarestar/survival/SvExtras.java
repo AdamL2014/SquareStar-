@@ -488,7 +488,7 @@ public final class SvExtras implements Listener {
         add("backpack", new String[]{"LSL", "LCL", "LLL"}, 'L', Material.LEATHER, 'S', Material.STRING, 'C', Material.CHEST);
         add("rope", new String[]{"S", "S", "S"}, 'S', Material.STRING);
         add("globe", new String[]{" G ", "GMG", " S "}, 'G', Material.GLASS, 'M', Material.MAP, 'S', Material.STICK);
-        add("signpost", new String[]{"PPP", " S ", " S "}, 'P', Material.OAK_PLANKS, 'S', Material.STICK);
+        add("signpost", new String[]{"PSP", " S ", " S "}, 'P', Material.OAK_PLANKS, 'S', Material.STICK);
     }
     private void add(String id, String[] shape, Object... k) {
         NamespacedKey key = new NamespacedKey(pl, "sv_" + id); Bukkit.removeRecipe(key);
