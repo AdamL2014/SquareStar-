@@ -127,7 +127,12 @@ public final class Intro implements Listener {
                 String line = en ? s.en : s.cs;
                 int chars = Math.min(line.length(), Math.max(0, (st - 14) * 2 / 3));
                 if (chars > 0 && st < s.ticks - 10) U.bar(p, "&f&o" + line.substring(0, chars) + (chars < line.length() ? "&7▌" : ""));
-                if (t % 20 == 0) p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.5f, 0.7f + (shot * 0.1f));
+                if (t % 20 == 0) p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.35f, 0.7f + (shot * 0.1f));
+                // filmový podkres: hluboký dron, tep, nájezd (riser) před střihem a úder na začátku záběru
+                if (t % 80 == 0) { p.playSound(p, Sound.BLOCK_BEACON_AMBIENT, SoundCategory.AMBIENT, 0.7f, 0.5f); p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.6f, 0.6f); }
+                if (t % 40 == 20) p.playSound(p, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.AMBIENT, 0.5f, 0.7f);
+                if (st == 0) { p.playSound(p, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.AMBIENT, 0.45f, 0.5f); p.playSound(p, Sound.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 0.5f, 0.5f); }
+                if (st >= s.ticks - 30 && st % 4 == 0) p.playSound(p, Sound.BLOCK_PORTAL_AMBIENT, SoundCategory.AMBIENT, 0.25f, 0.5f + (st - (s.ticks - 30)) * 0.03f);
                 if (t == 4) U.bar(p, en ? "&7Skip: &eShift" : "&7Přeskočit: &eShift");
                 var bb = bars.get(p.getUniqueId()); if (bb != null) bb.progress(Math.min(1f, t / (float) total));
                 t++; st++;
