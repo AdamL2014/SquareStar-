@@ -192,7 +192,15 @@ public final class SvSurvival implements Listener {
     }
 
     // ---------------- vstup a odchod ----------------
+    /** Odemkne všechny naše recepty v receptové knížce (zelená knížka v craftingu). */
+    private void unlockRecipes(Player p) {
+        var keys = new java.util.ArrayList<org.bukkit.NamespacedKey>();
+        var it = Bukkit.recipeIterator();
+        while (it.hasNext()) if (it.next() instanceof org.bukkit.Keyed k && k.getKey().getNamespace().equalsIgnoreCase(pl.getName()) && k.getKey().getKey().startsWith("sv_")) keys.add(k.getKey());
+        p.discoverRecipes(keys);
+    }
     public void enter(Player p) {
+        unlockRecipes(p);
         if (is(p.getWorld())) { U.msg(p, "&7Už jsi v survivalu."); return; }
         World w = world(SURV); if (w == null) { U.msg(p, "&cSurvival se nepodařilo načíst."); return; }
         if (life.plotOf(p.getUniqueId()) == null) { life.openMap(p); return; }   // nejdřív výběr biomu na mapě
