@@ -73,7 +73,7 @@ public final class SvLife implements Listener {
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
         Bukkit.getPluginManager().registerEvents(this, pl);
-        borderTask = Bukkit.getScheduler().runTaskTimer(pl, this::borderTick, 40, 20);
+        
     }
 
     /** nový svět = staré rezidence a základní chunky už neplatí */
@@ -184,7 +184,7 @@ public final class SvLife implements Listener {
     private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
     /** Rychlé spirálové hledání biomu bez generování chunků (locateNearestBiome v amplified blokuje server). */
     private int[] findBiome(World w, int ox, int oz, Sel sel) {
-        int y = sel == Sel.MOUNTAINS ? 140 : 70, step = 48, max = 4000;
+        int y = sel == Sel.MOUNTAINS ? 100 : 70, step = 48, max = 4000;
         for (int r = 0; r <= max; r += step) {
             for (int a = -r; a <= r; a += step) {
                 for (int side = 0; side < 4; side++) {
@@ -252,9 +252,9 @@ public final class SvLife implements Listener {
             int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4; World w = p.getWorld();
             String bad = badSpot(p, picking.get(u), cx, cz); boolean ok = bad == null;
             Particle.DustOptions dust = new Particle.DustOptions(ok ? Color.LIME : Color.RED, 2f);
-            for (int i = 0; i <= 16; i += 2) for (int[] e : new int[][]{{i, 0}, {i, 16}, {0, i}, {16, i}}) {
+            for (int[] e : new int[][]{{0, 0}, {16, 0}, {0, 16}, {16, 16}}) {   // čtyři sloupy v rozích chunku místo čtverce
                 int x = cx * 16 + e[0], z = cz * 16 + e[1]; int y = w.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1;
-                for (int k = 0; k < 4; k++) p.spawnParticle(Particle.DUST, x, y + k, z, 1, 0, 0, 0, 0, dust); }
+                for (int k = 0; k < 14; k += 2) p.spawnParticle(ok ? Particle.END_ROD : Particle.DUST, x, y + k, z, 1, 0, 0, 0, 0, ok ? null : dust); }
             U.bar(p, (ok ? "&a🏡 " + t(p, "Volný chunk – klikni smaragdem", "Free chunk – click the emerald") : "&c⛔ " + bad) + " &8| &7" + biomeName(p, p.getLocation())); }
     }
     @EventHandler public void pickClick(org.bukkit.event.player.PlayerInteractEvent e) {
