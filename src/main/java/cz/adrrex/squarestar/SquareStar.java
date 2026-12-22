@@ -130,6 +130,10 @@ public final class SquareStar extends JavaPlugin {
                         "&a🔋 Baterie &7= 4 titan, 2 redstone bloky, měděný blok",
                         "&c🚀 Raketová rampa &7= 4 titan, 2 žlutý beton",
                         "&f⚡ Hřídel &7= hromosvod (měděný) – vede pohon mezi stroji",
+                        "&7🗜 Lis &7= 3 železo, 2 titan, píst, 3 meteorit &8(ingot → plech)",
+                        "&3🌀 Mixér &7= 4 železo, 2 titan, kotlík, 3 meteorit &8(2 železo + 2 uhlí → ocel)",
+                        "&e➜ Dopravník &7= 3 kůže, 2 železo, meteorit &8(veze věci do stroje na konci)",
+                        "&6♨ Kotel &7= vyrobíš na montážní lince &8(48 pohonu, palivo + kbelík vody)",
                         "&7Díly rakety, palivo a kyslíkovou helmu vyrobíš na &bmontážní lince&7."}) U.msg(p, l);
                 return true; }
             if (args.length > 0 && args[0].equalsIgnoreCase("meteor") && p.isOp() && survival.is(p.getWorld())) { survival.meteor(p.getWorld(), p.getLocation().getBlockX() + 20, p.getLocation().getBlockZ()); return true; }
@@ -141,7 +145,7 @@ public final class SquareStar extends JavaPlugin {
         bind("stroje", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;
             if (redstone == null || p.getWorld() != redstone.world) { U.msg(p, "&cStroje si zdarma vezmeš jen na svém pozemku v redstone týdnu. V survivalu si je vyrob."); return true; }
-            for (String id : new String[]{"solar", "motor", "battery", "crusher", "assembler", "wrench"}) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.equals("solar") ? 8 : 2));
+            for (String id : new String[]{"solar", "motor", "battery", "crusher", "assembler", "wrench", "press", "mixer", "boiler", "conveyor"}) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.equals("solar") ? 8 : 2));
             p.getInventory().addItem(new org.bukkit.inventory.ItemStack(Material.LIGHTNING_ROD, 32), new org.bukkit.inventory.ItemStack(Material.COAL, 32));
             U.msg(p, "&a⚙ Vesmírné stroje do redstone týdne: &7spoj solární panely a motor hřídelemi (hromosvody) se stroji!"); return true; }, null);
         pm.registerEvents(new SkiShop(this), this);

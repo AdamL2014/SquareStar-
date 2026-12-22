@@ -36,15 +36,22 @@ import java.util.*;
  * Ozubená kola na strojích se točí, když síť má pohon.
  */
 public final class Machines implements Listener {
-    static final Set<String> MACHINE = Set.of("solar", "motor", "crusher", "assembler", "battery", "launchpad");
-    static final Map<String, Integer> NEED = Map.of("crusher", 8, "assembler", 12);
-    static final int SOLAR = 4, MOTOR = 16, BAT_CAP = 4000;
+    static final Set<String> MACHINE = Set.of("solar", "motor", "crusher", "assembler", "battery", "launchpad", "press", "mixer", "boiler", "conveyor");
+    static final Map<String, Integer> NEED = Map.of("crusher", 8, "assembler", 12, "press", 10, "mixer", 8, "conveyor", 2);
+    static final int SOLAR = 4, MOTOR = 16, BOILER = 48, BAT_CAP = 4000;
     static final Map<String, String[]> CRUSH = new HashMap<>();
     static {
         CRUSH.put("meteorit_raw", new String[]{"meteorit_dust", "2"}); CRUSH.put("titan_raw", new String[]{"titan_dust", "2"}); CRUSH.put("uran_raw", new String[]{"uran_dust", "2"});
         CRUSH.put("COBBLESTONE", new String[]{"GRAVEL", "1"}); CRUSH.put("GRAVEL", new String[]{"SAND", "1"}); CRUSH.put("STONE", new String[]{"COBBLESTONE", "1"});
     }
     /** recepty montážní linky: výsledek, počet, suroviny (id nebo MATERIÁL : počet) */
+    /** lis: vstup -> výstup */
+    static final Map<String, String> PRESS = Map.of("IRON_INGOT", "iron_plate", "COPPER_INGOT", "copper_plate", "titan_ingot", "titan_plate");
+    /** mixér: výstup, počet, suroviny */
+    static final String[][] MIX = {
+            {"steel_ingot", "2", "IRON_INGOT:2", "COAL:2"},
+            {"steel_ingot", "2", "IRON_INGOT:2", "CHARCOAL:2"},
+    };
     static final String[][] ASM = {
             {"hull", "1", "titan_ingot:6", "IRON_BLOCK:2"},
             {"engine", "1", "titan_ingot:4", "BLAZE_ROD:2", "meteorit_plate:1"},
@@ -55,11 +62,14 @@ public final class Machines implements Listener {
             {"oxygen_helmet", "1", "titan_ingot:3", "GLASS:2"},
             {"heat_shield", "1", "meteorit_plate:6", "OBSIDIAN:4"},
             {"wrench", "1", "IRON_INGOT:3", "meteorit_plate:1"},
+            {"boiler", "1", "steel_ingot:4", "iron_plate:6", "copper_plate:2", "meteorit_plate:2"},
+            {"battery", "1", "copper_plate:4", "titan_plate:2", "REDSTONE:4"},
+            {"crusher", "1", "iron_plate:6", "steel_ingot:2", "meteorit_plate:2"},
     };
 
     static final class M {
         final String type, world; final int x, y, z;
-        int fuel, energy, gen, need, job = -1, jobT; boolean powered;
+        int fuel, energy, gen, need, job = -1, jobT, water; boolean powered; BlockFace face = BlockFace.NORTH;
         final Map<String, Integer> buf = new LinkedHashMap<>();
         ItemDisplay cog; float angle;
         M(String type, String world, int x, int y, int z) { this.type = type; this.world = world; this.x = x; this.y = y; this.z = z; }
@@ -81,17 +91,19 @@ public final class Machines implements Listener {
         for (String k : y.getKeys(false)) {
             var s = y.getConfigurationSection(k); if (s == null) continue;
             M m = new M(s.getString("type"), s.getString("world"), s.getInt("x"), s.getInt("y"), s.getInt("z"));
-            m.fuel = s.getInt("fuel"); m.energy = s.getInt("energy");
+            m.fuel = s.getInt("fuel"); m.energy = s.getInt("energy"); m.water = s.getInt("water");
+            try { m.face = BlockFace.valueOf(s.getString("face", "NORTH")); } catch (IllegalArgumentException ignored) {}
             var b = s.getConfigurationSection("buf"); if (b != null) for (String id : b.getKeys(false)) m.buf.put(id, b.getInt(id));
             all.put(m.key(), m);
         }
         Bukkit.getScheduler().runTaskTimer(pl, this::network, 20, 20);
         Bukkit.getScheduler().runTaskTimer(pl, this::save, 20L * 120, 20L * 120);
+        Bukkit.getScheduler().runTaskTimer(pl, this::belts, 10, 2);
     }
     public void save() {
         YamlConfiguration y = new YamlConfiguration(); int i = 0;
         for (M m : all.values()) { String k = "m" + i++;
-            y.set(k + ".type", m.type); y.set(k + ".world", m.world); y.set(k + ".x", m.x); y.set(k + ".y", m.y); y.set(k + ".z", m.z); y.set(k + ".fuel", m.fuel); y.set(k + ".energy", m.energy);
+            y.set(k + ".type", m.type); y.set(k + ".world", m.world); y.set(k + ".x", m.x); y.set(k + ".y", m.y); y.set(k + ".z", m.z); y.set(k + ".fuel", m.fuel); y.set(k + ".energy", m.energy); y.set(k + ".water", m.water); y.set(k + ".face", m.face.name());
             for (var e : m.buf.entrySet()) y.set(k + ".buf." + e.getKey(), e.getValue()); }
         try { y.save(file); } catch (Exception ex) { pl.getLogger().warning("sv-machines.yml: " + ex.getMessage()); }
     }
@@ -126,7 +138,11 @@ public final class Machines implements Listener {
                     case "solar" -> { World w = b.getWorld(); long t = w.getTime() % 24000; boolean day = (t < 12300 || t > 23850) || w.getName().equals("ss_moon") || w.getName().equals("ss_station");   // ve vesmíru svítí slunce pořád
                         if (day && b.getRelative(BlockFace.UP).getLightFromSky() >= 14) gen += SOLAR; }
                     case "motor" -> { if (m.fuel > 0) { m.fuel -= 20; gen += MOTOR; if (tick % 3 == 0) b.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, b.getLocation().add(0.5, 1.1, 0.5), 1, 0.1, 0, 0.1, 0.01); } }
+                    case "boiler" -> { if (m.fuel > 0 && m.water > 0) { m.fuel -= 20; m.water -= 20; gen += BOILER; if (tick % 2 == 0) { b.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, b.getLocation().add(0.5, 1.1, 0.5), 1, 0.1, 0, 0.1, 0.02); b.getWorld().spawnParticle(Particle.CLOUD, b.getLocation().add(0.5, 1.2, 0.5), 2, 0.15, 0.05, 0.15, 0.01); } } }
                     case "crusher" -> { if (!m.buf.isEmpty()) need += NEED.get("crusher"); }
+                    case "press" -> { if (!m.buf.isEmpty()) need += NEED.get("press"); }
+                    case "mixer" -> { if (mixReady(m) >= 0) need += NEED.get("mixer"); }
+                    case "conveyor" -> { if (m.jobT > 0) { need += NEED.get("conveyor"); m.jobT--; } }
                     case "assembler" -> { if (m.job >= 0) need += NEED.get("assembler"); }
                     default -> {}
                 }
@@ -150,9 +166,27 @@ public final class Machines implements Listener {
             if (e.getValue() <= 1) m.buf.remove(in); else m.buf.put(in, e.getValue() - 1);
             String[] out = CRUSH.get(in); int n = Integer.parseInt(out[1]);
             ItemStack it = SvItems.DEF.containsKey(out[0]) ? SvItems.item(out[0], n) : new ItemStack(Material.valueOf(out[0]), n);
-            b.getWorld().dropItem(b.getLocation().add(0.5, 1.2, 0.5), it).setVelocity(new org.bukkit.util.Vector(0, 0.15, 0));
+            out(m, it);
             b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 1, 0.5), 12, 0.25, 0.1, 0.25, Material.STONE.createBlockData());
             b.getWorld().playSound(b.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 0.9f);
+        }
+        if (m.type.equals("press") && m.powered && !m.buf.isEmpty()) {
+            var e = m.buf.entrySet().iterator().next(); String in = e.getKey();
+            if (e.getValue() <= 1) m.buf.remove(in); else m.buf.put(in, e.getValue() - 1);
+            out(m, SvItems.item(PRESS.get(in), 1));
+            b.getWorld().spawnParticle(Particle.CRIT, b.getLocation().add(0.5, 1.05, 0.5), 8, 0.25, 0.05, 0.25, 0.1);
+            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.35f, 1.5f);
+            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_PISTON_CONTRACT, 0.5f, 0.8f);
+        }
+        if (m.type.equals("mixer") && m.powered && tick % 3 == 0) {
+            int r = mixReady(m);
+            if (r >= 0) {
+                String[] rc = MIX[r];
+                for (int k = 2; k < rc.length; k++) { String[] q = rc[k].split(":"); int left = m.buf.getOrDefault(q[0], 0) - Integer.parseInt(q[1]); if (left <= 0) m.buf.remove(q[0]); else m.buf.put(q[0], left); }
+                out(m, SvItems.item(rc[0], Integer.parseInt(rc[1])));
+                b.getWorld().spawnParticle(Particle.BUBBLE_POP, b.getLocation().add(0.5, 1.1, 0.5), 14, 0.25, 0.1, 0.25, 0.02);
+                b.getWorld().playSound(b.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 0.7f, 1.2f);
+            }
         }
         if (m.type.equals("assembler") && m.job >= 0 && m.powered) {
             m.jobT -= 20;
@@ -165,9 +199,65 @@ public final class Machines implements Listener {
             }
         }
     }
+    /** index receptu mixéru, na který má stroj všechno, nebo -1 */
+    private static int mixReady(M m) {
+        for (int i = 0; i < MIX.length; i++) { boolean ok = true;
+            for (int k = 2; k < MIX[i].length; k++) { String[] q = MIX[i][k].split(":"); if (m.buf.getOrDefault(q[0], 0) < Integer.parseInt(q[1])) { ok = false; break; } }
+            if (ok) return i; }
+        return -1;
+    }
+    private static boolean mixUses(String key) { for (String[] r : MIX) for (int k = 2; k < r.length; k++) if (r[k].split(":")[0].equals(key)) return true; return false; }
+    /** vstup, který daný stroj přijme (id předmětu nebo název materiálu), nebo null */
+    private static String accepts(M m, ItemStack it) {
+        if (it == null || it.getType() == Material.AIR) return null;
+        String in = SvItems.id(it); if (in == null && Lobbyless.tagless(it)) in = it.getType().name();
+        if (in == null) return null;
+        return switch (m.type) { case "crusher" -> CRUSH.containsKey(in) ? in : null; case "press" -> PRESS.containsKey(in) ? in : null; case "mixer" -> mixUses(in) ? in : null; default -> null; };
+    }
+    /** výstup stroje: když vedle stojí dopravník (nemířící do stroje), spadne na něj; jinak na vršek stroje */
+    private void out(M m, ItemStack it) {
+        Block b = m.block();
+        for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+            Block n = b.getRelative(f); M c = at(n);
+            if (c != null && c.type.equals("conveyor") && c.face != f.getOppositeFace()) {
+                b.getWorld().dropItem(n.getLocation().add(0.5, 1.15, 0.5), it).setVelocity(new org.bukkit.util.Vector(0, 0.05, 0)); return; }
+        }
+        b.getWorld().dropItem(b.getLocation().add(0.5, 1.2, 0.5), it).setVelocity(new org.bukkit.util.Vector(0, 0.15, 0));
+    }
+    /** dopravníky: tlačí věci na sobě, na konci je předají stroji */
+    private void belts() {
+        for (M m : all.values()) {
+            if (!m.type.equals("conveyor") || !m.powered || !m.loaded()) continue;
+            Block b = m.block(); if (b == null) continue;
+            Location c = b.getLocation().add(0.5, 1.1, 0.5);
+            org.bukkit.util.Vector dir = m.face.getDirection().multiply(0.13);
+            Block front = b.getRelative(m.face); M target = at(front);
+            for (org.bukkit.entity.Entity en : b.getWorld().getNearbyEntities(c, 0.5, 0.6, 0.5)) {
+                if (en instanceof org.bukkit.entity.Item item) {
+                    if (target != null) { String in = accepts(target, item.getItemStack());
+                        double d = (item.getLocation().getX() - c.getX()) * m.face.getModX() + (item.getLocation().getZ() - c.getZ()) * m.face.getModZ();
+                        if (in != null && d > 0.25) { ItemStack st = item.getItemStack(); target.buf.merge(in, st.getAmount(), Integer::sum); item.remove();
+                            b.getWorld().playSound(c, Sound.ENTITY_ITEM_PICKUP, 0.3f, 0.8f); m.jobT = 3; continue; } }
+                    item.setVelocity(new org.bukkit.util.Vector(dir.getX(), Math.min(item.getVelocity().getY(), 0.0), dir.getZ()).add(new org.bukkit.util.Vector(0, 0, 0)));
+                    m.jobT = 3;
+                } else if (en instanceof org.bukkit.entity.LivingEntity le && !(en instanceof org.bukkit.entity.ArmorStand)) {
+                    le.setVelocity(le.getVelocity().add(new org.bukkit.util.Vector(dir.getX() * 0.5, 0, dir.getZ() * 0.5))); m.jobT = 3;
+                }
+            }
+        }
+    }
     private void cog(M m) {
         if (!m.loaded() || m.type.equals("solar") || m.type.equals("launchpad")) { if (m.cog != null && !m.loaded()) { m.cog.remove(); m.cog = null; } return; }
         Block b = m.block(); if (b == null) return;
+        if (m.type.equals("conveyor")) {
+            if (m.cog == null || !m.cog.isValid()) {
+                float a = switch (m.face) { case EAST -> -(float) Math.PI / 2; case SOUTH -> (float) Math.PI; case WEST -> (float) Math.PI / 2; default -> 0f; };
+                m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 1.02, 0.5), ItemDisplay.class, d -> {
+                    d.setItemStack(SvItems.item("belt_arrow", 1)); d.setPersistent(false); d.setBrightness(new Display.Brightness(12, 12));
+                    d.setTransformation(new Transformation(new Vector3f(), new org.joml.Quaternionf().rotateY(a).rotateX(-(float) Math.PI / 2), new Vector3f(0.55f, 0.55f, 0.55f), new org.joml.Quaternionf())); });
+            }
+            return;
+        }
         if (m.cog == null || !m.cog.isValid()) {
             m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 1.03, 0.5), ItemDisplay.class, d -> {
                 d.setItemStack(SvItems.item("cog", 1)); d.setPersistent(false); d.setInterpolationDuration(20);
@@ -189,6 +279,7 @@ public final class Machines implements Listener {
         if (id != null && SvItems.BLOCK.containsKey(id)) {
             SvItems.place(b, id);
             if (MACHINE.contains(id)) { all.put(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()), new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+                if (id.equals("conveyor")) all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = e.getPlayer().getFacing();
                 U.bar(e.getPlayer(), "&a✔ " + SvItems.DEF.get(id)[1] + " &7– propoj ho hřídelí (hromosvodem) se zdrojem pohonu"); }
         } else if (b.getType() == Material.NOTE_BLOCK) {
             // obyčejný nota-blok vždy ve výchozím stavu (ostatní stavy patří vesmírným blokům)
@@ -234,7 +325,7 @@ public final class Machines implements Listener {
         if (SvItems.is(hand, "wrench")) {
             if (p.isSneaking() && m != null) { b.setType(Material.AIR); brkDrop(b, m, id); return; }
             if (m != null) U.msg(p, "&e🔧 " + SvItems.DEF.get(id)[1] + "&7: pohon &f" + m.gen + " &7/ potřeba &f" + m.need + (m.powered ? " &a✔ běží" : " &c✘ málo pohonu")
-                    + (m.type.equals("battery") ? " &7| baterie &a" + m.energy * 100 / BAT_CAP + "%" : "") + (m.type.equals("motor") ? " &7| palivo &6" + m.fuel / 20 + " s" : ""));
+                    + (m.type.equals("battery") ? " &7| baterie &a" + m.energy * 100 / BAT_CAP + "%" : "") + (m.type.equals("motor") || m.type.equals("boiler") ? " &7| palivo &6" + m.fuel / 20 + " s" : "") + (m.type.equals("boiler") ? " &7| voda &b" + m.water / 20 + " s" : ""));
             return;
         }
         if (m == null) return;
@@ -245,12 +336,22 @@ public final class Machines implements Listener {
                 hand.setAmount(hand.getAmount() - 1); m.fuel = Math.min(m.fuel + burn, 20 * 3600);
                 U.bar(p, "&6⚙ Motor: palivo &f" + m.fuel / 20 + " s"); p.playSound(b.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.2f);
             }
-            case "crusher" -> {
-                String in = SvItems.id(hand); if (in == null && Lobbyless.tagless(hand)) in = hand.getType().name();
-                if (in == null || !CRUSH.containsKey(in)) { U.bar(p, "&7⚒ Drtič: vlož surový meteorit, titan, uran nebo kámen &8(ve frontě: " + m.buf.values().stream().mapToInt(Integer::intValue).sum() + ")"); return; }
+            case "crusher", "press", "mixer" -> {
+                String in = accepts(m, hand); String nm = SvItems.DEF.get(m.type)[1];
+                if (in == null) { U.bar(p, nm + "&7: " + switch (m.type) { case "crusher" -> "vlož surový meteorit, titan, uran nebo kámen"; case "press" -> "vlož železný, měděný nebo titanový ingot"; default -> "vlož 2× železný ingot + 2× uhlí"; }
+                        + " &8(ve frontě: " + m.buf.values().stream().mapToInt(Integer::intValue).sum() + ")"); return; }
                 m.buf.merge(in, hand.getAmount(), Integer::sum); p.getInventory().setItemInMainHand(null);
-                U.bar(p, "&7⚒ Drtič drtí… " + (m.powered ? "&a(pohon OK)" : "&c(chybí pohon – připoj solární panel nebo motor)"));
+                U.bar(p, nm + " &7pracuje… " + (m.powered ? "&a(pohon OK)" : "&c(chybí pohon – připoj solární panel, motor nebo kotel)"));
             }
+            case "boiler" -> {
+                if (hand.getType() == Material.WATER_BUCKET) { m.water = Math.min(m.water + 20 * 600, 20 * 3600); p.getInventory().setItemInMainHand(new ItemStack(Material.BUCKET)); p.playSound(b.getLocation(), Sound.ITEM_BUCKET_EMPTY, 1, 1);
+                    U.bar(p, "&6♨ Kotel: voda &b" + m.water / 20 + " s &7| palivo &6" + m.fuel / 20 + " s"); return; }
+                int burn = hand.getType() == Material.COAL || hand.getType() == Material.CHARCOAL ? 20 * 60 : hand.getType() == Material.COAL_BLOCK ? 20 * 600 : hand.getType() == Material.BLAZE_ROD ? 20 * 90 : 0;
+                if (burn == 0 || !Lobbyless.tagless(hand)) { U.bar(p, "&6♨ Kotel: &7kbelík vody + uhlí/blaze rod &8(palivo " + m.fuel / 20 + " s, voda " + m.water / 20 + " s)"); return; }
+                hand.setAmount(hand.getAmount() - 1); m.fuel = Math.min(m.fuel + burn, 20 * 3600);
+                U.bar(p, "&6♨ Kotel: palivo &f" + m.fuel / 20 + " s &7| voda &b" + m.water / 20 + " s"); p.playSound(b.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.0f);
+            }
+            case "conveyor" -> U.bar(p, "&e➜ Dopravník míří na &f" + m.face.name().toLowerCase() + " &7(směr podle toho, kam ses díval při pokládání)");
             case "assembler" -> openAsm(p, m);
             case "battery" -> U.bar(p, "&a🔋 Baterie: &f" + m.energy * 100 / BAT_CAP + "% &7nabito");
             case "solar" -> U.bar(p, "&e☀ Solární panel: " + (m.gen > 0 ? "&avyrábí pohon" : "&7nesvítí na něj slunce"));
@@ -275,7 +376,7 @@ public final class Machines implements Listener {
             lore.add(""); lore.add(m.job >= 0 ? "&eLinka právě vyrábí…" : "&eKlikni pro výrobu &7(spotřebuje " + NEED.get("assembler") + " pohonu)");
             ItemStack ic = SvItems.item(r[0], Integer.parseInt(r[1]));
             var meta = ic.getItemMeta(); List<net.kyori.adventure.text.Component> l = new ArrayList<>(); for (String s : lore) l.add(U.c(s)); meta.lore(l); ic.setItemMeta(meta);
-            inv.setItem(i < 7 ? 10 + i : 19 + (i - 7) + 3, ic);
+            inv.setItem(i < 7 ? 10 + i : 19 + (i - 7), ic);
         }
         p.openInventory(inv);
     }

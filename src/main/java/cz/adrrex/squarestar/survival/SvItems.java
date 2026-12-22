@@ -49,6 +49,12 @@ public final class SvItems {
         d("rocket", "FIREWORK_ROCKET", "&c&l🚀 Raketa", "&7Postav se na raketovou rampu", "&7a klikni na ni pravým tlačítkem");
         d("oxygen_helmet", "IRON_HELMET", "&b🫧 Kyslíková helma", "&7Bez ní se na Měsíci a Venuši dusíš");
         d("wrench", "IRON_HOE", "&e🔧 Klíč", "&7Pravý klik na stroj = ukáže stav pohonu", "&7Shift + pravý klik = sebere stroj");
+        d("iron_plate", "IRON_NUGGET", "&fŽelezný plech", "&7Z lisu – materiál pro montážní linku");
+        d("copper_plate", "COPPER_INGOT", "&6Měděný plech", "&7Z lisu – materiál pro montážní linku");
+        d("titan_plate", "PRISMARINE_SHARD", "&b⬡ Titanový plech", "&7Z lisu – materiál pro montážní linku");
+        d("steel_ingot", "IRON_INGOT", "&9Ocelový ingot", "&7Z mixéru: 2 železo + 2 uhlí");
+        d("belt_arrow", "STICK", "&eŠipka pásu", "&8(model pro dopravník)");
+        d("fx_web", "STICK", "&7web", "&8(efekt moba)"); d("fx_bolt", "STICK", "&7blesk", "&8(efekt moba)"); d("fx_orb", "STICK", "&7koule", "&8(efekt moba)"); d("fx_ring", "STICK", "&7kruh", "&8(efekt moba)");
         d("cog", "STICK", "&7Ozubené kolo", "&8(model pro stroje)");
         // stroje a rudy (vlastní bloky)
         b("meteorit_ore", 1, "&5☄ Meteoritová ruda", "&7Těž krumpáčem");
@@ -59,6 +65,10 @@ public final class SvItems {
         b("crusher", 6, "&7⚒ Drtič", "&7Z 1 suroviny udělá 2 prachy", "&7Pravý klik se surovinou v ruce");
         b("assembler", 7, "&b🔩 Montážní linka", "&7Vyrábí díly rakety (pravý klik)");
         b("launchpad", 8, "&c🚀 Raketová rampa", "&7Postav, stoupni si a klikni s raketou");
+        b("press", 10, "&7🗜 Lis", "&7Z ingotů dělá plechy", "&7Pravý klik s ingotem v ruce");
+        b("mixer", 11, "&3🌀 Mixér", "&7Míchá slitiny (ocel)", "&7Pravý klik se surovinou v ruce");
+        b("boiler", 12, "&6♨ Kotel", "&7Velký zdroj pohonu: palivo + voda", "&7Pravý klik s kbelíkem vody a s palivem");
+        b("conveyor", 13, "&e➜ Dopravník", "&7Veze věci ve směru, kam ses díval", "&7Strčí je do stroje na konci pásu");
         b("battery", 9, "&a🔋 Baterie", "&7Ukládá pohon na noc");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
@@ -100,6 +110,9 @@ public final class SvItems {
         shaped(pl, "launchpad", 1, new String[]{"YTY", "TTT"}, 'Y', new RecipeChoice.MaterialChoice(Material.YELLOW_CONCRETE), 'T', ti);
         shaped(pl, "battery", 1, new String[]{"TRT", "TCT", "TRT"}, 'T', ti, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE_BLOCK), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_BLOCK));
         shaped(pl, "wrench", 1, new String[]{" I ", " MI", "I  "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
+        shaped(pl, "press", 1, new String[]{"III", "TPT", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'P', new RecipeChoice.MaterialChoice(Material.PISTON), 'M', met);
+        shaped(pl, "mixer", 1, new String[]{"ITI", "ICI", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'C', new RecipeChoice.MaterialChoice(Material.CAULDRON), 'M', met);
+        shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         // pec: surovina -> 1 ingot, prach -> 1 ingot (drtič tedy zdvojnásobí výnos)
         smelt(pl, "meteorit_raw", "meteorit_plate"); smelt(pl, "meteorit_dust", "meteorit_plate");
         smelt(pl, "titan_raw", "titan_ingot"); smelt(pl, "titan_dust", "titan_ingot");

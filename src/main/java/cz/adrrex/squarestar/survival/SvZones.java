@@ -156,15 +156,69 @@ public final class SvZones implements Listener {
         if (e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL || !SvSurvival.SURV.equals(e.getLocation().getWorld().getName()) || rnd.nextInt(100) >= 9) return;
         LivingEntity m = e.getEntity();
         switch (m.getType()) {
-            case ZOMBIE -> { elite(m, "&c☠ Hnijící rytíř", 50); var q = m.getEquipment(); q.setHelmet(new ItemStack(Material.IRON_HELMET)); q.setChestplate(new ItemStack(Material.CHAINMAIL_CHESTPLATE));
+            case ZOMBIE -> { elite(m, "&c☠ Hnijící rytíř", 50); var q = m.getEquipment(); suit(m, "rotten_knight");
                 ItemStack s = new ItemStack(Material.IRON_SWORD); s.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 2); q.setItemInMainHand(s);
                 m.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0, false, false)); }
-            case SKELETON -> { elite(m, "&c☠ Lovec", 40); var q = m.getEquipment(); q.setHelmet(new ItemStack(Material.GOLDEN_HELMET));
+            case SKELETON -> { elite(m, "&c☠ Lovec", 40); var q = m.getEquipment(); suit(m, "hunter");
                 ItemStack b = new ItemStack(Material.BOW); b.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.POWER, 3); q.setItemInMainHand(b); m.setGlowing(true); }
             case SPIDER -> { elite(m, "&c☠ Tkadlec", 36); m.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 1, false, false));
                 m.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 2, false, false)); }
             case CREEPER -> { elite(m, "&c☠ Nabitý creeper", 30); ((Creeper) m).setPowered(true); }
             default -> {}
+        }
+    }
+    // ---------------- vlastní vzhled: brnění z resource packu + otáčivé efekty ----------------
+    /** kus výstroje se vzhledem z resource packu (assets/squarestar/equipment/<asset>.json) */
+    static ItemStack piece(Material mat, String asset) {
+        ItemStack it = new ItemStack(mat); var meta = it.getItemMeta();
+        var eq = meta.getEquippable(); eq.setModel(new org.bukkit.NamespacedKey("squarestar", asset)); meta.setEquippable(eq);
+        it.setItemMeta(meta); return it;
+    }
+    /** celá sada na humanoida (zombie, kostlivec, wither kostlivec) */
+    static void suit(LivingEntity m, String asset) {
+        var q = m.getEquipment(); if (q == null) return;
+        q.setHelmet(piece(Material.IRON_HELMET, asset)); q.setChestplate(piece(Material.IRON_CHESTPLATE, asset));
+        q.setLeggings(piece(Material.IRON_LEGGINGS, asset)); q.setBoots(piece(Material.IRON_BOOTS, asset));
+        q.setLeggingsDropChance(0); q.setBootsDropChance(0);
+    }
+    /** efekty se (znovu) nasadí, kdykoli se elitní mob/boss objeví ve světě (i po restartu) */
+    @EventHandler public void fxAdd(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) {
+        if (!(e.getEntity() instanceof LivingEntity m) || FX.containsKey(m.getUniqueId())) return;
+        boolean boss = m.getScoreboardTags().contains("sv_boss");
+        if (!boss && !m.getScoreboardTags().contains("sv_elite")) return;
+        Bukkit.getScheduler().runTask(pl, () -> {
+            if (!m.isValid() || FX.containsKey(m.getUniqueId())) return;
+            if (boss) { fx(m, "fx_orb", 1.1f, 0.9f, 0.12f); fx2(m, "fx_ring", 1.9f, -0.2f, -0.08f); return; }
+            switch (m.getType()) { case ZOMBIE -> fx(m, "fx_ring", 0.9f, 0.1f, 0.18f); case SPIDER -> fx(m, "fx_web", 1.6f, -0.35f, 0.12f); case CREEPER -> fx(m, "fx_bolt", 1.3f, 0.2f, 0.3f); default -> {} }
+        });
+    }
+    private static final Map<UUID, Object[]> FX = new HashMap<>();   // klíč -> {display, úhel, rychlost, měřítko, výška, mob}
+    private boolean fxTask;
+    /** otáčivý model nad/na mobovi; mizí s ním */
+    void fx(LivingEntity m, String id, float scale, float y, float speed) {
+        org.bukkit.entity.ItemDisplay d = m.getWorld().spawn(m.getLocation(), org.bukkit.entity.ItemDisplay.class, e -> {
+            e.setItemStack(SvItems.item(id, 1)); e.setPersistent(false); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); e.setInterpolationDuration(10);
+            e.setTransformation(fxTr(0, scale, y)); });
+        m.addPassenger(d); FX.put(m.getUniqueId(), new Object[]{d, 0f, speed, scale, y, m.getUniqueId()});
+        if (!fxTask) { fxTask = true; Bukkit.getScheduler().runTaskTimer(pl, this::fxTick, 10, 10); }
+    }
+    /** druhý efekt na stejném mobovi (boss) */
+    void fx2(LivingEntity m, String id, float scale, float y, float speed) {
+        org.bukkit.entity.ItemDisplay d = m.getWorld().spawn(m.getLocation(), org.bukkit.entity.ItemDisplay.class, e -> {
+            e.setItemStack(SvItems.item(id, 1)); e.setPersistent(false); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); e.setInterpolationDuration(10);
+            e.setTransformation(fxTr(0, scale, y)); });
+        m.addPassenger(d); FX.put(UUID.randomUUID(), new Object[]{d, 0f, speed, scale, y, m.getUniqueId()});
+    }
+    private static org.bukkit.util.Transformation fxTr(float a, float scale, float y) {
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, y, 0), new org.joml.Quaternionf().rotateY(a).rotateX(-(float) Math.PI / 2), new org.joml.Vector3f(scale, scale, scale), new org.joml.Quaternionf());
+    }
+    private void fxTick() {
+        for (var it = FX.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next(); Object[] v = en.getValue(); var d = (org.bukkit.entity.ItemDisplay) v[0];
+            var mob = Bukkit.getEntity((UUID) v[5]);
+            if (mob == null || !mob.isValid() || mob.isDead() || !d.isValid()) { d.remove(); it.remove(); continue; }
+            float a = (float) v[1] + (float) v[2] * (float) Math.PI; v[1] = a;
+            d.setInterpolationDelay(0); d.setTransformation(fxTr(a, (float) v[3], (float) v[4]));
         }
     }
     private void elite(LivingEntity m, String name, double hp) {
