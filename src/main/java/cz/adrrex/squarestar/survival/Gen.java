@@ -87,6 +87,29 @@ public final class Gen {
     }
 
     /** rozmístí vlastní rudu do kamene */
+    /** Prameny na horách: pár zdrojů vody vysoko, odkud voda steče dolů údolím (vanilla fyzika vody). */
+    public static final class SpringPop extends BlockPopulator {
+        public static int placed = 0;
+        @Override public void populate(org.bukkit.generator.WorldInfo wi, java.util.Random rnd, int cx, int cz, org.bukkit.generator.LimitedRegion lr) {
+            if (rnd.nextInt(5) != 0) return;
+            int x = cx * 16 + 4 + rnd.nextInt(8), z = cz * 16 + 4 + rnd.nextInt(8);
+            for (int y = 318; y >= 100; y--) {
+                var m = lr.getType(x, y, z);
+                if (m.isAir()) continue;
+                if (m == org.bukkit.Material.WATER || m == org.bukkit.Material.ICE || m == org.bukkit.Material.PACKED_ICE || m == org.bukkit.Material.LAVA) return;
+                if (m == org.bukkit.Material.SNOW) { y--; }
+                if (y < 110 || !lr.isInRegion(x, y + 1, z) || !lr.getType(x, y + 1, z).isAir()) return;
+                lr.setType(x, y, z, org.bukkit.Material.WATER);
+                placed++;
+                final String wn = wi.getName(); final int fx = x, fy = y, fz = z;
+                org.bukkit.Bukkit.getScheduler().runTaskLater(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Gen.class), () -> {
+                    var w = org.bukkit.Bukkit.getWorld(wn); if (w == null || !w.isChunkLoaded(fx >> 4, fz >> 4)) return;
+                    var b = w.getBlockAt(fx, fy, fz); if (b.getType() != org.bukkit.Material.WATER) return;
+                    b.setType(org.bukkit.Material.AIR, false); b.setType(org.bukkit.Material.WATER, true); }, 60L);
+                return;
+            }
+        }
+    }
     public static final class OrePop extends BlockPopulator {
         final String ore; final double chance; final int minY, maxY;
         public OrePop(String ore, double chance, int minY, int maxY) { this.ore = ore; this.chance = chance; this.minY = minY; this.maxY = maxY; }
