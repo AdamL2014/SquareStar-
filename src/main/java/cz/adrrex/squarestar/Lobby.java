@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 74;
+    public static final int LOBBY_VER = 75;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -505,7 +505,7 @@ public final class Lobby implements Listener {
         int[][] flank = {{-17, -44, 13, 24}, {17, -44, 13, 24}, {-20, -62, 14, 28}, {20, -62, 14, 28}, {-15, -76, 12, 22}, {15, -76, 12, 22}};
         for (int[] f : flank) mountain(b, r, cx + f[0], cz + f[1], f[2], f[3], 0.05);
         // cesta ve tvaru L: od kopule rovně na západ (z = cz-62), v ústí údolí zatáčka a rovně k bráně
-        int rz = cz - 62, gx0 = -50, gz1 = cz - 31;
+        int rz = cz - 62, gx0 = -16, gz1 = cz - 31;
         for (int x = cx - 8; x <= gx0 + 4; x++) for (int z = rz - 8; z <= gz1; z++) {
             double dv = Math.hypot(Math.abs(x - cx), z < rz ? rz - z : 0);                       // vzdálenost od svislého úseku (x = cx, z od rz do gz1)
             double dh = Math.hypot(z - rz, x > gx0 ? x - gx0 : (x < cx ? cx - x : 0));           // vzdálenost od vodorovného úseku (z = rz, x od cx do gx0)
@@ -1339,7 +1339,7 @@ public final class Lobby implements Listener {
         place(p, 2, Gui.skin(p, U.tag(U.item(Material.PLAYER_HEAD, 1, "&d&l♥ Přátelé &7(pravý klik)", "&7Kdo je online a co hraje"), "ss_lobby", "friends"), "icon_menu_friends"));
         place(p, 3, pl.progress.menuItem(p));
         place(p, 4, Gui.skin(p, pl.cosmetics.menuItem(), "icon_menu_cosmetics"));
-        place(p, 5, U.tag(U.item(Material.JUKEBOX, 1, "&d&l♫ Hudba &7(pravý klik)", "&7Vyber skladbu a sestav playlist"), "ss_lobby", "music"));
+        if ("music".equals(U.tagOf(p.getInventory().getItem(5), "ss_lobby"))) p.getInventory().setItem(5, null);   // jukebox už v lobby není
         place(p, 6, Gui.skin(p, U.tag(U.item(Material.WRITABLE_BOOK, 1, "&e&l✦ Co je nové &7(pravý klik)", "&7Novinky na serveru"), "ss_lobby", "news"), "icon_menu_news"));
         place(p, 8, Gui.skin(p, U.tag(U.item(Material.ENDER_EYE, 1, "&b&lZpět na spawn", "&7Teleport na náměstí"), "ss_lobby", "spawn"), "icon_menu_spawn"));
         pl.cosmetics.apply(p);
