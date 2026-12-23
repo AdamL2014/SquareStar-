@@ -74,6 +74,7 @@ public final class Intro implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR) public void join(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        restoreBackup(p);
         boolean pack = pl.getConfig().getBoolean("resource-pack.enabled", true) && !Ranks.bedrock(p);
         if (!pack) { Bukkit.getScheduler().runTaskLater(pl, () -> begin(p), 60); return; }
         waitPack.add(p.getUniqueId());
@@ -233,7 +234,10 @@ public final class Intro implements Listener {
         Scene sc = new Scene(); sc.before = p.getGameMode() == GameMode.SPECTATOR ? GameMode.ADVENTURE : p.getGameMode();
         scenes.put(p.getUniqueId(), sc);
         boolean en = Lang.en(p); double y = Lobby.Y;
-        sc.inv = p.getInventory().getContents(); p.getInventory().clear();   // během scény prázdný hotbar (předměty se před intrem vrátí)
+        restoreBackup(p);   // zbylá záloha z minula (restart serveru během scény) – nejdřív vrátit
+        sc.inv = p.getInventory().getContents();
+        p.getPersistentDataContainer().set(U.key("scene_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY, org.bukkit.inventory.ItemStack.serializeItemsAsBytes(java.util.Arrays.asList(sc.inv)));
+        p.getInventory().clear();   // během scény prázdný hotbar (předměty se před intrem vrátí)
         p.setGameMode(GameMode.ADVENTURE); p.setAllowFlight(true); p.setFlying(true); p.setInvulnerable(true);
         p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY, PotionEffect_INF, 0, false, false, false));
         p.stopSound(SoundCategory.RECORDS); p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 0.8f, 0.5f);
@@ -329,10 +333,23 @@ public final class Intro implements Listener {
         if (sc.task != null) try { sc.task.cancel(); } catch (IllegalStateException ignored) { }
         for (var e : sc.all) e.remove();
         if (sc.inv != null) p.getInventory().setContents(sc.inv);
+        p.getPersistentDataContainer().remove(U.key("scene_inv"));
         p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY); p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
         p.setGameMode(sc.before);
         if (start) { p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f); play(p); }
     }
+    /** záloha inventáře z úvodní scény je v datech hráče – přežije restart serveru i pád */
+    public void restoreBackup(Player p) {
+        byte[] b = p.getPersistentDataContainer().get(U.key("scene_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY);
+        if (b == null) return;
+        p.getPersistentDataContainer().remove(U.key("scene_inv"));
+        try { var items = org.bukkit.inventory.ItemStack.deserializeItemsFromBytes(b);
+            for (var it : items) if (it != null && !it.getType().isAir() && U.tagOf(it, "ss_lobby") == null) for (var left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            pl.getLogger().info("Inventar " + p.getName() + " vracen ze zalohy uvodni sceny");
+        } catch (Exception ex) { pl.getLogger().warning("Zaloha inventare " + p.getName() + ": " + ex); }
+    }
+    /** vypnutí serveru: všem ve scéně vrátit věci hned */
+    public void shutdown() { for (UUID id : new ArrayList<>(scenes.keySet())) { Player p = Bukkit.getPlayer(id); if (p != null) endScene(p, false); } }
     private void sceneClick(Player p) { Scene sc = scenes.get(p.getUniqueId()); if (sc != null && sc.ready && sc.hover) endScene(p, true); }
     @EventHandler public void sceneSwing(org.bukkit.event.player.PlayerAnimationEvent e) { sceneClick(e.getPlayer()); }
     @EventHandler public void sceneUse(org.bukkit.event.player.PlayerInteractEvent e) { if (scenes.containsKey(e.getPlayer().getUniqueId())) { e.setCancelled(true); sceneClick(e.getPlayer()); } }
