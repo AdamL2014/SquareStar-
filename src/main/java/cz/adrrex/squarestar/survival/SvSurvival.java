@@ -37,7 +37,8 @@ public final class SvSurvival implements Listener {
         machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
-        Bukkit.getScheduler().runTaskLater(pl, () -> world(SURV), 200);   // survival se načte hned po startu (a předgeneruje)
+        for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
+        Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);   // survival se načte hned po startu (a předgeneruje)
         // kyslík na Měsíci a Venuši
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) air(p); }, 40, 40);
         // padající meteority v survivalu (každých 15–25 minut)
@@ -266,7 +267,7 @@ public final class SvSurvival implements Listener {
         else if (from && !to) { boolean saved = p.getPersistentDataContainer().has(U.key("sv_quitsaved")) && justJoined.contains(p.getUniqueId()); p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); if (!saved) store(p, e.getFrom()); }
     }
     private void load(Player p) {
-        if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG load " + p.getName() + " has=" + p.getPersistentDataContainer().has(U.key("sv_inv")));
+        if (System.getProperty("ssdebug") != null) { byte[] dbg = p.getPersistentDataContainer().get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY); String c = "null"; try { if (dbg != null) c = java.util.Arrays.stream(ItemStack.deserializeItemsFromBytes(dbg)).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList().toString(); } catch (Exception ex) { c = ex.toString(); } pl.getLogger().info("SVDBG load " + p.getName() + " sv_inv=" + c); }
         var pdc = p.getPersistentDataContainer();
         p.getInventory().clear(); p.getEnderChest().clear(); p.setItemOnCursor(null);
         byte[] inv = pdc.get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY);
@@ -302,8 +303,12 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.LOWEST) public void joinSurv(org.bukkit.event.player.PlayerJoinEvent e) {
         // chvíli po připojení: když ho lobby přesune ze survivalu, platí inventář uložený při odpojení
         Player p = e.getPlayer(); java.util.UUID u = p.getUniqueId(); justJoined.add(u);
+        // připojil se ve survivalu (restart serveru, pád): inventář je survivalový -> uložit dřív, než ho lobby přepíše
+        if (is(p.getWorld())) { if (p.getPersistentDataContainer().has(U.key("sv_inv"))) load(p); else store(p, p.getWorld()); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1); }
         Bukkit.getScheduler().runTaskLater(pl, () -> { justJoined.remove(u); if (p.isOnline()) p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); }, 200);
     }
+    /** vypnutí serveru + průběžně každou minutu: uložit všem ve survivalu */
+    public void saveAll() { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) try { store(p, p.getWorld()); p.saveData(); } catch (Exception ex) { pl.getLogger().warning("Survival inventar " + p.getName() + ": " + ex); } }
     private final java.util.Set<java.util.UUID> justJoined = new java.util.HashSet<>();
     private void store(Player p, World from) {
         if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
