@@ -30,6 +30,7 @@ public class HoloMenu implements Listener, CommandExecutor {
         if (s instanceof Player p) { if (sessions.containsKey(p.getUniqueId())) close(p); else open(p); } return true;
     }
     public void open(Player p) {
+        if (Ranks.bedrock(p)) { openChest(p); return; }   // Bedrock: obyčejné menu v inventáři (plovoucí 3D předměty tam nejsou spolehlivé)
         close(p); boolean en = Lang.en(p); Session se = new Session(); se.w = p.getWorld();
         Location eye = p.getEyeLocation(); Vector fwd = eye.getDirection().setY(0); if (fwd.lengthSquared() < 1e-6) fwd = new Vector(0, 0, 1); fwd.normalize();
         Vector right = new Vector(-fwd.getZ(), 0, fwd.getX()).multiply(-1);   // vektor doprava od pohledu
@@ -53,6 +54,18 @@ public class HoloMenu implements Listener, CommandExecutor {
         sessions.put(p.getUniqueId(), se);
         p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 1.3f);
         if (task == null) task = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 2, 2);
+    }
+    private static final class ChestHolder implements org.bukkit.inventory.InventoryHolder { public org.bukkit.inventory.Inventory getInventory() { return null; } }
+    private void openChest(Player p) {
+        boolean en = Lang.en(p); var inv = Bukkit.createInventory(new ChestHolder(), 18, U.c("&6&l♂ SquareStar " + (en ? "menu" : "menu")));
+        int[] slots = {1, 2, 3, 4, 5, 6, 7};
+        for (int i = 0; i < TILES.size(); i++) { Tile t = TILES.get(i); inv.setItem(slots[i] + 9 * (i / 7), U.item(t.icon, 1, "&e&l" + (en ? t.en : t.cs), en ? "&7Click to open" : "&7Klikni pro otevření")); }
+        p.openInventory(inv); p.playSound(p, Sound.BLOCK_CHEST_OPEN, 0.6f, 1.4f);
+    }
+    @EventHandler public void chestClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof ChestHolder) || !(e.getWhoClicked() instanceof Player p)) return;
+        e.setCancelled(true); var it = e.getCurrentItem(); if (it == null) return;
+        for (Tile t : TILES) if (t.icon == it.getType()) { p.closeInventory(); p.performCommand(t.cmd); return; }
     }
     private static void scale(Display d, float s) { d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf())); }
     public void close(Player p) { var se = sessions.remove(p.getUniqueId()); if (se != null) for (Entity e : se.all) e.remove(); if (sessions.isEmpty() && task != null) { task.cancel(); task = null; } }
