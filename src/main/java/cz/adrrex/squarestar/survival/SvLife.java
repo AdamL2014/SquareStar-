@@ -352,11 +352,8 @@ public final class SvLife implements Listener {
         if (!freeChunk(cx, cz)) return t(p, "Je tu jiná rezidence (nech 1 chunk mezeru).", "Another residence is too close (keep a 1 chunk gap).");
         w.getChunkAt(cx, cz);
         Block mid = w.getHighestBlockAt(cx * 16 + 8, cz * 16 + 8, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-        if (mid.isLiquid()) return t(p, "Tady je voda.", "There is water here.");
-        try { if (!w.getChunkAt(cx, cz).getStructures().isEmpty()) return t(p, "Tady je struktura (vesnice, chrám, důl…).", "There is a structure here (village, temple, mine…)."); } catch (Throwable ignored) { }
         Boolean pz = pickPvp.get(p.getUniqueId());
         if (pz != null && pvpZone(cx * 16 + 8) != pz) return pz ? t(p, "Tady už je klidná zóna – leť na západ.", "This is the peaceful zone – fly west.") : t(p, "Tady je PvP zóna – leť na východ.", "This is the PvP zone – fly east.");
-        if (sel != null && !wholeArea(w, sel, cx, cz)) return t(p, "Tady není všude kolem (3 chunky) vybraný biom – leť hlouběji do biomu.", "The chosen biome doesn't cover 3 chunks around – fly deeper into it.");
         return null;
     }
     private boolean freeChunk(int cx, int cz) {
