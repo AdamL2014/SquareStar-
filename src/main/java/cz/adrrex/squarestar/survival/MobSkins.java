@@ -1,0 +1,134 @@
+package cz.adrrex.squarestar.survival;
+
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.*;
+
+/** Vlastní 3D modely elitních mobů a bosse: mob je neviditelný, místo něj se ukazují díly z resource packu, nohy a ruce se při chůzi hýbou. */
+public class MobSkins {
+    record Part(String mob, String name, Vector3f c, Vector3f pivot, int swing) {}
+    private static final Map<String, List<Part>> SKINS = new HashMap<>();
+    private static void P(String mob, String n, float cx, float cy, float cz, float px, float py, float pz, int sw) {
+        SKINS.computeIfAbsent(mob, k -> new ArrayList<>()).add(new Part(mob, n, new Vector3f(cx, cy, cz), new Vector3f(px, py, pz), sw));
+    }
+    static {
+        P("knight","legL",-2.00f,6.00f,0.00f,-2.00f,12.00f,0.00f,1);
+        P("knight","legR",2.00f,6.00f,0.00f,2.00f,12.00f,0.00f,2);
+        P("knight","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P("knight","armL",-6.00f,18.00f,0.00f,-6.00f,24.00f,0.00f,3);
+        P("knight","armR",6.00f,18.00f,0.00f,6.00f,24.00f,0.00f,4);
+        P("knight","head",0.00f,28.00f,0.00f,0.00f,28.00f,0.00f,0);
+        P("knight","plume",0.00f,33.50f,0.50f,0.00f,33.50f,0.50f,0);
+        P("knight","cape",0.00f,14.00f,2.50f,0.00f,14.00f,2.50f,0);
+        P("knight","blade",6.00f,10.50f,-8.00f,6.00f,24.00f,0.00f,4);
+        P("knight","guard",6.00f,10.50f,-2.50f,6.00f,24.00f,0.00f,4);
+        P("knight","hilt",6.00f,10.50f,-0.50f,6.00f,24.00f,0.00f,4);
+        P("hunter","legL",-2.00f,6.00f,0.00f,-2.00f,12.00f,0.00f,1);
+        P("hunter","legR",2.00f,6.00f,0.00f,2.00f,12.00f,0.00f,2);
+        P("hunter","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P("hunter","armL",-5.00f,18.00f,0.00f,-5.00f,24.00f,0.00f,3);
+        P("hunter","armR",5.00f,18.00f,0.00f,5.00f,24.00f,0.00f,4);
+        P("hunter","head",0.00f,29.00f,0.00f,0.00f,29.00f,0.00f,0);
+        P("hunter","cape",0.00f,15.00f,2.50f,0.00f,15.00f,2.50f,0);
+        P("hunter","quiver",0.50f,21.00f,4.50f,0.50f,21.00f,4.50f,0);
+        P("hunter","arr",0.50f,27.50f,4.50f,0.50f,27.50f,4.50f,0);
+        P("weaver","head",0.00f,8.00f,-8.00f,0.00f,8.00f,-8.00f,0);
+        P("weaver","thorax",0.00f,9.00f,-1.00f,0.00f,9.00f,-1.00f,0);
+        P("weaver","abdomen",0.00f,9.00f,10.00f,0.00f,9.00f,10.00f,0);
+        P("weaver","l0",-13.00f,5.00f,-8.00f,-13.00f,5.00f,-8.00f,0);
+        P("weaver","l0d",-21.00f,3.00f,-8.00f,-21.00f,3.00f,-8.00f,0);
+        P("weaver","r0",13.00f,5.00f,-8.00f,13.00f,5.00f,-8.00f,0);
+        P("weaver","r0d",21.00f,3.00f,-8.00f,21.00f,3.00f,-8.00f,0);
+        P("weaver","l1",-13.00f,5.00f,-4.00f,-13.00f,5.00f,-4.00f,0);
+        P("weaver","l1d",-21.00f,3.00f,-4.00f,-21.00f,3.00f,-4.00f,0);
+        P("weaver","r1",13.00f,5.00f,-4.00f,13.00f,5.00f,-4.00f,0);
+        P("weaver","r1d",21.00f,3.00f,-4.00f,21.00f,3.00f,-4.00f,0);
+        P("weaver","l2",-13.00f,5.00f,0.00f,-13.00f,5.00f,0.00f,0);
+        P("weaver","l2d",-21.00f,3.00f,0.00f,-21.00f,3.00f,0.00f,0);
+        P("weaver","r2",13.00f,5.00f,0.00f,13.00f,5.00f,0.00f,0);
+        P("weaver","r2d",21.00f,3.00f,0.00f,21.00f,3.00f,0.00f,0);
+        P("weaver","l3",-13.00f,5.00f,4.00f,-13.00f,5.00f,4.00f,0);
+        P("weaver","l3d",-21.00f,3.00f,4.00f,-21.00f,3.00f,4.00f,0);
+        P("weaver","r3",13.00f,5.00f,4.00f,13.00f,5.00f,4.00f,0);
+        P("weaver","r3d",21.00f,3.00f,4.00f,21.00f,3.00f,4.00f,0);
+        P("weaver","web",0.00f,9.00f,20.00f,0.00f,9.00f,20.00f,0);
+        P("storm","legFL",-2.00f,3.00f,-4.00f,-2.00f,6.00f,-4.00f,1);
+        P("storm","legFR",2.00f,3.00f,-4.00f,2.00f,6.00f,-4.00f,2);
+        P("storm","legBL",-2.00f,3.00f,4.00f,-2.00f,6.00f,4.00f,2);
+        P("storm","legBR",2.00f,3.00f,4.00f,2.00f,6.00f,4.00f,1);
+        P("storm","body",0.00f,12.00f,0.00f,0.00f,12.00f,0.00f,0);
+        P("storm","head",0.00f,22.00f,0.00f,0.00f,22.00f,0.00f,0);
+        P("storm","s1",-2.50f,27.50f,-0.50f,-2.50f,27.50f,-0.50f,0);
+        P("storm","s2",2.50f,28.00f,1.50f,2.50f,28.00f,1.50f,0);
+        P("storm","s3",0.50f,28.00f,-2.50f,0.50f,28.00f,-2.50f,0);
+        P("guardian","legL",-2.00f,8.00f,0.00f,-2.00f,16.00f,0.00f,1);
+        P("guardian","legR",2.00f,8.00f,0.00f,2.00f,16.00f,0.00f,2);
+        P("guardian","skirt",0.00f,15.00f,0.00f,0.00f,15.00f,0.00f,0);
+        P("guardian","body",0.00f,24.00f,0.00f,0.00f,24.00f,0.00f,0);
+        P("guardian","armL",-6.50f,24.00f,0.00f,-6.50f,31.00f,0.00f,3);
+        P("guardian","armR",6.50f,24.00f,0.00f,6.50f,31.00f,0.00f,4);
+        P("guardian","head",0.00f,34.00f,0.00f,0.00f,34.00f,0.00f,0);
+        P("guardian","nemesL",-5.00f,31.00f,0.00f,-5.00f,31.00f,0.00f,0);
+        P("guardian","nemesR",5.00f,31.00f,0.00f,5.00f,31.00f,0.00f,0);
+        P("guardian","nemesT",0.00f,37.50f,0.00f,0.00f,37.50f,0.00f,0);
+        P("guardian","staff",9.25f,20.00f,-4.25f,6.50f,31.00f,0.00f,4);
+        P("guardian","gem",9.25f,42.00f,-4.25f,6.50f,31.00f,0.00f,4);
+    }
+    private static final class Live { final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
+    private final Map<UUID, Live> live = new HashMap<>();
+    private final Plugin pl;
+    public MobSkins(Plugin pl) { this.pl = pl; Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1); }
+
+    /** který model k mobovi patří (null = žádný) */
+    public static String skinOf(LivingEntity m) {
+        Set<String> t = m.getScoreboardTags();
+        if (t.contains("sv_boss")) return "guardian";
+        if (!t.contains("sv_elite")) return null;
+        return switch (m.getType()) { case ZOMBIE -> "knight"; case SKELETON -> "hunter"; case SPIDER -> "weaver"; case CREEPER -> "storm"; default -> null; };
+    }
+    public void attach(LivingEntity m) {
+        String s = skinOf(m); if (s == null || live.containsKey(m.getUniqueId())) return;
+        List<Part> ps = SKINS.get(s); if (ps == null) return;
+        m.setInvisible(true);
+        var eq = m.getEquipment();   // brnění a zbraně by visely ve vzduchu – vzhled dělá model
+        if (eq != null) { eq.setArmorContents(new ItemStack[4]); if (m.getType() != EntityType.SKELETON) eq.setItemInMainHand(null); }
+        Live l = new Live(m, ps);
+        for (Part p : ps) {
+            ItemStack it = new ItemStack(org.bukkit.Material.PAPER); var meta = it.getItemMeta(); meta.setItemModel(new NamespacedKey("squarestar", "mob_" + p.mob() + "_" + p.name().toLowerCase(java.util.Locale.ROOT))); it.setItemMeta(meta);
+            ItemDisplay d = m.getWorld().spawn(m.getLocation(), ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.setTeleportDuration(2); e.setInterpolationDuration(2);
+                e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setViewRange(1.2f); e.addScoreboardTag("sv_skinpart"); });
+            l.d.add(d);
+        }
+        live.put(m.getUniqueId(), l);
+        pose(l, true);
+    }
+    private void tick() {
+        for (var it = live.values().iterator(); it.hasNext(); ) { Live l = it.next();
+            if (!l.mob.isValid() || l.mob.isDead()) { for (var d : l.d) d.remove(); it.remove(); continue; }
+            pose(l, false); }
+    }
+    private void pose(Live l, boolean first) {
+        var v = l.mob.getVelocity(); double sp = Math.min(1, Math.hypot(v.getX(), v.getZ()) * 8);
+        l.phase += (float) (0.15 + sp * 0.5);
+        float amp = (float) (sp * 0.75), sw = (float) Math.sin(l.phase) * amp;
+        float yaw = (float) Math.toRadians(l.mob.getBodyYaw()), th = (float) Math.PI - yaw;
+        var loc = l.mob.getLocation(); loc.setYaw(0); loc.setPitch(0);
+        boolean hurt = l.mob.getNoDamageTicks() > 10;
+        for (int i = 0; i < l.parts.size(); i++) { Part p = l.parts.get(i); ItemDisplay d = l.d.get(i); if (!d.isValid()) continue;
+            float a = switch (p.swing()) { case 1 -> sw; case 2 -> -sw; case 3 -> -sw * 0.8f; case 4 -> sw * 0.8f - (hurt ? 0.9f : 0); default -> 0; };
+            Quaternionf q = new Quaternionf().rotateY(th).rotateX(a);
+            Vector3f off = new Vector3f(p.c()).sub(p.pivot()); new Quaternionf().rotateX(a).transform(off); off.add(p.pivot()).div(16f);
+            new Quaternionf().rotateY(th).transform(off);
+            if (!first) d.teleport(loc);
+            d.setInterpolationDelay(0);
+            d.setTransformation(new org.bukkit.util.Transformation(off, q, new Vector3f(2f, 2f, 2f), new Quaternionf()));
+        }
+    }
+    public void clearAll() { for (Live l : live.values()) for (var d : l.d) d.remove(); live.clear(); }
+}

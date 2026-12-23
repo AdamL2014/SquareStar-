@@ -43,7 +43,7 @@ public final class SvZones implements Listener {
         for (String[] x : a) try { MHF.put(EntityType.valueOf(x[0]), x[1]); } catch (IllegalArgumentException ignored) {}
     }
 
-    SvZones(SquareStar pl, SvSurvival sv, SvExtras ex) {
+    SvZones(SquareStar pl, SvSurvival sv, SvExtras ex) { skins = new MobSkins(pl);
         this.pl = pl; this.sv = sv; this.ex = ex;
         Bukkit.getPluginManager().registerEvents(this, pl);
         Bukkit.getScheduler().runTaskTimer(pl, this::fx, 40, 8);
@@ -156,14 +156,14 @@ public final class SvZones implements Listener {
         if (e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL || !SvSurvival.SURV.equals(e.getLocation().getWorld().getName()) || rnd.nextInt(100) >= 9) return;
         LivingEntity m = e.getEntity();
         switch (m.getType()) {
-            case ZOMBIE -> { elite(m, "&c☠ Hnijící rytíř", 50); var q = m.getEquipment(); suit(m, "rotten_knight");
-                ItemStack s = new ItemStack(Material.IRON_SWORD); s.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 2); q.setItemInMainHand(s);
+            case ZOMBIE -> { elite(m, "&c☠ Hnijící rytíř", 50); var q = m.getEquipment(); m.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(7);
+                ItemStack s = new ItemStack(Material.IRON_SWORD); s.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 2); 
                 m.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0, false, false)); }
-            case SKELETON -> { elite(m, "&c☠ Lovec", 40); var q = m.getEquipment(); suit(m, "hunter");
+            case SKELETON -> { elite(m, "&c☠ Lovec", 40); var q = m.getEquipment(); 
                 ItemStack b = new ItemStack(Material.BOW); b.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.POWER, 3); q.setItemInMainHand(b); m.setGlowing(true); }
             case SPIDER -> { elite(m, "&c☠ Tkadlec", 36); m.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 1, false, false));
                 m.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 2, false, false)); }
-            case CREEPER -> { elite(m, "&c☠ Nabitý creeper", 30); ((Creeper) m).setPowered(true); }
+            case CREEPER -> { elite(m, "&b☠ Bouřný creeper", 30); ((Creeper) m).setPowered(true); }
             default -> {}
         }
     }
@@ -188,10 +188,10 @@ public final class SvZones implements Listener {
         if (!boss && !m.getScoreboardTags().contains("sv_elite")) return;
         Bukkit.getScheduler().runTask(pl, () -> {
             if (!m.isValid() || FX.containsKey(m.getUniqueId())) return;
-            if (boss) { fx(m, "fx_orb", 1.1f, 0.9f, 0.12f); fx2(m, "fx_ring", 1.9f, -0.2f, -0.08f); return; }
-            switch (m.getType()) { case ZOMBIE -> fx(m, "fx_ring", 0.9f, 0.1f, 0.18f); case CREEPER -> fx(m, "fx_bolt", 1.3f, 0.2f, 0.3f); default -> {} }
+            skins.attach(m);
         });
     }
+    final MobSkins skins;
     private static final Map<UUID, Object[]> FX = new HashMap<>();   // klíč -> {display, úhel, rychlost, měřítko, výška, mob}
     private boolean fxTask;
     /** otáčivý model nad/na mobovi; mizí s ním */

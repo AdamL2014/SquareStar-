@@ -661,8 +661,7 @@ public final class SvExtras implements Listener {
                 reg.spawn(new Location(ww, x0 + 4.5, y0 + 1, z0 + 6.5), org.bukkit.entity.WitherSkeleton.class, ws -> {
                     ws.customName(U.c("&4&l☠ Strážce hrobky")); ws.setCustomNameVisible(true); ws.addScoreboardTag("sv_boss"); ws.setPersistent(true); ws.setRemoveWhenFarAway(false);
                     ws.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(120); ws.setHealth(120);
-                    var eq = ws.getEquipment(); SvZones.suit(ws, "tomb_guardian");
-                    ItemStack sw = new ItemStack(Material.IRON_SWORD); sw.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 3); eq.setItemInMainHand(sw);
+                    var eq = ws.getEquipment(); ws.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE).setBaseValue(12);
                     eq.setHelmetDropChance(0); eq.setChestplateDropChance(0); eq.setItemInMainHandDropChance(0); }); }
             // poklad navíc: meteoritová a titanová ruda ve stěnách
             for (int k = 0; k < 3; k++) reg.setBlockData(x0 + (r.nextBoolean() ? 0 : 8), y0 + 1 + r.nextInt(3), z0 + 1 + r.nextInt(7), Gen.data(r.nextBoolean() ? "meteorit_ore" : "titan_ore"));
