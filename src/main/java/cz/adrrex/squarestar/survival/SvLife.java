@@ -513,7 +513,7 @@ public final class SvLife implements Listener {
     // ---------------- přikoupení chunků ----------------
     static final int MAX_EXTRA = 8; private static final String COIN = cz.adrrex.squarestar.Coins.ICON;
     /** první přikoupený chunk 1000 mincí, každý další o 500 dražší */
-    private int price(Plot m) { return m == null ? 0 : 1000 + 500 * m.extra.size(); }
+    private int price(Plot m) { return m == null ? 0 : 500; }
     /** null = jde koupit, jinak důvod proč ne */
     private String buyable(Player p, int cx, int cz) {
         Plot m = plots.get(p.getUniqueId());
