@@ -396,7 +396,7 @@ public final class LobbyFx implements Listener {
                 npc(e, pvp ? "&c&l⚔ PvP" : cat.title, pvp ? "&eVyber si režim" : "&eVyber si hru", "game");
                 suit(e, pvp ? Color.fromRGB(0xE63946) : COLORS[(keys.indexOf(key) * 3) % COLORS.length], pvp ? Material.DIAMOND_SWORD : cat.icon);
                 e.addScoreboardTag(TAG);
-                e.addScoreboardTag(pvp ? "ss_npc_pvp" : "ss_npc_cat:" + key);
+                e.addScoreboardTag(pvp ? "ss_npc_pvp" : "ss_npc_cat:" + key); if (pvp) e.addScoreboardTag("ss_npc3d:pvp");
             });
             npcs.put(key, m);
             pl.mars.getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ()).setType(Material.GOLD_BLOCK, false);
@@ -551,7 +551,7 @@ public final class LobbyFx implements Listener {
                     .skinPatch(sp -> sp.body(net.kyori.adventure.key.Key.key("squarestar", "entity/vidrift_skin"))).build());
             e.getEquipment().setItemInMainHand(new ItemStack(Material.SPYGLASS));
             e.addScoreboardTag(TAG);
-            e.addScoreboardTag("ss_npc_vidrift");
+            e.addScoreboardTag("ss_npc_vidrift"); e.addScoreboardTag("ss_npc3d:vidrift");
         });
         // cedule VidRift ZA postavou (dál od středu, aby nic nepřekrývala)
         Vector back = l.getDirection().clone().multiply(-1).setY(0).normalize();
@@ -578,7 +578,7 @@ public final class LobbyFx implements Listener {
             e.getEquipment().setItemInMainHand(new ItemStack(Material.REDSTONE_TORCH));
             e.getEquipment().setHelmet(new ItemStack(Material.REDSTONE_LAMP));
             e.addScoreboardTag(TAG);
-            e.addScoreboardTag("ss_npc_redstone");
+            e.addScoreboardTag("ss_npc_redstone"); e.addScoreboardTag("ss_npc3d:redstone");
         });
         TextDisplay rh = pl.mars.spawn(l.clone().add(0, 4.4, 0), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
@@ -589,9 +589,9 @@ public final class LobbyFx implements Listener {
         Holo.dual(rh, "&c&l⚡ REDSTONE TÝDEN ⚡\n&7Každý týden nové téma\n&eV neděli se hlasuje!");
         pl.mars.getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ()).setType(Material.REDSTONE_BLOCK, false);
     }
-    private void openRedstone(Player p) { if (RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }
+    public void openRedstone(Player p) { if (RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }
 
-    private void openVidrift(Player p) {
+    public void openVidrift(Player p) {
         String url = pl.getConfig().getString("ranks.vidrift-url", "https://vidriftvideo.netlify.app");
         boolean en = Lang.en(p);
         ChatFree.send(p, U.c("&8» &b&lVid&d&lRift &7" + (en ? "Czech video platform: movies, channels and games." : "česká video platforma: filmy, kanály a hry.")));
@@ -684,7 +684,7 @@ public final class LobbyFx implements Listener {
     }
 
     @EventHandler public void clickNpc(PlayerInteractEntityEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND) return;
+        if (e.getHand() != EquipmentSlot.HAND || e.getRightClicked().getScoreboardTags().stream().anyMatch(t -> t.startsWith("ss_npc3d:"))) return;
         if (e.getRightClicked().getScoreboardTags().contains("ss_npc_vidrift")) { e.setCancelled(true); openVidrift(e.getPlayer()); return; }
         if (e.getRightClicked().getScoreboardTags().contains("ss_npc_redstone")) { e.setCancelled(true); openRedstone(e.getPlayer()); return; }
         if (e.getRightClicked().getScoreboardTags().contains("ss_npc_pvp")) { e.setCancelled(true); pl.games.openPvp(e.getPlayer()); return; }
@@ -697,6 +697,7 @@ public final class LobbyFx implements Listener {
     }
 
     @EventHandler public void hitNpc(EntityDamageByEntityEvent e) {
+        if (e.getEntity().getScoreboardTags().stream().anyMatch(t -> t.startsWith("ss_npc3d:"))) return;
         if (e.getEntity().getScoreboardTags().contains("ss_npc_vidrift")) { e.setCancelled(true); if (e.getDamager() instanceof Player p) openVidrift(p); return; }
         if (e.getEntity().getScoreboardTags().contains("ss_npc_redstone")) { e.setCancelled(true); if (e.getDamager() instanceof Player p) openRedstone(p); return; }
         if (e.getEntity().getScoreboardTags().contains("ss_npc_pvp")) { e.setCancelled(true); if (e.getDamager() instanceof Player p) pl.games.openPvp(p); return; }

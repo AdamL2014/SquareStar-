@@ -1009,17 +1009,17 @@ public final class Lobby implements Listener {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_rk")) e.remove();
         Location l = new Location(pl.mars, RKX + 3.5, Y + 1, RKZ + 9.5); l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { LobbyFx.npc(m, "&b&l🚀 Kosmodrom", "&eklikni a leť", "game");
-            LobbyFx.suit(m, Color.fromRGB(0xF0F0F0), Material.FIREWORK_ROCKET); m.addScoreboardTag("ss_rk"); m.addScoreboardTag("ss_rk_npc"); });
+            LobbyFx.suit(m, Color.fromRGB(0xF0F0F0), Material.FIREWORK_ROCKET); m.addScoreboardTag("ss_rk"); m.addScoreboardTag("ss_rk_npc"); m.addScoreboardTag("ss_npc3d:rocket"); });
         standRocket();
     }
     @EventHandler public void rocketNpcClick(PlayerInteractEntityEvent e) {
-        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !e.getRightClicked().getScoreboardTags().contains("ss_rk_npc")) return;
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !e.getRightClicked().getScoreboardTags().contains("ss_rk_npc") || e.getRightClicked().getScoreboardTags().contains("ss_npc3d:rocket")) return;
         e.setCancelled(true); rocketDialog(e.getPlayer());
     }
     @EventHandler public void rocketNpcHit(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
-        if (e.getAttacked().getScoreboardTags().contains("ss_rk_npc")) { e.setCancelled(true); rocketDialog(e.getPlayer()); }
+        if (e.getAttacked().getScoreboardTags().contains("ss_rk_npc") && !e.getAttacked().getScoreboardTags().contains("ss_npc3d:rocket")) { e.setCancelled(true); rocketDialog(e.getPlayer()); }
     }
-    private void rocketDialog(Player p) {
+    public void rocketDialog(Player p) {
         Runnable sv = () -> p.performCommand("survival"), mc = () -> p.performCommand("ss join marscity");
         if (Ranks.bedrock(p)) { sv.run(); return; }
         try {

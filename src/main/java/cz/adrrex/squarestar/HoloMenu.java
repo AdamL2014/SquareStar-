@@ -33,10 +33,18 @@ public class HoloMenu implements Listener, CommandExecutor {
     private static final Map<String, List<Tile>> NPC = Map.of(
         "knight", List.of(new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly"), new Tile(Material.CHEST, "Odměna", "Reward", "odmena"),
             new Tile(Material.NAME_TAG, "Profil", "Profile", "profil"), new Tile(Material.COMPASS, "Minihry", "Minigames", "hry")),
-        "vidrift", List.of(new Tile(Material.JUKEBOX, "Hudba", "Music", "hudba"), new Tile(Material.NOTE_BLOCK, "Herna", "Arcade", "herna"),
-            new Tile(Material.DIAMOND, "Kosmetika", "Cosmetics", "kosmetika"), new Tile(Material.GRASS_BLOCK, "Survival", "Survival", "survival")));
+        "vidrift", List.of(new Tile(Material.SPYGLASS, "VidRift", "VidRift", "@vidrift"), new Tile(Material.JUKEBOX, "Hudba", "Music", "hudba"),
+            new Tile(Material.NOTE_BLOCK, "Herna", "Arcade", "herna")),
+        "rocket", List.of(new Tile(Material.FIREWORK_ROCKET, "Odlet", "Launch", "@rocket"), new Tile(Material.GRASS_BLOCK, "Survival", "Survival", "survival"),
+            new Tile(Material.COMPASS, "Minihry", "Minigames", "hry")),
+        "pvp", List.of(new Tile(Material.DIAMOND_SWORD, "PvP režimy", "PvP modes", "@pvp"), new Tile(Material.COMPASS, "Minihry", "Minigames", "hry"),
+            new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly")),
+        "redstone", List.of(new Tile(Material.REDSTONE, "Redstone týden", "Redstone week", "@redstone"), new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly")));
     private static final Map<String, String[]> SAY = Map.of("knight", new String[]{"&6&lSir Adrian\n&fAhoj, hrdino! Co potřebuješ?", "&6&lSir Adrian\n&fHello, hero! What do you need?"},
-        "vidrift", new String[]{"&b&lVidRift\n&fVyber si, kam dál!", "&b&lVidRift\n&fPick where to go next!"});
+        "vidrift", new String[]{"&b&lVidRift\n&fVyber si, kam dál!", "&b&lVidRift\n&fPick where to go next!"},
+        "rocket", new String[]{"&b&lKosmodrom\n&fPřipraven na start?", "&b&lSpaceport\n&fReady for launch?"},
+        "pvp", new String[]{"&c&lPvP aréna\n&fChceš se utkat?", "&c&lPvP arena\n&fReady to fight?"},
+        "redstone", new String[]{"&c&lRedstone\n&fPostav nejlepší stroj!", "&c&lRedstone\n&fBuild the best machine!"});
     public boolean hasNpc(String kind) { return NPC.containsKey(kind); }
     public void openNpc(Player p, Entity npc, String kind) {
         if (!NPC.containsKey(kind)) return;
@@ -85,7 +93,11 @@ public class HoloMenu implements Listener, CommandExecutor {
     @EventHandler public void chestClick(org.bukkit.event.inventory.InventoryClickEvent e) {
         if (!(e.getInventory().getHolder() instanceof ChestHolder) || !(e.getWhoClicked() instanceof Player p)) return;
         e.setCancelled(true); var it = e.getCurrentItem(); if (it == null) return;
-        for (Tile t : allTiles()) if (t.icon == it.getType()) { p.closeInventory(); p.performCommand(t.cmd); return; }
+        for (Tile t : allTiles()) if (t.icon == it.getType()) { p.closeInventory(); run(p, t.cmd); return; }
+    }
+    private void run(Player p, String cmd) {
+        if (!cmd.startsWith("@")) { p.performCommand(cmd); return; }
+        switch (cmd) { case "@rocket" -> pl.lobby.rocketDialog(p); case "@pvp" -> pl.games.openPvp(p); case "@redstone" -> pl.fx.openRedstone(p); case "@vidrift" -> pl.fx.openVidrift(p); default -> { } }
     }
     private static List<Tile> allTiles() { List<Tile> l = new ArrayList<>(TILES); NPC.values().forEach(l::addAll); return l; }
     private static void scale(Display d, float s) { d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf())); }
@@ -102,7 +114,7 @@ public class HoloMenu implements Listener, CommandExecutor {
     private boolean click(Player p, Entity e) {
         var se = sessions.get(p.getUniqueId()); if (se == null || !e.getScoreboardTags().contains(TAG)) return false;
         Integer i = se.hit.get(e.getUniqueId()); if (i == null) return true;
-        p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); String cmd = se.tiles.get(i).cmd; close(p); p.performCommand(cmd); return true;
+        p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); String cmd = se.tiles.get(i).cmd; close(p); run(p, cmd); return true;
     }
     private String kindOf(Entity en) { for (String t : en.getScoreboardTags()) if (t.startsWith("ss_npc3d:")) return t.substring(9); return null; }
     @EventHandler(priority = EventPriority.HIGHEST) public void npcRc(PlayerInteractEntityEvent e) {
