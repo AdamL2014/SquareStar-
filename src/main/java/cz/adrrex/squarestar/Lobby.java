@@ -883,10 +883,10 @@ public final class Lobby implements Listener {
         double[][] spots = {{hx - 2.2, hz + 2, 90}, {hx + 2.2, hz + 5, 270}, {hx - 6.8, jz + 4, 90}, {hx + 6.8, jz + 7, 270}, {hx - 5.5, jz + 8, 0}};
         Villager.Profession[] pr = {Villager.Profession.TOOLSMITH, Villager.Profession.MASON, Villager.Profession.ARMORER, Villager.Profession.WEAPONSMITH, Villager.Profession.MASON};
         for (int i = 0; i < spots.length; i++) { double[] sp = spots[i]; Location l = new Location(pl.mars, sp[0] + 0.5, Y + 1, sp[1] + 0.5, (float) sp[2], 0); int k = i;
-            var v = pl.mars.spawn(l, Villager.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setCollidable(false); m.setProfession(pr[k]); m.addScoreboardTag("ss_miner"); m.setRemoveWhenFarAway(false); });
+            var v = pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setCollidable(false); m.setImmovable(true); m.setDescription(net.kyori.adventure.text.Component.empty()); m.setRemoveWhenFarAway(false); m.addScoreboardTag("ss_miner");
+                var eq = m.getEquipment(); eq.setItemInMainHand(new org.bukkit.inventory.ItemStack(Material.IRON_PICKAXE)); eq.setHelmet(new org.bukkit.inventory.ItemStack(k % 2 == 0 ? Material.IRON_HELMET : Material.GOLDEN_HELMET)); eq.setChestplate(new org.bukkit.inventory.ItemStack(Material.LEATHER_CHESTPLATE)); });
             double yr = Math.toRadians(sp[2]); double fx = -Math.sin(yr), fz = Math.cos(yr);   // směr pohledu
-            var pick = pl.mars.spawn(l.clone().add(fx * 0.55, 1.0, fz * 0.55), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(new org.bukkit.inventory.ItemStack(Material.IRON_PICKAXE)); d.setPersistent(false); d.addScoreboardTag("ss_miner");
-                d.setInterpolationDuration(4); d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) -yr), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf())); });
+            Object pick = null;
             for (int yy = 1; yy <= 2; yy++) { var rb = pl.mars.getBlockAt((int) Math.floor(l.getX() + fx * 1.0), Y + yy, (int) Math.floor(l.getZ() + fz * 1.0)); rb.setType(yy == 1 ? Material.IRON_ORE : Material.COAL_ORE, false); }
             miners.add(new Object[]{v, pick, yr, fx, fz, l});
         }
@@ -900,7 +900,7 @@ public final class Lobby implements Listener {
             {Material.RAW_IRON_BLOCK, -0.38f, 0.28f, -0.55f, 0.55f, 0.4f, 0.55f}, {Material.COPPER_ORE, 0.0f, 0.28f, 0.05f, 0.45f, 0.45f, 0.45f}, {Material.REDSTONE_ORE, -0.4f, 0.28f, 0.1f, 0.4f, 0.35f, 0.45f},
             {Material.BLACKSTONE, -0.5f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f},
             {Material.BLACKSTONE, -0.5f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}};
-        for (Object[] o : cp) { var d0 = pl.mars.spawn(c0, org.bukkit.entity.BlockDisplay.class, d -> { d.setTeleportDuration(59); d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(59); d.setViewRange(0.5f);
+        for (Object[] o : cp) { var d0 = pl.mars.spawn(c0, org.bukkit.entity.BlockDisplay.class, d -> { d.setTeleportDuration(20); d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(20); d.setViewRange(0.5f);
                 d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f((float) o[1], (float) o[2], (float) o[3]), new org.joml.Quaternionf(), new org.joml.Vector3f((float) o[4], (float) o[5], (float) o[6]), new org.joml.Quaternionf())); });
             cartParts.add(d0); }
         if (minerTask != null) minerTask.cancel();
@@ -909,21 +909,18 @@ public final class Lobby implements Listener {
     private final java.util.List<org.bukkit.entity.BlockDisplay> cartParts = new java.util.ArrayList<>();
     private void minerTick() {
         minerT++;
-        if (!cartParts.isEmpty() && cartParts.get(0).isValid() && minerT % 15 == 0) {   // každé 3 s nový cíl, klient jede plynule
-            boolean fwd = (minerT / 15) % 2 == 0; double z = MNZ + 6 + (fwd ? 6 : -6) + 0.5;
+        if (!cartParts.isEmpty() && cartParts.get(0).isValid() && minerT % 5 == 0) {   // každých 20 ticků nový cíl po sinusovce: žádné ostré couvání, vozík zpomalí a plynule se otočí
+            double z = MNZ + 6 + 0.5 + 6.0 * Math.sin(minerT * 4 / 420.0 * Math.PI * 2);
             Location t = new Location(pl.mars, MNX + 0.5, Y + 1.0, z, 0, 0); for (var d : cartParts) if (d.isValid()) d.teleport(t);
-            if (minerT % 30 == 0) pl.mars.playSound(t, Sound.ENTITY_MINECART_RIDING, 0.4f, 0.8f); } boolean any = false;
+            if (minerT % 10 == 0) pl.mars.playSound(t, Sound.ENTITY_MINECART_RIDING, 0.4f, 0.8f); } boolean any = false;
         for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 60 && p.getLocation().getZ() < 150 && Math.abs(p.getLocation().getX() - MNX) < 40) { any = true; break; }
         if (!any) return;
-        for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i); var pick = (org.bukkit.entity.ItemDisplay) m[1]; if (!pick.isValid()) continue;
-            double yr = (double) m[2]; int step = (minerT + i) % 4;   // 0 zvedá, 1 drží, 2 úder, 3 návrat
-            float ang = step == 0 || step == 1 ? -1.3f : step == 2 ? 0.9f : 0.1f; boolean down = step == 2;
-            pick.setInterpolationDelay(0); pick.setInterpolationDuration(step == 0 ? 6 : step == 2 ? 2 : 4);
-            var q = new org.joml.Quaternionf().rotateY((float) -yr).rotateX(ang);
-            var hv = new org.joml.Vector3f(0, -0.35f, 0); var rv = new org.joml.Vector3f(hv); q.transform(rv);   // otáčí se kolem rukojeti (ruky), ne kolem středu
-            pick.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(hv).sub(rv), q, new org.joml.Vector3f(1.1f, 1.1f, 1.1f), new org.joml.Quaternionf()));
-            if (m[0] instanceof Villager vv && vv.isValid()) vv.setRotation(vv.getLocation().getYaw(), down ? 28f : step == 3 ? 8f : -6f);
-            if (down) { Location h = pick.getLocation().add((double) m[3] * 0.7, -0.2, (double) m[4] * 0.7);
+        for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i);
+            if (!(m[0] instanceof org.bukkit.entity.Mannequin mq) || !mq.isValid()) continue;
+            int step = (minerT + i) % 4;   // 0 zvedá, 1 drží, 2 úder, 3 návrat
+            mq.setRotation(mq.getLocation().getYaw(), step == 2 ? 25f : step == 3 ? 10f : 0f);   // nakloní hlavu při úderu
+            if (step == 1) mq.swingMainHand();   // opravdová animace rozmachu krumpáčem
+            if (step == 2) { Location h = mq.getLocation().add((double) m[3] * 0.9, 1.0, (double) m[4] * 0.9);
                 pl.mars.spawnParticle(Particle.BLOCK, h, 10, 0.12, 0.12, 0.12, Material.RED_SANDSTONE.createBlockData());
                 pl.mars.spawnParticle(Particle.CRIT, h, 3, 0.08, 0.08, 0.08, 0.1);
                 pl.mars.playSound(h, Sound.BLOCK_STONE_HIT, 0.6f, 0.7f + 0.1f * i); }
