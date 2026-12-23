@@ -220,7 +220,25 @@ public final class SvSurvival implements Listener {
         if (to == null) { life.openMap(p); return; }
         // chunk se načte dřív, než hráče přeneseme (jinak propadl do země), + krátké pomalé padání
         p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 80, 0, false, false, false));
-        p.teleportAsync(to.add(0, 0.2, 0));
+        Location dest = to;
+        dest.getWorld().getChunkAtAsync(dest).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> p.teleportAsync(safe(dest).add(0, 0.2, 0))));
+    }
+    /** bezpečné místo: když pod cílem není pevná zem (void, vzduch), postavíme hráče na nejvyšší blok */
+    static Location safe(Location l) {
+        World w = l.getWorld(); int y = l.getBlockY();
+        boolean ground = false;
+        if (y > w.getMinHeight() + 1) for (int k = 1; k <= 6 && !ground; k++) ground = w.getBlockAt(l.getBlockX(), y - k, l.getBlockZ()).isSolid();
+        if (ground && w.getBlockAt(l).isPassable()) return l.clone();
+        Location s = l.clone(); s.setY(w.getHighestBlockYAt(l.getBlockX(), l.getBlockZ(), org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1);
+        if (s.getY() <= w.getMinHeight() + 1) s = w.getSpawnLocation().clone();
+        return s;
+    }
+    /** propadl pod svět v survivalu: zachránit (domů / na spawn), bez zranění */
+    @EventHandler public void voidRescue(org.bukkit.event.player.PlayerMoveEvent e) {
+        Player p = e.getPlayer(); if (!is(p.getWorld()) || e.getTo().getY() > p.getWorld().getMinHeight() - 8) return;
+        Location h = life.home(p); if (h == null || h.getWorld() != p.getWorld()) h = p.getWorld().getSpawnLocation();
+        p.setFallDistance(0); p.setVelocity(new org.bukkit.util.Vector());
+        p.teleport(safe(h)); U.bar(p, "&e⚠ Propadl jsi pod svět – vrátil jsem tě zpátky.");
     }
     @EventHandler(priority = EventPriority.HIGHEST) public void world(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer(); boolean from = is(e.getFrom()), to = is(p.getWorld());

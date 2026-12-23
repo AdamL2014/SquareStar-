@@ -202,19 +202,27 @@ public final class SvLife implements Listener {
 
     // ---------------- bílá místnost pro výběr místa ----------------
     private static final int WR_X = -600, WR_Z = -600;
-    private boolean roomBuilt; private final Map<UUID, Location> roomBack = new HashMap<>(); private final Map<UUID, GameMode> roomMode = new HashMap<>();
+    private final java.util.Set<Integer> roomBuiltSet = new java.util.HashSet<>(); private final Map<UUID, Integer> roomSlot = new HashMap<>();
+    /** každý hráč má vlastní místnost: místnosti jsou vedle sebe po 30 blocích */
+    private static int roomX(int slot) { return WR_X - slot * 30; }
+    private static boolean inRooms(Location l) { return l.getWorld() == cz.adrrex.squarestar.SquareStar.getPlugin(cz.adrrex.squarestar.SquareStar.class).mars && Math.abs(l.getZ() - WR_Z) < 12 && l.getX() < WR_X + 12 && l.getX() > WR_X - 30 * 64 - 12; }
+    private void freeSlot(Player p) { roomSlot.remove(p.getUniqueId()); }
+    private final Map<UUID, Location> roomBack = new HashMap<>(); private final Map<UUID, GameMode> roomMode = new HashMap<>();
     /** čistá bílá místnost (jako výběr světa): hráč stojí uprostřed, ostrůvky biomů se vznášejí před ním */
     private void whiteRoom(Player p, Runnable then) {
         World w = pl.mars; int Y = cz.adrrex.squarestar.Lobby.Y + 60;
-        if (!roomBuilt) { roomBuilt = true;
+        Integer slot0 = roomSlot.get(p.getUniqueId());
+        if (slot0 == null) { int sl = 0; while (roomSlot.containsValue(sl)) sl++; slot0 = sl; roomSlot.put(p.getUniqueId(), sl); }
+        final int RX = roomX(slot0);
+        if (roomBuiltSet.add(slot0)) {
             for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) for (int y = 0; y <= 9; y++) {
                 boolean shell = Math.abs(x) == 9 || Math.abs(z) == 9 || y == 0 || y == 9;
-                var b = w.getBlockAt(WR_X + x, Y + y, WR_Z + z);
+                var b = w.getBlockAt(RX + x, Y + y, WR_Z + z);
                 if (shell) b.setType(y == 0 ? Material.WHITE_CONCRETE : y == 9 && Math.abs(x) % 4 == 2 && Math.abs(z) % 4 == 2 ? Material.PEARLESCENT_FROGLIGHT : Material.WHITE_CONCRETE, false);
                 else { b.setType(Material.AIR, false); if (y == 4 && Math.abs(x) % 4 == 0 && Math.abs(z) % 4 == 0) { b.setType(Material.LIGHT, false); } } } }   // neviditelná světla: místnost je bílá bez stínů
         if (!roomBack.containsKey(p.getUniqueId())) { roomBack.put(p.getUniqueId(), p.getLocation()); roomMode.put(p.getUniqueId(), p.getGameMode()); }
         p.setGameMode(GameMode.ADVENTURE);
-        Location c = new Location(w, WR_X + 0.5, Y + 1, WR_Z + 5.5, 180f, 0f);   // čelem k ostrůvkům (na sever)
+        Location c = new Location(w, RX + 0.5, Y + 1, WR_Z + 5.5, 180f, 0f);   // čelem k ostrůvkům (na sever)
         p.teleportAsync(c).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) then.run(); }, 3));
         p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
     }
@@ -222,24 +230,34 @@ public final class SvLife implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST) public void roomFreeze(PlayerMoveEvent e) {
         if (cz.adrrex.squarestar.HoloMenu.DEBUG) pl.getLogger().info("freeze " + e.getPlayer().getName() + " in=" + roomBack.containsKey(e.getPlayer().getUniqueId()) + " " + e.getTo());
         if (!roomBack.containsKey(e.getPlayer().getUniqueId()) || e.getTo() == null) return;
+        if (!inRooms(e.getFrom())) { roomExit(e.getPlayer()); return; }   // odešel jinam (třeba /hub): už ho nedržet
         Location f = e.getFrom(), t = e.getTo();
         if (f.getX() != t.getX() || f.getY() != t.getY() || f.getZ() != t.getZ()) { Location k = f.clone(); k.setYaw(t.getYaw()); k.setPitch(t.getPitch()); e.setTo(k); }
     }
     /** kdo se odpojil v bílé místnosti, po připojení stojí na spawnu lobby (ne zamčený v místnosti) */
+    /** opustil místnost jinak než volbou (/hub, /lobby…): zrušit zámek i 3D menu */
+    private void roomExit(Player p) {
+        roomBack.remove(p.getUniqueId()); roomMode.remove(p.getUniqueId()); freeSlot(p);
+        if (pl.holoMenu != null) try { pl.holoMenu.close(p); } catch (Exception ignored) { }
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void roomTp(org.bukkit.event.player.PlayerTeleportEvent e) {
+        if (roomBack.containsKey(e.getPlayer().getUniqueId()) && !inRooms(e.getTo()) && inRooms(e.getFrom())) Bukkit.getScheduler().runTask(pl, () -> { if (!inRooms(e.getPlayer().getLocation())) roomExit(e.getPlayer()); });
+    }
+    @EventHandler public void roomQuit(org.bukkit.event.player.PlayerQuitEvent e) { freeSlot(e.getPlayer()); roomBack.remove(e.getPlayer().getUniqueId()); GameMode gm = roomMode.remove(e.getPlayer().getUniqueId()); if (gm != null) e.getPlayer().setGameMode(gm); }
     @EventHandler public void roomJoin(org.bukkit.event.player.PlayerJoinEvent e) {
         Player p = e.getPlayer(); Location l = p.getLocation();
-        if (l.getWorld() == pl.mars && Math.abs(l.getX() - WR_X) < 12 && Math.abs(l.getZ() - WR_Z) < 12)
+        if (inRooms(l))
             Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) { p.teleport(pl.mars.getSpawnLocation().add(0.5, 0, 0.5)); } }, 5);
     }
     /** zavřel výběr bez volby: zpátky, kde byl */
     private void leaveRoom(Player p) {
-        Location back = roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId());
+        Location back = roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId()); freeSlot(p);
         if (back == null || !p.isOnline()) return;
         if (gm != null) p.setGameMode(gm);
-        if (p.getWorld() == pl.mars && Math.abs(p.getLocation().getX() - WR_X) < 12 && Math.abs(p.getLocation().getZ() - WR_Z) < 12) p.teleportAsync(back);
+        if (inRooms(p.getLocation())) p.teleportAsync(back);
     }
     /** vybral: jen vrátí herní režim (teleport zařídí volba) */
-    private void roomDone(Player p) { roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId()); if (gm != null && p.getGameMode() == GameMode.ADVENTURE && p.getWorld() == pl.mars) p.setGameMode(gm); }
+    private void roomDone(Player p) { roomBack.remove(p.getUniqueId()); freeSlot(p); GameMode gm = roomMode.remove(p.getUniqueId()); if (gm != null && p.getGameMode() == GameMode.ADVENTURE && p.getWorld() == pl.mars) p.setGameMode(gm); }
 
     // ---------------- vznik rezidence ----------------
     public void goHome(Player p) {
