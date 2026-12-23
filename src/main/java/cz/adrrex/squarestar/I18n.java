@@ -85,6 +85,10 @@ public final class I18n implements Translator {
         String lang = locale == null ? "cs" : locale.getLanguage();
         String out = "cs".equals(lang) ? cs : "sk".equals(lang) ? slovak(cs) : english(cs);
         Component r = LEG.deserialize(out).decoration(TextDecoration.ITALIC, false);
+        // klik a najetí myší zůstanou (dřív se při překladu ztratily a „KLIKNI SEM“ nic nedělalo)
+        if (c.clickEvent() != null) r = r.clickEvent(c.clickEvent());
+        if (c.hoverEvent() != null) r = r.hoverEvent(c.hoverEvent());
+        if (c.insertion() != null) r = r.insertion(c.insertion());
         return c.children().isEmpty() ? r : r.append(c.children());
     }
 

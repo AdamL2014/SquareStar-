@@ -67,7 +67,7 @@ public final class Intro implements Listener {
     private final Map<UUID, Long> musicUntil = new HashMap<>();
     private final Map<UUID, net.kyori.adventure.bossbar.BossBar> bars = new HashMap<>();
     /** je hráč v úvodní animaci, nebo ještě dohrává její hudba? (hudba lobby mezitím mlčí, aby se nepřekrývaly) */
-    public boolean active(Player p) { return running.containsKey(p.getUniqueId()) || musicUntil.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
+    public boolean active(Player p) { return running.containsKey(p.getUniqueId()) || scenes.containsKey(p.getUniqueId()) || musicUntil.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis(); }
 
     /** hráči, kteří čekají na načtení resource packu – intro začne až potom (jinak ho přeskočí logo Mojangu / načítací obrazovka) */
     private final Set<UUID> waitPack = new HashSet<>();
@@ -92,7 +92,8 @@ public final class Intro implements Listener {
 
     private void begin(Player p) {
         if (!p.isOnline() || pl.games.of(p) != null) return;
-        if (pl.getConfig().getBoolean("lobby.intro", true)) play(p); else afterIntro(p);
+        if (!pl.getConfig().getBoolean("lobby.intro", true)) { afterIntro(p); return; }
+        if (Ranks.bedrock(p)) play(p); else titleScene(p);   // filmová scéna -> 3D tlačítko Připojit se -> intro
     }
 
     public void play(Player p) {
@@ -221,7 +222,99 @@ public final class Intro implements Listener {
         }
     }
 
+    // ================= úvodní obrazovka: filmový nálet kamery, pak 3D tlačítko „Připojit se“ =================
+    private static final class Scene { BukkitRunnable task; final List<org.bukkit.entity.Entity> all = new ArrayList<>(); org.bukkit.entity.ItemDisplay btn; org.bukkit.entity.TextDisplay btnText;
+        Location cam; boolean ready, hover; GameMode before; }
+    private final Map<UUID, Scene> scenes = new HashMap<>();
+    public boolean inScene(Player p) { return scenes.containsKey(p.getUniqueId()); }
+
+    private void titleScene(Player p) {
+        endScene(p, false);
+        Scene sc = new Scene(); sc.before = p.getGameMode() == GameMode.SPECTATOR ? GameMode.ADVENTURE : p.getGameMode();
+        scenes.put(p.getUniqueId(), sc);
+        boolean en = Lang.en(p); double y = Lobby.Y;
+        p.setGameMode(GameMode.ADVENTURE); p.setAllowFlight(true); p.setFlying(true); p.setInvulnerable(true);
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY, PotionEffect_INF, 0, false, false, false));
+        p.stopSound(SoundCategory.RECORDS); p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 0.8f, 0.5f);
+        // dráha kamery: z výšky nad Marsem pomalu dolů a nakonec klidný záběr na kopuli
+        double[][] path = {{90, y + 95, -170}, {55, y + 55, -120}, {22, y + 26, -78}, {4, y + 14, -52}, {0.5, y + 12, -46}};
+        double[][] look = {{0, y + 10, 0}, {0, y + 10, 0}, {0, y + 9, 0}, {0.5, y + 10, 0}, {0.5, y + 11, 0}};
+        final int fly = 150;
+        sc.cam = new Location(pl.mars, 0.5, y + 12, -46, 0, 0); sc.cam.setDirection(new Vector(0, -1, 46).normalize());
+        sc.task = new BukkitRunnable() { int t = 0;
+            @Override public void run() {
+                if (!p.isOnline()) { cancel(); scenes.remove(p.getUniqueId()); return; }
+                if (t < fly) {
+                    double f = t / (double) fly; f = f * f * f * (f * (6 * f - 15) + 10);
+                    double u = f * (path.length - 1); int seg = Math.min(path.length - 2, (int) u); double lf = u - seg;
+                    Vector pos = spline(path, seg, lf), lk = spline(look, seg, lf);
+                    Location l = pos.toLocation(pl.mars); l.setDirection(lk.clone().subtract(pos)); p.teleport(l);
+                    if (t % 80 == 0) p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.6f, 0.6f);
+                    if (t == 20) p.showTitle(net.kyori.adventure.title.Title.title(U.c("&6&lSQUARE&c&lSTAR"), U.c(en ? "&7Minigames on Mars" : "&7Minihry na Marsu"),
+                            net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(1200), java.time.Duration.ofMillis(3500), java.time.Duration.ofMillis(1200))));
+                } else {
+                    if (t == fly) { showButton(p, sc, en); sc.ready = true; p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.2f); }
+                    // klidně dýchající kamera; hlavou se otáčet jde, pohnout se ne
+                    Location l = sc.cam.clone().add(Math.sin(t * 0.03) * 0.15, Math.sin(t * 0.045) * 0.1, 0);
+                    l.setYaw(p.getLocation().getYaw()); l.setPitch(p.getLocation().getPitch()); p.teleport(l);
+                    hover(p, sc);
+                    if (t % 100 == 0) p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.5f, 0.6f);
+                }
+                t++;
+            }
+        };
+        sc.task.runTaskTimer(pl, 0, 1);
+    }
+    private static final int PotionEffect_INF = org.bukkit.potion.PotionEffect.INFINITE_DURATION;
+    private void showButton(Player p, Scene sc, boolean en) {
+        Location c = sc.cam; Vector fwd = new Vector(0, 0, 1);
+        Location tl = c.clone().add(fwd.clone().multiply(9)).add(0, 2.6, 0), bl = c.clone().add(fwd.clone().multiply(5.5)).add(0, 0.9, 0);   // tlačítko ve výšce očí
+        var title = pl.mars.spawn(tl, org.bukkit.entity.TextDisplay.class, d -> { d.setPersistent(false); d.setVisibleByDefault(false); d.setBillboard(org.bukkit.entity.Display.Billboard.FIXED);
+            d.setRotation(180, 0); d.text(U.c("&6&lSQUARE&c&lSTAR\n&7" + (en ? "minigames on Mars" : "minihry na Marsu"))); d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); d.setShadowed(true);
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setTextOpacity((byte) 0);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(4.5f, 4.5f, 4.5f), new org.joml.Quaternionf())); });
+        var btn = pl.mars.spawn(bl.clone().add(0, 0.55, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setPersistent(false); d.setVisibleByDefault(false); d.setItemStack(new org.bukkit.inventory.ItemStack(Material.NETHER_STAR));
+            d.setBillboard(org.bukkit.entity.Display.Billboard.VERTICAL); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setInterpolationDuration(4);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf())); });
+        var txt = pl.mars.spawn(bl, org.bukkit.entity.TextDisplay.class, d -> { d.setPersistent(false); d.setVisibleByDefault(false); d.setBillboard(org.bukkit.entity.Display.Billboard.FIXED);
+            d.setRotation(180, 0); d.text(U.c(en ? "&a&l▶ JOIN THE SERVER" : "&a&l▶ PŘIPOJIT SE")); d.setBackgroundColor(Color.fromARGB(170, 15, 10, 20));
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.setInterpolationDuration(4);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(1.6f, 1.6f, 1.6f), new org.joml.Quaternionf())); });
+        var hint = pl.mars.spawn(bl.clone().add(0, -0.45, 0), org.bukkit.entity.TextDisplay.class, d -> { d.setPersistent(false); d.setVisibleByDefault(false); d.setBillboard(org.bukkit.entity.Display.Billboard.FIXED);
+            d.setRotation(180, 0); d.text(U.c(en ? "&7look at it and click" : "&7podívej se na něj a klikni")); d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf())); });
+        for (var e : List.<org.bukkit.entity.Entity>of(title, btn, txt, hint)) { p.showEntity(pl, e); sc.all.add(e); }
+        sc.btn = btn; sc.btnText = txt;
+        for (int k = 1; k <= 10; k++) { final int a = k; Bukkit.getScheduler().runTaskLater(pl, () -> { if (title.isValid()) title.setTextOpacity((byte) Math.min(255, a * 25)); }, k * 2L); }   // titulek se pomalu objeví
+        p.teleport(sc.cam);
+    }
+    private void hover(Player p, Scene sc) {
+        if (!sc.ready || sc.btn == null) return;
+        Vector to = sc.btnText.getLocation().toVector().add(new Vector(0, 0.25, 0)).subtract(p.getEyeLocation().toVector());
+        boolean h = to.angle(p.getEyeLocation().getDirection()) < 0.16;
+        if (h == sc.hover) { if (h) p.spawnParticle(Particle.END_ROD, sc.btn.getLocation(), 1, 0.3, 0.3, 0.3, 0.01); return; }
+        sc.hover = h;
+        float k = h ? 1.25f : 1f;
+        sc.btnText.setInterpolationDelay(0); sc.btnText.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(1.6f * k, 1.6f * k, 1.6f * k), new org.joml.Quaternionf()));
+        sc.btnText.setBackgroundColor(h ? Color.fromARGB(220, 40, 140, 60) : Color.fromARGB(170, 15, 10, 20));
+        sc.btn.setInterpolationDelay(0); sc.btn.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.9f * k, 0.9f * k, 0.9f * k), new org.joml.Quaternionf()));
+        if (h) p.playSound(p, Sound.UI_BUTTON_CLICK, 0.5f, 1.6f);
+    }
+    /** konec úvodní obrazovky; start = spustit intro */
+    private void endScene(Player p, boolean start) {
+        Scene sc = scenes.remove(p.getUniqueId()); if (sc == null) return;
+        if (sc.task != null) try { sc.task.cancel(); } catch (IllegalStateException ignored) { }
+        for (var e : sc.all) e.remove();
+        p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY); p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
+        p.setGameMode(sc.before);
+        if (start) { p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f); play(p); }
+    }
+    private void sceneClick(Player p) { Scene sc = scenes.get(p.getUniqueId()); if (sc != null && sc.ready && sc.hover) endScene(p, true); }
+    @EventHandler public void sceneSwing(org.bukkit.event.player.PlayerAnimationEvent e) { sceneClick(e.getPlayer()); }
+    @EventHandler public void sceneUse(org.bukkit.event.player.PlayerInteractEvent e) { if (scenes.containsKey(e.getPlayer().getUniqueId())) { e.setCancelled(true); sceneClick(e.getPlayer()); } }
+
     @EventHandler public void quit(PlayerQuitEvent e) {
+        if (scenes.containsKey(e.getPlayer().getUniqueId())) { endScene(e.getPlayer(), false); e.getPlayer().teleport(pl.mars.getSpawnLocation()); }
         bars.remove(e.getPlayer().getUniqueId()); musicUntil.remove(e.getPlayer().getUniqueId());
         if (running.containsKey(e.getPlayer().getUniqueId())) {
             stop(e.getPlayer());
