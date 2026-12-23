@@ -27,12 +27,51 @@ public final class Updater implements org.bukkit.event.Listener {
     public Updater(SquareStar pl) {
         this.pl = pl;
         verifyPrevious();
+        Bukkit.getScheduler().runTaskAsynchronously(pl, this::ensureVoicechat);
         if (!pl.getConfig().getBoolean("auto-update.enabled", true)) return;
         pl.getServer().getPluginManager().registerEvents(this, pl);
         long every = Math.max(5, pl.getConfig().getLong("auto-update.check-seconds", 10)) * 20L;   // kontrola každých 10 s
         Bukkit.getScheduler().runTaskTimerAsynchronously(pl, () -> check(null), 200, every);
     }
 
+    /**
+     * Aktualizace stahuje jen SquareStar.jar – voicechat (Simple Voice Chat) a jeho nastavení se sem doplní samy:
+     * chybí-li jar, stáhne se z GitHubu do plugins/ (načte se po dalším restartu); port -1 (na MineKeepu nefunguje) se přepne na 2083.
+     */
+    private void ensureVoicechat() {
+        if (!pl.getConfig().getBoolean("voicechat.auto-install", true)) return;
+        try {
+            File plugins = pl.getDataFolder().getParentFile();
+            File[] has = plugins.listFiles((d, n) -> n.toLowerCase(java.util.Locale.ROOT).startsWith("voicechat") && n.endsWith(".jar"));
+            boolean installed = false;
+            if (has == null || has.length == 0) {
+                File tmp = new File(plugins, "voicechat-bukkit.jar.part");
+                var r = http.send(HttpRequest.newBuilder(URI.create(BASE + "voicechat-bukkit.jar?t=" + System.currentTimeMillis())).timeout(Duration.ofMinutes(3)).build(), HttpResponse.BodyHandlers.ofFile(tmp.toPath()));
+                if (r.statusCode() == 200 && tmp.length() > 100_000) { Files.move(tmp.toPath(), new File(plugins, "voicechat-bukkit-2.6.25.jar").toPath(), StandardCopyOption.REPLACE_EXISTING); installed = true; }
+                else { tmp.delete(); pl.getLogger().warning("Voicechat se nepodarilo stahnout (HTTP " + r.statusCode() + ")"); }
+            }
+            File props = new File(plugins, "voicechat/voicechat-server.properties");
+            int port = pl.getConfig().getInt("voicechat.port", 2083);
+            if (!props.exists()) {
+                props.getParentFile().mkdirs();
+                var r = http.send(HttpRequest.newBuilder(URI.create(BASE + "voicechat-server.properties?t=" + System.currentTimeMillis())).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+                if (r.statusCode() == 200) Files.writeString(props.toPath(), r.body().replaceAll("(?m)^port=.*$", "port=" + port));
+            } else {
+                String t = Files.readString(props.toPath());
+                if (t.matches("(?s).*(?m)^port=-1\\s*$.*")) { Files.writeString(props.toPath(), t.replaceAll("(?m)^port=-1\\s*$", "port=" + port)); installed = true;
+                    pl.getLogger().info("Voicechat: port -1 prepnut na " + port + " (MineKeep nepousti UDP na herním portu)"); }
+            }
+            if (installed) {
+                pl.getLogger().info("Voicechat pripraven – zacne fungovat po dalsim restartu serveru.");
+                Bukkit.getScheduler().runTask(pl, () -> { for (var p : Bukkit.getOnlinePlayers()) if (p.isOp()) U.msg(p, "&e🎤 Voicechat je nainstalovaný – &frestartuj server&e, ať se načte."); });
+                voiceRestartNote = true;
+            }
+        } catch (Exception e) { pl.getLogger().warning("Voicechat se nepodarilo pripravit: " + e.getMessage()); }
+    }
+    volatile boolean voiceRestartNote;
+    @org.bukkit.event.EventHandler public void opJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        if (voiceRestartNote && e.getPlayer().isOp()) Bukkit.getScheduler().runTaskLater(pl, () -> U.msg(e.getPlayer(), "&e🎤 Voicechat je nainstalovaný – &frestartuj server&e, ať se načte."), 60);
+    }
     /** po restartu: sedí běžící verze s tou, na kterou jsme aktualizovali? když ne, zapamatuj si to, ať se server nezačne donekonečna restartovat */
     private void verifyPrevious() {
         File m = pl.dataFile("update-expected.txt");
