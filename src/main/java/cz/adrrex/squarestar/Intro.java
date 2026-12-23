@@ -29,7 +29,7 @@ public final class Intro implements Listener {
 
     /** jeden záběr: klíčové body kamery (pozice + kam se kouká), délka v tikách a titulek (cs/en) */
     private record Shot(double[][] pos, double[][] look, int ticks, String cs, String en, String title, String sub) {
-        Shot { ticks = Math.max(24, (int) (ticks * 0.55)); }   // trailer: rychlé a krátké záběry
+        Shot { ticks = (int) (ticks * 1.7); }   // pomalé, plynulé filmové záběry (celkem asi 35 s)
     }
 
     private List<Shot> shots() {
@@ -114,18 +114,18 @@ public final class Intro implements Listener {
                 Shot s = shots.get(shot);
                 if (st >= s.ticks) { shot++; st = 0; return; }
                 if (st == 0) {
-                    if (shot > 0) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 5, 0, false, false, false));   // krátký černý střih mezi záběry
-                    if (!s.title.isEmpty()) p.showTitle(net.kyori.adventure.title.Title.title(U.c(Lang.t(p, s.title)), U.c(Lang.t(p, s.sub)), net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(2600), java.time.Duration.ofMillis(600))));
+                                        if (!s.title.isEmpty()) p.showTitle(net.kyori.adventure.title.Title.title(U.c(Lang.t(p, s.title)), U.c(Lang.t(p, s.sub)), net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(2600), java.time.Duration.ofMillis(600))));
                     if (shot == 1 && pl.ufo != null) pl.ufo.fly();          // UFO přeletí nad kopulí
                     if (shot == 2) p.playSound(p, Sound.ENTITY_PHANTOM_FLAP, SoundCategory.AMBIENT, 0.6f, 0.5f);
                 }
                 // střih do černé mezi záběry
-                if (st == s.ticks - 8 && shot < shots.size() - 1) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 16, 0, false, false, false));
+                if (st == s.ticks - 14 && shot < shots.size() - 1) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 30, 0, false, false, false));   // měkké prolnutí přes černou
                 int n = s.pos.length - 1;
                 double f = st / (double) s.ticks;
-                f = f * f * (3 - 2 * f) * 0.35 + f * 0.65;            // jemné rozjetí a dojetí kamery, jinak plynulý pohyb
+                f = f * f * f * (f * (6 * f - 15) + 10);                // plynulé rozjetí i dojetí (smootherstep), kamera jede jako na dollym
                 double u = f * n; int seg = Math.min(n - 1, (int) u); double lf = u - seg;
                 Vector pos = spline(s.pos, seg, lf), look = spline(s.look, seg, lf);
+                pos.add(new Vector(Math.sin(t * 0.045) * 0.12, Math.sin(t * 0.07) * 0.08, Math.cos(t * 0.04) * 0.12));   // jemné vznášení kamery
                 Location loc = pos.toLocation(pl.mars);
                 loc.setDirection(look.clone().subtract(pos));
                 p.teleport(loc);
@@ -136,10 +136,8 @@ public final class Intro implements Listener {
                 if (t % 20 == 0) p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.35f, 0.7f + (shot * 0.1f));
                 // filmový podkres: hluboký dron, tep, nájezd (riser) před střihem a úder na začátku záběru
                 if (t % 80 == 0) { p.playSound(p, Sound.BLOCK_BEACON_AMBIENT, SoundCategory.AMBIENT, 0.7f, 0.5f); p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.6f, 0.6f); }
-                if (t % 40 == 20) p.playSound(p, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.AMBIENT, 0.5f, 0.7f);
-                if (st == 0) { p.playSound(p, Sound.ITEM_TRIDENT_THUNDER, SoundCategory.AMBIENT, 0.45f, 0.5f); p.playSound(p, Sound.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 0.5f, 0.5f); }
-                if (st >= s.ticks - 30 && st % 4 == 0) p.playSound(p, Sound.BLOCK_PORTAL_AMBIENT, SoundCategory.AMBIENT, 0.25f, 0.5f + (st - (s.ticks - 30)) * 0.03f);
-                if (t == 4) U.bar(p, en ? "&7Skip: &eShift" : "&7Přeskočit: &eShift");
+                                if (st == 0) p.playSound(p, Sound.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 0.4f, 0.5f);
+                                if (t == 4) U.bar(p, en ? "&7Skip: &eShift" : "&7Přeskočit: &eShift");
                 var bb = bars.get(p.getUniqueId()); if (bb != null) bb.progress(Math.min(1f, t / (float) total));
                 t++; st++;
             }
