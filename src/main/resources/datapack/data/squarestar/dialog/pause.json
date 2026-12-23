@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:multi_action",
+  "title": {"text": "SquareStar", "color": "gold", "bold": true},
+  "external_title": [{"text": "\ue510", "font": "squarestar:logo", "color": "white"}],
+  "body": [
+    {"type": "minecraft:plain_message", "width": 300, "contents": [{"text": "\ue511", "font": "squarestar:logo", "color": "white"}, {"text": "\n\n\n\n"}]},
+    {"type": "minecraft:plain_message", "width": 300, "contents": {"text": "Minihry na Marsu · squarestar.minekeep.gg", "color": "gray"}}
+  ],
+  "columns": 2,
+  "can_close_with_escape": true,
+  "pause": false,
+  "actions": [
+    {"label": {"text": "🌍 Survival", "color": "green"}, "width": 140, "action": {"type": "minecraft:run_command", "command": "/survival"}},
+    {"label": {"text": "🎮 Minihry", "color": "yellow"}, "width": 140, "action": {"type": "minecraft:run_command", "command": "/hry"}},
+    {"label": {"text": "✦ 3D menu", "color": "aqua"}, "width": 140, "action": {"type": "minecraft:run_command", "command": "/menu"}},
+    {"label": {"text": "🏠 Lobby", "color": "gold"}, "width": 140, "action": {"type": "minecraft:run_command", "command": "/spawn"}},
+    {"label": {"text": "👤 Profil", "color": "light_purple"}, "width": 140, "action": {"type": "minecraft:run_command", "command": "/profil"}},
+    {"label": {"text": "🌐 Web", "color": "white"}, "width": 140, "action": {"type": "minecraft:open_url", "url": "https://squarestar.netlify.app"}}
+  ]
+}
