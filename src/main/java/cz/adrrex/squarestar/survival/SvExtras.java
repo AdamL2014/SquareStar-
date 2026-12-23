@@ -50,7 +50,9 @@ public final class SvExtras implements Listener {
     int isleY(World w) { return hubY(w) + 38; }
     static final int[][] OLD_ISLES = {{260, 0}, {0, 260}, {-260, 0}, {0, -260}, {190, 190}, {-190, -190}};
 
+    private RecipeGui recipeGui;
     public SvExtras(SquareStar pl, SvSurvival sv) {
+        recipeGui = new RecipeGui(pl, this::recipeBook);   // kniha receptů jako mřížka z pracovního stolu
         this.pl = pl; this.sv = sv;
         loadRes();
         loadStalls();
@@ -413,7 +415,7 @@ public final class SvExtras implements Listener {
             case "home" -> { e.setCancelled(true); spawn(p); }
             case "emotes" -> { e.setCancelled(true); p.performCommand("emote"); }
             case "music" -> { e.setCancelled(true); p.performCommand("hudba"); }
-            case "recipes" -> { e.setCancelled(true); recipeBook(p); }
+            case "recipes" -> { e.setCancelled(true); recipeGui.open(p); }
             case "bracelet_small", "bracelet_big" -> { e.setCancelled(true);
                 var at = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); if (at == null) return;
                 double want = id.equals("bracelet_small") ? 0.35 : 1.8;

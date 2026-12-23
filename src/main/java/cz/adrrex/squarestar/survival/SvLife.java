@@ -218,6 +218,19 @@ public final class SvLife implements Listener {
         p.teleportAsync(c).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) then.run(); }, 3));
         p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
     }
+    /** v bílé místnosti se stojí na místě (hlavou se otáčet jde) */
+    @EventHandler(priority = EventPriority.HIGHEST) public void roomFreeze(PlayerMoveEvent e) {
+        if (cz.adrrex.squarestar.HoloMenu.DEBUG) pl.getLogger().info("freeze " + e.getPlayer().getName() + " in=" + roomBack.containsKey(e.getPlayer().getUniqueId()) + " " + e.getTo());
+        if (!roomBack.containsKey(e.getPlayer().getUniqueId()) || e.getTo() == null) return;
+        Location f = e.getFrom(), t = e.getTo();
+        if (f.getX() != t.getX() || f.getY() != t.getY() || f.getZ() != t.getZ()) { Location k = f.clone(); k.setYaw(t.getYaw()); k.setPitch(t.getPitch()); e.setTo(k); }
+    }
+    /** kdo se odpojil v bílé místnosti, po připojení stojí na spawnu lobby (ne zamčený v místnosti) */
+    @EventHandler public void roomJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        Player p = e.getPlayer(); Location l = p.getLocation();
+        if (l.getWorld() == pl.mars && Math.abs(l.getX() - WR_X) < 12 && Math.abs(l.getZ() - WR_Z) < 12)
+            Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) { p.teleport(pl.mars.getSpawnLocation().add(0.5, 0, 0.5)); } }, 5);
+    }
     /** zavřel výběr bez volby: zpátky, kde byl */
     private void leaveRoom(Player p) {
         Location back = roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId());
@@ -446,6 +459,17 @@ public final class SvLife implements Listener {
                                 "&e/rez info &7– informace o rezidenci", "&e/rez koupit &7– přikoupit chunk, ve kterém stojíš (vedle tvé rezidence)", "&e/tpsurvive <hráč> &7– žádost o teleport k hráči", "&e/rez accept|deny &7– odpověď na žádost"}) U.msg(p, l);
             }
         }
+    }
+    /** řádky survival tabule: biom, čí je místo, vlastní rezidence */
+    public List<String> boardLines(Player p) {
+        boolean en = Lang.en(p); List<String> l = new ArrayList<>();
+        l.add("&a🌿 &f" + (en ? "Biome " : "Biom ") + "&a" + biomeName(p, p.getLocation()));
+        Plot at = plotAt(p.getLocation());
+        if (at == null) l.add("&7🏞 " + (en ? "Wilderness" : "Divočina"));
+        else l.add("&6🏡 &f" + (at.owner.equals(p.getUniqueId()) ? (en ? "Your residence" : "Tvoje rezidence") : (en ? "Residence " : "Rezidence ") + "&e" + at.ownerName));
+        Plot mine = plots.get(p.getUniqueId());
+        l.add(mine == null ? "&7🏠 " + (en ? "No residence: &e/rez map" : "Bez rezidence: &e/rez mapa") : "&e🏠 &f" + (en ? "Home " : "Domov ") + "&e" + (mine.extra.size() + 1) + (en ? " chunks" : " chunků") + " &8• &7" + selName(p, mine.biome));
+        return l;
     }
     // ---------------- přikoupení chunků ----------------
     static final int MAX_EXTRA = 8; private static final String COIN = cz.adrrex.squarestar.Coins.ICON;

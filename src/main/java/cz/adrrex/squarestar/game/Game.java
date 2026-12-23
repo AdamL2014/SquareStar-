@@ -344,14 +344,14 @@ public abstract class Game {
         if (ownBoard() || !p.isOnline()) return;
         var sb = boards.computeIfAbsent(p, x -> { var b = Bukkit.getScoreboardManager().getNewScoreboard(); p.setScoreboard(b); return b; });
         if (time % 5 == 0 || hideNames() || sb.getTeams().isEmpty()) copyRankTeams(sb);
-        var old = sb.getObjective("ss");
-        if (old != null) old.unregister();
-        var o = sb.registerNewObjective("ss", org.bukkit.scoreboard.Criteria.DUMMY, U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l♂ &e&lSQUARE&6&lSTAR &6&l♂")));
-        o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
-        List<String> lines = boardLines(p);
-        int sc = lines.size();
-        for (String s : lines) o.getScore(cz.adrrex.squarestar.Lang.t(p, s).replace('&', '§')).setScore(sc--);
+        // stejný vzhled jako v lobby (logo, datum, čáry) a bez blikání
+        var l = cz.adrrex.squarestar.LobbyBoard.head();
+        List<String> lines = new ArrayList<>(boardLines(p));
+        if (!lines.isEmpty() && lines.get(0).matches(".*\\d\\d\\.\\d\\d\\..*")) { lines.remove(0); if (!lines.isEmpty() && lines.get(0).isBlank()) lines.remove(0); }   // datum už je nahoře
+        int end = lines.size(); while (end > 0 && (lines.get(end - 1).isBlank() || lines.get(end - 1).contains("SQUARESTAR"))) end--;   // starý podpis dole nahradí společný
+        for (String s : lines.subList(0, end)) l.add(U.c(cz.adrrex.squarestar.Lang.t(p, s)));
+        cz.adrrex.squarestar.LobbyBoard.foot(l, cz.adrrex.squarestar.Lang.en(p));
+        cz.adrrex.squarestar.LobbyBoard.render(sb, "ss", cz.adrrex.squarestar.LobbyBoard.title(pl, p), l);
     }
     /** obrázky ranků nad hlavami i během hry */
     public static void copyRankTeams(org.bukkit.scoreboard.Scoreboard sb) {

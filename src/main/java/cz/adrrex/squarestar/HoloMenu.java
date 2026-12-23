@@ -51,8 +51,9 @@ public class HoloMenu implements Listener, CommandExecutor {
     public boolean openChoices(Player p, String title, List<Tile> tiles, List<java.util.function.Consumer<Player>> acts, Map<Integer, Object[][]> models, Runnable onCancel) {
         if (Ranks.bedrock(p)) return false;
         Location eye = p.getEyeLocation(); Vector fwd = eye.getDirection().setY(0); if (fwd.lengthSquared() < 1e-6) fwd = new Vector(0, 0, 1); fwd.normalize();
-        build(p, eye.clone().add(fwd.clone().multiply(2.6)), fwd, tiles, title);
-        var se = sessions.get(p.getUniqueId()); if (se == null) return true; se.acts = acts; se.onCancel = onCancel; se.face = (float) Math.atan2(-fwd.getX(), -fwd.getZ());
+        build(p, eye.clone().add(fwd.clone().multiply(tiles.size() > 8 ? 3.6 : 2.6)), fwd, tiles, title);   // velké menu dál, ať je vidět celé najednou
+        var se = sessions.get(p.getUniqueId()); if (se == null) return true; se.acts = acts;
+        for (int k : models.keySet()) if (k < se.labels.size()) { var lb = se.labels.get(k); lb.teleport(lb.getLocation().add(0, -0.38, 0)); }   // popisek pod ostrůvek, ať ho nezakrývá se.onCancel = onCancel; se.face = (float) Math.atan2(-fwd.getX(), -fwd.getZ());
         for (var en : models.entrySet()) { var icon = se.icons.get(en.getKey()); icon.setItemStack(null);
             List<Part> parts = new ArrayList<>();
             for (Object[] o : en.getValue()) { var bd = se.w.spawn(icon.getLocation(), BlockDisplay.class, d -> { d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
@@ -95,10 +96,10 @@ public class HoloMenu implements Listener, CommandExecutor {
         close(p); boolean en = Lang.en(p); Session se = new Session(); se.w = p.getWorld(); se.tiles = tiles;
         Vector right = new Vector(-fwd.getZ(), 0, fwd.getX());   // vektor doprava od pohledu
         se.center = mid.toVector();
-        int per = tiles.size() > 8 ? 5 : 4; double lift = Math.max(0, (tiles.size() + per - 1) / per - 2) * 0.66;   // 3. řada by byla pod podlahou: celé menu výš
+        int per = tiles.size() > 8 ? 5 : 4; double gap = tiles.size() > 8 ? 1.65 : 1.32, lift = Math.max(0, (tiles.size() + per - 1) / per - 2) * 0.66 + (tiles.size() > 8 ? 0.35 : 0);   // velké menu (ostrůvky): řady dál od sebe, ať popisky nezakrývají   // 3. řada by byla pod podlahou: celé menu výš
         for (int i = 0; i < tiles.size(); i++) {
             Tile t = tiles.get(i); int row = i / per, col = i % per, inRow = Math.min(per, tiles.size() - row * per);
-            double ox = (col - (inRow - 1) / 2.0) * 1.25, oy = 0.5 + lift - row * 1.32;
+            double ox = (col - (inRow - 1) / 2.0) * 1.25, oy = 0.5 + lift - row * gap;
             Location at = mid.clone().add(right.clone().multiply(ox)).add(0, oy, 0);
             var icon = se.w.spawn(at, ItemDisplay.class, d -> { d.setItemStack(new ItemStack(t.icon)); d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
                 d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); d.setInterpolationDuration(4); scale(d, 0.8f); });
@@ -145,7 +146,7 @@ public class HoloMenu implements Listener, CommandExecutor {
         }
     }
     /** tlačítko, na jehož střed se hráč dívá nejpříměji (u těsně nad sebou ležících tlačítek nerozhoduje, které paprsek trefí dřív) */
-    static boolean DEBUG;
+    public static boolean DEBUG;
     private static int aimed(Player p, Session se) {
         Vector eye = p.getEyeLocation().toVector(), dir = p.getEyeLocation().getDirection(); int best = -1; double bestAng = 0.2;
         for (int i = 0; i < se.icons.size(); i++) { Vector to = se.icons.get(i).getLocation().toVector().subtract(eye);
