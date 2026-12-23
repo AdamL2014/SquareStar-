@@ -28,7 +28,9 @@ public final class Intro implements Listener {
     }
 
     /** jeden záběr: klíčové body kamery (pozice + kam se kouká), délka v tikách a titulek (cs/en) */
-    private record Shot(double[][] pos, double[][] look, int ticks, String cs, String en, String title, String sub) {}
+    private record Shot(double[][] pos, double[][] look, int ticks, String cs, String en, String title, String sub) {
+        Shot { ticks = Math.max(24, (int) (ticks * 0.55)); }   // trailer: rychlé a krátké záběry
+    }
 
     private List<Shot> shots() {
         double y = Lobby.Y;
@@ -112,6 +114,7 @@ public final class Intro implements Listener {
                 Shot s = shots.get(shot);
                 if (st >= s.ticks) { shot++; st = 0; return; }
                 if (st == 0) {
+                    if (shot > 0) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 5, 0, false, false, false));   // krátký černý střih mezi záběry
                     if (!s.title.isEmpty()) p.showTitle(net.kyori.adventure.title.Title.title(U.c(Lang.t(p, s.title)), U.c(Lang.t(p, s.sub)), net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(2600), java.time.Duration.ofMillis(600))));
                     if (shot == 1 && pl.ufo != null) pl.ufo.fly();          // UFO přeletí nad kopulí
                     if (shot == 2) p.playSound(p, Sound.ENTITY_PHANTOM_FLAP, SoundCategory.AMBIENT, 0.6f, 0.5f);
@@ -165,6 +168,8 @@ public final class Intro implements Listener {
         pl.lobby.giveItems(p);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1.2f);
         fireworks(p);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (!p.isOnline() || p.getWorld() != pl.mars) return;   // po scéně: Otherside (jednou)
+            p.playSound(p, Sound.MUSIC_DISC_OTHERSIDE, SoundCategory.RECORDS, 0.9f, 1f); musicUntil.put(p.getUniqueId(), System.currentTimeMillis() + 195_000L); }, 30);
 
         afterIntro(p);
     }
