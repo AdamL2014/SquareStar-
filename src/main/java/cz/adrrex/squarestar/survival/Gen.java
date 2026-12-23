@@ -89,7 +89,7 @@ public final class Gen {
     /** rozmístí vlastní rudu do kamene */
     /** Prameny na horách: pár zdrojů vody vysoko, odkud voda steče dolů údolím (vanilla fyzika vody). */
     public static final class SpringPop extends BlockPopulator {
-        public static int placed = 0;
+        private final Rivers rivers; SpringPop(Rivers rivers) { this.rivers = rivers; }
         @Override public void populate(org.bukkit.generator.WorldInfo wi, java.util.Random rnd, int cx, int cz, org.bukkit.generator.LimitedRegion lr) {
             if (rnd.nextInt(5) != 0) return;
             int x = cx * 16 + 4 + rnd.nextInt(8), z = cz * 16 + 4 + rnd.nextInt(8);
@@ -100,13 +100,13 @@ public final class Gen {
                 if (m == org.bukkit.Material.SNOW) { y--; }
                 if (y < 110 || !lr.isInRegion(x, y + 1, z) || !lr.getType(x, y + 1, z).isAir()) return;
                 lr.setType(x, y, z, org.bukkit.Material.WATER);
-                placed++;
                 stream(lr, x, y, z);   // potůček: voda stéká z pramene z kopce dolů
                 final String wn = wi.getName(); final int fx = x, fy = y, fz = z;
-                org.bukkit.Bukkit.getScheduler().runTaskLater(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Gen.class), () -> {
+                var plug = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Gen.class); if (!plug.isEnabled()) return;   // svět se dogenerovává i během vypínání serveru
+                org.bukkit.Bukkit.getScheduler().runTaskLater(plug, () -> {
                     var w = org.bukkit.Bukkit.getWorld(wn); if (w == null || !w.isChunkLoaded(fx >> 4, fz >> 4)) return;
                     var b = w.getBlockAt(fx, fy, fz); if (b.getType() != org.bukkit.Material.WATER) return;
-                    b.setType(org.bukkit.Material.AIR, false); b.setType(org.bukkit.Material.WATER, true); }, 60L);
+                    b.setType(org.bukkit.Material.AIR, false); b.setType(org.bukkit.Material.WATER, true); rivers.spring(w, fx, fy, fz); }, 60L);
                 return;
             }
         }
@@ -119,7 +119,7 @@ public final class Gen {
             int bx = x, bz = z, by = Integer.MAX_VALUE;
             for (int[] o : d) { int nx = x + o[0], nz = z + o[1];
                 if (!seen.add(((long) nx << 32) ^ (nz & 0xffffffffL)) ) continue;
-                int sy = -1; for (int yy = y + 4; yy >= y - 10; yy--) { if (!lr.isInRegion(nx, yy, nz)) { sy = -2; break; }
+                int sy = -1; for (int yy = y; yy >= y - 10; yy--) { if (!lr.isInRegion(nx, yy, nz)) { sy = -2; break; }
                     var m = lr.getType(nx, yy, nz); var up = lr.getType(nx, yy + 1, nz);
                     if (m == org.bukkit.Material.WATER) { return; }   // dotekli jsme existující vodu – hotovo
                     if (!m.isAir() && up.isAir()) { sy = yy; break; } }

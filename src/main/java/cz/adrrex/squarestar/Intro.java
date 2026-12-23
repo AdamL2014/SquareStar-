@@ -55,9 +55,9 @@ public final class Intro implements Listener {
         l.add(new Shot(new double[][]{{0.5, y + 4, -3}, {-12, y + 9, 6}, {-3, y + 14, 17}, {15, y + 11, 13}, {13, y + 4, 0}},
                 new double[][]{{6, y + 5, 5}, {6, y + 6, 5}, {8, y + 6, 5}, {4, y + 6, 4}, {0.5, y + 3, 0}}, 70,
                 "Vyber si hru a ukaž, co v tobě je!", "Pick a game and show what you've got!", "&a&lZAČNI HRÁT", "&7Vyber si hru"));
-        // 6) rychlý nízký průlet přes střed, 7) stoupák nad lobby (trailer)
-        l.add(new Shot(new double[][]{{-34, y + 3, 6}, {-8, y + 2.5, 6}, {14, y + 3.5, 6}, {36, y + 5, 6}},
-                new double[][]{{-10, y + 3, 6}, {12, y + 3, 6}, {34, y + 4, 6}, {60, y + 6, 6}}, 40, "Hraj s kamarády.", "Play with friends.", "&d&lSPOLU", "&7Hraj s kamarády"));
+        // 6) průlet prstencovou branou po cestě k hradu, 7) stoupák nad lobby
+        l.add(new Shot(new double[][]{{22, y + 5, 0.5}, {36, y + 7, 0.5}, {48, y + 8.5, 0.5}, {61, y + 11, 0.5}},
+                new double[][]{{47, y + 8, 0.5}, {62, y + 9, 0.5}, {80, y + 11, 0.5}, {90, y + 13, 0.5}}, 40, "Hraj s kamarády.", "Play with friends.", "&d&lSPOLU", "&7Hraj s kamarády"));
         l.add(new Shot(new double[][]{{0.5, y + 2, -10}, {0.5, y + 14, -10}, {0.5, y + 34, -9}, {0.5, y + 60, -6}},
                 new double[][]{{0.5, y + 8, 6}, {0.5, y + 18, 6}, {0.5, y + 30, 4}, {0.5, y + 30, 0}}, 50, "SquareStar. Tvůj Mars.", "SquareStar. Your Mars.", "&6&lSQUARE&c&lSTAR", "&7na Marsu"));
         return l;

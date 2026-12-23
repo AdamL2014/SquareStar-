@@ -107,6 +107,7 @@ public final class SvLife implements Listener {
     private static String selName(Player p, String key) { try { Sel s = Sel.valueOf(key); return t(p, s.cs, s.en); } catch (Exception e) { return key; } }
     public Plot plotOf(UUID u) { return plots.get(u); }
     /** rezidence, do které patří poloha (jen svět survivalu) */
+    boolean isPlot(int cx, int cz) { return taken(plots.values(), cx, cz); }
     Plot plotAt(Location l) {
         if (l == null || l.getWorld() == null || !SvSurvival.SURV.equals(l.getWorld().getName())) return null;
         int cx = l.getBlockX() >> 4, cz = l.getBlockZ() >> 4;

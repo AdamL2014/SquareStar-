@@ -1050,7 +1050,7 @@ public final class Lobby implements Listener {
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, 0.5f * RK_S, 0), new org.joml.Quaternionf(), new org.joml.Vector3f(RK_S, RK_S, RK_S), new org.joml.Quaternionf())); });
         rocketHit = pl.mars.spawn(base, org.bukkit.entity.Interaction.class, i -> { i.setInteractionWidth(7f); i.setInteractionHeight(22f); i.setPersistent(false); i.addScoreboardTag("ss_rkd"); i.addScoreboardTag("ss_rkd_board"); });
         pl.mars.spawn(base.clone().add(0, 31, 0), TextDisplay.class, d -> { d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); d.setPersistent(false); d.addScoreboardTag("ss_rkd");
-            d.text(U.c("&b&l🚀 VELKÁ RAKETA\n&7Klikni a nastup &8→ &aSurvival")); d.setBackgroundColor(Color.fromARGB(140, 10, 10, 20)); d.setViewRange(2f); });
+            d.text(U.c("&b&l🚀 VELKÁ RAKETA\n&7Klikni a nastup &8→ &alet nad Marsem")); d.setBackgroundColor(Color.fromARGB(140, 10, 10, 20)); d.setViewRange(2f); });
         flying = false; boardCd = -1;
         for (Player q : pl.mars.getPlayers()) if (Ranks.bedrock(q)) hideRocketFromBedrock(q);
     }
@@ -1115,21 +1115,20 @@ public final class Lobby implements Listener {
         pl.mars.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 3, 0.5f); pl.mars.playSound(base, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 4, 0.4f);
         final int[] k = {0};
         Bukkit.getScheduler().runTaskTimer(pl, task -> {
-            k[0]++; double up = k[0] * k[0] * 0.045;
+            k[0]++; double up = Math.pow(k[0], 2.2) * 0.0024;   // 9 s letu, pomalý rozjezd
             Location to = base.clone().add(0, up, 0);
             if (rocketD != null && rocketD.isValid()) rocketD.teleport(to);
             Location fl = to.clone().add(0, -0.3, 0);
             pl.mars.spawnParticle(Particle.FLAME, fl, 30, 1.2, 0.3, 1.2, 0.08); pl.mars.spawnParticle(Particle.LARGE_SMOKE, fl, 14, 1.6, 0.4, 1.6, 0.04);
             if (k[0] % 6 == 0) pl.mars.playSound(fl, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 2, 0.6f);
-            // filmová kamera: 1) od země vzhůru, 2) z boku za raketou, 3) zespodu při odletu
-            double ang = Math.toRadians(40 + k[0] * 0.9); double r = k[0] < 40 ? 26 : k[0] < 80 ? 22 : 30;
-            double cy = k[0] < 40 ? 3 : to.getY() + 8 - (k[0] < 80 ? 0 : 12);
+            // filmová kamera: jeden plynulý záběr – krouží, pomalu couvá a stoupá za raketou, takže raketa kameře uletí k nebi
+            double fr = k[0] / 180.0, ang = Math.toRadians(40 + 110 * fr), r = 24 + 12 * fr, cy = base.getY() + 3 + 6 * fr + up * 0.72;
             Location cam = new Location(pl.mars, base.getX() + Math.cos(ang) * r, cy, base.getZ() + Math.sin(ang) * r);
             Location aim = to.clone().add(0, 12, 0);
             cam.setDirection(aim.toVector().subtract(cam.toVector()));
             for (var u : riders.keySet()) { Player q = Bukkit.getPlayer(u); if (q == null) continue; q.teleport(cam);
-                if (k[0] == 70) { q.playSound(q, Sound.BLOCK_PORTAL_TRAVEL, 0.7f, 1.2f); U.title(q, "&d&l🌀 PORTÁL", Lang.en(q) ? "&7Flying over Mars…" : "&7Letíš nad Marsem…"); } }
-            if (k[0] > 92) { task.cancel();
+                if (k[0] == 140) { q.playSound(q, Sound.BLOCK_PORTAL_TRAVEL, 0.7f, 1.2f); U.title(q, "&d&l🌀 PORTÁL", Lang.en(q) ? "&7Flying over Mars…" : "&7Letíš nad Marsem…"); } }
+            if (k[0] > 180) { task.cancel();
                 pl.mars.spawnParticle(Particle.FIREWORK, fl, 120, 3, 3, 3, 0.25);
                 if (rocketD != null) rocketD.remove();
                 for (var en : new java.util.HashMap<>(riders).entrySet()) { Player q = Bukkit.getPlayer(en.getKey()); if (q == null) continue;
