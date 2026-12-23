@@ -116,6 +116,7 @@ public final class SvSurvival implements Listener {
         if (name.equals(SURV)) {
             w.getPopulators().add(new Gen.OrePop("titan_ore", 0.006, -50, 40));
             w.getPopulators().add(new SvExtras.Dungeon());
+            w.getPopulators().add(new Gen.RockPop());   // skalnaté hory (před prameny, ať řeky tečou už přes skálu)
             w.getPopulators().add(new Gen.SpringPop(rivers = new Rivers(pl, this)));
             zones.apply(w);
             w.setDifficulty(Difficulty.NORMAL);

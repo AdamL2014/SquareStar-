@@ -7,11 +7,11 @@ import org.bukkit.block.Block;
 import java.util.*;
 
 /**
- * Řeky z hor až k moři: když se vygeneruje pramen, najde se údolími cesta k nejbližší hladině (moře, řeka, jezero v úrovni 63)
+ * Řeky z hor až k moři: když se vygeneruje pramen, najde se údolími cesta k nejbližší vodě níž (moře, jezero, nebo jiná řeka – přítok se do ní vlije)
  * a vyhloubí se souvislé koryto, které nikdy neteče do kopce. Místa, kde už někdo byl nebo bydlí, se nikdy nemění.
  */
 public final class Rivers {
-    private static final int STEP = 4, RADIUS = 288, MAX_CELLS = 5000, SEA = 63, MAX_CUT = 14, GAP = 450;
+    private static final int STEP = 4, RADIUS = 288, MAX_CELLS = 5000, SEA = 63, MAX_CUT = 14, GAP = 130;
     private static final long PLAYED = 1200;   // tiky, které ve chunku někdo strávil: pak už je to „obydlené“ místo
     private final SquareStar pl; private final SvSurvival sv;
     private boolean busy; private final List<int[]> done = new ArrayList<>(); private final java.io.File file;
@@ -48,7 +48,7 @@ public final class Rivers {
                 if (!w.isChunkLoaded(c.x >> 4, c.z >> 4)) { open.add(c); load(c); return; }
                 if (!closed.add(key(c.x, c.z))) continue;
                 int[] g = ground(w, c.x, c.z);
-                if (g[1] == 1 && g[0] <= SEA && Math.hypot(c.x - sx, c.z - sz) > 24) { path(c); return; }
+                if (g[1] == 1 && g[0] < sy - 3 && Math.hypot(c.x - sx, c.z - sz) > 24) { path(c, g[0]); return; }   // moře, jezero i jiná řeka: přítok se vlije
                 for (int[] d : new int[][]{{STEP, 0}, {-STEP, 0}, {0, STEP}, {0, -STEP}}) {
                     int nx = c.x + d[0], nz = c.z + d[1]; long k = key(nx, nz);
                     if (from.containsKey(k) || Math.hypot(nx - sx, nz - sz) > RADIUS) continue;
@@ -62,7 +62,7 @@ public final class Rivers {
         }
         void load(Cell c) { w.getChunkAtAsync(c.x >> 4, c.z >> 4, true).whenComplete((ch, ex) -> run(() -> { if (ex != null || ch == null) { end("chunk se nenacetl", sx, sz); return; } next(); })); }
 
-        void path(Cell last) {
+        void path(Cell last, int mouth) {
             List<int[]> p = new ArrayList<>(); long k = key(last.x, last.z);
             while (true) { p.add(new int[]{(int) (k >> 32), (int) k}); long f = from.get(k); if (f == k) break; k = f; }
             Collections.reverse(p);
@@ -74,10 +74,10 @@ public final class Rivers {
                 int x = (int) Math.round(s.get(i)[0] + (s.get(i + 1)[0] - s.get(i)[0]) * f), z = (int) Math.round(s.get(i)[1] + (s.get(i + 1)[1] - s.get(i)[1]) * f);
                 if (line.isEmpty() || line.get(line.size() - 1)[0] != x || line.get(line.size() - 1)[1] != z) line.add(new int[]{x, z}); }
             line.add(new int[]{last.x, last.z});
-            hold(line);
+            hold(line, mouth);
         }
         /** načte celé okolí koryta, ověří, že tam nikdo nebyl, a pak teprve kope */
-        void hold(List<int[]> line) {
+        void hold(List<int[]> line, int mouth) {
             Set<Long> ch = new LinkedHashSet<>();
             for (int[] a : line) for (int dx = -8; dx <= 8; dx += 8) for (int dz = -8; dz <= 8; dz += 8) ch.add(key((a[0] + dx) >> 4, (a[1] + dz) >> 4));
             var all = ch.stream().map(c -> w.getChunkAtAsync((int) (c >> 32), (int) (long) c, true)).toArray(java.util.concurrent.CompletableFuture[]::new);
@@ -88,7 +88,7 @@ public final class Rivers {
                 for (long c : ch) { int cx = (int) (c >> 32), cz = (int) c;
                     if (w.getChunkAt(cx, cz).getInhabitedTime() > PLAYED) no = "zrusena, uz tam nekdo byl"; if (sv.life.isPlot(cx, cz)) no = "zrusena, je tam rezidence"; }
                 int[] lv = new int[line.size()]; int cur = sy;
-                if (no == null) for (int i = 0; i < lv.length; i++) { int g = ground(w, line.get(i)[0], line.get(i)[1])[0]; cur = Math.max(SEA - 1, Math.min(cur, g - 1)); lv[i] = cur; if (g - cur > MAX_CUT) no = "zrusena, zarez by byl moc hluboky (" + (g - cur) + ")"; }
+                if (no == null) for (int i = 0; i < lv.length; i++) { int g = ground(w, line.get(i)[0], line.get(i)[1])[0]; cur = Math.max(mouth, Math.min(cur, g - 1)); lv[i] = cur; if (g - cur > MAX_CUT) no = "zrusena, zarez by byl moc hluboky (" + (g - cur) + ")"; }
                 Runnable free = () -> { for (long c : ch) w.removePluginChunkTicket((int) (c >> 32), (int) c, pl); };
                 if (no != null) { free.run(); end(no, sx, sz); return; }
                 carve(line, lv, 0, free);
@@ -119,7 +119,7 @@ public final class Rivers {
             if (end < line.size()) { run(() -> carve(line, lv, end, free)); return; }
             free.run(); done.add(new int[]{sx, sz});
             try { java.nio.file.Files.writeString(file.toPath(), sx + "," + sz + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException ex) { pl.getLogger().warning("rivers.txt: " + ex.getMessage()); }
-            end("hotova, " + line.size() + " bloku, z vysky " + lv[0] + " do " + lv[lv.length - 1] + ", usti " + line.get(line.size() - 1)[0] + "," + line.get(line.size() - 1)[1], sx, sz);
+            end((lv[lv.length - 1] > SEA ? "pritok, vlila se do vody ve vysce " + lv[lv.length - 1] + ", " : "hotova, ") + line.size() + " bloku, z vysky " + lv[0] + " do " + lv[lv.length - 1] + ", usti " + line.get(line.size() - 1)[0] + "," + line.get(line.size() - 1)[1], sx, sz);
         }
     }
     private static long key(int a, int b) { return ((long) a << 32) | (b & 0xffffffffL); }

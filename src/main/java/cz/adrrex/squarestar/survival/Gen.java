@@ -1,4 +1,6 @@
 package cz.adrrex.squarestar.survival;
+import org.bukkit.Tag;
+import org.bukkit.Material;
 
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
@@ -128,6 +130,36 @@ public final class Gen {
             if (by == Integer.MAX_VALUE) return;
             lr.setType(bx, by, bz, org.bukkit.Material.WATER);
             x = bx; y = by; z = bz; }
+    }
+    /** Skalnaté hory: vysoko a na prudkých svazích není tráva, ale holá skála (kámen, andezit, tuf), nahoře sníh. */
+    public static final class RockPop extends BlockPopulator {
+        @Override public void populate(WorldInfo wi, Random r, int cx, int cz, LimitedRegion lr) {
+            int[][] h = new int[18][18];
+            for (int x = -1; x <= 16; x++) for (int z = -1; z <= 16; z++) h[x + 1][z + 1] = top(lr, cx * 16 + x, cz * 16 + z);
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                int y = h[x + 1][z + 1]; if (y < 0) continue;
+                int slope = 0; for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { int n = h[x + 1 + d[0]][z + 1 + d[1]]; if (n >= 0) slope = Math.max(slope, Math.abs(n - y)); }
+                int bx = cx * 16 + x, bz = cz * 16 + z;
+                double noise = Math.sin(bx * 0.21) * 2.5 + Math.cos(bz * 0.17) * 2.5 + r.nextInt(3);
+                boolean high = y > 112 + noise, steep = slope >= 3 && y > 82;
+                if (!high && !steep) continue;
+                for (int d = 0; d < 4; d++) { Material m = lr.getType(bx, y - d, bz);
+                    if (m != Material.GRASS_BLOCK && m != Material.DIRT && m != Material.PODZOL && m != Material.COARSE_DIRT && m != Material.SNOW_BLOCK && m != Material.ROOTED_DIRT) break;
+                    int k = Math.floorMod((int) (bx * 7 + bz * 13 + y * 3 + noise * 5), 11);
+                    lr.setType(bx, y - d, bz, k < 6 ? Material.STONE : k < 8 ? Material.ANDESITE : k < 9 ? Material.TUFF : k < 10 ? Material.STONE : Material.COBBLESTONE); }
+                Material above = lr.isInRegion(bx, y + 1, bz) ? lr.getType(bx, y + 1, bz) : Material.AIR;
+                if (above == Material.SHORT_GRASS || above == Material.TALL_GRASS || above == Material.FERN || Tag.FLOWERS.isTagged(above)) lr.setType(bx, y + 1, bz, Material.AIR);
+                if (y > 150 + noise && slope < 3 && lr.isInRegion(bx, y + 1, bz) && lr.getType(bx, y + 1, bz).isAir()) lr.setType(bx, y + 1, bz, Material.SNOW);
+            }
+        }
+        /** výška země bez stromů a rostlin; -1 mimo oblast */
+        private static int top(LimitedRegion lr, int x, int z) {
+            if (!lr.isInRegion(x, 100, z)) return -1;
+            for (int y = 318; y > 60; y--) { Material m = lr.getType(x, y, z);
+                if (m.isAir() || !m.isSolid() || Tag.LEAVES.isTagged(m) || Tag.LOGS.isTagged(m) || m == Material.SNOW) continue;
+                return y; }
+            return -1;
+        }
     }
     public static final class OrePop extends BlockPopulator {
         final String ore; final double chance; final int minY, maxY;
