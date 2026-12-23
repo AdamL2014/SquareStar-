@@ -1057,6 +1057,12 @@ public final class Lobby implements Listener {
         pl.mars.spawn(base.clone().add(0, 31, 0), TextDisplay.class, d -> { d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); d.setPersistent(false); d.addScoreboardTag("ss_rkd");
             d.text(U.c("&b&l🚀 VELKÁ RAKETA\n&7Klikni a nastup &8→ &aSurvival")); d.setBackgroundColor(Color.fromARGB(140, 10, 10, 20)); d.setViewRange(2f); });
         flying = false; boardCd = -1;
+        for (Player q : pl.mars.getPlayers()) if (Ranks.bedrock(q)) hideRocketFromBedrock(q);
+    }
+    /** Bedrock nemá vlastní modely – místo obřího „papíru“ se raketa skryje (zbyde plošina a věž). */
+    private void hideRocketFromBedrock(Player q) { if (rocketD != null && rocketD.isValid()) q.hideEntity(pl, rocketD); }
+    @EventHandler public void rocketBedrockJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (e.getPlayer().isOnline() && Ranks.bedrock(e.getPlayer())) hideRocketFromBedrock(e.getPlayer()); }, 40);
     }
     // interiér rakety: kabina postavená daleko od lobby, hráč v ní vidí odpočet; start se točí jako filmová scéna zvenku
     private static final int CKX = -420, CKZ = 420;
