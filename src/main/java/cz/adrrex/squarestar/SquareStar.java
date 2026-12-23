@@ -52,7 +52,7 @@ public final class SquareStar extends JavaPlugin {
     public Progress progress;
     public Party party;
     public Emotes emotes;
-    public Web web;
+    public Web web; public Voice voice;
     public Christmas xmas;
 
     @Override public void onEnable() {
@@ -112,6 +112,7 @@ public final class SquareStar extends JavaPlugin {
         pm.registerEvents(new LobbyBoard(this), this);
         mod = new Mod(this); pm.registerEvents(mod, this); for (String n : Mod.CMDS) bind(n, mod, mod);
         webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
+        voice = new Voice(this);
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();
         new Announcer(this);
@@ -152,6 +153,7 @@ public final class SquareStar extends JavaPlugin {
             U.msg(p, "&a⚙ Vesmírné stroje do redstone týdne: &7spoj solární panely a motor hřídelemi (hromosvody) se stroji!"); return true; }, null);
         pm.registerEvents(new SkiShop(this), this);
         bind("lyze", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) SkiShop.open(p); return true; }, null);
+        bind("hlas", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) voice.link(p); return true; }, null);
         bind("web", (snd, cmd, lbl, args) -> {   // /web = kód pro přihlášení na webu
             if (snd instanceof org.bukkit.entity.Player p) { webChat.code(p); p.sendMessage(U.c(Lang.t(p, "&7Web: &b" + getConfig().getString("web.public-url", "https://squarestar.netlify.app")))); }
             return true; }, null);

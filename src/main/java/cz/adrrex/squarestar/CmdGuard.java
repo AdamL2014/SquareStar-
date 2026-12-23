@@ -22,7 +22,7 @@ public final class CmdGuard implements Listener {
     public CmdGuard(SquareStar pl) { this.pl = pl; }
 
     /** příkazy, které hráči smí vidět a psát */
-    private static final Set<String> PLAYER = Set.of("menu", "3dmenu", "ss", "squarestar", "hry", "games", "play", "hrat", "spawn", "lobby", "hub", "l", "emote", "e", "emoty",
+    private static final Set<String> PLAYER = Set.of("menu", "3dmenu", "hlas", "voice", "mikrofon", "ss", "squarestar", "hry", "games", "play", "hrat", "spawn", "lobby", "hub", "l", "emote", "e", "emoty",
             "pritel", "friend", "friends", "f", "pratele", "event", "fly", "letat", "novinky", "news", "changelog", "msg", "tell", "w", "m", "whisper", "zprava",
             "r", "reply", "odpoved", "ping", "pravidla", "rules", "discord", "dc", "afk", "online", "players", "hraci", "report", "nahlasit", "helpop", "pomoc",
             "stats", "statistiky", "top", "kosmetika", "cosmetics", "emoji", "jazyk", "lang", "language", "help", "napoveda", "list", "hudba", "music", "mince", "coins", "obchod", "shop", "penize", "advent", "kalendar", "vanoce", "ai", "adrrexai", "ask", "ptej",

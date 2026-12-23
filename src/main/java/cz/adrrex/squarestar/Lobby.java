@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 80;
+    public static final int LOBBY_VER = 81;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -428,6 +428,7 @@ public final class Lobby implements Listener {
         for (int x = -8; x <= 8; x++) for (int z = -1; z <= 10; z++) for (int y = 0; y <= 9; y++) { double d = Math.hypot(x / 8.0, Math.hypot((z - 5) / 6.0, (y - 3) / 6.0)); if (d > 1) continue;
             b.set(hx + x, Y + y, jz + z, y == 0 ? Material.RED_SANDSTONE : Material.AIR); }
         for (int x = -3; x <= 0; x++) for (int z = 5; z <= 8; z++) b.set(hx + x + 4, Y, jz + z, Material.LAVA);
+        for (int z = jz - 1; z <= hz + 7; z++) { b.set(hx, Y, z, Material.SMOOTH_RED_SANDSTONE); b.set(hx, Y + 1, z, Material.RAIL); }   // koleje pokračují až do jeskyně (jinak je jeskyně smaže)
         for (int[] a : new int[][]{{-6, 4, 1}, {-5, 7, 1}, {6, 2, 2}, {-4, 9, 3}}) { b.set(hx + a[0], Y + a[2], jz + a[1], Material.AMETHYST_BLOCK); b.set(hx + a[0], Y + a[2] + 1, jz + a[1], Material.AMETHYST_CLUSTER); }
         b.set(hx - 5, Y + 1, jz + 2, Material.CHEST); b.set(hx + 5, Y + 1, jz + 8, Material.GLOW_LICHEN.isBlock() ? Material.SHROOMLIGHT : Material.SHROOMLIGHT); b.set(hx, Y + 6, jz + 5, Material.SHROOMLIGHT);
         // obří brána: rám z hlubinné břidlice, padací mříž (otevírá se za běhu)
@@ -888,29 +889,25 @@ public final class Lobby implements Listener {
             for (int yy = 1; yy <= 2; yy++) { var rb = pl.mars.getBlockAt((int) Math.floor(l.getX() + fx * 1.0), Y + yy, (int) Math.floor(l.getZ() + fz * 1.0)); rb.setType(yy == 1 ? Material.IRON_ORE : Material.COAL_ORE, false); }
             miners.add(new Object[]{v, pick, yr, fx, fz, l});
         }
-        // vozík s rudou: skládaný z blokových částí, jede po kolejích tam a zpět (všechny části se teleportují naráz s interpolací)
-        cartParts.clear();
-        Location c0 = new Location(pl.mars, hx + 0.5, Y + 1.0, hz - 8 + 0.5);
-        Object[][] cp = {
-            {Material.DEEPSLATE_TILES, -0.45f, 0.18f, -0.7f, 0.9f, 0.1f, 1.4f},
-            {Material.IRON_BLOCK, -0.5f, 0.2f, -0.7f, 0.08f, 0.5f, 1.4f}, {Material.IRON_BLOCK, 0.42f, 0.2f, -0.7f, 0.08f, 0.5f, 1.4f},
-            {Material.IRON_BLOCK, -0.5f, 0.2f, -0.7f, 1.0f, 0.5f, 0.08f}, {Material.IRON_BLOCK, -0.5f, 0.2f, 0.62f, 1.0f, 0.5f, 0.08f},
-            {Material.RAW_IRON_BLOCK, -0.38f, 0.28f, -0.55f, 0.55f, 0.4f, 0.55f}, {Material.COPPER_ORE, 0.0f, 0.28f, 0.05f, 0.45f, 0.45f, 0.45f}, {Material.REDSTONE_ORE, -0.4f, 0.28f, 0.1f, 0.4f, 0.35f, 0.45f},
-            {Material.BLACKSTONE, -0.5f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, -0.55f, 0.12f, 0.22f, 0.22f},
-            {Material.BLACKSTONE, -0.5f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}, {Material.BLACKSTONE, 0.38f, 0.0f, 0.35f, 0.12f, 0.22f, 0.22f}};
-        for (Object[] o : cp) { var d0 = pl.mars.spawn(c0, org.bukkit.entity.BlockDisplay.class, d -> { d.setTeleportDuration(20); d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.addScoreboardTag("ss_miner"); d.setTeleportDuration(20); d.setViewRange(0.5f);
-                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f((float) o[1], (float) o[2], (float) o[3]), new org.joml.Quaternionf(), new org.joml.Vector3f((float) o[4], (float) o[5], (float) o[6]), new org.joml.Quaternionf())); });
-            cartParts.add(d0); }
+        // vozík s rudou: opravdový důlní vozík na kolejích (klient ho vykresluje plynule sám), uvnitř blok rudy
+        cartParts.clear(); cartMin = hz - 15 + 1.5; cartMax = hz + 7 - 0.5;
+        Location c0 = new Location(pl.mars, hx + 0.5, Y + 1.0, hz - 4 + 0.5);
+        cart = pl.mars.spawn(c0, org.bukkit.entity.minecart.RideableMinecart.class, m -> { m.setInvulnerable(true); m.setPersistent(false); m.addScoreboardTag("ss_miner"); m.addScoreboardTag("ss_cart");
+            m.setDisplayBlockData(Material.RAW_IRON_BLOCK.createBlockData()); m.setDisplayBlockOffset(6); m.setSlowWhenEmpty(false); m.setMaxSpeed(0.4); m.setSilent(true); });
         if (minerTask != null) minerTask.cancel();
         minerTask = Bukkit.getScheduler().runTaskTimer(pl, this::minerTick, 40, 4);
     }
     private final java.util.List<org.bukkit.entity.BlockDisplay> cartParts = new java.util.ArrayList<>();
+    private org.bukkit.entity.Minecart cart; private double cartMin, cartMax; private int cartDir = 1, cartWait;
+    @EventHandler public void cartEnter(org.bukkit.event.vehicle.VehicleEnterEvent e) { if (e.getVehicle().getScoreboardTags().contains("ss_cart")) e.setCancelled(true); }   // do vozíku s rudou se nenastupuje
     private void minerTick() {
         minerT++;
-        if (!cartParts.isEmpty() && cartParts.get(0).isValid() && minerT % 5 == 0) {   // každých 20 ticků nový cíl po sinusovce: žádné ostré couvání, vozík zpomalí a plynule se otočí
-            double z = MNZ + 6 + 0.5 + 6.0 * Math.sin(minerT * 4 / 420.0 * Math.PI * 2);
-            Location t = new Location(pl.mars, MNX + 0.5, Y + 1.0, z, 0, 0); for (var d : cartParts) if (d.isValid()) d.teleport(t);
-            if (minerT % 10 == 0) pl.mars.playSound(t, Sound.ENTITY_MINECART_RIDING, 0.4f, 0.8f); } boolean any = false;
+        if (cart != null && cart.isValid()) {   // tam a zpět: na konci kolejí chvíli stojí, pak pomalu vyjede opačně
+            double z = cart.getLocation().getZ();
+            if (cartWait > 0) { cartWait--; cart.setVelocity(new org.bukkit.util.Vector()); }
+            else { if (z >= cartMax && cartDir > 0 || z <= cartMin && cartDir < 0) { cartDir = -cartDir; cartWait = 10; cart.setVelocity(new org.bukkit.util.Vector()); }
+                else cart.setVelocity(new org.bukkit.util.Vector(0, 0, cartDir * 0.14)); }
+            if (minerT % 10 == 0 && cartWait == 0) pl.mars.playSound(cart.getLocation(), Sound.ENTITY_MINECART_RIDING, 0.35f, 0.8f); } boolean any = false;
         for (Player p : pl.mars.getPlayers()) if (p.getLocation().getZ() > 60 && p.getLocation().getZ() < 150 && Math.abs(p.getLocation().getX() - MNX) < 40) { any = true; break; }
         if (!any) return;
         for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i);

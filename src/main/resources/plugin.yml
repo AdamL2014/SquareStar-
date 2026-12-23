@@ -1,10 +1,13 @@
 name: SquareStar
-version: 4.6.165
+version: 4.6.166
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
 description: Minihry na Marsu s nizkou gravitaci
 commands:
+  hlas:
+    description: Hlasovy chat v prohlizeci (bez modu)
+    aliases: [voice, mikrofon]
   menu:
     description: 3D menu
     aliases: [3dmenu]

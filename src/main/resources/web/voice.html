@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquareStar – hlasový chat</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #1a0f0d; color: #f4e9e4;
+         display: flex; align-items: center; justify-content: center; padding: 20px; }
+  main { width: 100%; max-width: 420px; background: #2a1814; border: 1px solid #4a2a22; border-radius: 16px; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; } h1 b { color: #ff7a3d; }
+  .sub { margin: 0 0 20px; color: #c9aea5; font-size: 15px; }
+  button { width: 100%; height: 56px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 600; cursor: pointer; background: #ff6a2b; color: #1a0f0d; }
+  button.off { background: #3a2520; color: #f4e9e4; border: 1px solid #5a362c; }
+  button:focus-visible { outline: 3px solid #ffd2bd; outline-offset: 2px; }
+  .status { margin: 16px 0 0; font-size: 15px; color: #c9aea5; min-height: 22px; }
+  .status.err { color: #ff8f7a; }
+  ul { list-style: none; margin: 16px 0 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #3a2520; font-size: 16px; }
+  li .bar { flex: 1; height: 6px; background: #3a2520; border-radius: 3px; overflow: hidden; } li .bar i { display: block; height: 100%; background: #6bd16b; }
+  li.talk .name { color: #8fff8f; }
+  .meter { height: 6px; margin-top: 12px; background: #3a2520; border-radius: 3px; overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: #ff6a2b; transition: width .08s; }
+  .hint { margin-top: 18px; font-size: 13px; color: #9c7f76; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎤 <b>SquareStar</b> hlas</h1>
+  <p class="sub" id="who">Mluv s hráči, kteří jsou ve hře blízko tebe.</p>
+  <button id="go">Zapnout mikrofon</button>
+  <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+  <p class="status" id="st" aria-live="polite"></p>
+  <ul id="peers" aria-label="Hráči poblíž"></ul>
+  <p class="hint">Nech tuhle stránku otevřenou, zatímco hraješ. Čím dál od tebe hráč ve hře je, tím tišeji ho slyšíš.</p>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get('t');
+const $ = id => document.getElementById(id);
+const st = (t, err) => { $('st').textContent = t; $('st').className = 'status' + (err ? ' err' : ''); };
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+let me = null, mic = null, ctx = null, muted = false, running = false, outbox = [];
+const peers = new Map();   // id -> {pc, gain, pan, audio, name, vol}
+
+if (!token) st('Odkaz je neplatný. Ve hře napiš /hlas a klikni na nový odkaz.', true);
+
+$('go').onclick = async () => {
+  if (!running) {
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) { st('Prohlížeč nepovolil mikrofon. Povol ho v nastavení stránky a zkus to znovu.', true); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+    meter(); running = true; $('go').textContent = 'Ztlumit mikrofon'; st('Připojuji…'); loop();
+  } else {
+    muted = !muted; mic.getAudioTracks().forEach(t => t.enabled = !muted);
+    $('go').textContent = muted ? 'Zapnout mikrofon' : 'Ztlumit mikrofon'; $('go').classList.toggle('off', muted);
+  }
+};
+
+function meter() {
+  const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(mic).connect(an);
+  const d = new Uint8Array(an.fftSize);
+  (function tick() { an.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128));
+    $('lvl').style.width = muted ? '0%' : Math.min(100, m * 1.6) + '%'; requestAnimationFrame(tick); })();
+}
+
+async function loop() {
+  while (true) {
+    try {
+      const send = outbox; outbox = [];
+      const r = await fetch('/hlas/api', { method: 'POST', body: JSON.stringify({ t: token, muted, send }) });
+      if (r.status === 403) { st('Odkaz vypršel. Ve hře napiš /hlas a klikni na nový odkaz.', true); return; }
+      const j = await r.json(); me = j.me;
+      $('who').textContent = 'Přihlášen jako ' + j.name + '.';
+      for (const s of j.signals) await signal(s);
+      sync(j.peers);
+      st(!j.online ? 'Nejsi ve hře – připoj se na server.' : j.peers.length ? 'Jsi připojený. Poblíž: ' + j.peers.length : 'Jsi připojený. Nikdo s hlasem není poblíž.');
+    } catch (e) { st('Spojení se serverem vypadlo, zkouším znovu…', true); }
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+
+function sync(list) {
+  const want = new Set(list.map(p => p.id));
+  for (const [id, p] of peers) if (!want.has(id)) close(id);
+  for (const p of list) {
+    let x = peers.get(p.id);
+    if (!x) { x = open(p.id, p.name); if (me < p.id) offer(p.id); }   // spojení začíná vždy ten s menším id
+    x.vol = p.vol;
+    x.gain.gain.setTargetAtTime(p.vol, ctx.currentTime, 0.15);
+    if (x.pan.pan) x.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, p.pan || 0)), ctx.currentTime, 0.15);
+  }
+  draw();
+}
+
+function open(id, name) {
+  const pc = new RTCPeerConnection(ICE);
+  mic.getAudioTracks().forEach(t => pc.addTrack(t, mic));
+  const gain = ctx.createGain(); gain.gain.value = 0;
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+  gain.connect(pan).connect(ctx.destination);
+  const x = { pc, gain, pan, name, vol: 0, level: 0 };
+  pc.onicecandidate = e => { if (e.candidate) outbox.push({ to: id, ice: e.candidate.toJSON() }); };
+  pc.ontrack = e => {
+    // Chrome pustí WebRTC zvuk do Web Audio, jen když je stream připojený i k <audio> (ztlumenému)
+    const a = new Audio(); a.muted = true; a.srcObject = e.streams[0]; a.play().catch(() => {}); x.audio = a;
+    const src = ctx.createMediaStreamSource(e.streams[0]); src.connect(gain);
+    const an = ctx.createAnalyser(); an.fftSize = 256; src.connect(an); const d = new Uint8Array(an.fftSize);
+    x.meter = setInterval(() => { an.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128)); x.level = m; }, 150);
+  };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { close(id); } draw(); };
+  peers.set(id, x); return x;
+}
+
+async function offer(id) {
+  const x = peers.get(id); const o = await x.pc.createOffer(); await x.pc.setLocalDescription(o);
+  outbox.push({ to: id, sdp: x.pc.localDescription.toJSON() });
+}
+
+async function signal(s) {
+  let x = peers.get(s.from);
+  if (!x) return;   // ještě nevím, že je blízko – přijde znovu, až bude
+  try {
+    if (s.sdp) {
+      await x.pc.setRemoteDescription(s.sdp);
+      if (s.sdp.type === 'offer') { const a = await x.pc.createAnswer(); await x.pc.setLocalDescription(a); outbox.push({ to: s.from, sdp: x.pc.localDescription.toJSON() }); }
+    } else if (s.ice) await x.pc.addIceCandidate(s.ice);
+  } catch (e) { console.warn(e); }
+}
+
+function close(id) { const x = peers.get(id); if (!x) return; clearInterval(x.meter); x.pc.close(); x.gain.disconnect(); if (x.audio) x.audio.srcObject = null; peers.delete(id); }
+
+function draw() {
+  const ul = $('peers'); ul.replaceChildren();
+  for (const [, x] of peers) {
+    const li = document.createElement('li'); if (x.level > 12 && x.vol > 0) li.className = 'talk';
+    const n = document.createElement('span'); n.className = 'name'; n.textContent = x.name;
+    const s = document.createElement('span'); s.textContent = x.pc.connectionState === 'connected' ? '' : '⏳';
+    const b = document.createElement('span'); b.className = 'bar'; const i = document.createElement('i'); i.style.width = Math.round(x.vol * 100) + '%'; b.append(i);
+    li.append(n, s, b); ul.append(li);
+  }
+}
+setInterval(() => peers.size && draw(), 300);
+</script>
+</body>
+</html>

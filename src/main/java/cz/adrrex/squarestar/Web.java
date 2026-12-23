@@ -69,8 +69,9 @@ public final class Web {
                 if (path.equals("/") || path.equals("/index.html")) send(ex, 200, "text/html; charset=utf-8", page);
                 else send(ex, 404, "text/plain; charset=utf-8", "404".getBytes(StandardCharsets.UTF_8));
             });
-            http.setExecutor(Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "SquareStar-Web"); t.setDaemon(true); return t; }));
+            http.setExecutor(Executors.newFixedThreadPool(8, r -> { Thread t = new Thread(r, "SquareStar-Web"); t.setDaemon(true); return t; }));
             if (pl.webChat != null) pl.webChat.register(http);
+            if (pl.voice != null) pl.voice.register(http);
             http.start();
             pl.getLogger().info("Web bezi na portu " + port + " (http://<ip-serveru>:" + port + "/)");
         } catch (Exception e) {
