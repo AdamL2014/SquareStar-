@@ -641,15 +641,16 @@ public final class LobbyFx implements Listener {
         if (cinScreen != null && cinScreen.isValid()) return;
         for (var e : w.getNearbyEntities(new Location(w, CIN_X, y + 5, CIN_Z + 13), 14, 12, 16)) if (e.getScoreboardTags().contains("ss_cin")) e.remove();
         cinScreen = w.spawn(new Location(w, CIN_X + 0.5, y + 3.2, CIN_Z + 1.9, 0, 0), TextDisplay.class, d -> { d.setPersistent(false); d.addScoreboardTag("ss_cin"); d.setBillboard(Display.Billboard.FIXED);
-            d.setBackgroundColor(Color.fromARGB(255, 8, 8, 24)); d.setBrightness(new Display.Brightness(15, 15)); d.setLineWidth(400); d.setViewRange(3f);
+            d.setBackgroundColor(Color.fromARGB(255, 8, 8, 24)); d.setBrightness(new Display.Brightness(15, 15)); d.setLineWidth(400); d.setViewRange(0f);
             d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f((float) Math.PI, 0, 1, 0), new Vector3f(6f, 6f, 6f), new AxisAngle4f())); });
         w.spawn(new Location(w, CIN_X + 0.5, y + 2, CIN_Z + 2.2), org.bukkit.entity.Interaction.class, i -> { i.setInteractionWidth(18f); i.setInteractionHeight(7f); i.setPersistent(false); i.addScoreboardTag("ss_cin"); i.addScoreboardTag("ss_cin_screen"); });
         w.spawn(new Location(w, CIN_X + 0.5, y + 1, CIN_Z + 25.5), org.bukkit.entity.Interaction.class, i -> { i.setInteractionWidth(5f); i.setInteractionHeight(3f); i.setPersistent(false); i.addScoreboardTag("ss_cin"); i.addScoreboardTag("ss_cin_exit"); });
         w.spawn(new Location(w, CIN_X + 0.5, y + 4.2, CIN_Z + 25.4, 180, 0), TextDisplay.class, d -> { d.setPersistent(false); d.addScoreboardTag("ss_cin"); d.setBillboard(Display.Billboard.CENTER); d.text(U.c("&a&l⬅ VÝCHOD &7(klikni)")); });
         Bukkit.getScheduler().runTaskTimer(pl, t -> { if (cinScreen == null || !cinScreen.isValid()) { t.cancel(); return; }
             var v = cinVideos(); String[] cur = v.get(cinIdx++ % v.size());
-            cinScreen.text(U.c("\n&b&lVid&d&lRift &7— &fKINO\n\n&e&l▶ " + cur[0] + "\n\n&7Klikni na plátno a otevřeš video\n&8" + (cinIdx % v.size() + 1) + "/" + v.size() + "\n"));
+            if (false) cinScreen.text(U.c("\n&b&lVid&d&lRift &7— &fKINO\n\n&e&l▶ " + cur[0] + "\n\n&7Klikni na plátno a otevřeš video\n&8" + (cinIdx % v.size() + 1) + "/" + v.size() + "\n"));
         }, 10, 120);
+        if (pl.cinema != null) pl.cinema.setup();
     }
     private void cinemaGo(Player p) {
         buildCinema();

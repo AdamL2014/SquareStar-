@@ -36,6 +36,7 @@ public final class SquareStar extends JavaPlugin {
     public cz.adrrex.squarestar.survival.SvSurvival survival;
     public Ranks ranks;
     public LobbyFx fx;
+    public Cinema cinema;
     public Cosmetics cosmetics;
     public Stats stats;
     public Friends friends;
@@ -86,6 +87,7 @@ public final class SquareStar extends JavaPlugin {
         ranks = new Ranks(this);
         redstone = new RedstoneWeek(this);
         skins = new Skins(this); Bukkit.getPluginManager().registerEvents(skins, this);
+        cinema = new Cinema(this);
         fx = new LobbyFx(this);
         cosmetics = new Cosmetics(this);
         new Footprints(this);

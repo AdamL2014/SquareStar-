@@ -26,7 +26,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
 
     public Basic(SquareStar pl) { this.pl = pl; }
 
-    public static final String[] PLAYER_CMDS = {"msg", "r", "ping", "pravidla", "discord", "afk", "online", "report", "helpop", "stats", "kosmetika", "jazyk", "hry", "emoji"};
+    public static final String[] PLAYER_CMDS = {"msg", "r", "ping", "kino", "pravidla", "discord", "afk", "online", "report", "helpop", "stats", "kosmetika", "jazyk", "hry", "emoji"};
     public static final String[] STAFF_CMDS = {"sc", "vanish", "gm", "bc", "clearchat", "heal", "tphere", "sudo", "tp2", "feed", "god", "invsee", "ec", "freeze", "kick2", "speed", "admin"};
     public static final Set<UUID> frozen = new HashSet<>();
 
@@ -100,6 +100,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             case "stats" -> { if (p != null) pl.stats.show(p); }
             case "kosmetika" -> { if (p != null && pl.games.of(p) == null) pl.cosmetics.open(p); }
             case "emoji" -> ChatFree.send(s, U.c(Emojis.list()));
+            case "kino", "cinema" -> { if (p != null) pl.fx.openVidrift(p); }
             case "jazyk" -> { if (p != null) pl.intro.openLang(p); }
             case "hry" -> { if (p != null) pl.games.openMenu(p); }
             // ---------- tým ----------
