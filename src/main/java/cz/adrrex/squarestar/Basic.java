@@ -151,7 +151,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             // ---------- admin ----------
             case "admin" -> {
                 ChatFree.send(s, U.tc(s, "&6&l⚙ Příkazy týmu"));
-                for (String t : new String[]{"&e/sudo <hráč> <příkaz> &7– spustí příkaz za hráče (&e/sudo <hráč> c:<zpráva>&7 = napíše do chatu)",
+                for (String t : new String[]{"&e/sudo <hráč> <zpráva> &7– napíše do chatu za hráče &8| &e/sudo <hráč> /příkaz &7– spustí příkaz za hráče",
                         "&e/tp2 <hráč> [cíl] &7– teleport k hráči / hráče k cíli", "&e/tphere <hráč> &7– hráč k tobě", "&e/heal [hráč] &7– vyléčit", "&e/feed [hráč] &7– najíst",
                         "&e/god [hráč] &7– nesmrtelnost", "&e/fly &7– létání", "&e/speed <1-10> &7– rychlost chůze/létání", "&e/gm <0-3> &7– herní režim",
                         "&e/invsee <hráč> &7– inventář hráče", "&e/ec <hráč> &7– ender truhla hráče", "&e/freeze <hráč> &7– zmrazit / rozmrazit",
@@ -161,11 +161,13 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             case "sudo" -> {
                 if (!admin(s)) { ChatFree.send(s, U.tc(s, "&cJen pro admina.")); return true; }
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[0]) : null;
-                if (t == null) { ChatFree.send(s, U.tc(s, "&e/sudo <hráč> <příkaz bez /> &7nebo &e/sudo <hráč> c:<zpráva>")); return true; }
+                if (t == null) { ChatFree.send(s, U.tc(s, "&e/sudo <hráč> <zpráva> &7nebo &e/sudo <hráč> /příkaz")); return true; }
                 if (t.isOp() && s instanceof Player && !s.getName().equals(t.getName()) && !((Player) s).isOp()) { ChatFree.send(s, U.tc(s, "&cNa operátora nejde.")); return true; }
                 String rest = join(a, 1);
-                if (rest.startsWith("c:")) { t.chat(rest.substring(2)); Bukkit.getLogger().info("[sudo] " + s.getName() + " -> " + t.getName() + ": " + rest); return true; }   // chat vypadá jako od hráče, bez šipek a oznámení
-                t.performCommand(rest.startsWith("/") ? rest.substring(1) : rest);
+                if (!rest.startsWith("/")) {   // obyčejný text = zpráva do chatu, vypadá přesně jako od hráče (c: zůstává kvůli zvyku)
+                    t.chat(rest.startsWith("c:") ? rest.substring(2).trim() : rest);
+                    Bukkit.getLogger().info("[sudo] " + s.getName() + " -> " + t.getName() + ": " + rest); return true; }
+                t.performCommand(rest.substring(1));
                 ChatFree.send(s, U.tc(s, "&a✔ " + t.getName() + " &7provedl: &f" + rest));
                 staffMsg("&8[sudo] &7" + s.getName() + " → " + t.getName() + ": " + rest);
             }

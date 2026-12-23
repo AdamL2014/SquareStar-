@@ -42,8 +42,7 @@ public final class LobbyBoard implements Listener {
     }
 
     private void draw(Player p, Scoreboard sb) {
-        var old = sb.getObjective("ssl");
-        if (old != null) old.unregister();
+        var o = sb.getObjective("ssl");   // tabule se nemaže a nestaví znovu (to blikalo), jen se přepíšou změněné řádky
         net.kyori.adventure.text.Component title;
         if (pl.ranks.hasPack(p)) {   // Mars ikonka + logo SquareStar z resource packu
             var f = net.kyori.adventure.key.Key.key("squarestar", "ranks");
@@ -51,9 +50,9 @@ public final class LobbyBoard implements Listener {
                     .append(net.kyori.adventure.text.Component.text(" ").font(net.kyori.adventure.key.Key.key("minecraft","default"))).append(net.kyori.adventure.text.Component.text("\ue100").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE))
                     .append(net.kyori.adventure.text.Component.text(" ").font(net.kyori.adventure.key.Key.key("minecraft","default"))).append(net.kyori.adventure.text.Component.text("\ue400").font(f).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
         } else title = U.c(Lang.t(p, "&c♂ &6&lSQUARE&e&lSTAR &c♂"));
-        var o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, title);
-        o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
+        if (o == null) { o = sb.registerNewObjective("ssl", org.bukkit.scoreboard.Criteria.DUMMY, title);
+            o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR); o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank()); }
+        else if (!title.equals(o.displayName())) o.displayName(title);
         boolean en = Lang.en(p);
         int on = Bukkit.getOnlinePlayers().size();
         int lvl = pl.levels.level(p);
@@ -78,7 +77,9 @@ public final class LobbyBoard implements Listener {
         l.add(U.c(sep + "&r"));
         l.add(U.c("&c♂ &6&lSQUARESTAR &c" + (en ? "on Mars" : "na Marsu")));
         int sc = l.size(), i = 0;
-        for (var c : l) { var sc2 = o.getScore("§" + Integer.toHexString(i / 16) + "§" + Integer.toHexString(i % 16) + "§r"); sc2.customName(c); sc2.setScore(sc--); i++; }
+        for (var c : l) { var sc2 = o.getScore("§" + Integer.toHexString(i / 16) + "§" + Integer.toHexString(i % 16) + "§r");
+            if (!c.equals(sc2.customName())) sc2.customName(c); if (!sc2.isScoreSet() || sc2.getScore() != sc) sc2.setScore(sc); sc--; i++; }
+        for (; i < 32; i++) { String k = "§" + Integer.toHexString(i / 16) + "§" + Integer.toHexString(i % 16) + "§r"; if (o.getScore(k).isScoreSet()) sb.resetScores(k); }   // řádek navíc (třeba parta) zmizí
     }
 
     private static String cap(String s) { return s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT); }

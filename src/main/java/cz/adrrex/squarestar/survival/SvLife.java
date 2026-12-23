@@ -154,14 +154,20 @@ public final class SvLife implements Listener {
         if (pl.holoMenu != null) {   // 3D výběr místo inventáře (Bedrock dostane původní menu)
             Plot mine0 = plots.get(p.getUniqueId());
             var tiles = new java.util.ArrayList<cz.adrrex.squarestar.HoloMenu.Tile>(); var acts = new java.util.ArrayList<java.util.function.Consumer<Player>>();
-            var mods = new java.util.HashMap<Integer, Object[][]>(); for (Sel s : Sel.values()) mods.put(s.ordinal(), ISLETS.get(s));
-            for (Sel s : Sel.values()) { long cnt = plots.values().stream().filter(x -> x.biome.equals(s.name())).count();
+            var mods = new java.util.HashMap<Integer, Object[][]>();
+            if (mine0 == null) for (Sel s : Sel.values()) { long cnt = plots.values().stream().filter(x -> x.biome.equals(s.name())).count();
+                mods.put(tiles.size(), ISLETS.get(s));
                 tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(s.icon, s.cs + "\n&7" + cnt + " rezidencí", s.en + "\n&7" + cnt + " residences", ""));
                 acts.add(pp -> { roomDone(pp); if (plots.get(pp.getUniqueId()) != null) { U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); goHome(pp); return; } claim(pp, s); }); }
-            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Moje rezidence", "My residence", "")); acts.add(pp -> { roomDone(pp); goHome(pp); });
+            else {   // má rezidenci: pokračovat, domů (jako ostrůvek jejího biomu), přikoupit
+                tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.COMPASS, "Pokračovat\n&7kde jsi skončil", "Continue\n&7where you left off", "")); acts.add(pp -> { roomDone(pp); sv.enterDirect(pp); });
+                Sel hs; try { hs = Sel.valueOf(mine0.biome); } catch (Exception ex) { hs = Sel.FOREST; }
+                mods.put(tiles.size(), ISLETS.get(hs));
+                tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Domů\n&7" + (mine0.extra.size() + 1) + " chunků", "Home\n&7" + (mine0.extra.size() + 1) + " chunks", "")); acts.add(pp -> { roomDone(pp); goHome(pp); });
+            }
             tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.EMERALD, "Obchod", "Market", "")); acts.add(pp -> { roomDone(pp); goMarket(pp); });
             tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.ARROW, "Zpět", "Back", "")); acts.add(this::leaveRoom);
-            if (!cz.adrrex.squarestar.Ranks.bedrock(p)) { whiteRoom(p, () -> pl.holoMenu.openChoices(p, en ? "&6&l🗺 Choose where to live &8| &7look and click · Shift = close" : "&6&l🗺 Vyber, kde chceš bydlet &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods, () -> leaveRoom(p))); return; }
+            if (!cz.adrrex.squarestar.Ranks.bedrock(p)) { whiteRoom(p, () -> pl.holoMenu.openChoices(p, en ? (mine0 == null ? "&6&l🗺 Choose where to live" : "&6&l🌍 Survival") + " &8| &7look and click · Shift = close" : (mine0 == null ? "&6&l🗺 Vyber, kde chceš bydlet" : "&6&l🌍 Survival") + " &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods, () -> leaveRoom(p))); return; }
         }
         MapHolder h = new MapHolder();
         Inventory inv = Bukkit.createInventory(h, 54, Component.text(en ? "🗺 World map – choose where to live" : "🗺 Mapa světa – vyber, kde chceš bydlet"));

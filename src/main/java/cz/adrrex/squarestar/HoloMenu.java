@@ -91,6 +91,7 @@ public class HoloMenu implements Listener, CommandExecutor {
         build(p, eye.clone().add(fwd.clone().multiply(2.6)), fwd, TILES, "&6&l♂ SQUARESTAR &8| &7" + (Lang.en(p) ? "look and click · Shift = close" : "podívej se a klikni · Shift = zavřít"));
     }
     private void build(Player p, Location mid, Vector fwd, List<Tile> tiles, String titleText) {
+        mid = mid.clone().add(0, 0.6, 0);   // menu trochu výš, ať se nekouká pod sebe
         close(p); boolean en = Lang.en(p); Session se = new Session(); se.w = p.getWorld(); se.tiles = tiles;
         Vector right = new Vector(-fwd.getZ(), 0, fwd.getX());   // vektor doprava od pohledu
         se.center = mid.toVector();

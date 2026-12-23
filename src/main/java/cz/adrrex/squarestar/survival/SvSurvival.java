@@ -1,4 +1,5 @@
 package cz.adrrex.squarestar.survival;
+import cz.adrrex.squarestar.Ranks;
 
 import cz.adrrex.squarestar.SquareStar;
 import cz.adrrex.squarestar.U;
@@ -206,7 +207,12 @@ public final class SvSurvival implements Listener {
         unlockRecipes(p);
         if (is(p.getWorld())) { U.msg(p, "&7Už jsi v survivalu."); return; }
         World w = world(SURV); if (w == null) { U.msg(p, "&cSurvival se nepodařilo načíst."); return; }
-        if (life.plotOf(p.getUniqueId()) == null) { life.openMap(p); return; }   // nejdřív výběr biomu na mapě
+        if (!Ranks.bedrock(p) || life.plotOf(p.getUniqueId()) == null) { life.openMap(p); return; }   // bílá místnost s 3D menu survivalu (Bedrock s rezidencí jde rovnou)
+        enterDirect(p);
+    }
+    /** do survivalu tam, kde hráč naposledy byl (jinak domů) */
+    public void enterDirect(Player p) {
+        World w = world(SURV); if (w == null) { U.msg(p, "&cSurvival se nepodařilo načíst."); return; }
         Location to = null;
         String s = p.getPersistentDataContainer().get(U.key("sv_loc"), PersistentDataType.STRING);
         if (s != null) { try { String[] a = s.split(","); World lw = world(a[0]); if (lw != null) to = new Location(lw, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5])); } catch (Exception ignored) { } }
