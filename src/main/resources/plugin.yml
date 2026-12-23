@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.162
+version: 4.6.163
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -7,7 +7,7 @@ description: Minihry na Marsu s nizkou gravitaci
 commands:
   menu:
     description: 3D menu
-    aliases: [m, 3dmenu]
+    aliases: [3dmenu]
   survival:
     description: Survival s raketami a stroji
     aliases: [sv, surv]

@@ -130,8 +130,29 @@ public final class SvLife implements Listener {
     private static boolean taken(Collection<Plot> all, int cx, int cz) { for (Plot p : all) if (p.cx == cx && p.cz == cz) return true; return false; }
 
     // ---------------- mapa světa ----------------
+    /** 3D ostrůvky biomů: {materiál, x, y, z, šířka, výška, hloubka} */
+    private static final Map<Sel, Object[][]> ISLETS = Map.ofEntries(
+        Map.entry(Sel.TUNDRA, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SNOW_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SPRUCE_LOG, -0.5f, 2.0f, -0.5f, 1.0f, 1.0f, 1.0f}, {Material.SPRUCE_LEAVES, -1.6f, 3.0f, -1.6f, 3.2f, 1.1f, 3.2f}, {Material.SPRUCE_LEAVES, -1.0f, 4.1f, -1.0f, 2.0f, 1.0f, 2.0f}, {Material.SNOW_BLOCK, -0.5f, 5.1f, -0.5f, 1.0f, 0.6f, 1.0f}, {Material.PACKED_ICE, 1.3f, 2.0f, 1.3f, 1.0f, 1.0f, 1.0f}}),
+        Map.entry(Sel.MOUNTAINS, new Object[][]{{Material.STONE, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.STONE, -2.2f, 1.0f, -2.2f, 3.6f, 1.6f, 3.8f}, {Material.ANDESITE, -1.7f, 2.6f, -1.7f, 2.4f, 1.5f, 2.4f}, {Material.SNOW_BLOCK, -1.3f, 4.1f, -1.3f, 1.5f, 1.1f, 1.5f}, {Material.GRASS_BLOCK, 1.4f, 1.0f, -2.5f, 1.1f, 0.5f, 5.0f}, {Material.LIGHT_BLUE_CONCRETE, -0.4f, 1.0f, 1.61f, 0.8f, 1.62f, 0.4f}}),
+        Map.entry(Sel.FOREST, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.MOSS_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.OAK_LOG, -1.5f, 2.0f, -1.5f, 0.8f, 2.0f, 0.8f}, {Material.OAK_LEAVES, -2.4f, 3.6f, -2.4f, 2.6f, 1.8f, 2.6f}, {Material.BIRCH_LOG, 0.9f, 2.0f, 0.7f, 0.7f, 1.5f, 0.7f}, {Material.BIRCH_LEAVES, 0.2f, 3.2f, 0.0f, 2.1f, 1.5f, 2.1f}, {Material.RED_MUSHROOM_BLOCK, -1.6f, 2.0f, 1.4f, 0.6f, 0.6f, 0.6f}}),
+        Map.entry(Sel.JUNGLE, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.MOSS_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.JUNGLE_LOG, -0.5f, 2.0f, -0.5f, 1.0f, 2.6f, 1.0f}, {Material.JUNGLE_LEAVES, -2.1f, 4.4f, -2.1f, 4.2f, 1.1f, 4.2f}, {Material.JUNGLE_LEAVES, -1.1f, 5.5f, -1.1f, 2.2f, 0.8f, 2.2f}, {Material.MELON, 1.2f, 2.0f, 1.2f, 1.0f, 1.0f, 1.0f}, {Material.BAMBOO_BLOCK, -2.0f, 2.0f, 1.4f, 0.4f, 2.0f, 0.4f}}),
+        Map.entry(Sel.SAVANNA, new Object[][]{{Material.COARSE_DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.HAY_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 0.8f, 5.0f}, {Material.ACACIA_LOG, -0.4f, 1.8f, -0.4f, 0.8f, 1.6f, 0.8f}, {Material.ACACIA_LOG, 0.1f, 3.1f, -0.4f, 0.8f, 1.0f, 0.8f}, {Material.ACACIA_LEAVES, -1.8f, 4.0f, -2.0f, 4.2f, 0.8f, 4.0f}, {Material.TERRACOTTA, -2.0f, 1.8f, 1.2f, 1.0f, 0.7f, 1.0f}}),
+        Map.entry(Sel.DESERT, new Object[][]{{Material.SANDSTONE, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SAND, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.CACTUS, -1.9f, 2.0f, 1.0f, 0.8f, 2.2f, 0.8f}, {Material.CACTUS, 1.3f, 2.0f, 1.3f, 0.7f, 1.3f, 0.7f}, {Material.CUT_SANDSTONE, -1.0f, 2.0f, -2.2f, 3.0f, 0.9f, 3.0f}, {Material.CUT_SANDSTONE, -0.4f, 2.9f, -1.6f, 1.8f, 0.9f, 1.8f}, {Material.GOLD_BLOCK, 0.1f, 3.8f, -1.1f, 0.8f, 0.7f, 0.8f}}),
+        Map.entry(Sel.SWAMP, new Object[][]{{Material.MUD, -2.5f, 0.0f, -2.5f, 5.0f, 1.4f, 5.0f}, {Material.GREEN_STAINED_GLASS, -0.4f, 1.4f, -2.5f, 2.9f, 0.4f, 5.0f}, {Material.MUD, -2.5f, 1.4f, -2.5f, 2.1f, 0.6f, 5.0f}, {Material.MANGROVE_LOG, -1.9f, 2.0f, -1.2f, 0.8f, 2.0f, 0.8f}, {Material.MANGROVE_LEAVES, -2.5f, 3.8f, -2.1f, 2.8f, 1.4f, 2.8f}, {Material.MOSS_BLOCK, 0.5f, 1.8f, 0.9f, 0.9f, 0.12f, 0.9f}, {Material.MOSS_BLOCK, 1.4f, 1.8f, -1.0f, 0.7f, 0.12f, 0.7f}}),
+        Map.entry(Sel.COAST, new Object[][]{{Material.SAND, -2.5f, 0.0f, -2.5f, 2.4f, 2.0f, 5.0f}, {Material.SAND, -0.1f, 0.0f, -2.5f, 2.6f, 0.5f, 5.0f}, {Material.LIGHT_BLUE_STAINED_GLASS, -0.1f, 0.5f, -2.5f, 2.6f, 1.1f, 5.0f}, {Material.JUNGLE_LOG, -1.6f, 2.0f, -1.4f, 0.5f, 2.3f, 0.5f}, {Material.JUNGLE_LEAVES, -2.6f, 4.3f, -1.4f, 2.5f, 0.4f, 0.6f}, {Material.JUNGLE_LEAVES, -1.6f, 4.3f, -2.4f, 0.6f, 0.4f, 2.5f}, {Material.OAK_PLANKS, 0.5f, 1.6f, 0.1f, 1.0f, 0.5f, 2.0f}}));
     public void openMap(Player p) {
         boolean en = Lang.en(p);
+        if (pl.holoMenu != null) {   // 3D výběr místo inventáře (Bedrock dostane původní menu)
+            Plot mine0 = plots.get(p.getUniqueId());
+            var tiles = new java.util.ArrayList<cz.adrrex.squarestar.HoloMenu.Tile>(); var acts = new java.util.ArrayList<java.util.function.Consumer<Player>>();
+            var mods = new java.util.HashMap<Integer, Object[][]>(); for (Sel s : Sel.values()) mods.put(s.ordinal(), ISLETS.get(s));
+            for (Sel s : Sel.values()) { long cnt = plots.values().stream().filter(x -> x.biome.equals(s.name())).count();
+                tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(s.icon, s.cs + "\n&7" + cnt + " rezidencí", s.en + "\n&7" + cnt + " residences", ""));
+                acts.add(pp -> { if (plots.get(pp.getUniqueId()) != null) { U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); return; } claim(pp, s); }); }
+            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Moje rezidence", "My residence", "")); acts.add(this::goHome);
+            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.EMERALD, "Obchod", "Market", "")); acts.add(this::goMarket);
+            if (pl.holoMenu.openChoices(p, en ? "&6&l🗺 Choose where to live &8| &7look and click · Shift = close" : "&6&l🗺 Vyber, kde chceš bydlet &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods)) return;
+        }
         MapHolder h = new MapHolder();
         Inventory inv = Bukkit.createInventory(h, 54, Component.text(en ? "🗺 World map – choose where to live" : "🗺 Mapa světa – vyber, kde chceš bydlet"));
         h.inv = inv;
