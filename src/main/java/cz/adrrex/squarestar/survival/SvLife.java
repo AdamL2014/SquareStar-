@@ -141,14 +141,14 @@ public final class SvLife implements Listener {
     // ---------------- mapa světa ----------------
     /** 3D ostrůvky biomů: {materiál, x, y, z, šířka, výška, hloubka} */
     private static final Map<Sel, Object[][]> ISLETS = Map.ofEntries(
-        Map.entry(Sel.TUNDRA, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SNOW_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SPRUCE_LOG, -0.5f, 2.0f, -0.5f, 1.0f, 1.0f, 1.0f}, {Material.SPRUCE_LEAVES, -1.6f, 3.0f, -1.6f, 3.2f, 1.1f, 3.2f}, {Material.SPRUCE_LEAVES, -1.0f, 4.1f, -1.0f, 2.0f, 1.0f, 2.0f}, {Material.SNOW_BLOCK, -0.5f, 5.1f, -0.5f, 1.0f, 0.6f, 1.0f}, {Material.PACKED_ICE, 1.3f, 2.0f, 1.3f, 1.0f, 1.0f, 1.0f}}),
-        Map.entry(Sel.MOUNTAINS, new Object[][]{{Material.STONE, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.STONE, -2.2f, 1.0f, -2.2f, 3.6f, 1.6f, 3.8f}, {Material.ANDESITE, -1.7f, 2.6f, -1.7f, 2.4f, 1.5f, 2.4f}, {Material.SNOW_BLOCK, -1.3f, 4.1f, -1.3f, 1.5f, 1.1f, 1.5f}, {Material.GRASS_BLOCK, 1.4f, 1.0f, -2.5f, 1.1f, 0.5f, 5.0f}, {Material.LIGHT_BLUE_CONCRETE, -0.4f, 1.0f, 1.61f, 0.8f, 1.62f, 0.4f}}),
-        Map.entry(Sel.FOREST, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.MOSS_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.OAK_LOG, -1.5f, 2.0f, -1.5f, 0.8f, 2.0f, 0.8f}, {Material.OAK_LEAVES, -2.4f, 3.6f, -2.4f, 2.6f, 1.8f, 2.6f}, {Material.BIRCH_LOG, 0.9f, 2.0f, 0.7f, 0.7f, 1.5f, 0.7f}, {Material.BIRCH_LEAVES, 0.2f, 3.2f, 0.0f, 2.1f, 1.5f, 2.1f}, {Material.RED_MUSHROOM_BLOCK, -1.6f, 2.0f, 1.4f, 0.6f, 0.6f, 0.6f}}),
-        Map.entry(Sel.JUNGLE, new Object[][]{{Material.DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.MOSS_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.JUNGLE_LOG, -0.5f, 2.0f, -0.5f, 1.0f, 2.6f, 1.0f}, {Material.JUNGLE_LEAVES, -2.1f, 4.4f, -2.1f, 4.2f, 1.1f, 4.2f}, {Material.JUNGLE_LEAVES, -1.1f, 5.5f, -1.1f, 2.2f, 0.8f, 2.2f}, {Material.MELON, 1.2f, 2.0f, 1.2f, 1.0f, 1.0f, 1.0f}, {Material.BAMBOO_BLOCK, -2.0f, 2.0f, 1.4f, 0.4f, 2.0f, 0.4f}}),
-        Map.entry(Sel.SAVANNA, new Object[][]{{Material.COARSE_DIRT, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.HAY_BLOCK, -2.5f, 1.0f, -2.5f, 5.0f, 0.8f, 5.0f}, {Material.ACACIA_LOG, -0.4f, 1.8f, -0.4f, 0.8f, 1.6f, 0.8f}, {Material.ACACIA_LOG, 0.1f, 3.1f, -0.4f, 0.8f, 1.0f, 0.8f}, {Material.ACACIA_LEAVES, -1.8f, 4.0f, -2.0f, 4.2f, 0.8f, 4.0f}, {Material.TERRACOTTA, -2.0f, 1.8f, 1.2f, 1.0f, 0.7f, 1.0f}}),
-        Map.entry(Sel.DESERT, new Object[][]{{Material.SANDSTONE, -2.5f, 0.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.SAND, -2.5f, 1.0f, -2.5f, 5.0f, 1.0f, 5.0f}, {Material.CACTUS, -1.9f, 2.0f, 1.0f, 0.8f, 2.2f, 0.8f}, {Material.CACTUS, 1.3f, 2.0f, 1.3f, 0.7f, 1.3f, 0.7f}, {Material.CUT_SANDSTONE, -1.0f, 2.0f, -2.2f, 3.0f, 0.9f, 3.0f}, {Material.CUT_SANDSTONE, -0.4f, 2.9f, -1.6f, 1.8f, 0.9f, 1.8f}, {Material.GOLD_BLOCK, 0.1f, 3.8f, -1.1f, 0.8f, 0.7f, 0.8f}}),
-        Map.entry(Sel.SWAMP, new Object[][]{{Material.MUD, -2.5f, 0.0f, -2.5f, 5.0f, 1.4f, 5.0f}, {Material.GREEN_STAINED_GLASS, -0.4f, 1.4f, -2.5f, 2.9f, 0.4f, 5.0f}, {Material.MUD, -2.5f, 1.4f, -2.5f, 2.1f, 0.6f, 5.0f}, {Material.MANGROVE_LOG, -1.9f, 2.0f, -1.2f, 0.8f, 2.0f, 0.8f}, {Material.MANGROVE_LEAVES, -2.5f, 3.8f, -2.1f, 2.8f, 1.4f, 2.8f}, {Material.MOSS_BLOCK, 0.5f, 1.8f, 0.9f, 0.9f, 0.12f, 0.9f}, {Material.MOSS_BLOCK, 1.4f, 1.8f, -1.0f, 0.7f, 0.12f, 0.7f}}),
-        Map.entry(Sel.COAST, new Object[][]{{Material.SAND, -2.5f, 0.0f, -2.5f, 2.4f, 2.0f, 5.0f}, {Material.SAND, -0.1f, 0.0f, -2.5f, 2.6f, 0.5f, 5.0f}, {Material.LIGHT_BLUE_STAINED_GLASS, -0.1f, 0.5f, -2.5f, 2.6f, 1.1f, 5.0f}, {Material.JUNGLE_LOG, -1.6f, 2.0f, -1.4f, 0.5f, 2.3f, 0.5f}, {Material.JUNGLE_LEAVES, -2.6f, 4.3f, -1.4f, 2.5f, 0.4f, 0.6f}, {Material.JUNGLE_LEAVES, -1.6f, 4.3f, -2.4f, 0.6f, 0.4f, 2.5f}, {Material.OAK_PLANKS, 0.5f, 1.6f, 0.1f, 1.0f, 0.5f, 2.0f}}));
+        Map.entry(Sel.TUNDRA, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.DIRT, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.SNOW_BLOCK, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.SPRUCE_LOG, -0.90f, 1.10f, -0.60f, 0.60f, 1.00f, 0.60f}, {Material.SPRUCE_LEAVES, -1.90f, 1.80f, -1.60f, 2.60f, 0.80f, 2.60f}, {Material.SPRUCE_LEAVES, -1.50f, 2.60f, -1.20f, 1.80f, 0.80f, 1.80f}, {Material.SPRUCE_LEAVES, -1.10f, 3.40f, -0.80f, 1.00f, 0.70f, 1.00f}, {Material.SNOW_BLOCK, -0.90f, 4.10f, -0.60f, 0.60f, 0.30f, 0.60f}, {Material.PACKED_ICE, 1.00f, 1.10f, 0.60f, 1.00f, 0.90f, 1.00f}, {Material.SNOW_BLOCK, 0.90f, 1.10f, -1.80f, 0.70f, 0.40f, 0.70f}}),
+        Map.entry(Sel.MOUNTAINS, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.STONE, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.STONE, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.STONE, -2.20f, 1.10f, -2.00f, 3.80f, 1.20f, 3.60f}, {Material.ANDESITE, -1.70f, 2.30f, -1.50f, 2.80f, 1.10f, 2.60f}, {Material.STONE, -1.20f, 3.40f, -1.00f, 1.80f, 1.00f, 1.60f}, {Material.SNOW_BLOCK, -0.80f, 4.40f, -0.60f, 1.00f, 0.50f, 0.90f}, {Material.GRASS_BLOCK, 1.60f, 1.10f, -2.60f, 1.00f, 0.30f, 5.20f}}),
+        Map.entry(Sel.FOREST, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.DIRT, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.GRASS_BLOCK, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.OAK_LOG, -1.30f, 1.10f, -1.10f, 0.60f, 1.60f, 0.60f}, {Material.OAK_LEAVES, -2.30f, 2.40f, -2.10f, 2.60f, 1.00f, 2.60f}, {Material.OAK_LEAVES, -1.85f, 3.40f, -1.65f, 1.69f, 0.70f, 1.69f}, {Material.BIRCH_LOG, 0.90f, 1.10f, 0.80f, 0.60f, 1.20f, 0.60f}, {Material.BIRCH_LEAVES, 0.30f, 2.00f, 0.20f, 1.80f, 1.00f, 1.80f}, {Material.BIRCH_LEAVES, 0.61f, 3.00f, 0.52f, 1.17f, 0.70f, 1.17f}, {Material.OAK_LEAVES, 1.30f, 1.10f, -2.00f, 0.80f, 0.50f, 0.80f}, {Material.RED_MUSHROOM_BLOCK, -1.90f, 1.10f, 1.50f, 0.50f, 0.50f, 0.50f}}),
+        Map.entry(Sel.JUNGLE, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.DIRT, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.MOSS_BLOCK, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.JUNGLE_LOG, -0.60f, 1.10f, -0.60f, 0.60f, 2.40f, 0.60f}, {Material.JUNGLE_LEAVES, -2.00f, 3.20f, -2.00f, 3.40f, 1.00f, 3.40f}, {Material.JUNGLE_LEAVES, -1.41f, 4.20f, -1.41f, 2.21f, 0.70f, 2.21f}, {Material.MELON, 1.30f, 1.10f, 1.20f, 0.80f, 0.80f, 0.80f}, {Material.BAMBOO_BLOCK, -2.10f, 1.10f, 1.60f, 0.30f, 2.00f, 0.30f}, {Material.BAMBOO_BLOCK, -1.60f, 1.10f, 2.00f, 0.30f, 1.50f, 0.30f}, {Material.JUNGLE_LEAVES, 1.20f, 1.10f, -2.10f, 0.90f, 0.60f, 0.90f}}),
+        Map.entry(Sel.SAVANNA, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.COARSE_DIRT, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.GRASS_BLOCK, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.ACACIA_LOG, -0.50f, 1.10f, -0.30f, 0.50f, 1.40f, 0.50f}, {Material.ACACIA_LOG, -0.10f, 2.30f, -0.30f, 0.50f, 0.70f, 0.50f}, {Material.ACACIA_LEAVES, -1.90f, 2.90f, -1.60f, 3.80f, 0.60f, 3.00f}, {Material.ACACIA_LEAVES, -1.20f, 3.50f, -1.00f, 2.40f, 0.40f, 1.80f}, {Material.HAY_BLOCK, 1.30f, 1.10f, 1.30f, 0.80f, 0.60f, 0.80f}, {Material.TERRACOTTA, -2.10f, 1.10f, 1.40f, 0.90f, 0.50f, 0.90f}}),
+        Map.entry(Sel.DESERT, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.SANDSTONE, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.SAND, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.CACTUS, -1.90f, 1.10f, 1.10f, 0.60f, 1.80f, 0.60f}, {Material.CACTUS, 1.50f, 1.10f, 1.40f, 0.50f, 1.20f, 0.50f}, {Material.CUT_SANDSTONE, -1.10f, 1.10f, -2.10f, 2.80f, 0.80f, 2.60f}, {Material.CUT_SANDSTONE, -0.60f, 1.90f, -1.60f, 1.80f, 0.80f, 1.60f}, {Material.CUT_SANDSTONE, -0.20f, 2.70f, -1.20f, 1.00f, 0.60f, 0.80f}, {Material.GOLD_BLOCK, 0.00f, 3.30f, -1.00f, 0.60f, 0.30f, 0.40f}}),
+        Map.entry(Sel.SWAMP, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.DIRT, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.MUD, -2.60f, 0.00f, -2.60f, 5.20f, 0.70f, 5.20f}, {Material.MUD, -2.60f, 0.70f, -2.60f, 5.20f, 0.40f, 5.20f}, {Material.GREEN_STAINED_GLASS, 0.00f, 0.75f, -2.60f, 2.60f, 0.40f, 5.20f}, {Material.MANGROVE_LOG, -1.60f, 1.10f, -1.10f, 0.60f, 1.50f, 0.60f}, {Material.MANGROVE_LEAVES, -2.50f, 2.30f, -2.00f, 2.40f, 1.00f, 2.40f}, {Material.MANGROVE_LEAVES, -2.08f, 3.30f, -1.58f, 1.56f, 0.70f, 1.56f}, {Material.MOSS_BLOCK, 0.60f, 1.12f, 0.90f, 0.80f, 0.05f, 0.80f}, {Material.MOSS_BLOCK, 1.50f, 1.12f, -1.00f, 0.60f, 0.05f, 0.60f}}),
+        Map.entry(Sel.COAST, new Object[][]{{Material.STONE, -1.30f, -1.60f, -1.30f, 2.60f, 0.80f, 2.60f}, {Material.SANDSTONE, -2.00f, -0.80f, -2.00f, 4.00f, 0.80f, 4.00f}, {Material.SAND, -2.60f, 0.00f, -2.60f, 5.20f, 1.10f, 5.20f}, {Material.LIGHT_BLUE_STAINED_GLASS, 0.40f, 0.50f, -2.60f, 2.20f, 0.70f, 5.20f}, {Material.JUNGLE_LOG, -1.70f, 1.10f, -1.00f, 0.40f, 2.20f, 0.40f}, {Material.JUNGLE_LEAVES, -2.60f, 3.20f, -1.10f, 2.20f, 0.35f, 0.60f}, {Material.JUNGLE_LEAVES, -1.80f, 3.20f, -2.00f, 0.60f, 0.35f, 2.20f}, {Material.JUNGLE_LEAVES, -1.80f, 3.20f, -0.60f, 0.60f, 0.35f, 1.60f}, {Material.OAK_PLANKS, 0.20f, 1.10f, 0.30f, 1.40f, 0.25f, 1.60f}}));
     public void openMap(Player p) {
         boolean en = Lang.en(p);
         if (pl.holoMenu != null) {   // 3D výběr místo inventáře (Bedrock dostane původní menu)
@@ -158,7 +158,7 @@ public final class SvLife implements Listener {
             if (mine0 == null) for (Sel s : Sel.values()) { long cnt = plots.values().stream().filter(x -> x.biome.equals(s.name())).count();
                 mods.put(tiles.size(), ISLETS.get(s));
                 tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(s.icon, s.cs + "\n&7" + cnt + " rezidencí", s.en + "\n&7" + cnt + " residences", ""));
-                acts.add(pp -> { roomDone(pp); if (plots.get(pp.getUniqueId()) != null) { U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); goHome(pp); return; } claim(pp, s); }); }
+                acts.add(pp -> { if (plots.get(pp.getUniqueId()) != null) { roomDone(pp); U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); goHome(pp); return; } pvpChoice(pp, s); }); }
             else {   // má rezidenci: pokračovat, domů (jako ostrůvek jejího biomu), přikoupit
                 tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.COMPASS, "Pokračovat\n&7kde jsi skončil", "Continue\n&7where you left off", "")); acts.add(pp -> { roomDone(pp); sv.enterDirect(pp); });
                 Sel hs; try { hs = Sel.valueOf(mine0.biome); } catch (Exception ex) { hs = Sel.FOREST; }
@@ -197,7 +197,7 @@ public final class SvLife implements Listener {
         if (s == 53) { p.closeInventory(); return; }
         if (s == 49) { p.closeInventory(); goMarket(p); return; }
         if (s == 45) { p.closeInventory(); goHome(p); return; }
-        for (Sel sel : Sel.values()) if (sel.slot == s) { p.closeInventory(); claim(p, sel); return; }
+        for (Sel sel : Sel.values()) if (sel.slot == s) { p.closeInventory(); claim(p, sel, false); return; }
     }
 
     // ---------------- bílá místnost pro výběr místa ----------------
@@ -261,36 +261,48 @@ public final class SvLife implements Listener {
     private BukkitTaskHolder tick;
     private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
     /** Rychlé spirálové hledání biomu bez generování chunků (locateNearestBiome v amplified blokuje server). */
-    private int[] findBiome(World w, int ox, int oz, Sel sel) {
-        int y = sel == Sel.MOUNTAINS ? 100 : 70, step = 48, max = 4000;
-        for (int r = 0; r <= max; r += step) {
-            for (int a = -r; a <= r; a += step) {
-                for (int side = 0; side < 4; side++) {
-                    int x = side == 0 ? ox - r : side == 1 ? ox + r : ox + a, z = side == 2 ? oz - r : side == 3 ? oz + r : oz + a;
-                    if (side < 2) { x = side == 0 ? ox - r : ox + r; z = oz + a; }
-                    if (sel.has(w.getBiome(x, y, z))) return new int[]{x, z};
-                    if (r == 0) break;
-                }
-            }
+    private int[] findBiome(World w, Sel sel, boolean pvp) {
+        int ox = pvp ? -1200 : 1200, oz = (sel.ordinal() - 4) * 500, step = 48, max = 6000;
+        for (int r = 0; r <= max; r += step) for (int a = -r; a <= r; a += step) for (int side = 0; side < 4; side++) {
+            int x = side == 0 ? ox - r : side == 1 ? ox + r : ox + a, z = side == 2 ? oz - r : side == 3 ? oz + r : oz + a;
+            if (pvpZone(x - 64) == pvp && pvpZone(x + 64) == pvp && sel.has(w.getComputedBiome(x, biomeY(sel), z)) && wholeArea(w, sel, x >> 4, z >> 4)) return new int[]{x, z};
+            if (r == 0) break;
         }
         return null;
     }
-    private void claim(Player p, Sel sel) {
+    private final Map<UUID, Boolean> pickPvp = new HashMap<>();
+    private void claim(Player p, Sel sel, boolean pvp) {
         if (plots.containsKey(p.getUniqueId())) { goHome(p); return; }
         World w = sv.world(SvSurvival.SURV); if (w == null) { U.msg(p, t(p, "&cSurvival se nepodařilo načíst.", "&cCould not load survival.")); return; }
         U.msg(p, t(p, "&7Hledám biom &f" + sel.cs + "&7… (chvilku to trvá)", "&7Looking for &f" + sel.en + "&7… (takes a moment)"));
-        int[] b = base.get(sel.name());
+        String bk = sel.name() + (pvp ? "_pvp" : "_safe"); int[] b = base.get(bk);
         if (b == null) {
-            Location origin = new Location(w, Math.cos(sel.ordinal()) * 800, 64, Math.sin(sel.ordinal()) * 800);
-            long t0 = System.nanoTime(); int[] f = findBiome(w, origin.getBlockX(), origin.getBlockZ(), sel); pl.getLogger().info("locate " + sel.name() + " " + ((System.nanoTime() - t0) / 1000000) + "ms -> " + (f == null ? "null" : f[0] + "," + f[1]));
+            long t0 = System.nanoTime(); int[] f = findBiome(w, sel, pvp); pl.getLogger().info("locate " + sel.name() + " " + ((System.nanoTime() - t0) / 1000000) + "ms -> " + (f == null ? "null" : f[0] + "," + f[1]));
             if (f == null) { U.msg(p, t(p, "&cTenhle biom se nepodařilo najít. Zkus jiný.", "&cCould not find this biome. Try another one.")); return; }
-            b = new int[]{f[0] >> 4, f[1] >> 4}; base.put(sel.name(), b); save();
+            b = new int[]{f[0] >> 4, f[1] >> 4}; base.put(bk, b); save();
         }
         int bx = b[0] * 16 + 8, bz = b[1] * 16 + 8;
-        picking.put(p.getUniqueId(), sel);
+        picking.put(p.getUniqueId(), sel); pickPvp.put(p.getUniqueId(), pvp);
         pl.getLogger().info("claim chunk load " + (bx >> 4) + "," + (bz >> 4)); w.getChunkAtAsync(bx >> 4, bz >> 4).whenComplete((c, ex) -> Bukkit.getScheduler().runTask(pl, () -> { pl.getLogger().info("claim chunk ready " + (ex == null) + " " + ex);
             int y = w.getHighestBlockAt(bx, bz, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 25;
             p.teleportAsync(new Location(w, bx + 0.5, y, bz + 0.5, 0, 25)).whenComplete((ok, e2) -> pl.getLogger().info("claim tp " + ok + " " + e2)).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> pickMode(p), 15)); }));
+    }
+    /** po biomu: bydlet v PvP zóně, nebo v klidné zóně bez PvP */
+    private void pvpChoice(Player p, Sel s) {
+        var tiles = new java.util.ArrayList<cz.adrrex.squarestar.HoloMenu.Tile>(); var acts = new java.util.ArrayList<java.util.function.Consumer<Player>>();
+        tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.SHIELD, "&aKlidná zóna\n&7bez PvP", "&aPeaceful zone\n&7no PvP", "")); acts.add(pp -> { roomDone(pp); claim(pp, s, false); });
+        tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.DIAMOND_SWORD, "&cPvP zóna\n&7hráči se mohou bít", "&cPvP zone\n&7players can fight", "")); acts.add(pp -> { roomDone(pp); claim(pp, s, true); });
+        tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.ARROW, "Zpět", "Back", "")); acts.add(pp -> openMap(pp));
+        if (!pl.holoMenu.openChoices(p, Lang.en(p) ? "&6&l⚔ " + s.en + " &8| &7PvP or peace?" : "&6&l⚔ " + s.cs + " &8| &7Chceš PvP, nebo klid?", tiles, acts, new java.util.HashMap<>(), () -> leaveRoom(p))) { roomDone(p); claim(p, s, false); }
+    }
+    /** PvP zóna = západní polovina survivalu (x < 0), klidná zóna = východní (x >= 0) */
+    public static boolean pvpZone(double x) { return x < 0; }
+    private static int biomeY(Sel sel) { return sel == Sel.MOUNTAINS ? 110 : 66; }
+    /** celé okolí 3 chunky kolem musí být stejný biom (7×7 chunků) */
+    private static boolean wholeArea(World w, Sel sel, int cx, int cz) {
+        int y = biomeY(sel);
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (!sel.has(w.getComputedBiome((cx + dx) * 16 + 8, y, (cz + dz) * 16 + 8))) return false;
+        return true;
     }
     private ItemStack pickItem(Player p, boolean ok) {
         return U.tag(ok ? U.item(Material.EMERALD, 1, t(p, "&a&l✔ Rezidence TADY", "&a&l✔ Residence HERE"), t(p, "&7Pravý klik: postaví se na chunku pod tebou", "&7Right-click: built on the chunk below you"))
@@ -304,7 +316,7 @@ public final class SvLife implements Listener {
         if (tick == null) { tick = new BukkitTaskHolder(); tick.t = Bukkit.getScheduler().runTaskTimer(pl, this::pickTick, 5, 5); }
     }
     private void pickEnd(Player p) {
-        picking.remove(p.getUniqueId());
+        picking.remove(p.getUniqueId()); pickPvp.remove(p.getUniqueId());
         for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it != null && U.tagOf(it, "ss_life") != null) p.getInventory().setItem(i, null); }
         p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
     }
@@ -316,7 +328,9 @@ public final class SvLife implements Listener {
         Block mid = w.getHighestBlockAt(cx * 16 + 8, cz * 16 + 8, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         if (mid.isLiquid()) return t(p, "Tady je voda.", "There is water here.");
         try { if (!w.getChunkAt(cx, cz).getStructures().isEmpty()) return t(p, "Tady je struktura (vesnice, chrám, důl…).", "There is a structure here (village, temple, mine…)."); } catch (Throwable ignored) { }
-        if (sel != null && !sel.has(w.getBiome(cx * 16 + 8, mid.getY(), cz * 16 + 8))) return t(p, "Tohle není vybraný biom – leť blíž.", "This is not the chosen biome – fly closer.");
+        Boolean pz = pickPvp.get(p.getUniqueId());
+        if (pz != null && pvpZone(cx * 16 + 8) != pz) return pz ? t(p, "Tady už je klidná zóna – leť na západ.", "This is the peaceful zone – fly west.") : t(p, "Tady je PvP zóna – leť na východ.", "This is the PvP zone – fly east.");
+        if (sel != null && !wholeArea(w, sel, cx, cz)) return t(p, "Tady není všude kolem (3 chunky) vybraný biom – leť hlouběji do biomu.", "The chosen biome doesn't cover 3 chunks around – fly deeper into it.");
         return null;
     }
     private boolean freeChunk(int cx, int cz) {
@@ -387,6 +401,7 @@ public final class SvLife implements Listener {
         Player a = e.getDamager() instanceof Player x ? x : e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player y ? y : null;
         if (a == null) return;
         if (plotAt(v.getLocation()) != null || SvSurvival.MARKET.equals(v.getWorld().getName())) e.setCancelled(true);
+        else if (SvSurvival.SURV.equals(v.getWorld().getName()) && (!pvpZone(v.getLocation().getX()) || !pvpZone(a.getLocation().getX()))) { e.setCancelled(true); U.bar(a, t(a, "&a🛡 Klidná zóna – tady se nebojuje.", "&a🛡 Peaceful zone – no fighting here.")); }
     }
 
     // ---------------- vstup do rezidence, banlist, hlášky ----------------
@@ -464,6 +479,7 @@ public final class SvLife implements Listener {
     public List<String> boardLines(Player p) {
         boolean en = Lang.en(p); List<String> l = new ArrayList<>();
         l.add("&a🌿 &f" + (en ? "Biome " : "Biom ") + "&a" + biomeName(p, p.getLocation()));
+        if (SvSurvival.SURV.equals(p.getWorld().getName())) l.add(pvpZone(p.getLocation().getX()) ? (en ? "&c⚔ PvP zone" : "&c⚔ PvP zóna") : (en ? "&a🛡 Peaceful zone" : "&a🛡 Klidná zóna"));
         Plot at = plotAt(p.getLocation());
         if (at == null) l.add("&7🏞 " + (en ? "Wilderness" : "Divočina"));
         else l.add("&6🏡 &f" + (at.owner.equals(p.getUniqueId()) ? (en ? "Your residence" : "Tvoje rezidence") : (en ? "Residence " : "Rezidence ") + "&e" + at.ownerName));

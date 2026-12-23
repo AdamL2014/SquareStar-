@@ -59,7 +59,7 @@ public class HoloMenu implements Listener, CommandExecutor {
             for (Object[] o : en.getValue()) { var bd = se.w.spawn(icon.getLocation(), BlockDisplay.class, d -> { d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
                     d.setBrightness(new Display.Brightness(15, 15)); d.setInterpolationDuration(3); });
                 float[] v = new float[6]; for (int k = 0; k < 6; k++) v[k] = ((Number) o[k + 1]).floatValue();
-                Part pt = new Part(bd, v, en.getKey() >= 5 ? 0.25f : 0.6f); parts.add(pt); pose(pt, se.face, 0.6f, 1f); p.showEntity(pl, bd); se.all.add(bd); }
+                Part pt = new Part(bd, v, en.getKey() >= 5 ? 0.2f : 0.35f); parts.add(pt); pose(pt, se.face, 0.6f, 1f); p.showEntity(pl, bd); se.all.add(bd); }
             se.models.put(en.getKey(), parts); }
         return true;
     }
@@ -67,7 +67,7 @@ public class HoloMenu implements Listener, CommandExecutor {
     private record Part(BlockDisplay d, float[] v, float tilt) {}
     private static void pose(Part pt, float face, float angle, float zoom) {
         float u = 0.125f * zoom; var q = new org.joml.Quaternionf().rotateY(face).rotateX(pt.tilt).rotateY(angle);   // čelem k hráči a nakloněný k němu, ať je vidět vršek
-        var off = new org.joml.Vector3f(pt.v[0] * u, (pt.v[1] - 2.2f) * u, pt.v[2] * u); q.transform(off);
+        var off = new org.joml.Vector3f(pt.v[0] * u, (pt.v[1] - 1.4f) * u, pt.v[2] * u); q.transform(off);
         pt.d.setInterpolationDelay(0); pt.d.setTransformation(new org.bukkit.util.Transformation(off, q, new org.joml.Vector3f(pt.v[3] * u, pt.v[4] * u, pt.v[5] * u), new org.joml.Quaternionf()));
     }
     private void pick(Player p, Session se, int i) {
