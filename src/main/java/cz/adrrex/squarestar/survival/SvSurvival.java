@@ -263,9 +263,10 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST) public void world(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer(); boolean from = is(e.getFrom()), to = is(p.getWorld());
         if (!from && to) { if (e.getFrom() == pl.mars) pl.lobby.saveInv(p); load(p); }   // lobby věci (klíče, výhry z beden) se uloží, ať nezmizí
-        else if (from && !to) store(p, e.getFrom());
+        else if (from && !to) { boolean saved = p.getPersistentDataContainer().has(U.key("sv_quitsaved")) && justJoined.contains(p.getUniqueId()); p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); if (!saved) store(p, e.getFrom()); }
     }
     private void load(Player p) {
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG load " + p.getName() + " has=" + p.getPersistentDataContainer().has(U.key("sv_inv")));
         var pdc = p.getPersistentDataContainer();
         p.getInventory().clear(); p.getEnderChest().clear(); p.setItemOnCursor(null);
         byte[] inv = pdc.get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY);
@@ -292,7 +293,20 @@ public final class SvSurvival implements Listener {
             U.msg(p, cz.adrrex.squarestar.Lang.en(p) ? "&7Menu: &e/rez &7| teleport to a friend: &e/tpsurvive <player> &7| back: &e/lobby" : "&7Menu: &e/rez &7| teleport ke kamarádovi: &e/tpsurvive <hráč> &7| zpět: &e/lobby");
         }
     }
+    /** odpojil se v survivalu: uložit hned (lobby po připojení inventář přepíše dřív, než změní svět) */
+    @EventHandler(priority = EventPriority.LOWEST) public void quitSave(org.bukkit.event.player.PlayerQuitEvent e) {
+        Player p = e.getPlayer(); if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG quit " + p.getName() + " in " + p.getWorld().getName());
+        if (!is(p.getWorld())) return;
+        store(p, p.getWorld()); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
+    }
+    @EventHandler(priority = EventPriority.LOWEST) public void joinSurv(org.bukkit.event.player.PlayerJoinEvent e) {
+        // chvíli po připojení: když ho lobby přesune ze survivalu, platí inventář uložený při odpojení
+        Player p = e.getPlayer(); java.util.UUID u = p.getUniqueId(); justJoined.add(u);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { justJoined.remove(u); if (p.isOnline()) p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); }, 200);
+    }
+    private final java.util.Set<java.util.UUID> justJoined = new java.util.HashSet<>();
     private void store(Player p, World from) {
+        if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
         var pdc = p.getPersistentDataContainer();
         pdc.set(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getInventory().getContents()));
         pdc.set(U.key("sv_ec"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getEnderChest().getContents()));
