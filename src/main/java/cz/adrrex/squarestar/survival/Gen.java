@@ -101,6 +101,7 @@ public final class Gen {
                 if (y < 110 || !lr.isInRegion(x, y + 1, z) || !lr.getType(x, y + 1, z).isAir()) return;
                 lr.setType(x, y, z, org.bukkit.Material.WATER);
                 placed++;
+                stream(lr, x, y, z);   // potůček: voda stéká z pramene z kopce dolů
                 final String wn = wi.getName(); final int fx = x, fy = y, fz = z;
                 org.bukkit.Bukkit.getScheduler().runTaskLater(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Gen.class), () -> {
                     var w = org.bukkit.Bukkit.getWorld(wn); if (w == null || !w.isChunkLoaded(fx >> 4, fz >> 4)) return;
@@ -109,6 +110,24 @@ public final class Gen {
                 return;
             }
         }
+    }
+    /** potůček z pramene: chamtivě po svahu dolů (max 40 bloků, jen uvnitř povolené oblasti), každý krok je vodní blok v terénu */
+    private static void stream(org.bukkit.generator.LimitedRegion lr, int x, int y, int z) {
+        java.util.Set<Long> seen = new java.util.HashSet<>(); seen.add(((long) x << 32) ^ (z & 0xffffffffL));
+        int[][] d = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int step = 0; step < 40; step++) {
+            int bx = x, bz = z, by = Integer.MAX_VALUE;
+            for (int[] o : d) { int nx = x + o[0], nz = z + o[1];
+                if (!seen.add(((long) nx << 32) ^ (nz & 0xffffffffL)) ) continue;
+                int sy = -1; for (int yy = y + 4; yy >= y - 10; yy--) { if (!lr.isInRegion(nx, yy, nz)) { sy = -2; break; }
+                    var m = lr.getType(nx, yy, nz); var up = lr.getType(nx, yy + 1, nz);
+                    if (m == org.bukkit.Material.WATER) { return; }   // dotekli jsme existující vodu – hotovo
+                    if (!m.isAir() && up.isAir()) { sy = yy; break; } }
+                if (sy < 0) { if (sy == -2) return; continue; }
+                if (sy < by) { by = sy; bx = nx; bz = nz; } }
+            if (by == Integer.MAX_VALUE) return;
+            lr.setType(bx, by, bz, org.bukkit.Material.WATER);
+            x = bx; y = by; z = bz; }
     }
     public static final class OrePop extends BlockPopulator {
         final String ore; final double chance; final int minY, maxY;
