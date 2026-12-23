@@ -29,13 +29,28 @@ public final class Pack implements Listener {
     /** výchozí adresa dostane ?v=<verze pluginu>: GitHub CDN drží starý soubor pár minut, takže po updatu by hráči dostali starý pack (bez nových modelů) */
     public String url() {
         String u = pl.getConfig().getString("resource-pack.url", DEFAULT);
-        return u.equals(DEFAULT) ? u + "?v=" + pl.getPluginMeta().getVersion() : u;
+        if (!u.equals(DEFAULT)) return u;
+        String c = commit; return c != null ? pinned(c, "SquareStar-ResourcePack.zip") : u + "?v=" + pl.getPluginMeta().getVersion();
+    }
+    /**
+     * Adresa na přesný commit: soubor se pod ní nikdy nezmění. Dřív server spočítal SHA-1 ze staré kopie v mezipaměti GitHubu
+     * a hráči pak stáhli novou -> hra pack odmítla (čtverečky místo log a ikon).
+     */
+    private volatile String commit;
+    private static String pinned(String c, String file) { return "https://raw.githubusercontent.com/AdamL2014/SquareStar-/" + c + "/download/" + file; }
+    private static String latestCommit() {
+        try { var http = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
+            var r = http.send(java.net.http.HttpRequest.newBuilder(URI.create("https://api.github.com/repos/AdamL2014/SquareStar-/commits/main"))
+                    .header("Accept", "application/vnd.github.sha").timeout(java.time.Duration.ofSeconds(15)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+            String b = r.body().trim(); return r.statusCode() == 200 && b.matches("[0-9a-f]{40}") ? b : null;
+        } catch (Exception e) { return null; }
     }
 
     /** druhý, malý pack: schová vanilla srdíčka a hlad. Hráč ho má jen v lobby (v minihrách se odebere a srdíčka se vrátí). */
     public String hudUrl() {
         String u = pl.getConfig().getString("resource-pack.lobby-hud-url", HUD_DEFAULT);
-        return u.equals(HUD_DEFAULT) ? u + "?v=" + pl.getPluginMeta().getVersion() : u;
+        if (!u.equals(HUD_DEFAULT)) return u;
+        String c = commit; return c != null ? pinned(c, "SquareStar-LobbyHud.zip") : u + "?v=" + pl.getPluginMeta().getVersion();
     }
 
     private final java.util.Map<UUID, Integer> differ = new java.util.concurrent.ConcurrentHashMap<>();
@@ -63,6 +78,8 @@ public final class Pack implements Listener {
     /** stáhne pack a spočítá SHA-1 (na pozadí, neblokuje server) */
     public void refresh() {
         Bukkit.getScheduler().runTaskAsynchronously(pl, () -> {
+            commit = latestCommit();
+            pl.getLogger().info("Resource pack z commitu " + (commit == null ? "? (GitHub API nedostupne, pouzivam ?v=verze)" : commit.substring(0, 7)));
             try { hash = sha1(url()); pl.getLogger().info("Resource pack nacten, sha1=" + hex(hash)); }
             catch (Exception e) { pl.getLogger().warning("Resource pack se nepodarilo stahnout (" + e.getMessage() + ") - posilam bez kontroly sha1."); }
             try { hudHash = sha1(hudUrl()); pl.getLogger().info("Lobby HUD pack nacten, sha1=" + hex(hudHash)); }

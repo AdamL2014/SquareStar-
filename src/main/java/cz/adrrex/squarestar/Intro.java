@@ -224,7 +224,7 @@ public final class Intro implements Listener {
 
     // ================= úvodní obrazovka: filmový nálet kamery, pak 3D tlačítko „Připojit se“ =================
     private static final class Scene { BukkitRunnable task; final List<org.bukkit.entity.Entity> all = new ArrayList<>(); org.bukkit.entity.ItemDisplay btn; org.bukkit.entity.TextDisplay btnText;
-        Location cam; boolean ready, hover; GameMode before; }
+        Location cam; boolean ready, hover; GameMode before; org.bukkit.inventory.ItemStack[] inv; }
     private final Map<UUID, Scene> scenes = new HashMap<>();
     public boolean inScene(Player p) { return scenes.containsKey(p.getUniqueId()); }
 
@@ -233,6 +233,7 @@ public final class Intro implements Listener {
         Scene sc = new Scene(); sc.before = p.getGameMode() == GameMode.SPECTATOR ? GameMode.ADVENTURE : p.getGameMode();
         scenes.put(p.getUniqueId(), sc);
         boolean en = Lang.en(p); double y = Lobby.Y;
+        sc.inv = p.getInventory().getContents(); p.getInventory().clear();   // během scény prázdný hotbar (předměty se před intrem vrátí)
         p.setGameMode(GameMode.ADVENTURE); p.setAllowFlight(true); p.setFlying(true); p.setInvulnerable(true);
         p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY, PotionEffect_INF, 0, false, false, false));
         p.stopSound(SoundCategory.RECORDS); p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 0.8f, 0.5f);
@@ -249,21 +250,43 @@ public final class Intro implements Listener {
                     double u = f * (path.length - 1); int seg = Math.min(path.length - 2, (int) u); double lf = u - seg;
                     Vector pos = spline(path, seg, lf), lk = spline(look, seg, lf);
                     Location l = pos.toLocation(pl.mars); l.setDirection(lk.clone().subtract(pos)); p.teleport(l);
-                    if (t % 80 == 0) p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.6f, 0.6f);
+                    score(p, t, fly);
                     if (t == 20) p.showTitle(net.kyori.adventure.title.Title.title(U.c("&6&lSQUARE&c&lSTAR"), U.c(en ? "&7Minigames on Mars" : "&7Minihry na Marsu"),
                             net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(1200), java.time.Duration.ofMillis(3500), java.time.Duration.ofMillis(1200))));
                 } else {
                     if (t == fly) { showButton(p, sc, en); sc.ready = true; p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.2f); }
+                    if (t <= fly + 12) score(p, t, fly);
                     // klidně dýchající kamera; hlavou se otáčet jde, pohnout se ne
                     Location l = sc.cam.clone().add(Math.sin(t * 0.03) * 0.15, Math.sin(t * 0.045) * 0.1, 0);
                     l.setYaw(p.getLocation().getYaw()); l.setPitch(p.getLocation().getPitch()); p.teleport(l);
                     hover(p, sc);
-                    if (t % 100 == 0) p.playSound(p, Sound.AMBIENT_BASALT_DELTAS_MOOD, SoundCategory.AMBIENT, 0.5f, 0.6f);
+                    if ((t - fly) % 80 == 0 && t > fly) chord(p, (t - fly) / 80 % 4, 0.22f, true);   // klidná plocha, zatímco čeká na kliknutí
                 }
                 t++;
             }
         };
         sc.task.runTaskTimer(pl, 0, 1);
+    }
+    // ---------- filmová hudba z vanilla zvuků (styl „reimagined“ intra): úder, plocha, akordy, nájezd, odhalení ----------
+    private static final int[][] CHORDS = {{3, 6, 10}, {-1, 3, 6}, {-6, -2, 1}, {1, 5, 8}};   // Am – F – C – G (půltóny od F#)
+    private static float pitch(int semi) { return (float) Math.pow(2, Math.max(-12, Math.min(12, semi)) / 12.0); }
+    private static void note(Player p, Sound s, int semi, float vol) { p.playSound(p, s, SoundCategory.RECORDS, vol, pitch(semi)); }
+    private static void chord(Player p, int i, float vol, boolean soft) {
+        int[] c = CHORDS[i % CHORDS.length];
+        for (int n : c) note(p, soft ? Sound.BLOCK_NOTE_BLOCK_BELL : Sound.BLOCK_NOTE_BLOCK_HARP, n, vol);
+        note(p, Sound.BLOCK_NOTE_BLOCK_BASS, c[0], vol * 1.6f);
+        note(p, Sound.BLOCK_NOTE_BLOCK_FLUTE, c[2], vol * 0.5f);
+    }
+    private void score(Player p, int t, int fly) {
+        if (t == 0) { p.playSound(p, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.RECORDS, 0.35f, 0.5f); p.playSound(p, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.RECORDS, 0.8f, 0.5f);
+            p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.RECORDS, 0.7f, 0.5f); }   // hluboký úvodní úder
+        if (t % 60 == 5) { p.playSound(p, Sound.BLOCK_BEACON_AMBIENT, SoundCategory.RECORDS, 0.9f, 0.5f); p.playSound(p, Sound.AMBIENT_SOUL_SAND_VALLEY_MOOD, SoundCategory.RECORDS, 0.5f, 0.7f); }   // dron
+        if (t >= 10 && t < fly - 30 && (t - 10) % 28 == 0) chord(p, (t - 10) / 28, 0.35f + 0.1f * ((t - 10) / 28) / 4f, false);   // akordy pomalu sílí
+        if (t >= 10 && t < fly - 30 && (t - 10) % 7 == 3) { int[] c = CHORDS[((t - 10) / 28) % 4]; note(p, Sound.BLOCK_NOTE_BLOCK_CHIME, c[((t - 10) / 7) % 3] + 12, 0.18f); }   // třpytivé arpeggio
+        if (t == fly - 28) p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, SoundCategory.RECORDS, 0.6f, 0.6f);   // průlet
+        if (t >= fly - 30 && t < fly && t % 2 == 0) { float k = (t - (fly - 30)) / 30f; p.playSound(p, Sound.BLOCK_BEACON_POWER_SELECT, SoundCategory.RECORDS, 0.15f + 0.5f * k, 0.5f + 1.4f * k); }   // nájezd
+        if (t == fly) { p.playSound(p, Sound.BLOCK_END_PORTAL_SPAWN, SoundCategory.RECORDS, 0.55f, 1f); p.playSound(p, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.RECORDS, 0.3f, 0.6f); chord(p, 0, 0.6f, false); }   // odhalení loga
+        if (t > fly && t <= fly + 12 && (t - fly) % 3 == 0) { int[] up = {3, 6, 10, 15, 18}; note(p, Sound.BLOCK_NOTE_BLOCK_BELL, up[Math.min(4, (t - fly) / 3)], 0.45f); }   // zvonivé dozvuky
     }
     private static final int PotionEffect_INF = org.bukkit.potion.PotionEffect.INFINITE_DURATION;
     private void showButton(Player p, Scene sc, boolean en) {
@@ -305,6 +328,7 @@ public final class Intro implements Listener {
         Scene sc = scenes.remove(p.getUniqueId()); if (sc == null) return;
         if (sc.task != null) try { sc.task.cancel(); } catch (IllegalStateException ignored) { }
         for (var e : sc.all) e.remove();
+        if (sc.inv != null) p.getInventory().setContents(sc.inv);
         p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY); p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
         p.setGameMode(sc.before);
         if (start) { p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f); play(p); }
