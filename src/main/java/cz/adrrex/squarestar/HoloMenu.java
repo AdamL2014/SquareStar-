@@ -21,10 +21,10 @@ public class HoloMenu implements Listener, CommandExecutor {
         new Tile(Material.NOTE_BLOCK, "Herna", "Arcade", "herna"), new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly"),
         new Tile(Material.DIAMOND, "Kosmetika", "Cosmetics", "kosmetika"), new Tile(Material.JUKEBOX, "Hudba", "Music", "hudba"),
         new Tile(Material.NAME_TAG, "Profil", "Profile", "profil"));
-    private static final class Session { List<Tile> tiles = TILES; List<java.util.function.Consumer<Player>> acts; final Map<Integer, List<Part>> models = new HashMap<>(); float spin, face; final List<Entity> all = new ArrayList<>(); final Map<UUID, Integer> hit = new HashMap<>(); final List<ItemDisplay> icons = new ArrayList<>(); final List<TextDisplay> labels = new ArrayList<>(); Vector center; World w; int hover = -1; }
+    private static final class Session { Runnable onCancel; boolean picked; List<Tile> tiles = TILES; List<java.util.function.Consumer<Player>> acts; final Map<Integer, List<Part>> models = new HashMap<>(); float spin, face; final List<Entity> all = new ArrayList<>(); final Map<UUID, Integer> hit = new HashMap<>(); final List<ItemDisplay> icons = new ArrayList<>(); final List<TextDisplay> labels = new ArrayList<>(); Vector center; World w; int hover = -1; }
     private final SquareStar pl; private final Map<UUID, Session> sessions = new HashMap<>(); private BukkitTask task;
 
-    public HoloMenu(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); }
+    public HoloMenu(SquareStar pl) { this.pl = pl; DEBUG = pl.getConfig().getBoolean("debug.menu", false); Bukkit.getPluginManager().registerEvents(this, pl); }
 
     @Override public boolean onCommand(CommandSender s, Command c, String l, String[] a) {
         if (s instanceof Player p) { if (sessions.containsKey(p.getUniqueId())) close(p); else open(p); } return true;
@@ -46,11 +46,13 @@ public class HoloMenu implements Listener, CommandExecutor {
         "pvp", new String[]{"&c&lPvP aréna\n&fChceš se utkat?", "&c&lPvP arena\n&fReady to fight?"},
         "redstone", new String[]{"&c&lRedstone\n&fPostav nejlepší stroj!", "&c&lRedstone\n&fBuild the best machine!"});
     /** vlastní 3D výběr s libovolnými akcemi (např. výběr biomu); Bedrock vrací false → volající ukáže své menu v inventáři */
-    public boolean openChoices(Player p, String title, List<Tile> tiles, List<java.util.function.Consumer<Player>> acts, Map<Integer, Object[][]> models) {
+    public boolean openChoices(Player p, String title, List<Tile> tiles, List<java.util.function.Consumer<Player>> acts, Map<Integer, Object[][]> models) { return openChoices(p, title, tiles, acts, models, null); }
+    /** onCancel: spustí se, když hráč menu zavře bez výběru (Shift, odejde…) */
+    public boolean openChoices(Player p, String title, List<Tile> tiles, List<java.util.function.Consumer<Player>> acts, Map<Integer, Object[][]> models, Runnable onCancel) {
         if (Ranks.bedrock(p)) return false;
         Location eye = p.getEyeLocation(); Vector fwd = eye.getDirection().setY(0); if (fwd.lengthSquared() < 1e-6) fwd = new Vector(0, 0, 1); fwd.normalize();
         build(p, eye.clone().add(fwd.clone().multiply(2.6)), fwd, tiles, title);
-        var se = sessions.get(p.getUniqueId()); if (se == null) return true; se.acts = acts; se.face = (float) Math.atan2(-fwd.getX(), -fwd.getZ());
+        var se = sessions.get(p.getUniqueId()); if (se == null) return true; se.acts = acts; se.onCancel = onCancel; se.face = (float) Math.atan2(-fwd.getX(), -fwd.getZ());
         for (var en : models.entrySet()) { var icon = se.icons.get(en.getKey()); icon.setItemStack(null);
             List<Part> parts = new ArrayList<>();
             for (Object[] o : en.getValue()) { var bd = se.w.spawn(icon.getLocation(), BlockDisplay.class, d -> { d.setBlock(((Material) o[0]).createBlockData()); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
@@ -68,6 +70,9 @@ public class HoloMenu implements Listener, CommandExecutor {
         pt.d.setInterpolationDelay(0); pt.d.setTransformation(new org.bukkit.util.Transformation(off, q, new org.joml.Vector3f(pt.v[3] * u, pt.v[4] * u, pt.v[5] * u), new org.joml.Quaternionf()));
     }
     private void pick(Player p, Session se, int i) {
+        se.picked = true;
+        DEBUG = pl.getConfig().getBoolean("debug.menu", false);
+        if (DEBUG) pl.getLogger().info("menu: " + p.getName() + " vybral " + se.tiles.get(i).cs());
         p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); var act = se.acts != null ? se.acts.get(i) : null; String cmd = se.tiles.get(i).cmd; close(p);
         if (act != null) act.accept(p); else run(p, cmd);
     }
@@ -89,10 +94,10 @@ public class HoloMenu implements Listener, CommandExecutor {
         close(p); boolean en = Lang.en(p); Session se = new Session(); se.w = p.getWorld(); se.tiles = tiles;
         Vector right = new Vector(-fwd.getZ(), 0, fwd.getX());   // vektor doprava od pohledu
         se.center = mid.toVector();
-        int per = tiles.size() > 8 ? 5 : 4;
+        int per = tiles.size() > 8 ? 5 : 4; double lift = Math.max(0, (tiles.size() + per - 1) / per - 2) * 0.66;   // 3. řada by byla pod podlahou: celé menu výš
         for (int i = 0; i < tiles.size(); i++) {
             Tile t = tiles.get(i); int row = i / per, col = i % per, inRow = Math.min(per, tiles.size() - row * per);
-            double ox = (col - (inRow - 1) / 2.0) * 1.25, oy = 0.5 - row * 1.32;
+            double ox = (col - (inRow - 1) / 2.0) * 1.25, oy = 0.5 + lift - row * 1.32;
             Location at = mid.clone().add(right.clone().multiply(ox)).add(0, oy, 0);
             var icon = se.w.spawn(at, ItemDisplay.class, d -> { d.setItemStack(new ItemStack(t.icon)); d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
                 d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); d.setInterpolationDuration(4); scale(d, 0.8f); });
@@ -102,7 +107,7 @@ public class HoloMenu implements Listener, CommandExecutor {
             for (Entity e : List.of(icon, label, hit)) { p.showEntity(pl, e); se.all.add(e); }
             se.hit.put(hit.getUniqueId(), i); se.icons.add(icon); se.labels.add(label);
         }
-        var title = se.w.spawn(mid.clone().add(0, 1.55, 0), TextDisplay.class, d -> { d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
+        var title = se.w.spawn(mid.clone().add(0, 1.55 + lift, 0), TextDisplay.class, d -> { d.setBillboard(Display.Billboard.VERTICAL); d.setPersistent(false); d.setVisibleByDefault(false); d.addScoreboardTag(TAG);
             d.text(U.c(titleText)); d.setBackgroundColor(Color.fromARGB(150, 10, 10, 20)); d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(1f); });
         p.showEntity(pl, title); se.all.add(title);
         sessions.put(p.getUniqueId(), se);
@@ -127,21 +132,29 @@ public class HoloMenu implements Listener, CommandExecutor {
     }
     private static List<Tile> allTiles() { List<Tile> l = new ArrayList<>(TILES); NPC.values().forEach(l::addAll); return l; }
     private static void scale(Display d, float s) { d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf())); }
-    public void close(Player p) { var se = sessions.remove(p.getUniqueId()); if (se != null) for (Entity e : se.all) e.remove(); if (sessions.isEmpty() && task != null) { task.cancel(); task = null; } }
+    public void close(Player p) { var se = sessions.remove(p.getUniqueId()); if (se != null) { for (Entity e : se.all) e.remove(); if (!se.picked && se.onCancel != null) se.onCancel.run(); } if (sessions.isEmpty() && task != null) { task.cancel(); task = null; } }
     private void tick() {
         for (UUID u : new ArrayList<>(sessions.keySet())) { Player p = Bukkit.getPlayer(u); var se = sessions.get(u);
             if (p == null || !p.isOnline() || p.getWorld() != se.w || p.getLocation().toVector().distanceSquared(se.center) > 100) { if (p != null) close(p); else sessions.remove(u); continue; }
-            RayTraceResult r = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 7, 0.15, e -> se.hit.containsKey(e.getUniqueId()));
-            int h = r != null && r.getHitEntity() != null ? se.hit.get(r.getHitEntity().getUniqueId()) : -1;
+            int h = aimed(p, se);
             if (se.models.containsKey(se.hover) && h != se.hover) for (Part pt : se.models.get(se.hover)) pose(pt, se.face, 0.6f, 1f);
             if (se.models.containsKey(h)) { se.spin = h == se.hover ? se.spin + 0.09f : 0.6f; for (Part pt : se.models.get(h)) pose(pt, se.face, se.spin, 1.2f); }   // ostrůvek, na který se díváš, se zvětší a točí
             if (h != se.hover) { if (se.hover >= 0) scale(se.icons.get(se.hover), 0.8f); if (h >= 0) { scale(se.icons.get(h), 1.15f); p.playSound(p, Sound.UI_BUTTON_CLICK, 0.4f, 1.6f); } se.hover = h; }
             if (h >= 0) { se.icons.get(h).setRotation(se.icons.get(h).getLocation().getYaw(), 0); p.spawnParticle(Particle.END_ROD, se.icons.get(h).getLocation().add(0, 0.2, 0), 1, 0.25, 0.25, 0.25, 0.01); }
         }
     }
+    /** tlačítko, na jehož střed se hráč dívá nejpříměji (u těsně nad sebou ležících tlačítek nerozhoduje, které paprsek trefí dřív) */
+    static boolean DEBUG;
+    private static int aimed(Player p, Session se) {
+        Vector eye = p.getEyeLocation().toVector(), dir = p.getEyeLocation().getDirection(); int best = -1; double bestAng = 0.2;
+        for (int i = 0; i < se.icons.size(); i++) { Vector to = se.icons.get(i).getLocation().toVector().subtract(eye);
+            double ang = to.angle(dir); if (ang < bestAng) { bestAng = ang; best = i; } }
+        if (DEBUG && p.getTicksLived() % 20 == 0) Bukkit.getLogger().info("menu aim " + p.getName() + " best=" + best + " ang=" + String.format("%.3f", bestAng) + " dir=" + dir + " eye=" + eye + " icon0=" + (se.icons.isEmpty() ? "-" : se.icons.get(0).getLocation().toVector()));
+        return best;
+    }
     private boolean click(Player p, Entity e) {
         var se = sessions.get(p.getUniqueId()); if (se == null || !e.getScoreboardTags().contains(TAG)) return false;
-        Integer i = se.hit.get(e.getUniqueId()); if (i == null) return true;
+        Integer i = se.hover >= 0 ? Integer.valueOf(se.hover) : se.hit.get(e.getUniqueId()); if (i == null) return true;
         pick(p, se, i); return true;
     }
     private String kindOf(Entity en) { for (String t : en.getScoreboardTags()) if (t.startsWith("ss_npc3d:")) return t.substring(9); return null; }

@@ -149,10 +149,11 @@ public final class SvLife implements Listener {
             var mods = new java.util.HashMap<Integer, Object[][]>(); for (Sel s : Sel.values()) mods.put(s.ordinal(), ISLETS.get(s));
             for (Sel s : Sel.values()) { long cnt = plots.values().stream().filter(x -> x.biome.equals(s.name())).count();
                 tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(s.icon, s.cs + "\n&7" + cnt + " rezidencí", s.en + "\n&7" + cnt + " residences", ""));
-                acts.add(pp -> { if (plots.get(pp.getUniqueId()) != null) { U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); return; } claim(pp, s); }); }
-            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Moje rezidence", "My residence", "")); acts.add(this::goHome);
-            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.EMERALD, "Obchod", "Market", "")); acts.add(this::goMarket);
-            if (pl.holoMenu.openChoices(p, en ? "&6&l🗺 Choose where to live &8| &7look and click · Shift = close" : "&6&l🗺 Vyber, kde chceš bydlet &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods)) return;
+                acts.add(pp -> { roomDone(pp); if (plots.get(pp.getUniqueId()) != null) { U.msg(pp, t(pp, "&cUž máš rezidenci.", "&cYou already have a residence.")); goHome(pp); return; } claim(pp, s); }); }
+            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Moje rezidence", "My residence", "")); acts.add(pp -> { roomDone(pp); goHome(pp); });
+            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.EMERALD, "Obchod", "Market", "")); acts.add(pp -> { roomDone(pp); goMarket(pp); });
+            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.ARROW, "Zpět", "Back", "")); acts.add(this::leaveRoom);
+            if (!cz.adrrex.squarestar.Ranks.bedrock(p)) { whiteRoom(p, () -> pl.holoMenu.openChoices(p, en ? "&6&l🗺 Choose where to live &8| &7look and click · Shift = close" : "&6&l🗺 Vyber, kde chceš bydlet &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods, () -> leaveRoom(p))); return; }
         }
         MapHolder h = new MapHolder();
         Inventory inv = Bukkit.createInventory(h, 54, Component.text(en ? "🗺 World map – choose where to live" : "🗺 Mapa světa – vyber, kde chceš bydlet"));
@@ -184,6 +185,34 @@ public final class SvLife implements Listener {
         if (s == 45) { p.closeInventory(); goHome(p); return; }
         for (Sel sel : Sel.values()) if (sel.slot == s) { p.closeInventory(); claim(p, sel); return; }
     }
+
+    // ---------------- bílá místnost pro výběr místa ----------------
+    private static final int WR_X = -600, WR_Z = -600;
+    private boolean roomBuilt; private final Map<UUID, Location> roomBack = new HashMap<>(); private final Map<UUID, GameMode> roomMode = new HashMap<>();
+    /** čistá bílá místnost (jako výběr světa): hráč stojí uprostřed, ostrůvky biomů se vznášejí před ním */
+    private void whiteRoom(Player p, Runnable then) {
+        World w = pl.mars; int Y = cz.adrrex.squarestar.Lobby.Y + 60;
+        if (!roomBuilt) { roomBuilt = true;
+            for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) for (int y = 0; y <= 9; y++) {
+                boolean shell = Math.abs(x) == 9 || Math.abs(z) == 9 || y == 0 || y == 9;
+                var b = w.getBlockAt(WR_X + x, Y + y, WR_Z + z);
+                if (shell) b.setType(y == 0 ? Material.WHITE_CONCRETE : y == 9 && Math.abs(x) % 4 == 2 && Math.abs(z) % 4 == 2 ? Material.PEARLESCENT_FROGLIGHT : Material.WHITE_CONCRETE, false);
+                else { b.setType(Material.AIR, false); if (y == 4 && Math.abs(x) % 4 == 0 && Math.abs(z) % 4 == 0) { b.setType(Material.LIGHT, false); } } } }   // neviditelná světla: místnost je bílá bez stínů
+        if (!roomBack.containsKey(p.getUniqueId())) { roomBack.put(p.getUniqueId(), p.getLocation()); roomMode.put(p.getUniqueId(), p.getGameMode()); }
+        p.setGameMode(GameMode.ADVENTURE);
+        Location c = new Location(w, WR_X + 0.5, Y + 1, WR_Z + 5.5, 180f, 0f);   // čelem k ostrůvkům (na sever)
+        p.teleportAsync(c).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) then.run(); }, 3));
+        p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
+    }
+    /** zavřel výběr bez volby: zpátky, kde byl */
+    private void leaveRoom(Player p) {
+        Location back = roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId());
+        if (back == null || !p.isOnline()) return;
+        if (gm != null) p.setGameMode(gm);
+        if (p.getWorld() == pl.mars && Math.abs(p.getLocation().getX() - WR_X) < 12 && Math.abs(p.getLocation().getZ() - WR_Z) < 12) p.teleportAsync(back);
+    }
+    /** vybral: jen vrátí herní režim (teleport zařídí volba) */
+    private void roomDone(Player p) { roomBack.remove(p.getUniqueId()); GameMode gm = roomMode.remove(p.getUniqueId()); if (gm != null && p.getGameMode() == GameMode.ADVENTURE && p.getWorld() == pl.mars) p.setGameMode(gm); }
 
     // ---------------- vznik rezidence ----------------
     public void goHome(Player p) {
