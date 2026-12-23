@@ -288,6 +288,14 @@ public final class SvLife implements Listener {
         }
         return null;
     }
+    /** najde (a uloží) výchozí místa všech biomů v obou zónách – kvůli předgenerování */
+    public List<int[]> prepareBases(World w) {
+        List<int[]> out = new ArrayList<>();
+        for (Sel sel : Sel.values()) for (boolean pvp : new boolean[]{false, true}) { String k = sel.name() + (pvp ? "_pvp" : "_safe"); int[] b = base.get(k);
+            if (b == null) { int[] f = findBiome(w, sel, pvp); if (f != null) { b = new int[]{f[0] >> 4, f[1] >> 4}; base.put(k, b); } }
+            if (b != null) out.add(b); }
+        save(); return out;
+    }
     private final Map<UUID, Boolean> pickPvp = new HashMap<>();
     private void claim(Player p, Sel sel, boolean pvp) {
         if (plots.containsKey(p.getUniqueId())) { goHome(p); return; }

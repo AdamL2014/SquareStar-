@@ -37,6 +37,7 @@ public final class SvSurvival implements Listener {
         machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
+        Bukkit.getScheduler().runTaskLater(pl, () -> world(SURV), 200);   // survival se načte hned po startu (a předgeneruje)
         // kyslík na Měsíci a Venuši
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) air(p); }, 40, 40);
         // padající meteority v survivalu (každých 15–25 minut)
@@ -122,6 +123,7 @@ public final class SvSurvival implements Listener {
             zones.apply(w);
             w.setDifficulty(Difficulty.NORMAL);
             w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
+            final World pw = w; Bukkit.getScheduler().runTaskLater(pl, () -> pregen(pw), 100);
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
             w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setTime(6000); w.setStorm(false);
@@ -136,9 +138,27 @@ public final class SvSurvival implements Listener {
         }
         return w;
     }
+    /** předgenerování: okolí spawnu + místa, kam vede výběr biomu (jednou pro každý nový svět) */
+    private void pregen(World w) {
+        java.io.File done = new java.io.File(pl.getDataFolder(), "survival_v5.pregen");
+        if (done.exists()) return;
+        java.util.LinkedHashSet<Long> todo = new java.util.LinkedHashSet<>();
+        int R = 20;   // 20 chunků kolem spawnu (= 640 × 640 bloků)
+        for (int r = 0; r <= R; r++) for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (Math.max(Math.abs(x), Math.abs(z)) == r) todo.add(((long) x << 32) | (z & 0xffffffffL));
+        for (int[] b : life.prepareBases(w)) for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) todo.add(((long) (b[0] + x) << 32) | ((b[1] + z) & 0xffffffffL));
+        var it = todo.iterator(); int total = todo.size(); int[] n = {0, 0};
+        pl.getLogger().info("Survival: předgeneruji " + total + " chunků…");
+        Bukkit.getScheduler().runTaskTimer(pl, t -> {
+            if (!pl.isEnabled()) { t.cancel(); return; }
+            if (Bukkit.getServer().getTPS()[0] < 17) return;   // když server laguje, chvíli počkat
+            while (n[1] < 4 && it.hasNext()) { long k = it.next(); n[1]++;
+                w.getChunkAtAsync((int) (k >> 32), (int) k, true).whenComplete((c, ex) -> { n[1]--; n[0]++; if (n[0] % 500 == 0) pl.getLogger().info("Survival: " + n[0] + "/" + total + " chunků"); }); }
+            if (!it.hasNext() && n[1] == 0) { t.cancel(); try { done.createNewFile(); } catch (Exception ignored) { } pl.getLogger().info("Survival: předgenerování hotové (" + total + " chunků)."); }
+        }, 20, 2);
+    }
     /** jednorázově: starý marsovský survival se přejmenuje (nemaže), vznikne nový normální svět */
     private void resetOldSurvival() {
-        java.io.File marker = new java.io.File(pl.getDataFolder(), "survival_v4.done");
+        java.io.File marker = new java.io.File(pl.getDataFolder(), "survival_v5.done");
         if (marker.exists()) return;
         java.io.File dir = new java.io.File(Bukkit.getWorldContainer(), SURV);
         if (dir.exists()) {
