@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 78;
+    public static final int LOBBY_VER = 79;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -401,7 +401,7 @@ public final class Lobby implements Listener {
             b.set(x, Y, z, side ? Material.POLISHED_BLACKSTONE_BRICKS : Math.abs(w2) < 0.4 ? Material.RED_NETHER_BRICKS : Material.POLISHED_BLACKSTONE);
             for (int y = 1; y <= 45; y++) b.set(x, Y + y, z, Material.AIR);
             for (int y = 1; y <= 4; y++) b.set(x, Y - y, z, Material.RED_SANDSTONE);   // podloží, ať cesta nevisí
-            if (side) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); if (((int) t) % 6 == 0) { b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.SEA_LANTERN); } } }
+            if (side && Math.abs(w2) > 2.1 && Math.abs(t % 8) < 0.3) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.LANTERN); } }   // jen sloupky s lucernou, bez souvislého plotu
     }
     /** DOLY: hora s rudami, obří brána (padací mříž se zvedne, když přijdeš), chodba s kolejemi do jeskyně s lávou a ametysty */
     private void mineIsland(U.BlockQueue.Builder b, java.util.Random r) {
@@ -615,7 +615,7 @@ public final class Lobby implements Listener {
         for (int z = cz + R - 1; z <= -55; z++) for (int x = -2; x <= 2; x++) {
             b.set(x, Y, z, Math.abs(x) == 2 ? Material.POLISHED_BLACKSTONE_BRICKS : x == 0 ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE);
             for (int y = 1; y <= 5; y++) b.set(x, Y + y, z, Material.AIR);
-            if (Math.abs(x) == 2) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); if (z % 5 == 0) { b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.SEA_LANTERN); } }
+            if (Math.abs(x) == 2 && z % 8 == 0) { b.set(x, Y + 1, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 2, z, Material.POLISHED_BLACKSTONE_WALL); b.set(x, Y + 3, z, Material.LANTERN); }
             if (x == 0 && z % 7 == 0) b.fill(x, Y - 12, z, x, Y - 1, z, Material.POLISHED_BLACKSTONE_BRICKS); }
         bigRocket(b, cx, cz - 3);
         int px = cx + 12, pz = cz - 6;
