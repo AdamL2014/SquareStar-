@@ -63,8 +63,8 @@ public final class LobbyBoard implements Listener {
         List<net.kyori.adventure.text.Component> l = new ArrayList<>();
         l.add(U.c("&6" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8• &a● &f" + on + " &7online"));
         l.add(U.c(sep));
-        l.add(U.c("&7" + (en ? "Rank" : "Rank") + " &8» ").append(pl.ranks.badge(p)));
-        l.add(U.c("&b◆ &f" + (en ? "Level " : "Level ") + "&b" + lvl + " &8[&a" + "▮".repeat(f) + "&7" + "▯".repeat(10 - f) + "&8]"));
+        l.add(U.c("&7" + (en ? "Rank" : "Hodnost") + " &8» ").append(pl.ranks.badge(p)));
+        l.add(U.c("&b◆ &f" + (en ? "Level " : "Úroveň ") + "&b" + lvl + " &8[&a" + "▮".repeat(f) + "&7" + "▯".repeat(10 - f) + "&8]"));
         l.add(U.c("&6" + Coins.ICON + " &f" + (en ? "Coins " : "Mince ") + "&6" + pl.coins.get(p)));
         l.add(U.c(" "));
         if (pl.progress != null) {

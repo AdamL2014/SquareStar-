@@ -24,11 +24,11 @@ public final class Levels {
         p.getPersistentDataContainer().set(XP, PersistentDataType.INTEGER, xp(p) + amount);
         int after = level(p);
         if (pl.stats != null) pl.stats.setXp(p, xp(p));
-        if (!quiet) U.msg(p, "&b+" + amount + " XP &7(" + why + ") &8| &7Level &e" + after + " &8(" + rest(p) + "/" + need(after) + ")");
+        if (!quiet) U.msg(p, "&b+" + amount + " XP &7(" + why + ") &8| &7Úroveň &e" + after + " &8(" + rest(p) + "/" + need(after) + ")");
         if (after > before) {
-            U.title(p, "&6&l♂ LEVEL " + after + " ♂", "&eNový level! Jen tak dál!");
+            U.title(p, "&6&l♂ ÚROVEŇ " + after + " ♂", "&eNová úroveň! Jen tak dál!");
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1.4f);
-            U.all("&6♂ &e" + p.getName() + " &7dosáhl &6levelu " + after + "&7!");
+            U.all("&6♂ &e" + p.getName() + " &7dosáhl &6úrovně " + after + "&7!");
             if (pl.coins != null) pl.coins.add(p, 20, "nový level");
             // každých 5 levelů bonusový klíč
             if (after % 5 == 0) {

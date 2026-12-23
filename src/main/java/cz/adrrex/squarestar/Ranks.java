@@ -170,7 +170,7 @@ public final class Ranks implements Listener {
         Component header = Component.text("\n")
                 .append(!declined.contains(p.getUniqueId()) ? logo : wave("♂ SQUARESTAR ♂", tabTick, true))
                 .append(U.c("\n" + (en ? "&7Minigames on Mars &8• &blow gravity" : "&7Minihry na Marsu &8• &bnízká gravitace") + "\n" + line + "\n"))
-                .append(U.c("&7" + (en ? "Rank" : "Rank") + ": " + r.color + r.name() + "  &8│  &7Level: &e" + lvl + "  &8│  &6" + Coins.ICON + " &e" + pl.coins.get(p) + "\n"))
+                .append(U.c("&7" + (en ? "Rank" : "Hodnost") + ": " + r.color + r.name() + "  &8│  &7" + (en ? "Level" : "Úroveň") + ": &e" + lvl + "  &8│  &6" + Coins.ICON + " &e" + pl.coins.get(p) + "\n"))
                 .append(U.c("&7" + (en ? "Played" : "Odehráno") + ": &b" + playtime(p, false) + "\n"))
                 .append(U.c("&8[" + bar(cur, need, 20) + "&8] &7" + cur + "&8/&7" + need + " XP\n"));
         Component footer = U.c("\n" + line + "\n&7" + (en ? "Online" : "Online") + ": &a" + on + "&8/&7" + max

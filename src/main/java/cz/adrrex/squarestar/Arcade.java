@@ -505,7 +505,7 @@ public final class Arcade implements Listener, CommandExecutor {
 
         void renderOver() {
             Component c = Component.empty()
-                    .append(line("\n\nGAME OVER\n\n", 0xFF4D4D))
+                    .append(line("\n\nKONEC HRY\n\n", 0xFF4D4D))
                     .append(line((id.equals("dodge") ? "⏱ " + score + "s" : "★ " + score) + "\n", 0xFFE066))
                     .append(line("+" + won + " ★ lístků\n\n", 0x7CFC00))
                     .append(line("▶ znovu: klikni na START\n", 0xBBBBBB))

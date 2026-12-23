@@ -28,6 +28,6 @@ public final class Hud {
     }
 
     String line(Player p) {
-        return "&6● " + pl.coins.get(p) + " &7mincí  &8|  &b◆ Level " + pl.levels.level(p);
+        return "&6● " + pl.coins.get(p) + " &7mincí  &8|  &b◆ Úroveň " + pl.levels.level(p);
     }
 }

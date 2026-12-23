@@ -17,7 +17,7 @@ public final class Announcer {
             {"Na webu &bsquarestar.netlify.app &7je živá 3D mapa lobby. Přihlásíš se přes &e/web&7.", "Check the live 3D lobby map at &bsquarestar.netlify.app&7. Log in with &e/web&7."},
             {"Každý den si vyzvedni odměnu: &e/odmena", "Claim your daily reward every day: &e/odmena"},
             {"Hraješ s kamarády? Založ partu: &e/parta", "Playing with friends? Create a party: &e/parta"},
-            {"Sbírej &6Mars Coiny &7a kupuj si kosmetiku: &e/kosmetika", "Collect &6Mars Coins &7and buy cosmetics: &e/kosmetika"},
+            {"Sbírej &6marsovské mince &7a kupuj si kosmetiku: &e/kosmetika", "Collect &6Mars Coins &7and buy cosmetics: &e/kosmetika"},
             {"Každý týden je &cRedstone týden&7 – postav nejlepší stroj a vyhraj!", "Every week there is a &cRedstone week&7 – build the best machine and win!"},
             {"Někdo podvádí nebo nadává? Nahlas ho: &e/report <hráč> <důvod>", "Someone cheating or being rude? Report them: &e/report <player> <reason>"},
             {"Jazyk změníš kdykoliv příkazem &e/jazyk", "You can change your language anytime with &e/jazyk"},
