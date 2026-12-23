@@ -39,15 +39,15 @@ public final class Rpg implements Listener {
         for (var e : l.getWorld().getEntities()) if (e.getScoreboardTags().contains("ss_kn")) e.remove();
         l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
         l.getWorld().spawn(l, Mannequin.class, m -> { LobbyFx.npc(m, "&6&l⚔ Sir Adrian", "&7úkoly a odměny", "game");
-            LobbyFx.suit(m, Color.fromRGB(0x9AA0A6), Material.IRON_SWORD); m.addScoreboardTag("ss_kn"); });
+            LobbyFx.suit(m, Color.fromRGB(0x9AA0A6), Material.IRON_SWORD); m.addScoreboardTag("ss_kn"); m.addScoreboardTag("ss_npc3d:knight"); });
     }
 
     @EventHandler public void click(PlayerInteractEntityEvent e) {
-        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !e.getRightClicked().getScoreboardTags().contains("ss_kn")) return;
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !e.getRightClicked().getScoreboardTags().contains("ss_kn") || e.getRightClicked().getScoreboardTags().contains("ss_npc3d:knight")) return;
         e.setCancelled(true); open(e.getPlayer());
     }
     @EventHandler public void hit(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
-        if (e.getAttacked().getScoreboardTags().contains("ss_kn")) { e.setCancelled(true); open(e.getPlayer()); }
+        if (e.getAttacked().getScoreboardTags().contains("ss_kn") && !e.getAttacked().getScoreboardTags().contains("ss_npc3d:knight")) { e.setCancelled(true); open(e.getPlayer()); }
     }
 
     /** počítání zabití ve survivalu */
