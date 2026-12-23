@@ -276,6 +276,7 @@ public final class SvLife implements Listener {
     }
     // ---------------- výběr místa: hráč se vznáší nad biomem a sám zvolí chunk ----------------
     private final Map<UUID, Sel> picking = new HashMap<>();
+    public boolean isPicking(Player p) { return picking.containsKey(p.getUniqueId()); }
     private BukkitTaskHolder tick;
     private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
     /** Rychlé spirálové hledání biomu bez generování chunků (locateNearestBiome v amplified blokuje server). */
@@ -364,6 +365,8 @@ public final class SvLife implements Listener {
         if (picking.isEmpty() && tick != null) { tick.t.cancel(); tick = null; return; }
         for (UUID u : new ArrayList<>(picking.keySet())) { Player p = Bukkit.getPlayer(u);
             if (p == null || !SvSurvival.SURV.equals(p.getWorld().getName())) { if (p != null && !SvSurvival.is(p.getWorld())) pickEnd(p); else if (p == null) picking.remove(u); continue; }
+            if (!p.getAllowFlight()) { p.setAllowFlight(true); p.setFlying(true); }   // během výběru se pořád létá
+            p.setInvulnerable(true);
             int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4; World w = p.getWorld();
             String bad = badSpot(p, picking.get(u), cx, cz); boolean ok = bad == null;
             Particle.DustOptions dust = new Particle.DustOptions(ok ? Color.LIME : Color.RED, 2f);

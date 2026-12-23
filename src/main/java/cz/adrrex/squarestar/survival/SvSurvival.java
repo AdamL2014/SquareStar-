@@ -38,7 +38,10 @@ public final class SvSurvival implements Listener {
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
-        Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);   // survival se načte hned po startu (a předgeneruje)
+        Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
+        // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
+        Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
+            if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL); }, 40, 40);   // survival se načte hned po startu (a předgeneruje)
         // kyslík na Měsíci a Venuši
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) air(p); }, 40, 40);
         // padající meteority v survivalu (každých 15–25 minut)
@@ -281,7 +284,7 @@ public final class SvSurvival implements Listener {
         if (!keepKeys.isEmpty()) { byte[] old = pdc.get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY); var all = new java.util.ArrayList<ItemStack>(keepKeys);
             try { if (old != null) all.addAll(java.util.Arrays.asList(ItemStack.deserializeItemsFromBytes(old))); } catch (Exception ignored) { }
             pdc.set(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(all)); }
-        p.setGameMode(GameMode.SURVIVAL); p.setAllowFlight(false); p.setFlying(false);
+        p.setGameMode(GameMode.SURVIVAL); if (life == null || !life.isPicking(p)) { p.setAllowFlight(false); p.setFlying(false); }
         p.setHealth(Math.max(1, Math.min(20, pdc.getOrDefault(U.key("sv_hp"), PersistentDataType.DOUBLE, 20.0))));
         p.setFoodLevel(pdc.getOrDefault(U.key("sv_food"), PersistentDataType.INTEGER, 20));
         p.setLevel(pdc.getOrDefault(U.key("sv_lvl"), PersistentDataType.INTEGER, 0)); p.setExp(pdc.getOrDefault(U.key("sv_exp"), PersistentDataType.FLOAT, 0f));
@@ -298,19 +301,24 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.LOWEST) public void quitSave(org.bukkit.event.player.PlayerQuitEvent e) {
         Player p = e.getPlayer(); if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG quit " + p.getName() + " in " + p.getWorld().getName());
         if (!is(p.getWorld())) return;
-        store(p, p.getWorld()); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
+        store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
     }
     @EventHandler(priority = EventPriority.LOWEST) public void joinSurv(org.bukkit.event.player.PlayerJoinEvent e) {
         // chvíli po připojení: když ho lobby přesune ze survivalu, platí inventář uložený při odpojení
         Player p = e.getPlayer(); java.util.UUID u = p.getUniqueId(); justJoined.add(u);
         // připojil se ve survivalu (restart serveru, pád): inventář je survivalový -> uložit dřív, než ho lobby přepíše
-        if (is(p.getWorld())) { if (p.getPersistentDataContainer().has(U.key("sv_inv"))) load(p); else store(p, p.getWorld()); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1); }
+        if (is(p.getWorld())) { if (p.getPersistentDataContainer().has(U.key("sv_inv"))) load(p); else store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1); }
         Bukkit.getScheduler().runTaskLater(pl, () -> { justJoined.remove(u); if (p.isOnline()) p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); }, 200);
     }
     /** vypnutí serveru + průběžně každou minutu: uložit všem ve survivalu */
-    public void saveAll() { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) try { store(p, p.getWorld()); p.saveData(); } catch (Exception ex) { pl.getLogger().warning("Survival inventar " + p.getName() + ": " + ex); } }
+    @EventHandler(priority = EventPriority.MONITOR) public void dbgTp(org.bukkit.event.player.PlayerTeleportEvent e) {
+        if (System.getProperty("ssdebug") != null && is(e.getFrom().getWorld()) && !is(e.getTo().getWorld())) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG out " + e.getPlayer().getName() + " cause=" + e.getCause() + " to=" + e.getTo(), new Exception());
+    }
+    public void saveAll() { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) try { store(p, p.getWorld(), true); p.saveData(); } catch (Exception ex) { pl.getLogger().warning("Survival inventar " + p.getName() + ": " + ex); } }
     private final java.util.Set<java.util.UUID> justJoined = new java.util.HashSet<>();
-    private void store(Player p, World from) {
+    private void store(Player p, World from) { store(p, from, false); }
+    /** snapshotOnly = jen uložit, nic nemazat */
+    private void store(Player p, World from, boolean snapshotOnly) {
         if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
         var pdc = p.getPersistentDataContainer();
         pdc.set(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getInventory().getContents()));
@@ -319,8 +327,9 @@ public final class SvSurvival implements Listener {
         pdc.set(U.key("sv_lvl"), PersistentDataType.INTEGER, p.getLevel()); pdc.set(U.key("sv_exp"), PersistentDataType.FLOAT, p.getExp());
         Location l = p.getLocation();
         // poslední místo v survivalu (pozice před odchodem – bereme ze světa, odkud odešel)
-        Location last = lastPos.getOrDefault(p.getUniqueId(), from.getSpawnLocation());
+        Location last = snapshotOnly ? p.getLocation() : lastPos.getOrDefault(p.getUniqueId(), from.getSpawnLocation());
         pdc.set(U.key("sv_loc"), PersistentDataType.STRING, last.getWorld().getName() + "," + last.getX() + "," + last.getY() + "," + last.getZ() + "," + last.getYaw() + "," + last.getPitch());
+        if (snapshotOnly) return;   // jen záloha (průběžně, odpojení, restart) – hráč zůstává ve survivalu, nic se mu nebere
         p.getInventory().clear(); p.getEnderChest().clear(); p.setItemOnCursor(null);
         SvExtras.resetScale(p);
         p.setGameMode(GameMode.ADVENTURE); p.setHealth(20); p.setFoodLevel(20); p.setLevel(0); p.setExp(0);
