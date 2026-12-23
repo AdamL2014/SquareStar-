@@ -351,7 +351,7 @@ public abstract class Game {
         int end = lines.size(); while (end > 0 && (lines.get(end - 1).isBlank() || lines.get(end - 1).contains("SQUARESTAR"))) end--;   // starý podpis dole nahradí společný
         for (String s : lines.subList(0, end)) l.add(U.c(cz.adrrex.squarestar.Lang.t(p, s)));
         cz.adrrex.squarestar.LobbyBoard.foot(l, cz.adrrex.squarestar.Lang.en(p));
-        cz.adrrex.squarestar.LobbyBoard.render(sb, "ss", cz.adrrex.squarestar.LobbyBoard.title(pl, p), l);
+        cz.adrrex.squarestar.LobbyBoard.render(sb, "ss", cz.adrrex.squarestar.LobbyBoard.title(pl, p), l, p);
     }
     /** obrázky ranků nad hlavami i během hry */
     public static void copyRankTeams(org.bukkit.scoreboard.Scoreboard sb) {

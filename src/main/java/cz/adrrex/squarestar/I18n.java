@@ -107,6 +107,13 @@ public final class I18n implements Translator {
             if (ch && !wait) it.setItemMeta(m);
         }
     }
+    /** přeloží text podle jazyka zvoleného na serveru (ne podle jazyka hry) – tabule se tak už nepřeloží špatně */
+    public static Component fix(Component c, org.bukkit.entity.Player p) {
+        if (!on || c == null || !has(c)) return c;
+        String code = Lang.code(p);
+        Locale loc = code.equals("en") ? Locale.ENGLISH : code.equals("sk") ? Locale.forLanguageTag("sk") : Locale.forLanguageTag("cs");
+        return GlobalTranslator.render(c, loc);
+    }
     private static boolean has(Component c) {
         if (c instanceof TranslatableComponent t && t.key().startsWith(PFX)) return true;
         for (Component x : c.children()) if (has(x)) return true;

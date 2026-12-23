@@ -63,7 +63,9 @@ public final class LobbyBoard implements Listener {
     /** poslední řádky každé tabule */
     public static void foot(List<net.kyori.adventure.text.Component> l, boolean en) { l.add(U.c(SEP + "&r")); l.add(U.c("&c♂ &6&lSQUARESTAR &c" + (en ? "on Mars" : "na Marsu"))); }
     /** vykreslí tabuli bez blikání: objektiv se nemaže, přepíšou se jen řádky, které se změnily */
-    public static void render(Scoreboard sb, String name, net.kyori.adventure.text.Component title, List<net.kyori.adventure.text.Component> l) {
+    public static void render(Scoreboard sb, String name, net.kyori.adventure.text.Component title, List<net.kyori.adventure.text.Component> l) { render(sb, name, title, l, null); }
+    public static void render(Scoreboard sb, String name, net.kyori.adventure.text.Component title, List<net.kyori.adventure.text.Component> l, org.bukkit.entity.Player p) {
+        if (p != null) { title = I18n.fix(title, p); l.replaceAll(c -> I18n.fix(c, p)); }
         var o = sb.getObjective(name);
         if (o == null) { o = sb.registerNewObjective(name, org.bukkit.scoreboard.Criteria.DUMMY, title);
             o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR); o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank()); }
@@ -85,7 +87,7 @@ public final class LobbyBoard implements Listener {
             for (String s2 : pl.survival.life.boardLines(p)) l.add(U.c(s2));
             l.add(U.c("  "));
             l.add(U.c("&a🌍 &f" + (en ? "In survival " : "V survivalu ") + "&a" + p.getWorld().getPlayers().size()));
-            foot(l, en); render(sb, "ssl", title(pl, p), l); return;
+            foot(l, en); render(sb, "ssl", title(pl, p), l, p); return;
         }
         int xp = pl.levels.xp(p), spent = 0; for (int i = 1; i < lvl; i++) spent += Levels.need(i);
         int need = Math.max(1, Levels.need(lvl)), cur = Math.max(0, Math.min(need, xp - spent)), f = cur * 10 / need;
@@ -101,7 +103,7 @@ public final class LobbyBoard implements Listener {
         if (pl.party != null && pl.party.of(p) != null && pl.party.of(p).members.size() > 1) l.add(U.c("&9👥 &f" + (en ? "Party " : "Parta ") + "&9" + pl.party.of(p).members.size()));
         l.add(U.c("&a▶ &f" + (en ? "In games " : "Ve hrách ") + "&e" + pl.games.activePlayers()));
         foot(l, en);
-        render(sb, "ssl", title(pl, p), l);
+        render(sb, "ssl", title(pl, p), l, p);
     }
 
     private static String cap(String s) { return s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT); }
