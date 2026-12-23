@@ -27,7 +27,7 @@ public final class CmdGuard implements Listener {
             "r", "reply", "odpoved", "ping", "pravidla", "rules", "discord", "dc", "afk", "online", "players", "hraci", "report", "nahlasit", "helpop", "pomoc",
             "stats", "statistiky", "top", "kosmetika", "cosmetics", "emoji", "jazyk", "lang", "language", "help", "napoveda", "list", "hudba", "music", "mince", "coins", "obchod", "shop", "penize", "advent", "kalendar", "vanoce", "ai", "adrrexai", "ask", "ptej",
             "profil", "profile", "odmena", "daily", "ukoly", "quests", "uspechy", "achievements", "parta", "party", "pc",
-            "survival", "sv", "surv", "rezidence", "res", "residence", "pozemek", "ostrovy", "lyze", "ski", "lyzeshop", "stroje", "web", "trh", "obchody", "batoh");
+            "survival", "sv", "surv", "tpsurvive", "tps", "rez", "rezidence", "res", "residence", "pozemek", "ostrovy", "lyze", "ski", "lyzeshop", "stroje", "web", "trh", "obchody", "batoh");
     private static final Set<String> SECRET = Set.of("plugins", "pl", "version", "ver", "about", "icanhasbukkit", "?", "paper", "spigot", "bukkit", "timings", "spark", "geyser", "floodgate", "viaversion", "viaver", "vvbukkit", "viabackwards", "grim", "grimac");
     /** zakázané pro úplně všechny včetně majitele (příkaz hostingu, který hráče vyhodí z SquareStaru) */
     private static final Set<String> ALL_BLOCKED = Set.of("mk");

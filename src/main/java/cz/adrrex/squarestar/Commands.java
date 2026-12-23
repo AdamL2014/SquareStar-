@@ -53,6 +53,14 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 Bukkit.getScheduler().runTaskAsynchronously(pl, () -> pl.updater.check(s));
             }
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
+            case "mince", "coins" -> {   // admin: /ss mince <hráč> <počet> (záporné číslo ubere)
+                if (!admin(s)) return true;
+                Player t = a.length >= 2 ? Bukkit.getPlayerExact(a[1]) : null;
+                if (t == null || a.length < 3) { ChatFree.send(s, U.tc(s, "&c/ss mince <hráč> <počet>")); return true; }
+                int n; try { n = Integer.parseInt(a[2]); } catch (NumberFormatException ex) { ChatFree.send(s, U.tc(s, "&cPočet musí být číslo.")); return true; }
+                if (n >= 0) pl.coins.add(t, n, "od admina"); else pl.coins.set(t, pl.coins.get(t) + n);
+                ChatFree.send(s, U.tc(s, "&a✔ " + t.getName() + " má teď &6" + pl.coins.get(t) + " " + Coins.ICON));
+            }
             case "intro" -> { if (p != null && pl.games.of(p) == null) pl.intro.play(p); }
             case "give" -> {
                 if (!admin(s)) return true;
@@ -147,7 +155,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("hry", "znovu", "join", "leave", "lobby", "lag", "top", "novinky", "pratele", "redstone", "jazyk"));
-            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab"));
+            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("join")) out.addAll(names());
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) out.addAll(pl.items.defs.keySet());
         else if ((a.length == 3 && a[0].equalsIgnoreCase("give")) || (a.length == 2 && a[0].equalsIgnoreCase("key")))
