@@ -162,7 +162,7 @@ public class MobSkins implements org.bukkit.event.Listener {
         P("golem","center",-12.20f,35.35f,-31.40f,-12.20f,35.35f,-31.40f,0);
         P("golem","pollen",-12.20f,35.65f,-31.40f,-12.20f,35.65f,-31.40f,0);
     }
-    private static final class Live { org.bukkit.Location last; final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
+    private static final class Live { int fxTick = -1; org.bukkit.Location last; final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
     private final Map<UUID, Live> live = new HashMap<>();
     private final Plugin pl;
     public MobSkins(Plugin pl) { this.pl = pl; INSTANCE = this; Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1); Bukkit.getPluginManager().registerEvents(this, pl); }
@@ -263,7 +263,7 @@ public class MobSkins implements org.bukkit.event.Listener {
         else if (c < 0.80f) a = 0.75f - 1.15f * smooth((c - 0.72f) / 0.08f);             // vytrhnout
         else a = -0.4f + 0.4f * smooth((c - 0.80f) / 0.20f);                              // zpátky do klidu
         int tick = (int) ((t + l.mob.getEntityId() * 7) % 40);
-        if ((tick == 14 || tick == 30) && l.parts.size() > 0) {                          // úder a vytržení: kamínky + zvuk
+        if ((tick == 14 || tick == 30) && l.fxTick != (int) t) { l.fxTick = (int) t;                          // úder a vytržení: kamínky + zvuk
             var loc = l.mob.getLocation(); double yr = Math.toRadians(loc.getYaw());
             var h = loc.clone().add(-Math.sin(yr) * 1.0, 1.1, Math.cos(yr) * 1.0);
             h.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, h, tick == 14 ? 10 : 18, 0.15, 0.15, 0.15, org.bukkit.Material.RED_SANDSTONE.createBlockData());
