@@ -810,11 +810,8 @@ public final class Lobby implements Listener {
         l.setYaw(180); l.setPitch(0);
         var g = pl.mars.spawn(l, org.bukkit.entity.IronGolem.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setPlayerCreated(true);
             m.addScoreboardTag("ss_mn"); m.setRemoveWhenFarAway(false); m.setCollidable(false); });
-        Location jl = l.clone(); jl.setYaw(0);   // sako: displeje na pevných souřadnicích (golem stojí, čelem k jihu)
-        jackets.add(bd(jl, Material.BLACK_CONCRETE, -0.6f, 1.05f, -0.42f, 1.2f, 0.95f, 0.84f));
-        bd(jl, Material.WHITE_CONCRETE, -0.2f, 1.12f, -0.44f, 0.4f, 0.82f, 0.04f); bd(jl, Material.RED_CONCRETE, -0.05f, 1.14f, -0.46f, 0.1f, 0.7f, 0.03f);
-        bd(jl, Material.GOLD_BLOCK, 0.3f, 1.55f, -0.47f, 0.08f, 0.08f, 0.05f); bd(jl, Material.GOLD_BLOCK, 0.3f, 1.3f, -0.47f, 0.08f, 0.08f, 0.05f);
-        bd(jl, Material.BLACK_CONCRETE, -0.62f, 1.95f, -0.3f, 0.3f, 0.12f, 0.6f); bd(jl, Material.BLACK_CONCRETE, 0.32f, 1.95f, -0.3f, 0.3f, 0.12f, 0.6f);   // ramena
+        g.addScoreboardTag("ss_skin:golem");   // vlastní 3D model golema v saku s mákem (MobSkins); dřív sako z bloků
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (cz.adrrex.squarestar.survival.MobSkins.INSTANCE != null && g.isValid()) cz.adrrex.squarestar.survival.MobSkins.INSTANCE.attach(g); }, 60);
         guards.add(g);   // stojí klidně na stráži, animuje se jen rukama (guardAnim)
     }
     /** 3D dekorace laboratoře z resource packu (monitory, počítače, židle, dort) + zářící neonové prstence (jas 15) */
@@ -883,11 +880,15 @@ public final class Lobby implements Listener {
         Villager.Profession[] pr = {Villager.Profession.TOOLSMITH, Villager.Profession.MASON, Villager.Profession.ARMORER, Villager.Profession.WEAPONSMITH, Villager.Profession.MASON};
         for (int i = 0; i < spots.length; i++) { double[] sp = spots[i]; Location l = new Location(pl.mars, sp[0] + 0.5, Y + 1, sp[1] + 0.5, (float) sp[2], 0); int k = i;
             var v = pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { m.setAI(false); m.setInvulnerable(true); m.setSilent(true); m.setPersistent(false); m.setCollidable(false); m.setImmovable(true); m.setDescription(net.kyori.adventure.text.Component.empty()); m.setRemoveWhenFarAway(false); m.addScoreboardTag("ss_miner");
+                m.addScoreboardTag("ss_skin:" + new String[]{"miner", "digger", "tech"}[k % 3]);   // tři druhy dělníků s vlastním 3D modelem
                 var eq = m.getEquipment(); eq.setItemInMainHand(new org.bukkit.inventory.ItemStack(Material.IRON_PICKAXE)); eq.setHelmet(new org.bukkit.inventory.ItemStack(k % 2 == 0 ? Material.IRON_HELMET : Material.GOLDEN_HELMET)); eq.setChestplate(new org.bukkit.inventory.ItemStack(Material.LEATHER_CHESTPLATE)); });
             double yr = Math.toRadians(sp[2]); double fx = -Math.sin(yr), fz = Math.cos(yr);   // směr pohledu
             Object pick = null;
             for (int yy = 1; yy <= 2; yy++) { var rb = pl.mars.getBlockAt((int) Math.floor(l.getX() + fx * 1.0), Y + yy, (int) Math.floor(l.getZ() + fz * 1.0)); rb.setType(yy == 1 ? Material.IRON_ORE : Material.COAL_ORE, false); }
             miners.add(new Object[]{v, pick, yr, fx, fz, l});
+            var lb = pl.mars.getBlockAt(l.getBlockX(), Y + 3, l.getBlockZ());   // lampa na helmě opravdu svítí na okolí
+            if (lb.getType().isAir() || lb.getType() == Material.LIGHT) { lb.setType(Material.LIGHT, false); if (lb.getBlockData() instanceof org.bukkit.block.data.Levelled lv) { lv.setLevel(13); lb.setBlockData(lv, false); } }
+            Bukkit.getScheduler().runTaskLater(pl, () -> { if (cz.adrrex.squarestar.survival.MobSkins.INSTANCE != null && v.isValid()) cz.adrrex.squarestar.survival.MobSkins.INSTANCE.attach(v); }, 60);
         }
         // vozík s rudou: opravdový důlní vozík na kolejích (klient ho vykresluje plynule sám), uvnitř blok rudy
         cartParts.clear(); cartMin = hz - 15 + 1.5; cartMax = hz + 7 - 0.5;
@@ -913,8 +914,7 @@ public final class Lobby implements Listener {
         for (int i = 0; i < miners.size(); i++) { Object[] m = miners.get(i);
             if (!(m[0] instanceof org.bukkit.entity.Mannequin mq) || !mq.isValid()) continue;
             int step = (minerT + i) % 4;   // 0 zvedá, 1 drží, 2 úder, 3 návrat
-            mq.setRotation(mq.getLocation().getYaw(), step == 2 ? 25f : step == 3 ? 10f : 0f);   // nakloní hlavu při úderu
-            if (step == 1) mq.swingMainHand();   // opravdová animace rozmachu krumpáčem
+            // pohyb rukou a nástroje dělá 3D model (MobSkins)
             if (step == 2) { Location h = mq.getLocation().add((double) m[3] * 0.9, 1.0, (double) m[4] * 0.9);
                 pl.mars.spawnParticle(Particle.BLOCK, h, 10, 0.12, 0.12, 0.12, Material.RED_SANDSTONE.createBlockData());
                 pl.mars.spawnParticle(Particle.CRIT, h, 3, 0.08, 0.08, 0.08, 0.1);

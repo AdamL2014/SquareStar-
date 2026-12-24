@@ -12,11 +12,16 @@ import java.util.*;
 
 /** Vlastní 3D modely elitních mobů a bosse: mob je neviditelný, místo něj se ukazují díly z resource packu, nohy a ruce se při chůzi hýbou. */
 public class MobSkins implements org.bukkit.event.Listener {
-    record Part(String mob, String name, Vector3f c, Vector3f pivot, int swing) {}
+    record Part(String mob, String name, Vector3f c, Vector3f pivot, int swing, Vector3f bp, Quaternionf br) {}
     private static final Map<String, List<Part>> SKINS = new HashMap<>();
     private static void P(String mob, String n, float cx, float cy, float cz, float px, float py, float pz, int sw) {
-        SKINS.computeIfAbsent(mob, k -> new ArrayList<>()).add(new Part(mob, n, new Vector3f(cx, cy, cz), new Vector3f(px, py, pz), sw));
+        SKINS.computeIfAbsent(mob, k -> new ArrayList<>()).add(new Part(mob, n, new Vector3f(cx, cy, cz), new Vector3f(px, py, pz), sw, null, null));
     }
+    /** díl s výchozím natočením (ruce, nástroje): rotace kolem bodu (bx,by,bz), pořadí Y·X·Z */
+    private static void P2(String mob, String n, float cx, float cy, float cz, float px, float py, float pz, int sw, float bx, float by, float bz, float rx, float ry, float rz) {
+        SKINS.computeIfAbsent(mob, k -> new ArrayList<>()).add(new Part(mob, n, new Vector3f(cx, cy, cz), new Vector3f(px, py, pz), sw, new Vector3f(bx, by, bz), new Quaternionf().rotateY(ry).rotateX(rx).rotateZ(rz)));
+    }
+    public static MobSkins INSTANCE;
     static {
         P("knight","legL",-2.00f,6.00f,0.00f,-2.00f,12.00f,0.00f,1);
         P("knight","legR",2.00f,6.00f,0.00f,2.00f,12.00f,0.00f,2);
@@ -93,17 +98,81 @@ public class MobSkins implements org.bukkit.event.Listener {
         P("questc","scroll",6.00f,11.50f,-4.00f,6.00f,24.00f,0.00f,4);
         P("questc","mark",0.00f,42.00f,0.00f,0.00f,44.00f,0.00f,8);
         P("questc","markdot",0.00f,38.25f,0.00f,0.00f,39.00f,0.00f,8);
+        P("miner","legL",-2.00f,6.00f,0.00f,-2.00f,6.00f,0.00f,0);
+        P("miner","legR",2.00f,6.00f,0.00f,2.00f,6.00f,0.00f,0);
+        P("miner","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P2("miner","armL",-6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,10,-6.00f,24.00f,0.00f,1.150f,-0.420f,0.000f);
+        P2("miner","armR",6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,10,6.00f,24.00f,0.00f,1.150f,0.420f,0.000f);
+        P("miner","head",0.00f,28.00f,0.00f,0.00f,28.00f,0.00f,0);
+        P("miner","helmet",0.00f,31.50f,0.00f,0.00f,31.50f,0.00f,0);
+        P("miner","brim",0.00f,30.50f,0.00f,0.00f,30.50f,0.00f,0);
+        P("miner","lamp",0.00f,31.50f,-5.30f,0.00f,31.50f,-5.30f,0);
+        P2("miner","handle",0.00f,23.51f,-10.04f,0.00f,24.00f,0.00f,10,0.00f,19.51f,-10.04f,0.550f,0.000f,0.250f);
+        P2("miner","pHead",0.00f,33.41f,-10.04f,0.00f,24.00f,0.00f,10,0.00f,19.51f,-10.04f,0.550f,0.000f,0.250f);
+        P2("miner","pTipL",-5.40f,32.21f,-10.04f,0.00f,24.00f,0.00f,10,0.00f,19.51f,-10.04f,0.550f,0.000f,0.250f);
+        P2("miner","pTipR",5.40f,32.21f,-10.04f,0.00f,24.00f,0.00f,10,0.00f,19.51f,-10.04f,0.550f,0.000f,0.250f);
+        P("digger","legL",-2.00f,6.00f,0.00f,-2.00f,6.00f,0.00f,0);
+        P("digger","legR",2.00f,6.00f,0.00f,2.00f,6.00f,0.00f,0);
+        P("digger","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P2("digger","armL",-6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,11,-6.00f,24.00f,0.00f,1.150f,-0.420f,0.000f);
+        P2("digger","armR",6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,11,6.00f,24.00f,0.00f,1.150f,0.420f,0.000f);
+        P("digger","head",0.00f,28.00f,0.00f,0.00f,28.00f,0.00f,0);
+        P("digger","helmet",0.00f,31.50f,0.00f,0.00f,31.50f,0.00f,0);
+        P("digger","brim",0.00f,30.50f,0.00f,0.00f,30.50f,0.00f,0);
+        P("digger","lamp",0.00f,31.50f,-5.30f,0.00f,31.50f,-5.30f,0);
+        P2("digger","handle",0.00f,17.51f,-10.04f,0.00f,24.00f,0.00f,11,0.00f,19.51f,-10.04f,-0.550f,0.000f,0.150f);
+        P2("digger","grip",0.00f,27.61f,-10.04f,0.00f,24.00f,0.00f,11,0.00f,19.51f,-10.04f,-0.550f,0.000f,0.150f);
+        P2("digger","bladeNeck",0.00f,7.31f,-10.04f,0.00f,24.00f,0.00f,11,0.00f,19.51f,-10.04f,-0.550f,0.000f,0.150f);
+        P2("digger","blade",0.00f,3.26f,-10.04f,0.00f,24.00f,0.00f,11,0.00f,19.51f,-10.04f,-0.550f,0.000f,0.150f);
+        P("tech","legL",-2.00f,6.00f,0.00f,-2.00f,6.00f,0.00f,0);
+        P("tech","legR",2.00f,6.00f,0.00f,2.00f,6.00f,0.00f,0);
+        P("tech","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P2("tech","armL",-6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,12,-6.00f,24.00f,0.00f,1.350f,-0.350f,0.000f);
+        P2("tech","armR",6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,12,6.00f,24.00f,0.00f,1.350f,0.350f,0.000f);
+        P("tech","head",0.00f,28.00f,0.00f,0.00f,28.00f,0.00f,0);
+        P("tech","helmet",0.00f,31.50f,0.00f,0.00f,31.50f,0.00f,0);
+        P("tech","brim",0.00f,30.50f,0.00f,0.00f,30.50f,0.00f,0);
+        P("tech","lamp",0.00f,31.50f,-5.30f,0.00f,31.50f,-5.30f,0);
+        P2("tech","grip",0.00f,19.51f,-10.04f,0.00f,24.00f,0.00f,12,0.00f,19.51f,-10.04f,0.250f,0.000f,0.000f);
+        P2("tech","shaft",0.00f,19.51f,-18.54f,0.00f,24.00f,0.00f,12,0.00f,19.51f,-10.04f,0.250f,0.000f,0.000f);
+        P2("tech","flute",0.00f,19.51f,-19.04f,0.00f,24.00f,0.00f,12,0.00f,19.51f,-10.04f,0.250f,0.000f,0.000f);
+        P2("tech","tip",0.00f,19.51f,-27.04f,0.00f,24.00f,0.00f,12,0.00f,19.51f,-10.04f,0.250f,0.000f,0.000f);
+        P("golem","legL",-3.50f,8.00f,0.00f,-3.50f,16.00f,0.00f,1);
+        P("golem","legR",3.50f,8.00f,0.00f,3.50f,16.00f,0.00f,2);
+        P("golem","waist",0.00f,18.50f,0.00f,0.00f,18.50f,0.00f,0);
+        P("golem","body",0.00f,27.00f,0.00f,0.00f,27.00f,0.00f,0);
+        P("golem","armL",-12.00f,24.00f,-15.00f,-12.00f,24.00f,-15.00f,0);
+        P("golem","armR",12.00f,16.00f,0.00f,12.00f,31.00f,0.00f,4);
+        P("golem","bicepL",-12.00f,24.00f,-6.00f,-12.00f,24.00f,-6.00f,0);
+        P("golem","bicepR",12.00f,22.00f,0.00f,12.00f,31.00f,0.00f,4);
+        P("golem","shoulderL",-12.00f,29.50f,0.00f,-12.00f,29.50f,0.00f,0);
+        P("golem","shoulderR",12.00f,29.50f,0.00f,12.00f,31.00f,0.00f,4);
+        P("golem","forearmL",-12.00f,24.00f,-23.50f,-12.00f,24.00f,-23.50f,0);
+        P("golem","forearmR",12.00f,8.50f,0.00f,12.00f,31.00f,0.00f,4);
+        P("golem","head",0.00f,36.00f,-3.50f,0.00f,31.00f,-3.50f,5);
+        P("golem","nose",0.00f,34.00f,-8.50f,0.00f,31.00f,-3.50f,5);
+        P("golem","fist",-12.20f,24.00f,-31.00f,-12.20f,24.00f,-31.00f,0);
+        P("golem","stem",-12.20f,28.50f,-31.60f,-12.20f,28.50f,-31.60f,0);
+        P("golem","leaf",-13.10f,28.30f,-31.50f,-13.10f,28.30f,-31.50f,0);
+        P("golem","petalF",-12.20f,33.70f,-32.40f,-12.20f,33.70f,-32.40f,0);
+        P("golem","petalB",-12.20f,33.70f,-30.60f,-12.20f,33.70f,-30.60f,0);
+        P("golem","petalL",-14.00f,33.70f,-31.20f,-14.00f,33.70f,-31.20f,0);
+        P("golem","petalR",-11.20f,33.70f,-31.20f,-11.20f,33.70f,-31.20f,0);
+        P("golem","petalT",-12.20f,35.20f,-31.40f,-12.20f,35.20f,-31.40f,0);
+        P("golem","center",-12.20f,35.35f,-31.40f,-12.20f,35.35f,-31.40f,0);
+        P("golem","pollen",-12.20f,35.65f,-31.40f,-12.20f,35.65f,-31.40f,0);
     }
-    private static final class Live { final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
+    private static final class Live { org.bukkit.Location last; final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
     private final Map<UUID, Live> live = new HashMap<>();
     private final Plugin pl;
-    public MobSkins(Plugin pl) { this.pl = pl; Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1); Bukkit.getPluginManager().registerEvents(this, pl); }
+    public MobSkins(Plugin pl) { this.pl = pl; INSTANCE = this; Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1); Bukkit.getPluginManager().registerEvents(this, pl); }
 
     /** který model k mobovi patří (null = žádný) */
     public static String skinOf(LivingEntity m) {
         Set<String> t = m.getScoreboardTags();
         if (t.contains("sv_boss")) return "guardian";
         if (t.contains("sv_qc")) return "questc";
+        for (String x : t) if (x.startsWith("ss_skin:")) return x.substring(8);
         if (!t.contains("sv_elite")) return null;
         return switch (m.getType()) { case ZOMBIE -> "knight"; case SKELETON -> "hunter"; case SPIDER -> "weaver"; case CREEPER -> "storm"; default -> null; };
     }
@@ -117,7 +186,8 @@ public class MobSkins implements org.bukkit.event.Listener {
         for (Part p : ps) {
             ItemStack it = new ItemStack(org.bukkit.Material.PAPER); var meta = it.getItemMeta(); meta.setItemModel(new NamespacedKey("squarestar", "mob_" + p.mob() + "_" + p.name().toLowerCase(java.util.Locale.ROOT))); it.setItemMeta(meta);
             ItemDisplay d = m.getWorld().spawn(m.getLocation(), ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.setTeleportDuration(2); e.setInterpolationDuration(2);
-                e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setViewRange(1.2f); e.addScoreboardTag("sv_skinpart"); });
+                e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setViewRange(1.2f); e.addScoreboardTag("sv_skinpart");
+                if (p.name().equals("lamp")) e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); });   // lampa na helmě svítí
             l.d.add(d);
         }
         live.put(m.getUniqueId(), l);
@@ -136,10 +206,11 @@ public class MobSkins implements org.bukkit.event.Listener {
     /** mob zaútočil -> máchnutí rukou */
     @org.bukkit.event.EventHandler public void hit(org.bukkit.event.entity.EntityDamageByEntityEvent e) { if (live.containsKey(e.getDamager().getUniqueId())) attack.put(e.getDamager().getUniqueId(), (long) Bukkit.getCurrentTick()); }
     private void pose(Live l, boolean first) {
-        var v = l.mob.getVelocity(); double sp = Math.min(1, Math.hypot(v.getX(), v.getZ()) * 8);
+        var v = l.mob.getVelocity(); double mv = l.last != null && l.last.getWorld() == l.mob.getWorld() ? Math.hypot(l.mob.getLocation().getX() - l.last.getX(), l.mob.getLocation().getZ() - l.last.getZ()) : 0;
+        l.last = l.mob.getLocation(); double sp = Math.min(1, Math.max(Math.hypot(v.getX(), v.getZ()), mv) * 8);   // i NPC posouvané teleportem (golemové)
         l.phase += (float) (0.12 + sp * 0.6);
         float amp = (float) (sp * 1.05), sw = (float) Math.sin(l.phase) * amp;   // výrazný švih jako v trailerech
-        float body = (float) Math.toRadians(l.mob.getBodyYaw()), th = -body;   // model zobrazený jako předmět je otočený o 180°
+        float body = (float) Math.toRadians(l.mob instanceof org.bukkit.entity.Mob mb && !mb.hasAI() || l.mob instanceof org.bukkit.entity.Mannequin ? l.mob.getLocation().getYaw() : l.mob.getBodyYaw()), th = -body;   // NPC bez AI: tělo podle natočení   // model zobrazený jako předmět je otočený o 180°
         var loc = l.mob.getLocation(); float headYaw = (float) Math.toRadians(loc.getYaw()) - body, headPitch = (float) Math.toRadians(loc.getPitch());
         while (headYaw > Math.PI) headYaw -= (float) (2 * Math.PI); while (headYaw < -Math.PI) headYaw += (float) (2 * Math.PI);
         headYaw = Math.max(-1.2f, Math.min(1.2f, headYaw));
@@ -160,16 +231,23 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 3 -> local.rotateX(-sw * 0.7f + (float) Math.sin(t * 0.08) * 0.04f);
                 case 4 -> { if (wave) local.rotateX(-2.7f).rotateZ((float) Math.sin(t * 0.45) * 0.45f); else local.rotateX(sw * 0.7f - atk * 1.6f + (float) Math.sin(t * 0.08) * 0.04f); }
                 case 8 -> local.rotateY(t * 0.06f);
+                case 10 -> { float c = (float) ((t + l.mob.getEntityId() * 7) % 24) / 24f;   // horník: napřáhnout a seknout krumpáčem
+                    local.rotateX(c < 0.6f ? -0.9f * (c / 0.6f) : -0.9f + 1.6f * Math.min(1, (c - 0.6f) / 0.15f) - (c > 0.75f ? 0.7f * ((c - 0.75f) / 0.25f) : 0)); }
+                case 11 -> { float c = (float) Math.sin((t + l.mob.getEntityId() * 5) * 0.16);   // kopáč: nabrat a hodit lopatou
+                    local.rotateX(c * 0.45f).rotateY((float) Math.max(0, -c) * 0.5f); }
+                case 12 -> local.rotateX((float) Math.sin(t * 2.7) * 0.03f).rotateY((float) Math.cos(t * 3.1) * 0.03f);   // technik: vrták se třese
                 case 5 -> local.rotateY(-headYaw).rotateX(-headPitch);
                 case 6 -> local.rotateY(sw * 0.5f).rotateZ((float) Math.max(0, Math.sin(l.phase)) * amp * 0.3f);
                 case 7 -> local.rotateY(-sw * 0.5f).rotateZ((float) Math.max(0, -Math.sin(l.phase)) * amp * 0.3f);
                 default -> { }
             }
-            Vector3f off = new Vector3f(p.c()).sub(p.pivot()); local.transform(off); off.add(p.pivot());
+            Vector3f base = new Vector3f(p.c()); Quaternionf br = new Quaternionf();
+            if (p.br() != null) { base.sub(p.bp()); p.br().transform(base); base.add(p.bp()); br.set(p.br()); }
+            Vector3f off = base.sub(p.pivot()); local.transform(off); off.add(p.pivot());
             if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;
             if (p.swing() == 8) off.y += (float) Math.sin(t * 0.1) * 1.2f;   // vykřičník se vznáší   // nohy stojí, tělo dýchá
             off.mul(scale / 2f / 16f);
-            Quaternionf q = new Quaternionf().rotateY(th).mul(local);
+            Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br);
             new Quaternionf().rotateY(th).transform(off);
             if (!first) d.teleport(loc);
             d.setInterpolationDelay(0); d.setInterpolationDuration(2);
