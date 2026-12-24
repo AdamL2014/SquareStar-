@@ -536,7 +536,7 @@ public final class SvLife implements Listener {
         return l;
     }
     // ---------------- přikoupení chunků ----------------
-    static final int MAX_EXTRA = 19;   // celkem max 20 chunků private static final String COIN = cz.adrrex.squarestar.Coins.ICON;
+    static final int MAX_EXTRA = 19; /* celkem max 20 chunků */ private static final String COIN = cz.adrrex.squarestar.Coins.ICON;
     /** první přikoupený chunk 1000 mincí, každý další o 500 dražší */
     private int price(Plot m) { return m == null ? 0 : 500; }
     /** null = jde koupit, jinak důvod proč ne */
