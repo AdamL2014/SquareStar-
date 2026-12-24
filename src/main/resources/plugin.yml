@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.191
+version: 4.6.192
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -105,6 +105,8 @@ commands:
   kosmetika:
     description: Kosmetika
     aliases: [cosmetics]
+  noc:
+    description: Hlasovani o preskoceni noci
   kino:
     description: Kino VidRift
     aliases: [cinema]

@@ -285,6 +285,8 @@ public final class SvLife implements Listener {
         int ox = pvp ? -1200 : 1200, oz = (sel.ordinal() - 4) * 500, step = 48, max = 6000;
         for (int r = 0; r <= max; r += step) for (int a = -r; a <= r; a += step) for (int side = 0; side < 4; side++) {
             int x = side == 0 ? ox - r : side == 1 ? ox + r : ox + a, z = side == 2 ? oz - r : side == 3 ? oz + r : oz + a;
+            double lim = w.getWorldBorder().getSize() / 2 - 200;   // ne za hranici světa (tam hranice zraňuje)
+            if (Math.abs(x) > lim || Math.abs(z) > lim) continue;
             if (pvpZone(x - 64) == pvp && pvpZone(x + 64) == pvp && sel.has(w.getComputedBiome(x, biomeY(sel), z)) && wholeArea(w, sel, x >> 4, z >> 4)) return new int[]{x, z};
             if (r == 0) break;
         }
@@ -304,6 +306,7 @@ public final class SvLife implements Listener {
         World w = sv.world(SvSurvival.SURV); if (w == null) { U.msg(p, t(p, "&cSurvival se nepodařilo načíst.", "&cCould not load survival.")); return; }
         U.msg(p, t(p, "&7Hledám biom &f" + sel.cs + "&7… (chvilku to trvá)", "&7Looking for &f" + sel.en + "&7… (takes a moment)"));
         String bk = sel.name() + (pvp ? "_pvp" : "_safe"); int[] b = base.get(bk);
+        if (b != null && (Math.abs(b[0] * 16) > w.getWorldBorder().getSize() / 2 - 200 || Math.abs(b[1] * 16) > w.getWorldBorder().getSize() / 2 - 200)) b = null;   // staré místo za hranicí světa
         if (b == null) {
             long t0 = System.nanoTime(); int[] f = findBiome(w, sel, pvp); pl.getLogger().info("locate " + sel.name() + " " + ((System.nanoTime() - t0) / 1000000) + "ms -> " + (f == null ? "null" : f[0] + "," + f[1]));
             if (f == null) { U.msg(p, t(p, "&cTenhle biom se nepodařilo najít. Zkus jiný.", "&cCould not find this biome. Try another one.")); return; }

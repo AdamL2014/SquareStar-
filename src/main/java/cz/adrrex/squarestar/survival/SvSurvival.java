@@ -39,6 +39,7 @@ public final class SvSurvival implements Listener {
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
         Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
+        new SvRewards(pl); new SvSleep(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
             if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL); }, 40, 40);   // survival se načte hned po startu (a předgeneruje)
@@ -364,10 +365,12 @@ public final class SvSurvival implements Listener {
     @EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent e) { if (is(e.getTo().getWorld()) && e.hasChangedBlock()) lastPos.put(e.getPlayer().getUniqueId(), e.getTo().clone()); }
     @EventHandler(priority = EventPriority.HIGHEST) public void respawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG respawn? " + p.getName() + " world=" + p.getWorld().getName());
         if (!is(p.getWorld())) return;
         Location bed = p.getRespawnLocation();
         Location to = bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation();
         e.setRespawnLocation(bed != null && is(bed.getWorld()) ? to : safe(to));   // nikdy ne do zdi ani do vzduchu nad voidem
+        if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG respawn " + p.getName() + " spawn=" + to + " -> " + e.getRespawnLocation() + " block=" + e.getRespawnLocation().getBlock().getType());
     }
 
     // ---------------- kyslík ----------------

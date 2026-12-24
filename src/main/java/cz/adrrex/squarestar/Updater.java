@@ -153,6 +153,11 @@ public final class Updater implements org.bukkit.event.Listener {
     private void countdown(String v) {
         restarting = true;
         if (pl.stats != null) pl.stats.save();
+        // NEJDŘÍV uložit věci všech hráčů (survival inventář, úvodní scéna), teprve pak odpojit a aktualizovat
+        if (pl.intro != null) try { pl.intro.shutdown(); } catch (Exception ignored) { }
+        if (pl.survival != null) try { pl.survival.saveAll(); } catch (Exception ex) { pl.getLogger().warning("Ukladani pred aktualizaci: " + ex); }
+        Bukkit.savePlayers();
+        pl.getLogger().info("Aktualizace: veci hracu ulozeny, odpojuji a restartuji.");
         for (Player p : Bukkit.getOnlinePlayers())
             p.kick(U.c(Lang.t(p, "&6&lSQUARE&c&lSTAR\n\n&d⟳ Server se aktualizuje na verzi &e" + v + "\n&7Restartuje se – připoj se znovu za minutku!")));
         long delay = Math.max(1, pl.getConfig().getLong("auto-update.shutdown-delay-seconds", 3)) * 20L;
