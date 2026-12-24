@@ -36,6 +36,7 @@ public class SvQuests implements Listener {
         Bukkit.getScheduler().runTaskTimer(pl, this::spawnTick, 20 * 60, 20 * 300);
         Bukkit.getScheduler().runTaskTimer(pl, this::nameTick, 40, 40);
         Bukkit.getScheduler().runTaskTimer(pl, this::aggroTick, 60, 60);
+        Bukkit.getScheduler().runTaskTimer(pl, this::followTick, 20, 10);
     }
 
     // ---------------- data ----------------
@@ -199,6 +200,18 @@ public class SvQuests implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void mine(BlockBreakEvent e) {
         if (!SvSurvival.is(e.getPlayer().getWorld()) || e.getPlayer().getInventory().getItemInMainHand().containsEnchantment(org.bukkit.enchantments.Enchantment.SILK_TOUCH)) return;
         String n = e.getBlock().getType().name(); progress(e.getPlayer(), "MINE", n.startsWith("DEEPSLATE_") ? n.substring(10) : n);
+    }
+    /** hráčův Challenger chodí za ním (blízko jde pěšky, daleko se teleportuje) */
+    private void followTick() {
+        World w = Bukkit.getWorld(SvSurvival.SURV); if (w == null) return;
+        for (WanderingTrader t : w.getEntitiesByClass(WanderingTrader.class)) { if (!t.getScoreboardTags().contains(TAG)) continue;
+            UUID o = ownerOf(t); if (o == null) continue; Player p = Bukkit.getPlayer(o);
+            if (p == null || p.getWorld() != w || p.getGameMode() == GameMode.SPECTATOR) { t.getPathfinder().stopPathfinding(); continue; }
+            double d = t.getLocation().distance(p.getLocation());
+            if (d > 30) { Location to = p.getLocation().clone().add(p.getLocation().getDirection().setY(0).normalize().multiply(-2)); to.setY(w.getHighestBlockYAt(to) + 1); t.teleport(to); }
+            else if (d > 4) t.getPathfinder().moveTo(p, d > 10 ? 1.3 : 1.0);
+            else { t.getPathfinder().stopPathfinding(); t.lookAt(p); }
+        }
     }
     /** moby si hráčova Challengera všímají – hráč ho musí chránit */
     private void aggroTick() {

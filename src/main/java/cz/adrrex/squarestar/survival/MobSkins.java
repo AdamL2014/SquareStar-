@@ -79,6 +79,20 @@ public class MobSkins implements org.bukkit.event.Listener {
         P("guardian","nemesT",0.00f,37.50f,0.00f,0.00f,30.00f,0.00f,5);
         P("guardian","staff",9.25f,20.00f,-4.25f,6.50f,31.00f,0.00f,4);
         P("guardian","gem",9.25f,42.00f,-4.25f,6.50f,31.00f,0.00f,4);
+        P("questc","legL",-2.00f,6.00f,0.00f,-2.00f,12.00f,0.00f,1);
+        P("questc","legR",2.00f,6.00f,0.00f,2.00f,12.00f,0.00f,2);
+        P("questc","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P("questc","coatL",0.00f,9.00f,0.00f,0.00f,9.00f,0.00f,0);
+        P("questc","armL",-6.00f,18.00f,0.00f,-6.00f,24.00f,0.00f,3);
+        P("questc","armR",6.00f,18.00f,0.00f,6.00f,24.00f,0.00f,4);
+        P("questc","head",0.00f,28.00f,0.00f,0.00f,24.00f,0.00f,5);
+        P("questc","brim",0.00f,31.50f,0.00f,0.00f,24.00f,0.00f,5);
+        P("questc","crown",0.00f,34.00f,0.00f,0.00f,24.00f,0.00f,5);
+        P("questc","pack",0.00f,18.00f,4.50f,0.00f,18.00f,4.50f,0);
+        P("questc","roll",0.00f,24.25f,4.50f,0.00f,24.25f,4.50f,0);
+        P("questc","scroll",6.00f,11.50f,-4.00f,6.00f,24.00f,0.00f,4);
+        P("questc","mark",0.00f,42.00f,0.00f,0.00f,44.00f,0.00f,8);
+        P("questc","markdot",0.00f,38.25f,0.00f,0.00f,39.00f,0.00f,8);
     }
     private static final class Live { final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
     private final Map<UUID, Live> live = new HashMap<>();
@@ -89,6 +103,7 @@ public class MobSkins implements org.bukkit.event.Listener {
     public static String skinOf(LivingEntity m) {
         Set<String> t = m.getScoreboardTags();
         if (t.contains("sv_boss")) return "guardian";
+        if (t.contains("sv_qc")) return "questc";
         if (!t.contains("sv_elite")) return null;
         return switch (m.getType()) { case ZOMBIE -> "knight"; case SKELETON -> "hunter"; case SPIDER -> "weaver"; case CREEPER -> "storm"; default -> null; };
     }
@@ -114,19 +129,26 @@ public class MobSkins implements org.bukkit.event.Listener {
             pose(l, false); }
     }
     private final Map<UUID, Long> attack = new HashMap<>();
+    /** mob se načetl do světa (spawn, načtení chunku, restart) -> nasadit model */
+    @org.bukkit.event.EventHandler public void added(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) {
+        if (e.getEntity() instanceof LivingEntity m && skinOf(m) != null) Bukkit.getScheduler().runTask(pl, () -> { if (m.isValid()) attach(m); });
+    }
     /** mob zaútočil -> máchnutí rukou */
     @org.bukkit.event.EventHandler public void hit(org.bukkit.event.entity.EntityDamageByEntityEvent e) { if (live.containsKey(e.getDamager().getUniqueId())) attack.put(e.getDamager().getUniqueId(), (long) Bukkit.getCurrentTick()); }
     private void pose(Live l, boolean first) {
         var v = l.mob.getVelocity(); double sp = Math.min(1, Math.hypot(v.getX(), v.getZ()) * 8);
-        l.phase += (float) (0.12 + sp * 0.55);
-        float amp = (float) (sp * 0.8), sw = (float) Math.sin(l.phase) * amp;
+        l.phase += (float) (0.12 + sp * 0.6);
+        float amp = (float) (sp * 1.05), sw = (float) Math.sin(l.phase) * amp;   // výrazný švih jako v trailerech
         float body = (float) Math.toRadians(l.mob.getBodyYaw()), th = -body;   // model zobrazený jako předmět je otočený o 180°
         var loc = l.mob.getLocation(); float headYaw = (float) Math.toRadians(loc.getYaw()) - body, headPitch = (float) Math.toRadians(loc.getPitch());
         while (headYaw > Math.PI) headYaw -= (float) (2 * Math.PI); while (headYaw < -Math.PI) headYaw += (float) (2 * Math.PI);
         headYaw = Math.max(-1.2f, Math.min(1.2f, headYaw));
         loc.setYaw(0); loc.setPitch(0);
         float t = Bukkit.getCurrentTick();
-        float breath = (float) Math.sin(t * 0.08) * 0.35f;                         // dýchání: tělo jemně nahoru/dolů (v pixelech)
+        float breath = (float) Math.sin(t * 0.08) * 0.35f + (float) Math.abs(Math.sin(l.phase)) * amp * 0.9f;   // dýchání + poskakování při chůzi
+        if (sp < 0.1) headYaw += (float) Math.sin(t * 0.025 + l.mob.getEntityId()) * 0.45f;           // když stojí, rozhlíží se
+        boolean wave = false;   // QuestChallenger zamává, když přijde hráč
+        if (l.mob instanceof org.bukkit.entity.WanderingTrader && sp < 0.1) for (var e : l.mob.getNearbyEntities(5, 3, 5)) if (e instanceof org.bukkit.entity.Player) { wave = true; break; }
         Long at = attack.get(l.mob.getUniqueId()); float atk = at == null ? 0 : Math.max(0, 1 - (t - at) / 7f);   // máchnutí po útoku
         float scale = 2f;
         if (l.mob instanceof org.bukkit.entity.Creeper c && c.getFuseTicks() > 0) { float f = c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks()); scale = 2f * (1 + 0.18f * f) + (float) Math.sin(t * 1.3) * 0.04f * f; }
@@ -136,14 +158,16 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 1 -> local.rotateX(sw);
                 case 2 -> local.rotateX(-sw);
                 case 3 -> local.rotateX(-sw * 0.7f + (float) Math.sin(t * 0.08) * 0.04f);
-                case 4 -> local.rotateX(sw * 0.7f - atk * 1.6f + (float) Math.sin(t * 0.08) * 0.04f);
+                case 4 -> { if (wave) local.rotateX(-2.7f).rotateZ((float) Math.sin(t * 0.45) * 0.45f); else local.rotateX(sw * 0.7f - atk * 1.6f + (float) Math.sin(t * 0.08) * 0.04f); }
+                case 8 -> local.rotateY(t * 0.06f);
                 case 5 -> local.rotateY(-headYaw).rotateX(-headPitch);
                 case 6 -> local.rotateY(sw * 0.5f).rotateZ((float) Math.max(0, Math.sin(l.phase)) * amp * 0.3f);
                 case 7 -> local.rotateY(-sw * 0.5f).rotateZ((float) Math.max(0, -Math.sin(l.phase)) * amp * 0.3f);
                 default -> { }
             }
             Vector3f off = new Vector3f(p.c()).sub(p.pivot()); local.transform(off); off.add(p.pivot());
-            if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;   // nohy stojí, tělo dýchá
+            if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;
+            if (p.swing() == 8) off.y += (float) Math.sin(t * 0.1) * 1.2f;   // vykřičník se vznáší   // nohy stojí, tělo dýchá
             off.mul(scale / 2f / 16f);
             Quaternionf q = new Quaternionf().rotateY(th).mul(local);
             new Quaternionf().rotateY(th).transform(off);

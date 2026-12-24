@@ -415,6 +415,18 @@ public final class SvLife implements Listener {
         if (denied(p, l)) { U.bar(p, t(p, "&c🏡 Tohle je cizí rezidence.", "&c🏡 This is someone else's residence.")); return true; }
         return false;
     }
+    /** v cizí rezidenci nejde otevírat truhly, dveře, tlačítka, páky, šlapat po deskách a polích… (jen majitel a přidaní) */
+    @EventHandler(priority = EventPriority.LOW) public void use(org.bukkit.event.player.PlayerInteractEvent e) {
+        Block b = e.getClickedBlock(); if (b == null) return;
+        boolean act = e.getAction() == org.bukkit.event.block.Action.PHYSICAL || e.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK && (b.getType().isInteractable() || b.getState() instanceof org.bukkit.block.Container);
+        if (act && block(e.getPlayer(), b.getLocation())) { e.setCancelled(true); e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY); }
+    }
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void stand(org.bukkit.event.player.PlayerArmorStandManipulateEvent e) { if (block(e.getPlayer(), e.getRightClicked().getLocation())) e.setCancelled(true); }
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void hurtPet(EntityDamageByEntityEvent e) {
+        if (e.getEntity() instanceof Player || e.getEntity() instanceof org.bukkit.entity.Enemy) return;
+        Player a = e.getDamager() instanceof Player x ? x : e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player y ? y : null;
+        if (a != null && block(a, e.getEntity().getLocation())) e.setCancelled(true);   // zvířata, rámečky, stojany v cizí rezidenci
+    }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void brk(BlockBreakEvent e) { if (block(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void place(BlockPlaceEvent e) { if (block(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void bucket(PlayerBucketEmptyEvent e) { if (block(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true); }
