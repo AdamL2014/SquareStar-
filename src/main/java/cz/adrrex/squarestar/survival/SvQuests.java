@@ -90,6 +90,7 @@ public class SvQuests implements Listener {
             t.addScoreboardTag(TAG); t.setDespawnDelay(20 * 600); t.setRecipes(new ArrayList<>());
             var hp = t.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH); if (hp != null) { hp.setBaseValue(40); t.setHealth(40); }
             t.customName(U.c("&6&l⚔ QuestChallenger")); t.setCustomNameVisible(true);
+            t.setCanDrinkMilk(false); t.setCanDrinkPotion(false);   // nepije mléko ani lektvary
         });
     }
     private void nameTick() {
@@ -131,6 +132,9 @@ public class SvQuests implements Listener {
             m.lore(lore); it.setItemMeta(m); g.inv.setItem(slots[i], it); }
         ItemStack info = new ItemStack(Material.EMERALD); var im = info.getItemMeta(); im.displayName(U.c("&6Level " + lvl + (lvl >= MAX_LVL ? " &7(max)" : "")));
         im.lore(List.of(U.c("&7Splň všechny 3 questy → &eLevel " + Math.min(MAX_LVL, lvl + 1)), U.c("&c❤ Chraň ho před moby! &7(" + (int) Math.ceil(t.getHealth()) + " životů)"))); info.setItemMeta(im); g.inv.setItem(4, info);
+        if (ownerOf(t) != null) { boolean stay = t.getPersistentDataContainer().has(k("qc_stay"));
+            ItemStack st = new ItemStack(stay ? Material.LEAD : Material.RED_BED); var sm = st.getItemMeta();
+            sm.displayName(U.c(stay ? "&a▶ Pojď za mnou" : "&e■ Stůj tady")); sm.lore(List.of(U.c(stay ? "&7Teď stojí na místě" : "&7Teď chodí za tebou"))); st.setItemMeta(sm); g.inv.setItem(18, st); }
         if (ownerOf(t) != null) { ItemStack x = new ItemStack(Material.BARRIER); var xm = x.getItemMeta(); xm.displayName(U.c("&cOdstoupit")); xm.lore(List.of(U.c("&7Challenger pak odejde a quest propadne"))); x.setItemMeta(xm); g.inv.setItem(26, x); }
         p.openInventory(g.inv); p.playSound(p, Sound.ENTITY_WANDERING_TRADER_YES, 1, 1);
     }
@@ -141,6 +145,9 @@ public class SvQuests implements Listener {
         if (!(e.getView().getTopInventory().getHolder() instanceof Gui g) || !(e.getWhoClicked() instanceof Player p)) return;
         e.setCancelled(true); if (e.getClickedInventory() != e.getView().getTopInventory()) return;
         int slot = e.getSlot(); WanderingTrader t = g.t; if (!t.isValid()) { p.closeInventory(); return; }
+        if (slot == 18 && ownerOf(t) != null) { var pd = t.getPersistentDataContainer();
+            if (pd.has(k("qc_stay"))) { pd.remove(k("qc_stay")); U.bar(p, "&a▶ QuestChallenger jde za tebou"); } else { pd.set(k("qc_stay"), PersistentDataType.BYTE, (byte) 1); t.getPathfinder().stopPathfinding(); U.bar(p, "&e■ QuestChallenger čeká tady"); }
+            open(p, t); return; }
         if (slot == 26 && ownerOf(t) != null) { release(p, t, "&eOdstoupil jsi. QuestChallenger za chvíli odejde."); p.closeInventory(); return; }
         int i = slot == 11 ? 0 : slot == 13 ? 1 : slot == 15 ? 2 : -1; if (i < 0) return;
         List<Quest> qs = set(p); if (i >= qs.size()) return; Quest q = qs.get(i);
@@ -208,8 +215,11 @@ public class SvQuests implements Listener {
             UUID o = ownerOf(t); if (o == null) continue; Player p = Bukkit.getPlayer(o);
             if (p == null || p.getWorld() != w || p.getGameMode() == GameMode.SPECTATOR) { t.getPathfinder().stopPathfinding(); continue; }
             double d = t.getLocation().distance(p.getLocation());
-            if (d > 30) { Location to = p.getLocation().clone().add(p.getLocation().getDirection().setY(0).normalize().multiply(-2)); to.setY(w.getHighestBlockYAt(to) + 1); t.teleport(to); }
-            else if (d > 4) t.getPathfinder().moveTo(p, d > 10 ? 1.3 : 1.0);
+            t.setCanDrinkMilk(false); t.setCanDrinkPotion(false);
+            boolean stay = t.getPersistentDataContainer().has(k("qc_stay"));
+            if (t.isAware() == stay) t.setAware(!stay);   // „stůj“ = vůbec se nehýbe (ani se neprochází)
+            if (stay) { t.lookAt(p); continue; }   // hráč mu řekl „stůj“
+            if (d > 4) t.getPathfinder().moveTo(p, d > 10 ? 1.3 : 1.0);
             else { t.getPathfinder().stopPathfinding(); t.lookAt(p); }
         }
     }
