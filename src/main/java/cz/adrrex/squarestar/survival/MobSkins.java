@@ -231,8 +231,7 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 3 -> local.rotateX(-sw * 0.7f + (float) Math.sin(t * 0.08) * 0.04f);
                 case 4 -> { if (wave) local.rotateX(-2.7f).rotateZ((float) Math.sin(t * 0.45) * 0.45f); else local.rotateX(sw * 0.7f - atk * 1.6f + (float) Math.sin(t * 0.08) * 0.04f); }
                 case 8 -> local.rotateY(t * 0.06f);
-                case 10 -> { float c = (float) ((t + l.mob.getEntityId() * 7) % 24) / 24f;   // horník: napřáhnout a seknout krumpáčem
-                    local.rotateX(c < 0.6f ? -0.9f * (c / 0.6f) : -0.9f + 1.6f * Math.min(1, (c - 0.6f) / 0.15f) - (c > 0.75f ? 0.7f * ((c - 0.75f) / 0.25f) : 0)); }
+                case 10 -> local.rotateX(minerAngle(l, t));
                 case 11 -> { float c = (float) Math.sin((t + l.mob.getEntityId() * 5) * 0.16);   // kopáč: nabrat a hodit lopatou
                     local.rotateX(c * 0.45f).rotateY((float) Math.max(0, -c) * 0.5f); }
                 case 12 -> local.rotateX((float) Math.sin(t * 2.7) * 0.03f).rotateY((float) Math.cos(t * 3.1) * 0.03f);   // technik: vrták se třese
@@ -254,5 +253,24 @@ public class MobSkins implements org.bukkit.event.Listener {
             d.setTransformation(new org.bukkit.util.Transformation(off, q, new Vector3f(scale, scale, scale), new Quaternionf()));
         }
     }
+    /** horník: napřáhnout -> seknout -> zaseknutý krumpáč (cukání) -> vytrhnout ze skály. Cyklus 40 ticků. */
+    private float minerAngle(Live l, float t) {
+        float c = ((t + l.mob.getEntityId() * 7) % 40) / 40f;
+        float a;
+        if (c < 0.30f) a = -1.0f * smooth(c / 0.30f);                                   // pomalé napřažení
+        else if (c < 0.36f) a = -1.0f + 1.75f * ((c - 0.30f) / 0.06f);                    // rychlý úder
+        else if (c < 0.72f) a = 0.75f + (float) Math.sin((c - 0.36f) / 0.36f * Math.PI * 4) * 0.07f;   // zaseknutý, cuká
+        else if (c < 0.80f) a = 0.75f - 1.15f * smooth((c - 0.72f) / 0.08f);             // vytrhnout
+        else a = -0.4f + 0.4f * smooth((c - 0.80f) / 0.20f);                              // zpátky do klidu
+        int tick = (int) ((t + l.mob.getEntityId() * 7) % 40);
+        if ((tick == 14 || tick == 30) && l.parts.size() > 0) {                          // úder a vytržení: kamínky + zvuk
+            var loc = l.mob.getLocation(); double yr = Math.toRadians(loc.getYaw());
+            var h = loc.clone().add(-Math.sin(yr) * 1.0, 1.1, Math.cos(yr) * 1.0);
+            h.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, h, tick == 14 ? 10 : 18, 0.15, 0.15, 0.15, org.bukkit.Material.RED_SANDSTONE.createBlockData());
+            h.getWorld().playSound(h, tick == 14 ? org.bukkit.Sound.BLOCK_STONE_HIT : org.bukkit.Sound.BLOCK_STONE_BREAK, 0.6f, tick == 14 ? 0.8f : 1.3f);
+        }
+        return a;
+    }
+    private static float smooth(float x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
     public void clearAll() { for (Live l : live.values()) for (var d : l.d) d.remove(); live.clear(); }
 }

@@ -915,7 +915,7 @@ public final class Lobby implements Listener {
             if (!(m[0] instanceof org.bukkit.entity.Mannequin mq) || !mq.isValid()) continue;
             int step = (minerT + i) % 4;   // 0 zvedá, 1 drží, 2 úder, 3 návrat
             // pohyb rukou a nástroje dělá 3D model (MobSkins)
-            if (step == 2) { Location h = mq.getLocation().add((double) m[3] * 0.9, 1.0, (double) m[4] * 0.9);
+            if (step == 2 && !mq.getScoreboardTags().stream().anyMatch(x -> x.equals("ss_skin:miner"))) { Location h = mq.getLocation().add((double) m[3] * 0.9, 1.0, (double) m[4] * 0.9);
                 pl.mars.spawnParticle(Particle.BLOCK, h, 10, 0.12, 0.12, 0.12, Material.RED_SANDSTONE.createBlockData());
                 pl.mars.spawnParticle(Particle.CRIT, h, 3, 0.08, 0.08, 0.08, 0.1);
                 pl.mars.playSound(h, Sound.BLOCK_STONE_HIT, 0.6f, 0.7f + 0.1f * i); }
