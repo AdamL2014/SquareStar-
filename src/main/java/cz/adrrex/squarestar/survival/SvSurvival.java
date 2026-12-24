@@ -341,6 +341,7 @@ public final class SvSurvival implements Listener {
     private void store(Player p, World from) { store(p, from, false); }
     /** snapshotOnly = jen uložit, nic nemazat */
     private void store(Player p, World from, boolean snapshotOnly) {
+        SvExtras.flushPack(p);
         if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
         var pdc = p.getPersistentDataContainer();
         pdc.set(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getInventory().getContents()));

@@ -350,6 +350,8 @@ public final class SvExtras implements Listener {
             ItemStack c = e.getCurrentItem(), cur = e.getCursor();
             if (SvItems.is(c, "backpack") && e.getClickedInventory() != e.getInventory() && e.isShiftClick()) e.setCancelled(true);
             if (SvItems.is(cur, "backpack") && e.getClickedInventory() == e.getInventory()) e.setCancelled(true);
+            if (e.getClickedInventory() == e.getView().getBottomInventory() && e.getSlot() == pk.slot) e.setCancelled(true);   // otevřený batoh nejde přesunout
+            if (e.getHotbarButton() == pk.slot) e.setCancelled(true);
             if (e.getClick() == org.bukkit.event.inventory.ClickType.NUMBER_KEY) e.setCancelled(true);
             if (pk.slot == e.getSlot() && e.getClickedInventory() == p.getInventory()) e.setCancelled(true);
         }
@@ -448,9 +450,24 @@ public final class SvExtras implements Listener {
     }
     @EventHandler public void packClose(InventoryCloseEvent e) {
         if (!(e.getInventory().getHolder() instanceof Pack h) || !(e.getPlayer() instanceof Player p)) return;
-        ItemStack it = p.getInventory().getItem(h.slot); if (!SvItems.is(it, "backpack")) return;
-        var m = it.getItemMeta(); m.getPersistentDataContainer().set(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(e.getInventory().getContents())); it.setItemMeta(m);
-        p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 1, 0.8f);
+        savePack(p, h); p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 1, 0.8f);
+    }
+    /** zapíše obsah otevřeného batohu do předmětu (volá se při každé změně, ne až při zavření) */
+    static void savePack(Player p, Pack h) {
+        ItemStack it = p.getInventory().getItem(h.slot);
+        if (!SvItems.is(it, "backpack")) { for (int i = 0; i < p.getInventory().getSize(); i++) if (SvItems.is(p.getInventory().getItem(i), "backpack")) { h.slot = i; it = p.getInventory().getItem(i); break; } }
+        if (!SvItems.is(it, "backpack")) return;
+        var m = it.getItemMeta(); m.getPersistentDataContainer().set(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(h.inv.getContents())); it.setItemMeta(m);
+    }
+    /** pokud má hráč otevřený batoh, hned ho uložit (před zálohou inventáře, odpojením, aktualizací) */
+    public static void flushPack(Player p) { if (p.getOpenInventory().getTopInventory().getHolder() instanceof Pack h) savePack(p, h); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void packChange(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof Pack h) || !(e.getWhoClicked() instanceof Player p)) return;
+        Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) savePack(p, h); });
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void packDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof Pack h) || !(e.getWhoClicked() instanceof Player p)) return;
+        Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) savePack(p, h); });
     }
     /** kniha: jak se vyrábí vesmírné věci (otevře se jako opravdová kniha) */
     public void recipeBook(Player p) {
