@@ -53,6 +53,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 Bukkit.getScheduler().runTaskAsynchronously(pl, () -> pl.updater.check(s));
             }
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
+            case "obnovit", "restore" -> { if (!admin(s)) return true;
+                Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null; if (t == null) { ChatFree.send(s, U.tc(s, "&e/ss obnovit <hráč> [číslo zálohy, 1 = nejnovější]")); return true; }
+                ChatFree.send(s, U.tc(s, pl.survival.restore(t, a.length > 2 ? Integer.parseInt(a[2]) : 1))); return true; }
             case "mince", "coins" -> {   // admin: /ss mince <hráč> <počet> (záporné číslo ubere)
                 if (!admin(s)) return true;
                 Player t = a.length >= 2 ? Bukkit.getPlayerExact(a[1]) : null;

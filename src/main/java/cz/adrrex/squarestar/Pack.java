@@ -115,5 +115,18 @@ public final class Pack implements Listener {
         }
     }
 
-    @EventHandler public void join(PlayerJoinEvent e) { send(e.getPlayer()); }
+    @EventHandler public void join(PlayerJoinEvent e) { retried.remove(e.getPlayer().getUniqueId()); send(e.getPlayer()); }
+    private final java.util.Set<UUID> retried = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** pack se nestáhl / nesedí kontrolní součet: jednou zkusit záložní zdroj (jsDelivr) bez kontroly součtu */
+    @EventHandler public void failed(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+        var st = e.getStatus(); Player p = e.getPlayer();
+        if (!ID.equals(e.getID()) || (st != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD && st != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.INVALID_URL
+                && st != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.FAILED_RELOAD) || !retried.add(p.getUniqueId())) return;
+        String c = commit; String alt = "https://cdn.jsdelivr.net/gh/AdamL2014/SquareStar-@" + (c != null ? c : "main") + "/download/SquareStar-ResourcePack.zip";
+        pl.getLogger().warning("Resource pack se " + p.getName() + " nestahl (" + st + "), zkousim zalozni zdroj.");
+        org.bukkit.Bukkit.getScheduler().runTaskLater(pl, () -> { if (!p.isOnline()) return;
+            p.sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
+                    .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(ID, URI.create(alt), "")).replace(false)
+                    .required(false).prompt(Component.text("SquareStar: zkouším stáhnout resource pack znovu")).build()); }, 20);
+    }
 }

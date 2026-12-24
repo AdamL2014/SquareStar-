@@ -252,7 +252,7 @@ public final class SvSurvival implements Listener {
         World w = l.getWorld(); int y = l.getBlockY();
         boolean ground = false;
         if (y > w.getMinHeight() + 1) for (int k = 1; k <= 6 && !ground; k++) ground = w.getBlockAt(l.getBlockX(), y - k, l.getBlockZ()).isSolid();
-        if (ground && w.getBlockAt(l).isPassable()) return l.clone();
+        if (ground && w.getBlockAt(l).isPassable() && w.getBlockAt(l.clone().add(0, 1, 0)).isPassable()) return l.clone();
         Location s = l.clone(); s.setY(w.getHighestBlockYAt(l.getBlockX(), l.getBlockZ(), org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1);
         if (s.getY() <= w.getMinHeight() + 1) s = w.getSpawnLocation().clone();
         return s;
@@ -314,6 +314,27 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.MONITOR) public void dbgTp(org.bukkit.event.player.PlayerTeleportEvent e) {
         if (System.getProperty("ssdebug") != null && is(e.getFrom().getWorld()) && !is(e.getTo().getWorld())) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG out " + e.getPlayer().getName() + " cause=" + e.getCause() + " to=" + e.getTo(), new Exception());
     }
+    /** zálohy survival inventáře na disk (posledních 12, jen když v inventáři něco je) – /ss obnovit <hráč> [číslo] */
+    private void backup(Player p) {
+        try { var items = java.util.Arrays.stream(p.getInventory().getContents()).filter(i -> i != null && !i.getType().isAir()).count();
+            if (items == 0) { pl.getLogger().info("Survival inventar " + p.getName() + ": prazdny (zaloha se nedela)"); return; }
+            java.io.File dir = new java.io.File(pl.getDataFolder(), "inv-backup/" + p.getUniqueId()); dir.mkdirs();
+            java.io.File[] old = dir.listFiles(); byte[] now = ItemStack.serializeItemsAsBytes(p.getInventory().getContents());
+            if (old != null && old.length > 0) { java.util.Arrays.sort(old); if (java.util.Arrays.equals(java.nio.file.Files.readAllBytes(old[old.length - 1].toPath()), now)) return; }
+            java.nio.file.Files.write(new java.io.File(dir, System.currentTimeMillis() + ".bin").toPath(), now);
+            old = dir.listFiles(); java.util.Arrays.sort(old); for (int i = 0; i < old.length - 12; i++) old[i].delete();
+        } catch (Exception ex) { pl.getLogger().warning("Zaloha inventare " + p.getName() + ": " + ex); }
+    }
+    /** vrátí zálohu: n = 1 nejnovější, 2 předchozí… ; vrací text pro admina */
+    public String restore(Player target, int n) {
+        java.io.File dir = new java.io.File(pl.getDataFolder(), "inv-backup/" + target.getUniqueId()); java.io.File[] f = dir.listFiles();
+        if (f == null || f.length == 0) return "&cŽádná záloha pro " + target.getName() + ".";
+        java.util.Arrays.sort(f); if (n < 1 || n > f.length) return "&cZáloh je " + f.length + " (1 = nejnovější).";
+        try { var items = ItemStack.deserializeItemsFromBytes(java.nio.file.Files.readAllBytes(f[f.length - n].toPath()));
+            int c = 0; for (var it : items) if (it != null && !it.getType().isAir()) { c++; target.getInventory().addItem(it).values().forEach(l -> target.getWorld().dropItemNaturally(target.getLocation(), l)); }
+            return "&aVráceno " + c + " stacků hráči " + target.getName() + " (záloha z " + new java.text.SimpleDateFormat("d.M. HH:mm").format(new java.util.Date(Long.parseLong(f[f.length - n].getName().replace(".bin", "")))) + ").";
+        } catch (Exception ex) { return "&cChyba: " + ex.getMessage(); }
+    }
     public void saveAll() { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) try { store(p, p.getWorld(), true); p.saveData(); } catch (Exception ex) { pl.getLogger().warning("Survival inventar " + p.getName() + ": " + ex); } }
     private final java.util.Set<java.util.UUID> justJoined = new java.util.HashSet<>();
     private void store(Player p, World from) { store(p, from, false); }
@@ -322,6 +343,7 @@ public final class SvSurvival implements Listener {
         if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
         var pdc = p.getPersistentDataContainer();
         pdc.set(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getInventory().getContents()));
+        backup(p);
         pdc.set(U.key("sv_ec"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(p.getEnderChest().getContents()));
         pdc.set(U.key("sv_hp"), PersistentDataType.DOUBLE, p.getHealth()); pdc.set(U.key("sv_food"), PersistentDataType.INTEGER, p.getFoodLevel());
         pdc.set(U.key("sv_lvl"), PersistentDataType.INTEGER, p.getLevel()); pdc.set(U.key("sv_exp"), PersistentDataType.FLOAT, p.getExp());
@@ -344,7 +366,8 @@ public final class SvSurvival implements Listener {
         Player p = e.getPlayer();
         if (!is(p.getWorld())) return;
         Location bed = p.getRespawnLocation();
-        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation());
+        Location to = bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation();
+        e.setRespawnLocation(bed != null && is(bed.getWorld()) ? to : safe(to));   // nikdy ne do zdi ani do vzduchu nad voidem
     }
 
     // ---------------- kyslík ----------------
