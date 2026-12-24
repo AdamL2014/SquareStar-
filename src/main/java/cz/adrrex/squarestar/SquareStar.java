@@ -88,6 +88,7 @@ public final class SquareStar extends JavaPlugin {
         redstone = new RedstoneWeek(this);
         skins = new Skins(this); Bukkit.getPluginManager().registerEvents(skins, this);
         cinema = new Cinema(this);
+        new Graphics(this);
         fx = new LobbyFx(this);
         cosmetics = new Cosmetics(this);
         new Footprints(this);
