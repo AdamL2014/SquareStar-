@@ -39,7 +39,7 @@ public final class SvSurvival implements Listener {
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
         Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
-        new SvRewards(pl); new SvSleep(pl);
+        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
             if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL); }, 40, 40);   // survival se načte hned po startu (a předgeneruje)
@@ -330,11 +330,18 @@ public final class SvSurvival implements Listener {
     public String restore(Player target, int n) {
         java.io.File dir = new java.io.File(pl.getDataFolder(), "inv-backup/" + target.getUniqueId()); java.io.File[] f = dir.listFiles();
         if (f == null || f.length == 0) return "&cŽádná záloha pro " + target.getName() + ".";
-        java.util.Arrays.sort(f); if (n < 1 || n > f.length) return "&cZáloh je " + f.length + " (1 = nejnovější).";
+        java.util.Arrays.sort(f);
+        if (n == 0) { StringBuilder b = new StringBuilder("&eZálohy " + target.getName() + ":"); for (int i = f.length - 1, c = 1; i >= 0; i--, c++) b.append("\n&7").append(c).append(") &f").append(new java.text.SimpleDateFormat("d.M. HH:mm:ss").format(new java.util.Date(Long.parseLong(f[i].getName().replace(".bin", ""))))); return b.toString(); } if (n < 1 || n > f.length) return "&cZáloh je " + f.length + " (1 = nejnovější).";
         try { var items = ItemStack.deserializeItemsFromBytes(java.nio.file.Files.readAllBytes(f[f.length - n].toPath()));
             int c = 0; for (var it : items) if (it != null && !it.getType().isAir()) { c++; target.getInventory().addItem(it).values().forEach(l -> target.getWorld().dropItemNaturally(target.getLocation(), l)); }
             return "&aVráceno " + c + " stacků hráči " + target.getName() + " (záloha z " + new java.text.SimpleDateFormat("d.M. HH:mm").format(new java.util.Date(Long.parseLong(f[f.length - n].getName().replace(".bin", "")))) + ").";
         } catch (Exception ex) { return "&cChyba: " + ex.getMessage(); }
+    }
+    public SvQuests quests;
+    /** smrt ve survivalu: záloha ještě před vypadnutím věcí (ať jdou vrátit přes /ss obnovit) */
+    @EventHandler(priority = EventPriority.LOWEST) public void deathBackup(org.bukkit.event.entity.PlayerDeathEvent e) {
+        Player p = e.getEntity(); if (!is(p.getWorld())) return;
+        SvExtras.flushPack(p); backup(p); pl.getLogger().info("Survival: " + p.getName() + " zemrel na " + p.getLocation().getBlockX() + " " + p.getLocation().getBlockY() + " " + p.getLocation().getBlockZ() + " (zaloha ulozena)");
     }
     public void saveAll() { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) try { store(p, p.getWorld(), true); p.saveData(); } catch (Exception ex) { pl.getLogger().warning("Survival inventar " + p.getName() + ": " + ex); } }
     private final java.util.Set<java.util.UUID> justJoined = new java.util.HashSet<>();
