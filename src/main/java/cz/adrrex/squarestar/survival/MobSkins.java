@@ -101,7 +101,7 @@ public class MobSkins implements org.bukkit.event.Listener {
         P("miner","legL",-2.00f,6.00f,0.00f,-2.00f,6.00f,0.00f,0);
         P("miner","legR",2.00f,6.00f,0.00f,2.00f,6.00f,0.00f,0);
         P("miner","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
-        P2("miner","armL",-6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,10,-6.00f,24.00f,0.00f,1.150f,-0.420f,0.000f);
+        P2("miner","armL",-6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,13,-6.00f,24.00f,0.00f,1.150f,-0.420f,0.000f);
         P2("miner","armR",6.00f,18.00f,0.00f,0.00f,24.00f,0.00f,10,6.00f,24.00f,0.00f,1.150f,0.420f,0.000f);
         P("miner","head",0.00f,28.00f,0.00f,0.00f,28.00f,0.00f,0);
         P("miner","helmet",0.00f,31.50f,0.00f,0.00f,31.50f,0.00f,0);
@@ -232,6 +232,9 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 4 -> { if (wave) local.rotateX(-2.7f).rotateZ((float) Math.sin(t * 0.45) * 0.45f); else local.rotateX(sw * 0.7f - atk * 1.6f + (float) Math.sin(t * 0.08) * 0.04f); }
                 case 8 -> local.rotateY(t * 0.06f);
                 case 10 -> local.rotateX(minerAngle(l, t));
+                case 13 -> { float w = wipe(l, t);   // levá ruka: normálně drží krumpáč, při otírání jde k čelu
+                    if (w <= 0) local.rotateX(minerAngle(l, t));
+                    else local.rotateX(minerAngle(l, t) * (1 - w) - 1.05f * w).rotateY(-0.55f * w).rotateZ((float) Math.sin(t * 0.6) * 0.18f * w); }
                 case 11 -> { float c = (float) Math.sin((t + l.mob.getEntityId() * 5) * 0.16);   // kopáč: nabrat a hodit lopatou
                     local.rotateX(c * 0.45f).rotateY((float) Math.max(0, -c) * 0.5f); }
                 case 12 -> local.rotateX((float) Math.sin(t * 2.7) * 0.03f).rotateY((float) Math.cos(t * 3.1) * 0.03f);   // technik: vrták se třese
@@ -254,7 +257,14 @@ public class MobSkins implements org.bukkit.event.Listener {
         }
     }
     /** horník: napřáhnout -> seknout -> zaseknutý krumpáč (cukání) -> vytrhnout ze skály. Cyklus 40 ticků. */
+    /** 0 = kope, 0..1 = otírá si pot (po dvou úderech: celý cyklus 120 ticků, posledních 40 otírání) */
+    private static float wipe(Live l, float t) {
+        float cyc = (t + l.mob.getEntityId() * 7) % 120; if (cyc < 80) return 0;
+        float w = (cyc - 80) / 40f; return w < 0.2f ? smooth(w / 0.2f) : w > 0.8f ? smooth((1 - w) / 0.2f) : 1;
+    }
     private float minerAngle(Live l, float t) {
+        float w = wipe(l, t);
+        if (w > 0) return 0.35f * w;   // při otírání krumpáč sklopí dolů a opře se
         float c = ((t + l.mob.getEntityId() * 7) % 40) / 40f;
         float a;
         if (c < 0.30f) a = -1.0f * smooth(c / 0.30f);                                   // pomalé napřažení
@@ -263,7 +273,7 @@ public class MobSkins implements org.bukkit.event.Listener {
         else if (c < 0.80f) a = 0.75f - 1.15f * smooth((c - 0.72f) / 0.08f);             // vytrhnout
         else a = -0.4f + 0.4f * smooth((c - 0.80f) / 0.20f);                              // zpátky do klidu
         int tick = (int) ((t + l.mob.getEntityId() * 7) % 40);
-        if ((tick == 14 || tick == 30) && l.fxTick != (int) t) { l.fxTick = (int) t;                          // úder a vytržení: kamínky + zvuk
+        if ((tick == 14 || tick == 30) && w <= 0 && l.fxTick != (int) t) { l.fxTick = (int) t;                          // úder a vytržení: kamínky + zvuk
             var loc = l.mob.getLocation(); double yr = Math.toRadians(loc.getYaw());
             var h = loc.clone().add(-Math.sin(yr) * 1.0, 1.1, Math.cos(yr) * 1.0);
             h.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, h, tick == 14 ? 10 : 18, 0.15, 0.15, 0.15, org.bukkit.Material.RED_SANDSTONE.createBlockData());
