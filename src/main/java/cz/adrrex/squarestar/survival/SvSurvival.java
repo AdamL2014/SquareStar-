@@ -154,8 +154,8 @@ public final class SvSurvival implements Listener {
         pl.getLogger().info("Survival: předgeneruji " + total + " chunků…");
         Bukkit.getScheduler().runTaskTimer(pl, t -> {
             if (!pl.isEnabled()) { t.cancel(); return; }
-            if (Bukkit.getServer().getTPS()[0] < 17) return;   // když server laguje, chvíli počkat
-            while (n[1] < 4 && it.hasNext()) { long k = it.next(); n[1]++;
+            if (Bukkit.getServer().getTPS()[0] < 19 || Bukkit.getServer().getAverageTickTime() > 35) return;   // když server laguje, chvíli počkat
+            while (n[1] < 1 && it.hasNext()) { long k = it.next(); n[1]++;
                 w.getChunkAtAsync((int) (k >> 32), (int) k, true).whenComplete((c, ex) -> { n[1]--; n[0]++; if (n[0] % 500 == 0) pl.getLogger().info("Survival: " + n[0] + "/" + total + " chunků"); }); }
             if (!it.hasNext() && n[1] == 0) { t.cancel(); try { done.createNewFile(); } catch (Exception ignored) { } pl.getLogger().info("Survival: předgenerování hotové (" + total + " chunků)."); }
         }, 20, 2);

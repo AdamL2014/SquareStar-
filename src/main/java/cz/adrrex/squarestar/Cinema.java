@@ -152,7 +152,7 @@ public class Cinema implements Listener {
         if (pauseLeft > 0) {
             if (--pauseLeft == 0) {
                 frame = 0; java.util.Arrays.fill(cur, (byte) 0);
-                for (Player p : in) { p.stopSound("squarestar:cinema.trailer"); p.playSound(new Location(pl.mars, X + 0.5, y() + 5, Z + 6), "squarestar:cinema.trailer", SoundCategory.RECORDS, 2.5f, 1f); }
+                for (Player p : in) { p.stopSound("squarestar:cinema.trailer"); p.playSound(new Location(pl.mars, X + 0.5, y() + 5, Z + 6), "squarestar:cinema.trailer", SoundCategory.MASTER, 2.5f, 1f); }
             } else return;
         }
         if (frame >= frames.size()) { pauseLeft = PAUSE; frame = -1; return; }
