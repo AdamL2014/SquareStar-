@@ -79,6 +79,7 @@ public final class SvLife implements Listener {
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
         Bukkit.getPluginManager().registerEvents(this, pl);
+        borderTask = Bukkit.getScheduler().runTaskTimer(pl, () -> { borderTick(); cornerTick(); }, 40, 10);
         
     }
 
@@ -444,6 +445,27 @@ public final class SvLife implements Listener {
                     double y = p.getWorld().getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1.2;
                     p.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, dust); } } }
     }
+    /** rohy celé rezidence (i s přikoupenými chunky): místa, kde se hranice láme */
+    private static List<int[]> corners(Plot pt) {
+        Set<Long> pts = new HashSet<>(); List<int[]> out = new ArrayList<>();
+        for (int[] ch : pt.chunks()) for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) {
+            int gx = ch[0] + dx, gz = ch[1] + dz; if (!pts.add(((long) gx << 32) | (gz & 0xffffffffL))) continue;
+            boolean a = pt.has(gx - 1, gz - 1), b = pt.has(gx, gz - 1), c = pt.has(gx - 1, gz), d = pt.has(gx, gz);
+            int n = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0);
+            if (n == 1 || n == 3 || (n == 2 && a == d)) out.add(new int[]{gx * 16, gz * 16});
+        }
+        return out;
+    }
+    private void cornerTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) { if (!SvSurvival.SURV.equals(p.getWorld().getName()) || picking.containsKey(p.getUniqueId())) continue;
+            Location pl0 = p.getLocation();
+            for (Plot pt : plots.values()) { boolean mine = pt.allowed(p.getUniqueId());
+                var dust = new Particle.DustOptions(mine ? Color.fromRGB(0x55FF55) : Color.fromRGB(0xFFAA00), 2.0f);
+                for (int[] c : corners(pt)) { if (Math.abs(c[0] - pl0.getX()) > 64 || Math.abs(c[1] - pl0.getZ()) > 64) continue;
+                    double y = p.getWorld().getHighestBlockAt(c[0], c[1], HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1;
+                    for (double h = 0; h <= 8; h += 0.5) p.spawnParticle(Particle.DUST, c[0], y + h, c[1], 1, 0, 0, 0, 0, dust);
+                    p.spawnParticle(Particle.END_ROD, c[0], y + 8.3, c[1], 1, 0.05, 0.05, 0.05, 0); } } }
+    }
     @EventHandler public void quit(PlayerQuitEvent e) { if (picking.containsKey(e.getPlayer().getUniqueId())) pickEnd(e.getPlayer()); lastChunk.remove(e.getPlayer().getUniqueId()); tpReq.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void move(PlayerMoveEvent e) {
         if (e.getTo() == null || !SvSurvival.SURV.equals(e.getTo().getWorld().getName())) return;
@@ -514,7 +536,7 @@ public final class SvLife implements Listener {
         return l;
     }
     // ---------------- přikoupení chunků ----------------
-    static final int MAX_EXTRA = 8; private static final String COIN = cz.adrrex.squarestar.Coins.ICON;
+    static final int MAX_EXTRA = 19;   // celkem max 20 chunků private static final String COIN = cz.adrrex.squarestar.Coins.ICON;
     /** první přikoupený chunk 1000 mincí, každý další o 500 dražší */
     private int price(Plot m) { return m == null ? 0 : 500; }
     /** null = jde koupit, jinak důvod proč ne */
