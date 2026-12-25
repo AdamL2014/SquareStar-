@@ -42,7 +42,8 @@ public final class SvSurvival implements Listener {
         new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
-            if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL); }, 40, 40);   // survival se načte hned po startu (a předgeneruje)
+            if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL);
+            for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld())) stripLobby(p); }, 40, 40);   // lobby věci do survivalu nepatří   // survival se načte hned po startu (a předgeneruje)
         // kyslík na Měsíci a Venuši
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) air(p); }, 40, 40);
         // padající meteority v survivalu (každých 15–25 minut)
@@ -270,6 +271,19 @@ public final class SvSurvival implements Listener {
         if (!from && to) { if (e.getFrom() == pl.mars) pl.lobby.saveInv(p); load(p); }   // lobby věci (klíče, výhry z beden) se uloží, ať nezmizí
         else if (from && !to) { boolean saved = p.getPersistentDataContainer().has(U.key("sv_quitsaved")) && justJoined.contains(p.getUniqueId()); p.getPersistentDataContainer().remove(U.key("sv_quitsaved")); if (!saved) store(p, e.getFrom()); }
     }
+    /** lobby věci (menu, kosmetika – čepice na hlavě, klíče od beden) ve survivalu nemají co dělat; klíče se uschovají a vrátí se v lobby */
+    void stripLobby(Player p) {
+        var pdc = p.getPersistentDataContainer();
+        var keepKeys = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it == null) continue;
+            if (U.tagOf(it, "ss_lobby") != null || U.tagOf(it, "ss_cos") != null) p.getInventory().setItem(i, null);
+            else if (U.tagOf(it, "ss_key") != null) { keepKeys.add(it); p.getInventory().setItem(i, null); }
+            else if (it.getType() == Material.TRIPWIRE_HOOK && it.hasItemMeta() && it.getItemMeta().hasDisplayName() && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName()).contains("klíč")) { keepKeys.add(it); p.getInventory().setItem(i, null); } }
+        if (!keepKeys.isEmpty()) { byte[] old = pdc.get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY); var all = new java.util.ArrayList<ItemStack>(keepKeys);
+            try { if (old != null) all.addAll(java.util.Arrays.asList(ItemStack.deserializeItemsFromBytes(old))); } catch (Exception ignored) { }
+            pdc.set(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(all)); }
+        if (U.tagOf(p.getItemOnCursor(), "ss_lobby") != null || U.tagOf(p.getItemOnCursor(), "ss_cos") != null) p.setItemOnCursor(null);
+    }
     private void load(Player p) {
         if (System.getProperty("ssdebug") != null) { byte[] dbg = p.getPersistentDataContainer().get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY); String c = "null"; try { if (dbg != null) c = java.util.Arrays.stream(ItemStack.deserializeItemsFromBytes(dbg)).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList().toString(); } catch (Exception ex) { c = ex.toString(); } pl.getLogger().info("SVDBG load " + p.getName() + " sv_inv=" + c); }
         var pdc = p.getPersistentDataContainer();
@@ -278,13 +292,7 @@ public final class SvSurvival implements Listener {
         byte[] ec = pdc.get(U.key("sv_ec"), PersistentDataType.BYTE_ARRAY);
         try { if (inv != null) p.getInventory().setContents(ItemStack.deserializeItemsFromBytes(inv)); if (ec != null) p.getEnderChest().setContents(ItemStack.deserializeItemsFromBytes(ec)); } catch (Exception ignored) { }
         // úklid: lobby věci (menu, klíče od beden) v survivalu nemají co dělat; klíče se jen uschovají a vrátí se v lobby
-        var keepKeys = new java.util.ArrayList<ItemStack>();
-        for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it == null) continue;
-            if (U.tagOf(it, "ss_lobby") != null) p.getInventory().setItem(i, null);
-            else if (it.getType() == Material.TRIPWIRE_HOOK && it.hasItemMeta() && it.getItemMeta().hasDisplayName() && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName()).contains("klíč")) { keepKeys.add(it); p.getInventory().setItem(i, null); } }
-        if (!keepKeys.isEmpty()) { byte[] old = pdc.get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY); var all = new java.util.ArrayList<ItemStack>(keepKeys);
-            try { if (old != null) all.addAll(java.util.Arrays.asList(ItemStack.deserializeItemsFromBytes(old))); } catch (Exception ignored) { }
-            pdc.set(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(all)); }
+        stripLobby(p);
         p.setGameMode(GameMode.SURVIVAL); if (life == null || !life.isPicking(p)) { p.setAllowFlight(false); p.setFlying(false); }
         p.setHealth(Math.max(1, Math.min(20, pdc.getOrDefault(U.key("sv_hp"), PersistentDataType.DOUBLE, 20.0))));
         p.setFoodLevel(pdc.getOrDefault(U.key("sv_food"), PersistentDataType.INTEGER, 20));
