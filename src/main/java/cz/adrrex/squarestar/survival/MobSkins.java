@@ -212,7 +212,8 @@ public class MobSkins implements org.bukkit.event.Listener {
         Live l = new Live(m, ps);
         for (Part p : ps) {
             ItemStack it = new ItemStack(org.bukkit.Material.PAPER); var meta = it.getItemMeta(); meta.setItemModel(new NamespacedKey("squarestar", "mob_" + p.mob() + "_" + p.name().toLowerCase(java.util.Locale.ROOT))); it.setItemMeta(meta);
-            ItemDisplay d = m.getWorld().spawn(m.getLocation(), ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.setTeleportDuration(2); e.setInterpolationDuration(2);
+            var sl = m.getLocation(); sl.setYaw(0); sl.setPitch(0);
+            ItemDisplay d = m.getWorld().spawn(sl, ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.setTeleportDuration(2); e.setInterpolationDuration(2);
                 e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setViewRange(1.2f); e.addScoreboardTag("sv_skinpart");
                 if (p.name().equals("lamp")) e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); });   // lampa na helmě svítí
             l.d.add(d);
@@ -282,7 +283,7 @@ public class MobSkins implements org.bukkit.event.Listener {
             off.mul(scale / 2f / 16f);
             Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br);
             new Quaternionf().rotateY(th).transform(off);
-            if (!first) d.teleport(loc);
+            if (!first) { var dl = loc.clone(); dl.setYaw(0); dl.setPitch(0); d.teleport(dl); }   // natočení dělá jen transformace (jinak by se otočil dvakrát)
             d.setInterpolationDelay(0); d.setInterpolationDuration(2);
             d.setTransformation(new org.bukkit.util.Transformation(off, q, new Vector3f(scale, scale, scale), new Quaternionf()));
         }
