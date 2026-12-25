@@ -355,13 +355,15 @@ public final class Intro implements Listener {
         for (Player o : Bukkit.getOnlinePlayers()) if (o != p) { p.hidePlayer(pl, o); o.hidePlayer(pl, p); }
         p.stopSound(SoundCategory.RECORDS); p.stopSound(SoundCategory.MUSIC);
         pl.film.start(p);
-        Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline() && films.containsKey(p.getUniqueId())) p.playSound(p, "squarestar:intro.film", SoundCategory.MASTER, 1f, 1f); }, 4);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline() && films.containsKey(p.getUniqueId())) { p.playSound(p, "squarestar:intro.film", SoundCategory.MASTER, 0.9f, 1f);
+            p.playSound(p, Sound.MUSIC_DISC_CREATOR_MUSIC_BOX, SoundCategory.MASTER, 1f, 1f); } }, 4);   // AdrrexStudio: hrací skříňka (Creator)
         Object[] st = {before, inv, null, Boolean.FALSE};
         int every = Math.max(1, 20 / pl.film.fps());
         BukkitRunnable r = new BukkitRunnable() { int t = 0, after = 0;
             @Override public void run() {
                 if (!p.isOnline()) { cancel(); return; }
                 Location seat = pl.film.seat(); if (p.getLocation().distanceSquared(seat) > 0.05) { seat.setYaw(p.getLocation().getYaw()); seat.setPitch(p.getLocation().getPitch()); p.teleport(seat); }
+                if (t == 96) { p.stopSound(Sound.MUSIC_DISC_CREATOR_MUSIC_BOX); p.playSound(p, Sound.MUSIC_DISC_CREATOR, SoundCategory.MASTER, 1f, 1f); }   // jeskyně: plná Creator
                 if (t++ % every != 0) return;
                 if (!pl.film.step(p)) {
                     st[3] = Boolean.TRUE;
@@ -377,7 +379,7 @@ public final class Intro implements Listener {
         Object[] st = films.remove(p.getUniqueId()); if (st == null) return;
         if (st[2] instanceof BukkitRunnable r) try { r.cancel(); } catch (IllegalStateException ignored) { }
         pl.film.stop(p);
-        p.stopSound("squarestar:intro.film");
+        p.stopSound("squarestar:intro.film"); p.stopSound(Sound.MUSIC_DISC_CREATOR); p.stopSound(Sound.MUSIC_DISC_CREATOR_MUSIC_BOX);
         p.getInventory().setContents((org.bukkit.inventory.ItemStack[]) st[1]);
         p.getPersistentDataContainer().remove(U.key("scene_inv"));
         p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY); p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
