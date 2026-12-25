@@ -238,7 +238,7 @@ public class MobSkins implements org.bukkit.event.Listener {
         l.last = l.mob.getLocation(); double sp = Math.min(1, Math.max(Math.hypot(v.getX(), v.getZ()), mv) * 8);   // i NPC posouvané teleportem (golemové)
         l.phase += (float) (0.12 + sp * 0.6);
         float amp = (float) (sp * 1.05), sw = (float) Math.sin(l.phase) * amp;   // výrazný švih jako v trailerech
-        float body = (float) Math.toRadians(l.mob instanceof org.bukkit.entity.Mob mb && !mb.hasAI() || l.mob instanceof org.bukkit.entity.Mannequin ? l.mob.getLocation().getYaw() : l.mob.getBodyYaw()), th = -body;   // NPC bez AI: tělo podle natočení   // model zobrazený jako předmět je otočený o 180°
+        float body = (float) Math.toRadians(l.mob instanceof org.bukkit.entity.Mob mb && !mb.hasAI() || l.mob instanceof org.bukkit.entity.Mannequin ? l.mob.getLocation().getYaw() : l.mob.getBodyYaw()), th = (float) Math.PI - body;   // model kouká do -z, Minecraft yaw 0 = +z   // NPC bez AI: tělo podle natočení   // model zobrazený jako předmět je otočený o 180°
         var loc = l.mob.getLocation(); float headYaw = (float) Math.toRadians(loc.getYaw()) - body, headPitch = (float) Math.toRadians(loc.getPitch());
         while (headYaw > Math.PI) headYaw -= (float) (2 * Math.PI); while (headYaw < -Math.PI) headYaw += (float) (2 * Math.PI);
         headYaw = Math.max(-1.2f, Math.min(1.2f, headYaw));
@@ -281,7 +281,7 @@ public class MobSkins implements org.bukkit.event.Listener {
             if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;
             if (p.swing() == 8) off.y += (float) Math.sin(t * 0.1) * 1.2f;   // vykřičník se vznáší   // nohy stojí, tělo dýchá
             off.mul(scale / 2f / 16f);
-            Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br);
+            Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br).rotateY((float) Math.PI);   // ItemDisplay každý díl otočí o 180° kolem jeho středu -> vyrušit
             new Quaternionf().rotateY(th).transform(off);
             if (!first) { var dl = loc.clone(); dl.setYaw(0); dl.setPitch(0); d.teleport(dl); }   // natočení dělá jen transformace (jinak by se otočil dvakrát)
             d.setInterpolationDelay(0); d.setInterpolationDuration(2);
