@@ -55,6 +55,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
             case "qc" -> { if (!admin(s) || !(s instanceof Player qp) || pl.survival == null) return true;
                 pl.survival.quests.spawn(qp.getLocation().add(qp.getLocation().getDirection().setY(0).normalize().multiply(3))); return true; }
+            case "chram" -> { if (!admin(s)) return true; Player cp = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : (s instanceof Player sp ? sp : null); if (cp == null || pl.survival == null || pl.survival.temple == null) return true;
+                org.bukkit.Location tl = pl.survival.temple.build(cp.getWorld(), cp.getLocation().getBlockX() + 14, cp.getLocation().getBlockZ());
+                ChatFree.send(s, U.tc(s, "&aChrám postaven na " + tl.getBlockX() + " " + tl.getBlockY() + " " + tl.getBlockZ())); }
             case "bypass" -> { if (!admin(s) || !(s instanceof Player bp)) return true;
                 boolean on = !cz.adrrex.squarestar.survival.SvLife.BYPASS.remove(bp.getUniqueId()); if (on) cz.adrrex.squarestar.survival.SvLife.BYPASS.add(bp.getUniqueId());
                 U.msg(bp, on ? "&e🛡 Bypass ochran ZAPNUT &7– můžeš do cizích rezidencí a hrobů. Vypni: /ss bypass" : "&a🛡 Bypass VYPNUT &7– platí pro tebe stejná pravidla jako pro ostatní."); return true; }
