@@ -36,17 +36,30 @@ public final class SvZones implements Listener {
     private final Random rnd = new Random();
     private final Map<UUID, Long> cool = new HashMap<>();
     private static final Map<EntityType, String> MHF = new HashMap<>();
+    private static final Map<EntityType, String> CZ = new HashMap<>();
     static {
         String[][] a = {{"PIG", "MHF_Pig"}, {"COW", "MHF_Cow"}, {"SHEEP", "MHF_Sheep"}, {"CHICKEN", "MHF_Chicken"}, {"VILLAGER", "MHF_Villager"}, {"SPIDER", "MHF_Spider"},
                 {"CAVE_SPIDER", "MHF_CaveSpider"}, {"ENDERMAN", "MHF_Enderman"}, {"SLIME", "MHF_Slime"}, {"BLAZE", "MHF_Blaze"}, {"GHAST", "MHF_Ghast"}, {"IRON_GOLEM", "MHF_Golem"},
                 {"SQUID", "MHF_Squid"}, {"OCELOT", "MHF_Ocelot"}, {"MAGMA_CUBE", "MHF_LavaSlime"}, {"MOOSHROOM", "MHF_MushroomCow"}, {"ZOMBIFIED_PIGLIN", "MHF_PigZombie"}};
         for (String[] x : a) try { MHF.put(EntityType.valueOf(x[0]), x[1]); } catch (IllegalArgumentException ignored) {}
+        String[][] n = {{"PIG", "prasete"}, {"COW", "krávy"}, {"SHEEP", "ovce"}, {"CHICKEN", "slepice"}, {"VILLAGER", "vesničana"}, {"SPIDER", "pavouka"},
+                {"CAVE_SPIDER", "jeskynního pavouka"}, {"ENDERMAN", "Endermana"}, {"SLIME", "slizu"}, {"BLAZE", "Blaze"}, {"GHAST", "Ghasta"}, {"IRON_GOLEM", "železného golema"},
+                {"SQUID", "chobotnice"}, {"OCELOT", "ocelota"}, {"MAGMA_CUBE", "magmové kostky"}, {"MOOSHROOM", "houbové krávy"}, {"ZOMBIFIED_PIGLIN", "zombie piglina"}};
+        for (String[] x : n) try { CZ.put(EntityType.valueOf(x[0]), x[1]); } catch (IllegalArgumentException ignored) {}
+    }
+    /** profily s texturou (načtené z Mojangu při startu), jinak by hlava byla jen Steve */
+    private static final Map<EntityType, com.destroystokyo.paper.profile.PlayerProfile> HEADS = new java.util.concurrent.ConcurrentHashMap<>();
+    private void loadHeads() {
+        Bukkit.getScheduler().runTaskAsynchronously(pl, () -> MHF.forEach((t, o) -> {
+            try { var pr = Bukkit.createProfile(o); if (pr.complete(true) && pr.hasTextures()) HEADS.put(t, pr); } catch (Throwable ignored) {}
+        }));
     }
 
     SvZones(SquareStar pl, SvSurvival sv, SvExtras ex) { skins = new MobSkins(pl);
         this.pl = pl; this.sv = sv; this.ex = ex;
         Bukkit.getPluginManager().registerEvents(this, pl);
         Bukkit.getScheduler().runTaskTimer(pl, this::fx, 40, 8);
+        loadHeads();
     }
 
     /** obří hranice světa; PvP zóna je pruh x &gt; PVP_X (třetina šířky) */
@@ -146,10 +159,27 @@ public final class SvZones implements Listener {
         if (t == EntityType.ZOMBIE || t == EntityType.SKELETON || t == EntityType.WITHER_SKELETON || t == EntityType.CREEPER || t == EntityType.PIGLIN) return;   // ty padají i ve vanille
         ItemStack h = new ItemStack(Material.PLAYER_HEAD); SkullMeta m = (SkullMeta) h.getItemMeta();
         if (v instanceof Player p) { m.setPlayerProfile(p.getPlayerProfile()); m.displayName(U.c("&e☠ Hlava hráče " + p.getName())); }
-        else { String o = MHF.get(t); if (o == null) return;
-            m.setPlayerProfile(Bukkit.createProfile(UUID.nameUUIDFromBytes(("OfflinePlayer:" + o).getBytes()), o)); m.displayName(U.c("&e☠ Hlava: " + t.name().toLowerCase().replace('_', ' '))); }
+        else { var pr = HEADS.get(t); if (pr == null) return;
+            m.setPlayerProfile(pr); m.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, t.name().toLowerCase().replace('_', ' ')))); }
         h.setItemMeta(m); e.getDrops().add(h);
     }
+
+    /** opraví staré hlavy „Hlava: cow“ (bez textury) na hlavy s texturou a českým názvem */
+    private void fixHeads(org.bukkit.inventory.Inventory inv) {
+        if (HEADS.isEmpty()) return;
+        for (ItemStack it : inv.getContents()) {
+            if (it == null || it.getType() != Material.PLAYER_HEAD || !it.hasItemMeta()) continue;
+            SkullMeta m = (SkullMeta) it.getItemMeta(); if (!m.hasDisplayName()) continue;
+            String dn = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(m.displayName());
+            if (!dn.startsWith("☠ Hlava: ")) continue;
+            String id = dn.substring(9).trim().toUpperCase().replace(' ', '_');
+            EntityType t; try { t = EntityType.valueOf(id); } catch (IllegalArgumentException ex2) { continue; }
+            var pr = HEADS.get(t); if (pr == null) continue;
+            m.setPlayerProfile(pr); m.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, id.toLowerCase()))); it.setItemMeta(m);
+        }
+    }
+    @EventHandler public void fixJoin(org.bukkit.event.player.PlayerJoinEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> { fixHeads(e.getPlayer().getInventory()); fixHeads(e.getPlayer().getEnderChest()); }, 60); }
+    @EventHandler public void fixOpen(org.bukkit.event.inventory.InventoryOpenEvent e) { fixHeads(e.getInventory()); fixHeads(e.getPlayer().getInventory()); }
 
     // ---------------- elitní moby a boss ----------------
     @EventHandler public void spawn(CreatureSpawnEvent e) {
