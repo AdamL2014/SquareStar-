@@ -55,6 +55,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
             case "qc" -> { if (!admin(s) || !(s instanceof Player qp) || pl.survival == null) return true;
                 pl.survival.quests.spawn(qp.getLocation().add(qp.getLocation().getDirection().setY(0).normalize().multiply(3))); return true; }
+            case "bypass" -> { if (!admin(s) || !(s instanceof Player bp)) return true;
+                boolean on = !cz.adrrex.squarestar.survival.SvLife.BYPASS.remove(bp.getUniqueId()); if (on) cz.adrrex.squarestar.survival.SvLife.BYPASS.add(bp.getUniqueId());
+                U.msg(bp, on ? "&e🛡 Bypass ochran ZAPNUT &7– můžeš do cizích rezidencí a hrobů. Vypni: /ss bypass" : "&a🛡 Bypass VYPNUT &7– platí pro tebe stejná pravidla jako pro ostatní."); return true; }
             case "obnovit", "restore" -> { if (!admin(s)) return true;
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null; if (t == null) { ChatFree.send(s, U.tc(s, "&e/ss obnovit <hráč> [číslo zálohy, 1 = nejnovější, 0 = seznam]")); return true; }
                 ChatFree.send(s, U.tc(s, pl.survival.restore(t, a.length > 2 ? Integer.parseInt(a[2]) : 1))); return true; }

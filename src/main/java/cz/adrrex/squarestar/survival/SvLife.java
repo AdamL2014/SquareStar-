@@ -410,8 +410,11 @@ public final class SvLife implements Listener {
     }
 
     // ---------------- ochrana ----------------
+    /** admini (op) obcházejí ochranu jen po zapnutí /ss bypass – jinak platí pravidla i pro ně */
+    public static final java.util.Set<java.util.UUID> BYPASS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static boolean bypass(Player p) { return p.isOp() && BYPASS.contains(p.getUniqueId()); }
     private boolean block(Player p, Location l) {
-        if (p.isOp() || !SvSurvival.SURV.equals(l.getWorld().getName())) return false;
+        if (bypass(p) || !SvSurvival.SURV.equals(l.getWorld().getName())) return false;
         if (denied(p, l)) { U.bar(p, t(p, "&c🏡 Tohle je cizí rezidence.", "&c🏡 This is someone else's residence.")); return true; }
         return false;
     }
@@ -487,7 +490,7 @@ public final class SvLife implements Listener {
         int cx = e.getTo().getBlockX() >> 4, cz = e.getTo().getBlockZ() >> 4;
         if (e.getFrom().getBlockX() >> 4 == cx && e.getFrom().getBlockZ() >> 4 == cz) return;
         Player p = e.getPlayer(); Plot pt = plotAt(e.getTo());
-        if (pt != null && pt.banned.contains(p.getUniqueId()) && !p.isOp()) {   // zabanovaný dovnitř nesmí
+        if (pt != null && pt.banned.contains(p.getUniqueId()) && !bypass(p)) {   // zabanovaný dovnitř nesmí
             e.setTo(e.getFrom()); U.bar(p, t(p, "&c⛔ Majitel ti zakázal vstup do této rezidence.", "&c⛔ The owner banned you from this residence.")); return; }
         if (pt != null) U.bar(p, t(p, "&6🏡 Rezidence &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")", "&6🏡 Residence of &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")"));
         else if (buyable(p, cx, cz) == null) { Plot m = plots.get(p.getUniqueId()); int pr = price(m);

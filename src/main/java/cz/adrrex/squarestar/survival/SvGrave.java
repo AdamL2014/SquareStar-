@@ -78,11 +78,11 @@ public class SvGrave implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void open(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         UUID o = owner(e.getClickedBlock()); if (o == null) return;
-        if (!o.equals(e.getPlayer().getUniqueId()) && !e.getPlayer().isOp()) { e.setCancelled(true); U.bar(e.getPlayer(), "&c☠ Tohle je cizí hrob."); }
+        if (!o.equals(e.getPlayer().getUniqueId()) && !SvLife.bypass(e.getPlayer())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c☠ Tohle je cizí hrob."); }
     }
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void brk(BlockBreakEvent e) {
         UUID o = owner(e.getBlock()); if (o == null) return;
-        if (!o.equals(e.getPlayer().getUniqueId()) && !e.getPlayer().isOp()) { e.setCancelled(true); U.bar(e.getPlayer(), "&c☠ Cizí hrob nejde rozbít."); }
+        if (!o.equals(e.getPlayer().getUniqueId()) && !SvLife.bypass(e.getPlayer())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c☠ Cizí hrob nejde rozbít."); }
     }
     @EventHandler public void boom(EntityExplodeEvent e) { e.blockList().removeIf(b -> owner(b) != null); }
 }
