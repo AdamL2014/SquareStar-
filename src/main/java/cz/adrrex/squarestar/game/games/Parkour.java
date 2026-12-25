@@ -316,6 +316,12 @@ public final class Parkour extends Game {
         }
     }
 
+    /** neviditelné světlo nad plošinou – ve tmě (i se shadery) je vidět, kam skočit */
+    private void glow(Plat pt) {
+        Block l = w.getBlockAt(ox + (pt.x1 + pt.x2) / 2, oy + pt.y + 2, oz + (pt.z1 + pt.z2) / 2);
+        if (!l.getType().isAir()) return;
+        l.setBlockData(org.bukkit.Bukkit.createBlockData("minecraft:light[level=12]"), false); markPlaced(l);
+    }
     /** animace: plošina vyjede z propasti, pak se z ní stanou skutečné bloky */
     private void reveal(Plat pt, boolean instant) {
         int wd = pt.x2 - pt.x1 + 1, dp = pt.z2 - pt.z1 + 1;
@@ -325,6 +331,7 @@ public final class Parkour extends Game {
                 Block bl = w.getBlockAt(ox + x, oy + pt.y, oz + z);
                 if (bl.getType().isAir()) { bl.setType(pt.m, false); markPlaced(bl); }
             }
+            glow(pt);
             for (Ride r : rides) if (!r.spawned && Math.abs(r.x - (pt.x1 + pt.x2) / 2.0) < 1.5 && Math.abs(r.y - pt.y) < 1 && r.z0 - (pt.z2) < 4.5 && r.z0 > pt.z2) spawnRide(r);
             return;
         }
@@ -346,6 +353,7 @@ public final class Parkour extends Game {
                 Block bl = w.getBlockAt(ox + x, oy + pt.y, oz + z);
                 if (bl.getType().isAir()) { bl.setType(pt.m, false); markPlaced(bl); }
             }
+            glow(pt);
             if (d.isValid()) d.remove();
         }, 21);
         // vznášedlo patřící k této plošině se objeví spolu s ní
