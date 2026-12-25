@@ -44,21 +44,81 @@ public class SvGrave implements Listener {
         if (!kept.isEmpty()) keep.put(p.getUniqueId(), kept);
         if (grave.isEmpty()) return;
         Location at = spot(p.getLocation());
-        Block b1 = at.getBlock(), b2 = b1.getRelative(1, 0, 0);
-        b1.setType(Material.CHEST, false);
-        List<Block> chests = new ArrayList<>(List.of(b1));
-        if (grave.size() > 27) { b2.setType(Material.CHEST, false); chests.add(b2); }
-        int i = 0;
-        for (Block b : chests) { if (!(b.getState() instanceof Chest c)) continue;
-            c.getPersistentDataContainer().set(U.key("grave_owner"), PersistentDataType.STRING, p.getUniqueId().toString());
-            c.customName(U.c("&8☠ Hrob " + p.getName())); c.update();
-            var inv = ((Chest) b.getState()).getBlockInventory();
-            for (int s = 0; s < 27 && i < grave.size(); s++, i++) inv.setItem(s, grave.get(i)); }
-        for (; i < grave.size(); i++) at.getWorld().dropItemNaturally(at, grave.get(i));   // víc než 54 stacků (nemělo by nastat)
-        Block sign = b1.getRelative(0, 1, 0); if (sign.getType().isAir()) { sign.setType(Material.OAK_SIGN, false);
-            if (sign.getState() instanceof Sign s) { var f = s.getSide(Side.FRONT); f.line(0, U.c("&4☠ HROB")); f.line(1, net.kyori.adventure.text.Component.text(p.getName())); f.line(2, U.c("&7jen pro majitele")); s.update(); } }
+        int over = spawnGrave(at, p, grave);
+        for (int k = grave.size() - over; k < grave.size(); k++) at.getWorld().dropItemNaturally(at, grave.get(k));
         U.msg(p, "&c☠ Umřel jsi. &7Tvoje věci jsou v &fhrobu &7na &f" + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + "&7. Batoh a výchozí věci máš u sebe.");
         pl.getLogger().info("Hrob " + p.getName() + " na " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + " (" + grave.size() + " stacku)");
+    }
+    // ---------------- vlastní hrob (náhrobek z displayů + velká truhla 54 slotů) ----------------
+    private static final org.bukkit.NamespacedKey GID = U.key("grave_id"), GOWN = U.key("grave_owner"), GITEMS = U.key("grave_items"), GNAME = U.key("grave_name");
+    static final class GraveView implements org.bukkit.inventory.InventoryHolder { org.bukkit.inventory.Inventory inv; org.bukkit.entity.Interaction box;
+        @Override public @org.jetbrains.annotations.NotNull org.bukkit.inventory.Inventory getInventory() { return inv; } }
+    /** postaví náhrobek, vrátí počet věcí, které se nevešly */
+    private int spawnGrave(Location at, Player p, List<ItemStack> items) {
+        World w = at.getWorld(); String id = UUID.randomUUID().toString();
+        Location c = at.getBlock().getLocation().add(0.5, 0, 0.5); c.setYaw(Math.round(p.getLocation().getYaw() / 90f) * 90f + 180f); c.setPitch(0);
+        float yaw = c.getYaw();
+        // hlína (hrob)
+        blk(w, c, yaw, Material.COARSE_DIRT, -0.45f, 0f, -0.15f, 0.9f, 0.18f, 1.5f, id);
+        blk(w, c, yaw, Material.PODZOL, -0.4f, 0.12f, -0.1f, 0.8f, 0.1f, 1.4f, id);
+        // náhrobní kámen
+        blk(w, c, yaw, Material.STONE_BRICKS, -0.5f, 0f, -0.75f, 1f, 0.2f, 0.4f, id);
+        blk(w, c, yaw, Material.POLISHED_ANDESITE, -0.38f, 0.2f, -0.68f, 0.76f, 1.05f, 0.22f, id);
+        blk(w, c, yaw, Material.CHISELED_STONE_BRICKS, -0.3f, 1.25f, -0.66f, 0.6f, 0.22f, 0.18f, id);
+        blk(w, c, yaw, Material.MOSSY_COBBLESTONE, -0.38f, 0.2f, -0.69f, 0.2f, 0.35f, 0.24f, id);
+        // kříž
+        blk(w, c, yaw, Material.DARK_OAK_PLANKS, -0.05f, 1.47f, -0.62f, 0.1f, 0.42f, 0.1f, id);
+        blk(w, c, yaw, Material.DARK_OAK_PLANKS, -0.17f, 1.68f, -0.62f, 0.34f, 0.09f, 0.1f, id);
+        // lebka a svíčka
+        w.spawn(c.clone().add(rot(yaw, 0.18, 0.36)).add(0, 0.42, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(new ItemStack(Material.SKELETON_SKULL));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f((float) Math.toRadians(-yaw + 20), 0, 1, 0), new org.joml.Vector3f(0.42f), new org.joml.AxisAngle4f()));
+            d.getPersistentDataContainer().set(GID, PersistentDataType.STRING, id); });
+        w.spawn(c.clone().add(rot(yaw, -0.22, 0.45)).add(0, 0.3, 0), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(new ItemStack(Material.CANDLE));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f(), new org.joml.Vector3f(0.45f), new org.joml.AxisAngle4f()));
+            d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); d.getPersistentDataContainer().set(GID, PersistentDataType.STRING, id); });
+        // nápis
+        w.spawn(c.clone().add(0, 2.15, 0), org.bukkit.entity.TextDisplay.class, t -> { t.text(U.c("&4☠ &f" + p.getName() + "\n&7" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d. M. yyyy"))));
+            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); t.setBackgroundColor(org.bukkit.Color.fromARGB(110, 0, 0, 0)); t.setShadowed(true);
+            t.getPersistentDataContainer().set(GID, PersistentDataType.STRING, id); });
+        // klikací box s obsahem
+        int n = Math.min(54, items.size());
+        ItemStack[] arr = new ItemStack[54]; for (int k = 0; k < n; k++) arr[k] = items.get(k);
+        w.spawn(c.clone().add(0, 0, 0), org.bukkit.entity.Interaction.class, it -> { it.setInteractionWidth(1.1f); it.setInteractionHeight(1.9f); it.setResponsive(true);
+            var d = it.getPersistentDataContainer(); d.set(GID, PersistentDataType.STRING, id); d.set(GOWN, PersistentDataType.STRING, p.getUniqueId().toString());
+            d.set(GNAME, PersistentDataType.STRING, p.getName()); d.set(GITEMS, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(arr)); });
+        w.spawnParticle(org.bukkit.Particle.SOUL, c.clone().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.02);
+        w.playSound(c, org.bukkit.Sound.PARTICLE_SOUL_ESCAPE, 1f, 0.8f);
+        return items.size() - n;
+    }
+    private static org.bukkit.util.Vector rot(float yaw, double x, double z) { double a = Math.toRadians(yaw); return new org.bukkit.util.Vector(x * Math.cos(a) - z * Math.sin(a), 0, x * Math.sin(a) + z * Math.cos(a)); }
+    private static void blk(World w, Location c, float yaw, Material m, float x, float y, float z, float sx, float sy, float sz, String id) {
+        w.spawn(c, org.bukkit.entity.BlockDisplay.class, d -> { d.setBlock(m.createBlockData());
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(x, y, z), new org.joml.AxisAngle4f(), new org.joml.Vector3f(sx, sy, sz), new org.joml.AxisAngle4f()));
+            d.setRotation(yaw, 0); d.getPersistentDataContainer().set(GID, PersistentDataType.STRING, id); d.setPersistent(true); });
+    }
+    @EventHandler(priority = EventPriority.HIGH) public void openGrave(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof org.bukkit.entity.Interaction box) || !box.getPersistentDataContainer().has(GITEMS)) return;
+        e.setCancelled(true); Player p = e.getPlayer(); var d = box.getPersistentDataContainer();
+        String own = d.get(GOWN, PersistentDataType.STRING);
+        if (!p.getUniqueId().toString().equals(own) && !SvLife.bypass(p)) { U.bar(p, "&c☠ Tohle je cizí hrob."); p.playSound(p, org.bukkit.Sound.BLOCK_CHEST_LOCKED, 1f, 1f); return; }
+        GraveView v = new GraveView(); v.box = box;
+        v.inv = Bukkit.createInventory(v, 54, U.c("&4☠ &8Hrob – " + d.getOrDefault(GNAME, PersistentDataType.STRING, "?")));
+        try { v.inv.setContents(ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))); } catch (Exception ignored) { }
+        p.openInventory(v.inv); p.playSound(box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.7f);
+    }
+    @EventHandler public void closeGrave(org.bukkit.event.inventory.InventoryCloseEvent e) {
+        if (!(e.getInventory().getHolder() instanceof GraveView v) || !v.box.isValid()) return;
+        ItemStack[] c = v.inv.getContents(); boolean empty = true; for (ItemStack it : c) if (it != null && !it.getType().isAir()) { empty = false; break; }
+        if (empty) removeGrave(v.box);
+        else v.box.getPersistentDataContainer().set(GITEMS, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(c));
+        e.getPlayer().getWorld().playSound(v.box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_CLOSE, 1f, 0.7f);
+    }
+    private static void removeGrave(org.bukkit.entity.Interaction box) {
+        String id = box.getPersistentDataContainer().get(GID, PersistentDataType.STRING);
+        box.getWorld().spawnParticle(org.bukkit.Particle.SOUL, box.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.04);
+        box.getWorld().playSound(box.getLocation(), org.bukkit.Sound.PARTICLE_SOUL_ESCAPE, 1f, 1.2f);
+        for (var en : box.getLocation().getNearbyEntities(3, 4, 3)) if (id != null && id.equals(en.getPersistentDataContainer().get(GID, PersistentDataType.STRING))) en.remove();
+        box.remove();
     }
     /** místo pro hrob: kde umřel; ve voidu / lávě / ve vzduchu nad nicotou na nejvyšší pevný blok */
     private static Location spot(Location l) {
