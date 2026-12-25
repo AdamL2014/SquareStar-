@@ -69,7 +69,8 @@ public class Graphics implements Listener, CommandExecutor {
         Gui g = new Gui(); g.inv = Bukkit.createInventory(g, 27, U.c("&8🎨 Vyber si grafiku"));
         boolean r = real(p);
         g.inv.setItem(11, item(Material.GRASS_BLOCK, (!r ? "&a✔ " : "&f") + "Minecraft", "&7Normální vzhled hry", "&7Nejvíc FPS"));
-        g.inv.setItem(15, item(Material.RED_SANDSTONE, (r ? "&a✔ " : "&6") + "Realistická SquareStar", "&7Mlha, tmavé doly, teplé světlo,", "&7lampa na helmě, hustší déšť"));
+        g.inv.setItem(15, item(Material.RED_SANDSTONE, (r ? "&a✔ " : "&6") + "Realistická SquareStar", "&7Mlha, tmavé doly, teplé světlo,", "&7lampa na helmě, hustší déšť", "",
+                "&b💡 Ještě hezčí grafika?", "&7Nainstaluj si &fSodium &7+ &fIris", "&7a shader (např. &fSolas&7)."));
         g.inv.setItem(22, item(Material.PAPER, "&7Změníš kdykoliv: &e/grafika", "&8Kdyby něco blbě vypadalo, přepni na Minecraft"));
         p.openInventory(g.inv);
     }
@@ -86,6 +87,10 @@ public class Graphics implements Listener, CommandExecutor {
         p.closeInventory(); apply(p); if (!r) clearLamp(p);
         p.playSound(p, Sound.UI_BUTTON_CLICK, 1, 1);
         U.msg(p, r ? "&6🎨 Grafika: &fRealistická SquareStar &7(změna: /grafika)" : "&a🎨 Grafika: &fMinecraft &7(změna: /grafika)");
+        p.sendMessage(U.c("&b💡 Tip: &7pro ještě hezčí grafiku si do Minecraftu nainstaluj &fSodium&7, &fIris &7a shader &f(např. Solas)&7:"));
+        for (String[] l : new String[][]{{"Sodium", "https://modrinth.com/mod/sodium"}, {"Iris Shaders", "https://modrinth.com/mod/iris"}, {"Solas Shader", "https://modrinth.com/shader/solas-shader"}})
+            p.sendMessage(net.kyori.adventure.text.Component.text("  ▶ " + l[0], net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(l[1])));
     }
     @Override public boolean onCommand(CommandSender s, Command c, String l, String[] a) { if (s instanceof Player p) open(p); return true; }
 
