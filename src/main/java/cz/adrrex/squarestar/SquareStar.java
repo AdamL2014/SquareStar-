@@ -86,6 +86,8 @@ public final class SquareStar extends JavaPlugin {
         games = new GameManager(this);
         labProps = new LabProps(this);
         lobby = new Lobby(this);
+        new Ambient(this);
+        new InvSee(this);
         ranks = new Ranks(this);
         redstone = new RedstoneWeek(this);
         skins = new Skins(this); Bukkit.getPluginManager().registerEvents(skins, this);

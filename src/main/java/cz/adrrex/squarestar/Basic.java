@@ -193,7 +193,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
             case "invsee", "ec" -> {
                 Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
                 if (p == null || t == null) { ChatFree.send(s, U.tc(s, "&e/" + n + " <hráč>")); return true; }
-                p.openInventory(n.equals("ec") ? t.getEnderChest() : t.getInventory());
+                if (n.equals("ec")) p.openInventory(t.getEnderChest()); else InvSee.open(p, t);
             }
             case "freeze" -> {
                 Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
