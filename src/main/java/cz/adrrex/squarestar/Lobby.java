@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lobby implements Listener {
     private final SquareStar pl;
     /** zvyš, když se změní stavba lobby – server ji pak sám přestaví */
-    public static final int LOBBY_VER = 81;
+    public static final int LOBBY_VER = 82;
     public static final int Y = 99; // podlaha náměstí
     public Lobby(SquareStar pl) { this.pl = pl; }
 
@@ -544,20 +544,13 @@ public final class Lobby implements Listener {
         for (int x = -5; x <= 5; x++) for (int y = 0; y <= 8; y++) if (Math.abs(x) >= 4 || y >= 7) b.set(cx + x, Y + y, cz - 30, y == 8 || Math.abs(x) == 5 ? Material.CHISELED_POLISHED_BLACKSTONE : Material.POLISHED_BLACKSTONE_BRICKS);
         // diamantová koule (poloměr 3,5) nad podstavcem + prstenec světel
         int sy = Y + 7;
-        b.sphere(cx, sy, hz, 4, q -> { double dd = Math.hypot(Math.hypot(q[0] - cx, q[1] - sy), q[2] - hz); if (dd <= 3.6) b.set(q[0], q[1], q[2], dd > 3.0 ? Material.DIAMOND_BLOCK : Material.LIGHT_BLUE_STAINED_GLASS); });
+        // (koule je teď 3D model v kapsli – LabProps)
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (x * x + z * z <= 9) b.set(cx + x, Y + 1, hz + z, x * x + z * z <= 4 ? Material.POLISHED_DEEPSLATE : Material.QUARTZ_BLOCK);
-        for (int y = 2; y <= 3; y++) b.set(cx, Y + y, hz, Material.END_ROD);
         for (int a = 0; a < 8; a++) { int lx = (int) Math.round(Math.cos(a * Math.PI / 4) * 6), lz = (int) Math.round(Math.sin(a * Math.PI / 4) * 6);
             b.set(cx + lx, Y, hz + lz, Material.SEA_LANTERN); b.set(cx + lx, Y + 1, hz + lz, a % 2 == 0 ? Material.AMETHYST_CLUSTER : Material.END_ROD); }
         // vybavení u stěn
-        for (int k = -3; k <= 3; k++) b.set(cx - 11, Y + 1, hz + k, Material.QUARTZ_SLAB);
-        b.set(cx - 11, Y + 2, hz - 2, Material.BREWING_STAND); b.set(cx - 11, Y + 2, hz, Material.CAULDRON); b.set(cx - 11, Y + 2, hz + 2, Material.BREWING_STAND);
-        b.set(cx - 10, Y + 1, hz - 3, Material.GLASS); b.set(cx - 10, Y + 1, hz + 3, Material.LIME_STAINED_GLASS);
-        for (int k = -3; k <= 3; k++) b.set(cx + 11, Y + 1, hz + k, Material.MOSS_BLOCK);
-        b.set(cx + 11, Y + 2, hz - 2, Material.FLOWERING_AZALEA); b.set(cx + 11, Y + 2, hz, Material.FERN); b.set(cx + 11, Y + 2, hz + 2, Material.BROWN_MUSHROOM); b.set(cx + 10, Y + 1, hz, Material.SCULK_SENSOR);
-        b.set(cx - 7, Y + 1, hz - 9, Material.BEACON); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(cx - 7 + x, Y, hz - 9 + z, Material.IRON_BLOCK);
-        b.set(cx + 7, Y + 1, hz - 9, Material.RESPAWN_ANCHOR); b.set(cx + 5, Y + 1, hz - 10, Material.LIGHTNING_ROD); b.set(cx + 9, Y + 1, hz - 10, Material.LIGHTNING_ROD);
-        for (int[] o : new int[][]{{-9, 7}, {9, 7}, {-4, 10}, {4, 10}}) { b.set(cx + o[0], Y + 1, hz + o[1], Material.CRAFTING_TABLE); b.set(cx + o[0], Y + 2, hz + o[1], Material.LANTERN); }
+        // vybavení (počítače, skříně, stoly, cívky) = 3D modely z LabProps; pod cívky kovové podstavce
+        for (int sx : new int[]{-7, 7}) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) b.set(cx + sx + x, Y, hz - 9 + z, Material.IRON_BLOCK);
         // neonové prstence: skutečná světla (vedle zářících displejů z labDeco)
         var light = org.bukkit.Bukkit.createBlockData("minecraft:light[level=10]");
         for (int k = 0; k < 20; k++) { double th = k * Math.PI / 10; b.set(cx + (int) Math.round(Math.cos(th) * 11.5), Y + 6, hz + (int) Math.round(Math.sin(th) * 11.5), light); }
@@ -859,15 +852,7 @@ public final class Lobby implements Listener {
         pl.mars.spawn(new Location(pl.mars, cx + 0.5, Y + 3.5, LAB_DOOR_Z + 0.5), org.bukkit.entity.ItemDisplay.class, d -> { d.setItemStack(vit); d.setPersistent(false); d.addScoreboardTag("ss_deco");
             d.setBrightness(new org.bukkit.entity.Display.Brightness(13, 13)); d.setViewRange(0.45f);
             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY((float) Math.PI), new org.joml.Vector3f(5f, 5f, 1.25f), new org.joml.Quaternionf())); });
-        // pracovní stanice u stolů (crafting table + monitor + počítač + židle)
-        int[][] desks = {{-9, 7}, {9, 7}, {-4, 10}, {4, 10}};
-        for (int i = 0; i < desks.length; i++) { int tx = cx + desks[i][0], tz = hz + desks[i][1];
-            double fx = cx - tx, fz = hz - tz, len = Math.hypot(fx, fz); fx /= len; fz /= len;   // směr ke středu sálu
-            float yawF = (float) Math.toDegrees(Math.atan2(-fx, fz)) - 180f;
-            deco(new Location(pl.mars, tx + 0.5 - fz * 0.2, Y + 2.0, tz + 0.5 + fx * 0.2), "deco_monitor", 0.8f, yawF, 0.5);
-            deco(new Location(pl.mars, tx + 0.5 + fz * 1.0, Y + 1.0, tz + 0.5 - fx * 1.0), "deco_pc", 0.9f, yawF, 0.5);
-            deco(new Location(pl.mars, tx + 0.5 + fx * 1.6, Y + 1.0, tz + 0.5 + fz * 1.6), "deco_chair", 0.85f, yawF + 180f, 0.5);
-            if (i == 2) deco(new Location(pl.mars, tx + 0.5 - fz * 0.28, Y + 2.0, tz + 0.5 + fx * 0.28), "deco_cake", 0.45f, yawF, 0.5); }
+        if (pl.labProps != null) pl.labProps.build();   // nové vybavení, dveře, kontrola a sekuriťák
     }
     /** vesničané-horníci: v tunelu a jeskyni dolů mlátí krumpáčem do stěny (odlétají kousky kamene) */
     private org.bukkit.scheduler.BukkitTask minerTask; private int minerT;

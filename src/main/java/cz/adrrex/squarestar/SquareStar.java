@@ -37,6 +37,7 @@ public final class SquareStar extends JavaPlugin {
     public Ranks ranks;
     public LobbyFx fx;
     public Cinema cinema;
+    public LabProps labProps;
     public Cosmetics cosmetics;
     public Stats stats;
     public Friends friends;
@@ -83,6 +84,7 @@ public final class SquareStar extends JavaPlugin {
         items = new SpaceItems(this);
         crates = new Crates(this);
         games = new GameManager(this);
+        labProps = new LabProps(this);
         lobby = new Lobby(this);
         ranks = new Ranks(this);
         redstone = new RedstoneWeek(this);

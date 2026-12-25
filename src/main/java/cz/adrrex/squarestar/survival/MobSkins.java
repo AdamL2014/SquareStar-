@@ -161,7 +161,34 @@ public class MobSkins implements org.bukkit.event.Listener {
         P("golem","petalT",-12.20f,35.20f,-31.40f,-12.20f,35.20f,-31.40f,0);
         P("golem","center",-12.20f,35.35f,-31.40f,-12.20f,35.35f,-31.40f,0);
         P("golem","pollen",-12.20f,35.65f,-31.40f,-12.20f,35.65f,-31.40f,0);
+        P("guard","legL",-2.00f,6.00f,0.00f,-2.00f,6.00f,0.00f,0);
+        P("guard","legR",2.00f,6.00f,0.00f,2.00f,6.00f,0.00f,0);
+        P("guard","body",0.00f,18.00f,0.00f,0.00f,18.00f,0.00f,0);
+        P("guard","armL",-6.00f,18.00f,0.00f,-6.00f,24.00f,0.00f,15);
+        P("guard","head",0.00f,28.00f,0.00f,0.00f,24.00f,0.00f,17);
+        P("guard","cap",0.00f,31.50f,0.00f,0.00f,24.00f,0.00f,16);
+        P("guard","visor",0.00f,30.40f,-6.10f,0.00f,24.00f,0.00f,16);
+        P("guard","capbtn",0.00f,33.25f,0.00f,0.00f,24.00f,0.00f,16);
+        P("guard","wire",4.05f,24.00f,1.15f,0.00f,24.00f,0.00f,17);
+        P("guard","radio",-4.80f,15.00f,0.00f,-4.80f,15.00f,0.00f,0);
+        P("guard","ant",-4.90f,17.50f,0.00f,-4.90f,17.50f,0.00f,0);
+        P2("guard","upperR",6.00f,21.00f,0.00f,6.00f,21.00f,0.00f,0,6.00f,24.00f,0.00f,0.350f,0.000f,0.000f);
+        P("guard","elbow",6.00f,18.36f,-2.06f,6.00f,18.36f,-2.06f,0);
+        P2("guard","foreR",6.00f,15.36f,-2.06f,6.00f,18.36f,-2.06f,14,6.00f,18.36f,-2.06f,2.350f,0.000f,0.000f);
+        P("guard","lensL",-2.15f,28.25f,-4.35f,0.00f,24.00f,0.00f,17);
+        P("guard","lensR",2.15f,28.25f,-4.35f,0.00f,24.00f,0.00f,17);
+        P("guard","bridge",0.00f,28.65f,-4.40f,0.00f,24.00f,0.00f,17);
+        P("guard","rimT",0.00f,29.28f,-4.40f,0.00f,24.00f,0.00f,17);
+        P("guard","armGL",-4.17f,28.65f,-2.10f,0.00f,24.00f,0.00f,17);
+        P("guard","armGR",4.17f,28.65f,-2.10f,0.00f,24.00f,0.00f,17);
+        P2("guard","grip",6.00f,22.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
+        P2("guard","guardB",6.00f,25.38f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
+        P2("guard","shaft",6.00f,31.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
+        P2("guard","tip",6.00f,38.08f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
+        P2("guard","side",8.40f,24.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
     }
+    /** sekuriťák si jednou za ~30 s upraví čepici (0..1..0 během 2 s) */
+    private static float capAdj(Live l, float t) { long c = ((long) t + l.mob.getEntityId() * 37L) % 600; if (c >= 40) return 0f; return (float) Math.sin(c / 40.0 * Math.PI); }
     private static final class Live { int fxTick = -1; org.bukkit.Location last; final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
     private final Map<UUID, Live> live = new HashMap<>();
     private final Plugin pl;
@@ -238,6 +265,10 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 11 -> { float c = (float) Math.sin((t + l.mob.getEntityId() * 5) * 0.16);   // kopáč: nabrat a hodit lopatou
                     local.rotateX(c * 0.45f).rotateY((float) Math.max(0, -c) * 0.5f); }
                 case 12 -> local.rotateX((float) Math.sin(t * 2.7) * 0.03f).rotateY((float) Math.cos(t * 3.1) * 0.03f);   // technik: vrták se třese
+                case 14 -> local.rotateX((float) Math.max(0, Math.sin(t * 0.21)) * (t % 160 < 50 ? 0.22f : 0.03f));   // sekuriťák: ťukání obuškem o rameno
+                case 15 -> { float c = capAdj(l, t); local.rotateX(-2.3f * c).rotateZ(0.35f * c).rotateY((float) Math.sin(t * 0.5) * 0.25f * c); }   // levá ruka k čepici
+                case 16 -> { float c = capAdj(l, t); local.rotateY(-headYaw + (float) Math.sin(t * 0.5) * 0.28f * c).rotateX(-headPitch); }   // čepice: točí s ní doleva-doprava
+                case 17 -> { float c = capAdj(l, t); local.rotateY(-headYaw).rotateX(-headPitch - 0.15f * c); }   // hlava se při úpravě skloní
                 case 5 -> local.rotateY(-headYaw).rotateX(-headPitch);
                 case 6 -> local.rotateY(sw * 0.5f).rotateZ((float) Math.max(0, Math.sin(l.phase)) * amp * 0.3f);
                 case 7 -> local.rotateY(-sw * 0.5f).rotateZ((float) Math.max(0, -Math.sin(l.phase)) * amp * 0.3f);
