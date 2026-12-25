@@ -94,7 +94,8 @@ public final class Intro implements Listener {
     private void begin(Player p) {
         if (!p.isOnline() || pl.games.of(p) != null) return;
         if (!pl.getConfig().getBoolean("lobby.intro", true)) { afterIntro(p); return; }
-        if (Ranks.bedrock(p)) play(p); else titleScene(p);   // filmová scéna -> 3D tlačítko Připojit se -> intro
+        if (!Ranks.bedrock(p) && pl.film != null && pl.film.ok()) { film(p); return; }   // filmové intro na plátně z map
+        if (Ranks.bedrock(p)) play(p); else titleScene(p);
     }
 
     public void play(Player p) {
@@ -338,6 +339,62 @@ public final class Intro implements Listener {
         p.setGameMode(sc.before);
         if (start) { p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f); play(p); }
     }
+    // ---------------- filmové intro (AdrrexStudio -> raketa v jeskyni -> logo) ----------------
+    private final Map<UUID, Object[]> films = new HashMap<>();   // {GameMode před, ItemStack[] inv, BukkitRunnable, Boolean konec}
+    private void film(Player p) {
+        endFilm(p, false);
+        pl.film.build();
+        GameMode before = p.getGameMode() == GameMode.SPECTATOR ? GameMode.ADVENTURE : p.getGameMode();
+        restoreBackup(p);
+        var inv = p.getInventory().getContents();
+        p.getPersistentDataContainer().set(U.key("scene_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY, org.bukkit.inventory.ItemStack.serializeItemsAsBytes(java.util.Arrays.asList(inv)));
+        p.getInventory().clear();
+        p.teleport(pl.film.seat());
+        p.setGameMode(GameMode.ADVENTURE); p.setAllowFlight(true); p.setFlying(true); p.setInvulnerable(true);
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY, PotionEffect_INF, 0, false, false, false));
+        for (Player o : Bukkit.getOnlinePlayers()) if (o != p) { p.hidePlayer(pl, o); o.hidePlayer(pl, p); }
+        p.stopSound(SoundCategory.RECORDS); p.stopSound(SoundCategory.MUSIC);
+        pl.film.start(p);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline() && films.containsKey(p.getUniqueId())) p.playSound(p, "squarestar:intro.film", SoundCategory.MASTER, 1f, 1f); }, 4);
+        Object[] st = {before, inv, null, Boolean.FALSE};
+        int every = Math.max(1, 20 / pl.film.fps());
+        BukkitRunnable r = new BukkitRunnable() { int t = 0, after = 0;
+            @Override public void run() {
+                if (!p.isOnline()) { cancel(); return; }
+                Location seat = pl.film.seat(); if (p.getLocation().distanceSquared(seat) > 0.05) { seat.setYaw(p.getLocation().getYaw()); seat.setPitch(p.getLocation().getPitch()); p.teleport(seat); }
+                if (t++ % every != 0) return;
+                if (!pl.film.step(p)) {
+                    st[3] = Boolean.TRUE;
+                    if (after % 10 == 0) U.title(p, "", "&e&l▶ &fKlikni pro připojení");
+                    if (++after > fpsSec(25)) endFilm(p, true);   // nikdo neklikl – pusť ho dál sám
+                }
+            } };
+        st[2] = r; films.put(p.getUniqueId(), st);
+        r.runTaskTimer(pl, 1, 1);
+    }
+    private int fpsSec(int s) { return s * pl.film.fps(); }
+    private void endFilm(Player p, boolean start) {
+        Object[] st = films.remove(p.getUniqueId()); if (st == null) return;
+        if (st[2] instanceof BukkitRunnable r) try { r.cancel(); } catch (IllegalStateException ignored) { }
+        pl.film.stop(p);
+        p.stopSound("squarestar:intro.film");
+        p.getInventory().setContents((org.bukkit.inventory.ItemStack[]) st[1]);
+        p.getPersistentDataContainer().remove(U.key("scene_inv"));
+        p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY); p.setFlying(false); p.setAllowFlight(false); p.setInvulnerable(false);
+        for (Player o : Bukkit.getOnlinePlayers()) if (o != p && !films.containsKey(o.getUniqueId())) { p.showPlayer(pl, o); o.showPlayer(pl, p); }
+        p.clearTitle();
+        if (start) { p.teleport(pl.mars.getSpawnLocation().add(0.5, 0, 0.5)); finish(p, (GameMode) st[0]); }
+        else { p.setGameMode((GameMode) st[0]); if (p.getWorld() == pl.mars) p.teleport(pl.mars.getSpawnLocation().add(0.5, 0, 0.5)); }
+    }
+    private void filmClick(Player p) { Object[] st = films.get(p.getUniqueId()); if (st != null && Boolean.TRUE.equals(st[3])) { p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f); endFilm(p, true); } }
+    @EventHandler public void filmSwing(org.bukkit.event.player.PlayerAnimationEvent e) { filmClick(e.getPlayer()); }
+    @EventHandler public void filmUse(org.bukkit.event.player.PlayerInteractEvent e) { if (films.containsKey(e.getPlayer().getUniqueId())) { e.setCancelled(true); filmClick(e.getPlayer()); } }
+    @EventHandler public void filmEnt(org.bukkit.event.player.PlayerInteractEntityEvent e) { if (films.containsKey(e.getPlayer().getUniqueId())) { e.setCancelled(true); filmClick(e.getPlayer()); } }
+    @EventHandler public void filmDmg(org.bukkit.event.hanging.HangingBreakEvent e) { if (e.getEntity().getScoreboardTags().contains("ss_film")) e.setCancelled(true); }
+    @EventHandler public void filmJoin(org.bukkit.event.player.PlayerJoinEvent e) {   // nově připojený nevidí hráče, co právě koukají na intro
+        for (UUID id : films.keySet()) { Player o = Bukkit.getPlayer(id); if (o != null && o != e.getPlayer()) { o.hidePlayer(pl, e.getPlayer()); e.getPlayer().hidePlayer(pl, o); } }
+    }
+
     /** záloha inventáře z úvodní scény je v datech hráče – přežije restart serveru i pád */
     public void restoreBackup(Player p) {
         byte[] b = p.getPersistentDataContainer().get(U.key("scene_inv"), org.bukkit.persistence.PersistentDataType.BYTE_ARRAY);
@@ -349,13 +406,15 @@ public final class Intro implements Listener {
         } catch (Exception ex) { pl.getLogger().warning("Zaloha inventare " + p.getName() + ": " + ex); }
     }
     /** vypnutí serveru: všem ve scéně vrátit věci hned */
-    public void shutdown() { for (UUID id : new ArrayList<>(scenes.keySet())) { Player p = Bukkit.getPlayer(id); if (p != null) endScene(p, false); } }
+    public void shutdown() { for (UUID id : new ArrayList<>(scenes.keySet())) { Player p = Bukkit.getPlayer(id); if (p != null) endScene(p, false); }
+        for (UUID id : new ArrayList<>(films.keySet())) { Player p = Bukkit.getPlayer(id); if (p != null) endFilm(p, false); } }
     private void sceneClick(Player p) { Scene sc = scenes.get(p.getUniqueId()); if (sc != null && sc.ready && sc.hover) endScene(p, true); }
     @EventHandler public void sceneSwing(org.bukkit.event.player.PlayerAnimationEvent e) { sceneClick(e.getPlayer()); }
     @EventHandler public void sceneUse(org.bukkit.event.player.PlayerInteractEvent e) { if (scenes.containsKey(e.getPlayer().getUniqueId())) { e.setCancelled(true); sceneClick(e.getPlayer()); } }
 
     @EventHandler public void quit(PlayerQuitEvent e) {
         if (scenes.containsKey(e.getPlayer().getUniqueId())) { endScene(e.getPlayer(), false); e.getPlayer().teleport(pl.mars.getSpawnLocation()); }
+        if (films.containsKey(e.getPlayer().getUniqueId())) endFilm(e.getPlayer(), false);
         bars.remove(e.getPlayer().getUniqueId()); musicUntil.remove(e.getPlayer().getUniqueId());
         if (running.containsKey(e.getPlayer().getUniqueId())) {
             stop(e.getPlayer());

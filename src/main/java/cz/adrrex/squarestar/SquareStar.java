@@ -38,6 +38,7 @@ public final class SquareStar extends JavaPlugin {
     public LobbyFx fx;
     public Cinema cinema;
     public LabProps labProps;
+    public IntroFilm film;
     public Cosmetics cosmetics;
     public Stats stats;
     public Friends friends;
@@ -85,6 +86,7 @@ public final class SquareStar extends JavaPlugin {
         crates = new Crates(this);
         games = new GameManager(this);
         labProps = new LabProps(this);
+        film = new IntroFilm(this);
         lobby = new Lobby(this);
         new Ambient(this);
         new AntiCheat(this);
