@@ -85,8 +85,15 @@ public class SvLoot implements Listener {
     @EventHandler public void close(InventoryCloseEvent e) {
         if (e.getInventory().getHolder() instanceof View v) { v.save.run(); if (e.getPlayer() instanceof Player p) p.playSound(p, Sound.BLOCK_CHEST_CLOSE, 0.8f, 1f); }
     }
+    /** násypka pod lootovou truhlou by vanilla loot vygenerovala jen pro jednoho – zakázáno */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void hopper(org.bukkit.event.inventory.InventoryMoveItemEvent e) {
+        if (e.getSource().getHolder(false) instanceof Container c && c instanceof Lootable l && (l.getLootTable() != null || c.getPersistentDataContainer().has(table()))) e.setCancelled(true);
+    }
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void boom(org.bukkit.event.entity.EntityExplodeEvent e) {
+        e.blockList().removeIf(b -> b.getState(false) instanceof Container c && c instanceof Lootable l && (l.getLootTable() != null || c.getPersistentDataContainer().has(table())));
+    }
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void brk(BlockBreakEvent e) {
-        if (!(e.getBlock().getState() instanceof Container c) || !c.getPersistentDataContainer().has(table())) return;
+        if (!(e.getBlock().getState() instanceof Container c) || !(c.getPersistentDataContainer().has(table()) || c instanceof Lootable l0 && l0.getLootTable() != null)) return;
         if (e.getPlayer().isOp() && e.getPlayer().isSneaking()) return;
         e.setCancelled(true); U.bar(e.getPlayer(), "&6✦ Lootová truhla – každý má svůj loot, nejde rozbít.");
     }

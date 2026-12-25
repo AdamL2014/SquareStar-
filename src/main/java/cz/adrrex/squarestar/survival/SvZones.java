@@ -49,6 +49,11 @@ public final class SvZones implements Listener {
     }
     /** profily s texturou (načtené z Mojangu při startu), jinak by hlava byla jen Steve */
     private static final Map<EntityType, com.destroystokyo.paper.profile.PlayerProfile> HEADS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** profil s texturou; když se ji nepodařilo stáhnout, dá jen jméno – klient si skin dohledá sám */
+    private static com.destroystokyo.paper.profile.PlayerProfile headProfile(EntityType t) {
+        var pr = HEADS.get(t); if (pr != null) return pr;
+        String o = MHF.get(t); return o == null ? null : Bukkit.createProfile(null, o);
+    }
     private void loadHeads() {
         Bukkit.getScheduler().runTaskAsynchronously(pl, () -> MHF.forEach((t, o) -> {
             try { var pr = Bukkit.createProfile(o); if (pr.complete(true) && pr.hasTextures()) HEADS.put(t, pr); } catch (Throwable ignored) {}
@@ -159,14 +164,13 @@ public final class SvZones implements Listener {
         if (t == EntityType.ZOMBIE || t == EntityType.SKELETON || t == EntityType.WITHER_SKELETON || t == EntityType.CREEPER || t == EntityType.PIGLIN) return;   // ty padají i ve vanille
         ItemStack h = new ItemStack(Material.PLAYER_HEAD); SkullMeta m = (SkullMeta) h.getItemMeta();
         if (v instanceof Player p) { m.setPlayerProfile(p.getPlayerProfile()); m.displayName(U.c("&e☠ Hlava hráče " + p.getName())); }
-        else { var pr = HEADS.get(t); if (pr == null) return;
+        else { var pr = headProfile(t); if (pr == null) return;
             m.setPlayerProfile(pr); m.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, t.name().toLowerCase().replace('_', ' ')))); }
         h.setItemMeta(m); e.getDrops().add(h);
     }
 
     /** opraví staré hlavy „Hlava: cow“ (bez textury) na hlavy s texturou a českým názvem */
     private void fixHeads(org.bukkit.inventory.Inventory inv) {
-        if (HEADS.isEmpty()) return;
         for (ItemStack it : inv.getContents()) {
             if (it == null || it.getType() != Material.PLAYER_HEAD || !it.hasItemMeta()) continue;
             SkullMeta m = (SkullMeta) it.getItemMeta(); if (!m.hasDisplayName()) continue;
@@ -174,7 +178,7 @@ public final class SvZones implements Listener {
             if (!dn.startsWith("☠ Hlava: ")) continue;
             String id = dn.substring(9).trim().toUpperCase().replace(' ', '_');
             EntityType t; try { t = EntityType.valueOf(id); } catch (IllegalArgumentException ex2) { continue; }
-            var pr = HEADS.get(t); if (pr == null) continue;
+            var pr = headProfile(t); if (pr == null) continue;
             m.setPlayerProfile(pr); m.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, id.toLowerCase()))); it.setItemMeta(m);
         }
     }

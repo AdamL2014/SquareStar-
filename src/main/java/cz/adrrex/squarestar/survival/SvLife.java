@@ -439,6 +439,28 @@ public final class SvLife implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void ignite(BlockIgniteEvent e) { if (plotAt(e.getBlock().getLocation()) != null && (e.getPlayer() == null || denied(e.getPlayer(), e.getBlock().getLocation()))) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void burn(BlockBurnEvent e) { if (plotAt(e.getBlock().getLocation()) != null) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void boom(EntityExplodeEvent e) { e.blockList().removeIf(b -> plotAt(b.getLocation()) != null); }
+    /** jakékoli otevření cizí truhly v rezidenci (i přes klávesy, módy, minecarty) */
+    @EventHandler(priority = EventPriority.LOW) public void openInv(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player p)) return;
+        Location l = e.getInventory().getLocation(); if (l == null) return;
+        if (block(p, l)) e.setCancelled(true);
+    }
+    /** násypky/minecarty nesmí tahat věci z rezidence ven */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void hopper(org.bukkit.event.inventory.InventoryMoveItemEvent e) {
+        Location a = e.getSource().getLocation(), b = e.getDestination().getLocation(); if (a == null) return;
+        Plot pa = plotAt(a); if (pa == null) return;
+        if (b == null || plotAt(b) != pa) e.setCancelled(true);
+    }
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void pistonE(org.bukkit.event.block.BlockPistonExtendEvent e) { if (pistonCross(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true); }
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void pistonR(org.bukkit.event.block.BlockPistonRetractEvent e) { if (pistonCross(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true); }
+    private boolean pistonCross(Block piston, java.util.List<Block> moved, org.bukkit.block.BlockFace f) {
+        Plot home = plotAt(piston.getLocation());
+        for (Block b : moved) { if (plotAt(b.getLocation()) != home || plotAt(b.getRelative(f).getLocation()) != home) return true; }
+        return plotAt(piston.getRelative(f).getLocation()) != home;
+    }
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void mobGrief(org.bukkit.event.entity.EntityChangeBlockEvent e) {
+        if (!(e.getEntity() instanceof Player) && plotAt(e.getBlock().getLocation()) != null && !(e.getEntity() instanceof org.bukkit.entity.FallingBlock)) e.setCancelled(true);
+    }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void boomB(BlockExplodeEvent e) { e.blockList().removeIf(b -> plotAt(b.getLocation()) != null); }
     /** v rezidenci a na trhu se hráči nebijí */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void pvp(EntityDamageByEntityEvent e) {

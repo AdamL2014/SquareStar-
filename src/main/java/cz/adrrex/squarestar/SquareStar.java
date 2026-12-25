@@ -64,7 +64,10 @@ public final class SquareStar extends JavaPlugin {
             java.util.Properties pr = new java.util.Properties();
             try (var in = new java.io.FileInputStream(new java.io.File(getServer().getWorldContainer(), "server.properties"))) { pr.load(in); } catch (Exception ignored) { }
             java.io.File dp = new java.io.File(new java.io.File(getServer().getWorldContainer(), pr.getProperty("level-name", "world")), "datapacks/squarestar_menu");
-            for (String f : new String[]{"pack.mcmeta", "data/minecraft/tags/dialog/pause_screen_additions.json", "data/squarestar/dialog/pause.json"}) {
+            for (String f : new String[]{"pack.mcmeta", "data/minecraft/tags/dialog/pause_screen_additions.json", "data/squarestar/dialog/pause.json",
+                    "data/minecraft/worldgen/structure_set/villages.json", "data/minecraft/worldgen/structure_set/desert_pyramids.json", "data/minecraft/worldgen/structure_set/igloos.json",
+                    "data/minecraft/worldgen/structure_set/jungle_temples.json", "data/minecraft/worldgen/structure_set/swamp_huts.json", "data/minecraft/worldgen/structure_set/shipwrecks.json",
+                    "data/minecraft/worldgen/structure_set/trail_ruins.json", "data/minecraft/worldgen/structure_set/trial_chambers.json"}) {
                 try (var in = getResource("datapack/" + f)) { if (in == null) continue; java.io.File out = new java.io.File(dp, f); out.getParentFile().mkdirs();
                     java.nio.file.Files.copy(in, out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } }
         } catch (Exception e) { getLogger().warning("Datapack menu pauzy: " + e.getMessage()); }

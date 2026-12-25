@@ -55,6 +55,8 @@ public final class SvItems {
         d("steel_ingot", "IRON_INGOT", "&9Ocelový ingot", "&7Z mixéru: 2 železo + 2 uhlí");
         d("belt_arrow", "STICK", "&eŠipka pásu", "&8(model pro dopravník)");
         d("fx_web", "STICK", "&7web", "&8(efekt moba)"); d("fx_bolt", "STICK", "&7blesk", "&8(efekt moba)"); d("fx_orb", "STICK", "&7koule", "&8(efekt moba)"); d("fx_ring", "STICK", "&7kruh", "&8(efekt moba)");
+        d("copper_heart", "HEART_OF_THE_SEA", "&c❤ Měděné srdce", "&7Padá z měděného bosse v Trial Chambers", "&7Vyrobíš z něj &bBleskovou hůl");
+        d("lightning_staff", "STICK", "&b&l⚡ Blesková hůl", "&7Uhoď moba – udeří do něj &bmodrý blesk", "&7Tobě nic neudělá  •  nabíjení &f3 s");
         d("cog", "STICK", "&7Ozubené kolo", "&8(model pro stroje)");
         // stroje a rudy (vlastní bloky)
         b("meteorit_ore", 1, "&5☄ Meteoritová ruda", "&7Těž krumpáčem");
@@ -113,6 +115,10 @@ public final class SvItems {
         shaped(pl, "press", 1, new String[]{"III", "TPT", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'P', new RecipeChoice.MaterialChoice(Material.PISTON), 'M', met);
         shaped(pl, "mixer", 1, new String[]{"ITI", "ICI", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'C', new RecipeChoice.MaterialChoice(Material.CAULDRON), 'M', met);
         shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
+        {   NamespacedKey k = new NamespacedKey(pl, "sv_lightning_staff"); Bukkit.removeRecipe(k);
+            ShapedRecipe r = new ShapedRecipe(k, item("lightning_staff", 1)).shape(" RH", " S ", "S  ");
+            r.setIngredient('R', Material.LIGHTNING_ROD); r.setIngredient('S', Material.STICK);
+            r.setIngredient('H', new RecipeChoice.ExactChoice(item("copper_heart", 1))); Bukkit.addRecipe(r); }
         // pec: surovina -> 1 ingot, prach -> 1 ingot (drtič tedy zdvojnásobí výnos)
         smelt(pl, "meteorit_raw", "meteorit_plate"); smelt(pl, "meteorit_dust", "meteorit_plate");
         smelt(pl, "titan_raw", "titan_ingot"); smelt(pl, "titan_dust", "titan_ingot");

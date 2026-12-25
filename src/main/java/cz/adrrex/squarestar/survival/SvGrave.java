@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.Location;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -84,5 +85,13 @@ public class SvGrave implements Listener {
         UUID o = owner(e.getBlock()); if (o == null) return;
         if (!o.equals(e.getPlayer().getUniqueId()) && !SvLife.bypass(e.getPlayer())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c☠ Cizí hrob nejde rozbít."); }
     }
+    @EventHandler(priority = EventPriority.HIGH) public void openInv(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        Location l = e.getInventory().getLocation(); if (l == null || !(e.getPlayer() instanceof org.bukkit.entity.Player p)) return;
+        UUID o = owner(l.getBlock()); if (o != null && !o.equals(p.getUniqueId()) && !SvLife.bypass(p)) e.setCancelled(true);
+    }
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void hopper(org.bukkit.event.inventory.InventoryMoveItemEvent e) {
+        Location l = e.getSource().getLocation(); if (l != null && owner(l.getBlock()) != null) e.setCancelled(true);
+    }
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void pistonG(org.bukkit.event.block.BlockPistonExtendEvent e) { if (e.getBlocks().stream().anyMatch(b -> owner(b) != null)) e.setCancelled(true); }
     @EventHandler public void boom(EntityExplodeEvent e) { e.blockList().removeIf(b -> owner(b) != null); }
 }

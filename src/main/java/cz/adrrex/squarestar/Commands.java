@@ -76,6 +76,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 Player t = a.length >= 3 ? Bukkit.getPlayerExact(a[2]) : p;
                 int n = a.length >= 4 ? parse(a[3]) : 1;
                 ItemStack it = pl.items.get(a[1], n);
+                if (it == null && cz.adrrex.squarestar.survival.SvItems.DEF.containsKey(a[1])) it = cz.adrrex.squarestar.survival.SvItems.item(a[1], n);
                 if (t == null || it == null) { ChatFree.send(s, U.tc(s, "&cŠpatný hráč nebo item.")); return true; }
                 t.getInventory().addItem(it);
                 ChatFree.send(s, U.tc(s, "&aDáno: " + a[1] + " x" + n + " -> " + t.getName()));
@@ -165,7 +166,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             out.addAll(List.of("hry", "znovu", "join", "leave", "lobby", "lag", "top", "novinky", "pratele", "redstone", "jazyk"));
             if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("join")) out.addAll(names());
-        else if (a.length == 2 && a[0].equalsIgnoreCase("give")) out.addAll(pl.items.defs.keySet());
+        else if (a.length == 2 && a[0].equalsIgnoreCase("give")) { out.addAll(pl.items.defs.keySet()); out.addAll(cz.adrrex.squarestar.survival.SvItems.DEF.keySet()); }
         else if ((a.length == 3 && a[0].equalsIgnoreCase("give")) || (a.length == 2 && a[0].equalsIgnoreCase("key")))
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         else if (a.length == 3 && a[0].equalsIgnoreCase("key")) out.addAll(pl.crates.types.keySet());
