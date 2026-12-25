@@ -240,6 +240,9 @@ public final class Progress implements CommandExecutor, Listener {
         h.inv.setItem(41, U.tag(U.item(Material.PLAYER_HEAD, 1, "&d&lPřijmout žádosti o přátelství", "&eKlikni pro přijetí"), "ss_prof", "friends"));
         h.inv.setItem(42, U.tag(U.item(Material.FEATHER, 1, "&b&lLétání", "&7Zapnout / vypnout (VIP+)", "&eKlikni"), "ss_prof", "fly"));
         h.inv.setItem(43, U.tag(U.item(Material.WRITABLE_BOOK, 1, "&f&lJazyk / Language", "&eKlikni pro změnu"), "ss_prof", "lang"));
+        h.inv.setItem(44, U.tag(U.item(Material.BOOK, 1, "&f&l📜 Licence", "&7Co server používá od jiných autorů:", "",
+                "&b3D Default &7od &fGeForceLegend", "&8 3D modely bloků a itemů", "&8 Licence: GPL-3.0", "",
+                "&eKlikni pro odkazy v chatu"), "ss_prof", "license"));
         p.openInventory(h.inv);
     }
 
@@ -283,6 +286,14 @@ public final class Progress implements CommandExecutor, Listener {
             case "friends" -> { pl.friends.acceptAll(p); }
             case "fly" -> { p.closeInventory(); p.performCommand("fly"); }
             case "lang" -> pl.intro.openLang(p);
+            case "license" -> { p.closeInventory();
+                p.sendMessage(U.c("&f&l📜 Licence a poděkování"));
+                p.sendMessage(U.c("&b3D Default &7od &fGeForceLegend &8(v1.16.1) &7– 3D modely vanilla bloků a itemů, licence &fGPL-3.0"));
+                p.sendMessage(net.kyori.adventure.text.Component.text("  ▶ modrinth.com/resourcepack/3d-default", net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl("https://modrinth.com/resourcepack/3d-default")));
+                p.sendMessage(net.kyori.adventure.text.Component.text("  ▶ Text licence GPL-3.0", net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl("https://www.gnu.org/licenses/gpl-3.0.html")));
+                p.sendMessage(U.c("&7Licence je i v resource packu ve složce &flicenses&7.")); }
         }
     }
 
