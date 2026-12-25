@@ -87,6 +87,11 @@ public final class SquareStar extends JavaPlugin {
         labProps = new LabProps(this);
         lobby = new Lobby(this);
         new Ambient(this);
+        // lokátor hráčů (waypointy) vypnout: klient 1.21.11 na jejich paketech padá (NullPointerException ve waypoint)
+        java.util.function.Consumer<org.bukkit.World> noLocator = w -> { try { w.setGameRule(org.bukkit.GameRule.LOCATOR_BAR, false); } catch (Throwable ignored) { } };
+        Bukkit.getScheduler().runTask(this, () -> Bukkit.getWorlds().forEach(noLocator));
+        Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler public void load(org.bukkit.event.world.WorldLoadEvent e) { noLocator.accept(e.getWorld()); } }, this);
         new InvSee(this);
         ranks = new Ranks(this);
         redstone = new RedstoneWeek(this);

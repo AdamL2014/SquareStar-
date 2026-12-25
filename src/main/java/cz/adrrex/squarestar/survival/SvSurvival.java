@@ -39,7 +39,7 @@ public final class SvSurvival implements Listener {
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
         Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
-        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl);
+        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl); new SvNoLobby(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
             if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL);
@@ -276,13 +276,14 @@ public final class SvSurvival implements Listener {
         var pdc = p.getPersistentDataContainer();
         var keepKeys = new java.util.ArrayList<ItemStack>();
         for (int i = 0; i < p.getInventory().getSize(); i++) { var it = p.getInventory().getItem(i); if (it == null) continue;
-            if (U.tagOf(it, "ss_lobby") != null || U.tagOf(it, "ss_cos") != null) p.getInventory().setItem(i, null);
+            if (SvNoLobby.lobbyItem(it)) p.getInventory().setItem(i, null);
             else if (U.tagOf(it, "ss_key") != null) { keepKeys.add(it); p.getInventory().setItem(i, null); }
             else if (it.getType() == Material.TRIPWIRE_HOOK && it.hasItemMeta() && it.getItemMeta().hasDisplayName() && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName()).contains("klíč")) { keepKeys.add(it); p.getInventory().setItem(i, null); } }
         if (!keepKeys.isEmpty()) { byte[] old = pdc.get(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY); var all = new java.util.ArrayList<ItemStack>(keepKeys);
             try { if (old != null) all.addAll(java.util.Arrays.asList(ItemStack.deserializeItemsFromBytes(old))); } catch (Exception ignored) { }
             pdc.set(U.key("sv_keys"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(all)); }
-        if (U.tagOf(p.getItemOnCursor(), "ss_lobby") != null || U.tagOf(p.getItemOnCursor(), "ss_cos") != null) p.setItemOnCursor(null);
+        if (SvNoLobby.lobbyItem(p.getItemOnCursor())) p.setItemOnCursor(null);
+        SvNoLobby.clean(p.getEnderChest());
     }
     private void load(Player p) {
         if (System.getProperty("ssdebug") != null) { byte[] dbg = p.getPersistentDataContainer().get(U.key("sv_inv"), PersistentDataType.BYTE_ARRAY); String c = "null"; try { if (dbg != null) c = java.util.Arrays.stream(ItemStack.deserializeItemsFromBytes(dbg)).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList().toString(); } catch (Exception ex) { c = ex.toString(); } pl.getLogger().info("SVDBG load " + p.getName() + " sv_inv=" + c); }
