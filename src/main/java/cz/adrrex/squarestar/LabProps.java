@@ -27,10 +27,16 @@ public class LabProps {
         PROPS.put("detector", new float[]{1.0000f, 0.0000f, 0.7812f, 0.0000f});
         PROPS.put("doorl", new float[]{1.0000f, 0.7500f, 0.9688f, 0.0625f});
         PROPS.put("doorr", new float[]{1.0000f, 0.7500f, 0.9688f, 0.0625f});
+        PROPS.put("globe", new float[]{1.0000f, -0.0437f, 0.6843f, 0.0000f});
+        PROPS.put("shelf", new float[]{1.0000f, 0.0000f, 1.0149f, 0.1875f});
+        PROPS.put("bookstack", new float[]{1.0000f, 0.0149f, 0.2795f, 0.0000f});
+        PROPS.put("openbook", new float[]{1.0000f, 0.0000f, 0.0672f, 0.0000f});
+        PROPS.put("microscope", new float[]{1.0000f, 0.0000f, 0.6562f, 0.0000f});
+        PROPS.put("clipboard", new float[]{1.0000f, 0.0000f, 0.0500f, -0.0406f});
     }
     private final SquareStar pl;
     private final List<Entity> spawned = new ArrayList<>();
-    private ItemDisplay sphere, doorL, doorR;
+    private ItemDisplay sphere, doorL, doorR, globe;
     private org.bukkit.scheduler.BukkitTask task;
     private double open; private boolean wasOpen;
     private final Map<UUID, Double> lastZ = new HashMap<>();
@@ -63,11 +69,21 @@ public class LabProps {
             float yaw = (float) Math.toDegrees(Math.atan2(-fx, fz));
             Location at = new Location(w, cx + d[0] + 0.5, y + 1, hz + d[1] + 0.5);
             prop("pc", at, yaw, 1.6f, 1.6f, 1.6f, 0);
-            prop("chair", at.clone().add(fx * 1.4, 0, fz * 1.4), yaw + 180, 1.35f, 1.35f, 1.35f, 0); }
+            prop("chair", at.clone().add(fx * 1.4, 0, fz * 1.4), yaw + 180, 1.35f, 1.35f, 1.35f, 0);
+            int i = java.util.Arrays.asList(desks).indexOf(d);   // věci na stole (deska je ve výšce 1,2 bloku)
+            local(i < 2 ? "openbook" : "clipboard", at, yaw, 1.0, 1.2, 0.05, 1.0f);
+            if (i == 0 || i == 3) local("bookstack", at, yaw, -1.05, 1.2, 0.15, 0.9f); }
+        // knihovny u vstupu do sálu
+        prop("shelf", new Location(w, cx - 3.5 + 0.5, y + 1, hz - 9.6), 0, 1.3f, 1.3f, 1.3f, 0);
+        prop("shelf", new Location(w, cx + 3.5 + 0.5, y + 1, hz - 9.6), 0, 1.3f, 1.3f, 1.3f, 0);
+        // točící se globus
+        globe = prop("globe", new Location(w, cx + 5.5, y + 1, hz - 5.5), 0, 1.3f, 1.3f, 1.3f, 0);
         // serverové skříně podél stěny, stoly s baňkami, teslovy cívky
         for (int k = -2; k <= 2; k++) prop("rack", new Location(w, cx - 12.5, y + 1, hz + k * 1.6 + 0.5), 90, 1.15f, 1.15f, 1.15f, 0);
         prop("bench", new Location(w, cx + 11.5, y + 1, hz - 2.5), -90, 1.6f, 1.6f, 1.6f, 0);
         prop("bench", new Location(w, cx + 11.5, y + 1, hz + 3.5), -90, 1.6f, 1.6f, 1.6f, 0);
+        local("microscope", new Location(w, cx + 11.5, y + 1, hz - 2.5), -90, -1.15, 1.2, 0, 1.0f);
+        local("bookstack", new Location(w, cx + 11.5, y + 1, hz + 3.5), -90, -1.2, 1.2, 0, 0.9f);
         prop("coil", new Location(w, cx - 7 + 0.5, y + 1, hz - 9 + 0.5), 0, 1.7f, 1.7f, 1.7f, 0);
         prop("coil", new Location(w, cx + 7 + 0.5, y + 1, hz - 9 + 0.5), 0, 1.7f, 1.7f, 1.7f, 0);
         // vstup: obří dveře (2 křídla, každé 2,5 x 5 bloků) + detektor kovů + sekuriťák
@@ -98,6 +114,13 @@ public class LabProps {
             if (bright > 0) e.setBrightness(new Display.Brightness(bright, 15));
             e.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateY((float) yr), new Vector3f(P[0] * kx, P[0] * ky, P[0] * kz), new Quaternionf())); });
         spawned.add(d); return d;
+    }
+
+    /** věc posunutá v místních souřadnicích jiné věci (lx doprava, ly nahoru, lz dozadu) */
+    private ItemDisplay local(String id, Location base, float yaw, double lx, double ly, double lz, float k) {
+        double yr = Math.toRadians(-yaw);
+        double rx = lx * Math.cos(yr) + lz * Math.sin(yr), rz = -lx * Math.sin(yr) + lz * Math.cos(yr);
+        return prop(id, base.clone().add(rx, ly, rz), yaw, k, k, k, 0);
     }
 
     private void setBarrier(boolean on) {
@@ -141,6 +164,8 @@ public class LabProps {
             var tr = sphere.getTransformation(); sphere.setInterpolationDelay(0);
             sphere.setTransformation(new Transformation(new Vector3f(0, (float) Math.sin(t * 0.03) * 0.35f, 0), new Quaternionf().rotateY(t * 0.02f), tr.getScale(), new Quaternionf()));
         }
+        if (globe != null && globe.isValid() && t % 2 == 0) { var tr = globe.getTransformation(); globe.setInterpolationDelay(0);
+            globe.setTransformation(new Transformation(tr.getTranslation(), new Quaternionf().rotateY(t * 0.015f), tr.getScale(), new Quaternionf())); }
         Location cap = new Location(w, cx + 0.5, y + 1, HZ() + 0.5);
         if (t % 3 == 0) for (int i = 0; i < 3; i++)
             w.spawnParticle(Particle.DUST, cap.clone().add((Math.random() - 0.5) * 3.6, 0.6 + Math.random() * 7.5, (Math.random() - 0.5) * 3.6), 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(0xCFF6FF), 0.7f));
