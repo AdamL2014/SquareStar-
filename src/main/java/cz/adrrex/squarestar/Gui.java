@@ -40,6 +40,7 @@ public final class Gui implements org.bukkit.event.Listener {
         var h = inv.getHolder();
         if (h == null || !h.getClass().getName().startsWith("cz.adrrex.squarestar") || !(e.getPlayer() instanceof org.bukkit.entity.Player p)) return;
         if (h instanceof Crates.Holder ch && ch.anim) return; // animace otevírání
+        if (storage(h)) { strip(inv); return; }               // batoh, hrob, truhly: žádná tlačítka do úložiště
         int last = inv.getSize() - 1;
         if (inv.getItem(last) == null) inv.setItem(last, closeButton());
         // občas menu přelétne padající meteor (animovaná textura, jen Java s resource packem)
@@ -49,9 +50,24 @@ public final class Gui implements org.bukkit.event.Listener {
     @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST) public void click(org.bukkit.event.inventory.InventoryClickEvent e) {
         if ("close".equals(U.tagOf(e.getCurrentItem(), "ss_btn"))) {
             e.setCancelled(true);
-            e.getWhoClicked().closeInventory();
+            var who = e.getWhoClicked();
+            org.bukkit.Bukkit.getScheduler().runTask(org.bukkit.Bukkit.getPluginManager().getPlugin("SquareStar"), () -> who.closeInventory());
             if (e.getWhoClicked() instanceof org.bukkit.entity.Player p) p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.7f, 0.8f);
         }
+    }
+
+    /** inventáře, do kterých si hráč ukládá věci – tlačítka by se tam uložila */
+    private static boolean storage(Object h) {
+        String n = h.getClass().getSimpleName();
+        return n.equals("Pack") || n.equals("GraveView") || n.equals("View") || n.equals("ChestHolder") || n.equals("Asm");
+    }
+    /** odstraní tlačítka Zavřít / meteor, která se dřív omylem uložila do úložišť */
+    private static void strip(org.bukkit.inventory.Inventory inv) {
+        for (int i = 0; i < inv.getSize(); i++) { String t = U.tagOf(inv.getItem(i), "ss_btn"); if ("close".equals(t) || "meteor".equals(t)) inv.setItem(i, null); }
+    }
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.LOWEST) public void closeStrip(org.bukkit.event.inventory.InventoryCloseEvent e) {
+        var h = e.getInventory().getHolder(); if (h != null && h.getClass().getName().startsWith("cz.adrrex.squarestar") && storage(h)) strip(e.getInventory());
+        strip(e.getPlayer().getInventory());
     }
 
     /** vesmírný panel (minihry, kosmetika, hlasování, obchod) */
