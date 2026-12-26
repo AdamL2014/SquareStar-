@@ -106,6 +106,20 @@ public class SvGrave implements Listener {
         try { v.inv.setContents(ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))); } catch (Exception ignored) { }
         p.openInventory(v.inv); p.playSound(box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.7f);
     }
+    /** levý klik na hrob: majitel ho rozbije (věci vypadnou), ostatní ne */
+    @EventHandler(priority = EventPriority.HIGH) public void breakGrave(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
+        if (!(e.getAttacked() instanceof org.bukkit.entity.Interaction box) || !box.getPersistentDataContainer().has(GITEMS)) return;
+        e.setCancelled(true); Player p = e.getPlayer(); var d = box.getPersistentDataContainer();
+        if (!p.getUniqueId().toString().equals(d.get(GOWN, PersistentDataType.STRING)) && !SvLife.bypass(p)) {
+            U.bar(p, "&c☠ Cizí hrob nejde rozbít."); p.playSound(p, org.bukkit.Sound.BLOCK_CHEST_LOCKED, 1f, 1f); return; }
+        for (var v : p.getServer().getOnlinePlayers()) if (v.getOpenInventory().getTopInventory().getHolder() instanceof GraveView gv && gv.box == box) v.closeInventory();
+        try { for (ItemStack it : ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY)))
+            if (it != null && !it.getType().isAir()) box.getWorld().dropItemNaturally(box.getLocation().add(0, 0.5, 0), it); } catch (Exception ignored) { }
+        box.getWorld().playSound(box.getLocation(), org.bukkit.Sound.BLOCK_STONE_BREAK, 1f, 0.7f);
+        box.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, box.getLocation().add(0, 0.6, 0), 30, 0.3, 0.4, 0.3, Material.STONE_BRICKS.createBlockData());
+        removeGrave(box);
+        U.bar(p, "&7☠ Hrob rozbit – věci vypadly na zem");
+    }
     @EventHandler public void closeGrave(org.bukkit.event.inventory.InventoryCloseEvent e) {
         if (!(e.getInventory().getHolder() instanceof GraveView v) || !v.box.isValid()) return;
         ItemStack[] c = v.inv.getContents(); boolean empty = true; for (ItemStack it : c) if (it != null && !it.getType().isAir()) { empty = false; break; }
