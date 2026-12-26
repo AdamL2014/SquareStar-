@@ -53,8 +53,16 @@ public final class SvTemple implements Listener {
 
     // ---------------- generování ----------------
     @EventHandler public void chunk(ChunkLoadEvent e) {
-        if (!e.isNewChunk() || !SvSurvival.SURV.equals(e.getWorld().getName()) || r.nextInt(220) != 0) return;
+        if (!SvSurvival.SURV.equals(e.getWorld().getName())) return;
+        if (!e.isNewChunk()) {   // i do už vygenerovaných míst – každý chunk se zkusí jen jednou
+            var pdc = e.getChunk().getPersistentDataContainer(); NamespacedKey k = U.key("tpl_roll");
+            if (pdc.has(k)) return; pdc.set(k, PersistentDataType.BYTE, (byte) 1);
+            if (e.getChunk().getTileEntities().length > 0) return;          // žádné truhly/postele = nikdo tu nestaví
+        }
+        if (r.nextInt(220) != 0) return;
         World w = e.getWorld(); int x = (e.getChunk().getX() << 4) + 8, z = (e.getChunk().getZ() << 4) + 8;
+        if (pl.survival != null && pl.survival.life != null) for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16)
+            if (pl.survival.life.plotAt(new Location(w, x + dx, 64, z + dz)) != null) return;       // nikdy do rezidence
         if (x > SvZones.PVP_X - 40) return;
         if (!w.getBiome(x, 64, z).getKey().getKey().contains("jungle")) return;
         for (Temple t : temples.values()) if (t.c.getWorld() == w && t.c.distanceSquared(new Location(w, x, t.c.getY(), z)) < 700 * 700) return;
