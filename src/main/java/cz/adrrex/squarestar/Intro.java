@@ -93,6 +93,8 @@ public final class Intro implements Listener {
 
     private void begin(Player p) {
         if (!p.isOnline() || pl.games.of(p) != null) return;
+        // hráč se připojil rovnou do survivalu: žádné intro – intro by mu vyčistilo inventář a teleportovalo ho pryč
+        if (cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld())) return;
         if (!pl.getConfig().getBoolean("lobby.intro", true)) { afterIntro(p); return; }
         if (!Ranks.bedrock(p) && pl.film != null && pl.film.ok()) { film(p); return; }   // filmové intro na plátně z map
         if (Ranks.bedrock(p)) play(p); else titleScene(p);
