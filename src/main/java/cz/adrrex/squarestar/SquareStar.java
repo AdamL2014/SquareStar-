@@ -173,7 +173,7 @@ public final class SquareStar extends JavaPlugin {
             survival.enter(p); return true; }, null);
         bind("rezidence", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.life.cmd(p, args); return true; }, null);
         bind("tpsurvive", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.life.tpAsk(p, args.length > 0 ? args[0] : null); return true; }, null);
-        bind("trh", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.extras.trh(p, args); return true; }, null);
+        bind("trh", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.market.cmd(p, args); return true; }, null);
         bind("ostrovy", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) lobby.islesMenu(p); return true; }, null);
         bind("stroje", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;
