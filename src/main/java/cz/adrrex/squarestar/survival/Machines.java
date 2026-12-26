@@ -6,7 +6,6 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,7 +23,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
-import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import java.io.File;
@@ -107,7 +105,7 @@ public final class Machines implements Listener {
             for (var e : m.buf.entrySet()) y.set(k + ".buf." + e.getKey(), e.getValue()); }
         try { y.save(file); } catch (Exception ex) { pl.getLogger().warning("sv-machines.yml: " + ex.getMessage()); }
     }
-    public void shutdown() { save(); for (M m : all.values()) if (m.cog != null) m.cog.remove(); }
+    public void shutdown() { save(); for (M m : all.values()) if (m.cog != null) m.cog.remove(); SvBlocks.shutdown(); }
     M at(Block b) { return all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())); }
 
     // ---------------- síť pohonu ----------------
@@ -255,29 +253,21 @@ public final class Machines implements Listener {
             }
         }
     }
+    private static final Set<String> COG = Set.of("motor", "boiler", "crusher", "press", "mixer", "assembler", "drill");
+    /** ozubené kolo na zadní straně stroje – točí se, když síť má pohon */
     private void cog(M m) {
-        if (!m.loaded() || m.type.equals("solar") || m.type.equals("launchpad")) { if (m.cog != null && !m.loaded()) { m.cog.remove(); m.cog = null; } return; }
+        if (!COG.contains(m.type)) return;
+        if (!m.loaded()) { if (m.cog != null) { m.cog.remove(); m.cog = null; } return; }
         Block b = m.block(); if (b == null) return;
-        if (m.type.equals("conveyor")) {
-            if (m.cog == null || !m.cog.isValid()) {
-                float a = switch (m.face) { case EAST -> -(float) Math.PI / 2; case SOUTH -> (float) Math.PI; case WEST -> (float) Math.PI / 2; default -> 0f; };
-                m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 1.02, 0.5), ItemDisplay.class, d -> {
-                    d.setItemStack(SvItems.item("belt_arrow", 1)); d.setPersistent(false); d.setBrightness(new Display.Brightness(12, 12));
-                    d.setTransformation(new Transformation(new Vector3f(), new org.joml.Quaternionf().rotateY(a).rotateX(-(float) Math.PI / 2), new Vector3f(0.55f, 0.55f, 0.55f), new org.joml.Quaternionf())); });
-            }
-            return;
-        }
         if (m.cog == null || !m.cog.isValid()) {
-            m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 1.03, 0.5), ItemDisplay.class, d -> {
-                d.setItemStack(SvItems.item("cog", 1)); d.setPersistent(false); d.setInterpolationDuration(20);
-                d.setTransformation(tr(0)); d.setBrightness(new Display.Brightness(12, 12)); });
+            m.cog = b.getWorld().spawn(b.getLocation().add(0.5, 0.5, 0.5), ItemDisplay.class, d -> {
+                d.setItemStack(SvBlocks.model("cog")); d.setPersistent(false); d.setInterpolationDuration(20); d.setTransformation(tr(m)); });
         }
-        boolean spin = m.gen > 0;
-        if (spin) { m.angle += (float) Math.PI * (m.type.equals("motor") ? 1.0f : 0.6f); m.cog.setInterpolationDelay(0); m.cog.setTransformation(tr(m.angle)); }
+        if (m.gen > 0) { m.angle = (m.angle + (float) Math.PI * (m.type.equals("motor") ? 0.9f : 0.6f)) % ((float) Math.PI * 2); m.cog.setInterpolationDelay(0); m.cog.setTransformation(tr(m)); }
     }
-    private static Transformation tr(float a) {
-        // ležící ozubené kolo otočené kolem svislé osy
-        return new Transformation(new Vector3f(), new AxisAngle4f(a, 0, 1, 0).get(new org.joml.Quaternionf()).mul(new org.joml.Quaternionf().rotateX((float) Math.PI / 2)), new Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf());
+    private static Transformation tr(M m) {
+        org.bukkit.util.Vector back = m.face.getOppositeFace().getDirection().multiply(0.52);
+        return new Transformation(new Vector3f((float) back.getX(), 0, (float) back.getZ()), new org.joml.Quaternionf().rotateY(-SvBlocks.yaw(m.face)).rotateZ(m.angle), new Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf());
     }
     void remove(M m) { all.remove(m.key()); if (m.cog != null) m.cog.remove(); }
 
@@ -286,10 +276,11 @@ public final class Machines implements Listener {
         String id = SvItems.id(e.getItemInHand());
         Block b = e.getBlockPlaced();
         if (id != null && SvItems.BLOCK.containsKey(id)) {
-            SvItems.place(b, id);
+            BlockFace face = SvBlocks.facing(e.getPlayer(), id); SvItems.place(b, id, face);
             if (MACHINE.contains(id)) { all.put(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()), new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
-                if (id.equals("conveyor") || id.equals("drill")) all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = e.getPlayer().getFacing();
+                all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = face;
                 U.bar(e.getPlayer(), "&a✔ " + SvItems.DEF.get(id)[1] + " &7– propoj ho hřídelí (hromosvodem) se zdrojem pohonu"); }
+        } else if (id != null) { e.setCancelled(true); U.bar(e.getPlayer(), "&7" + SvItems.DEF.get(id)[1] + " &7je díl na výrobu – pokládat nejde");   // jinak by se předmět ztratil
         } else if (b.getType() == Material.NOTE_BLOCK) {
             // obyčejný nota-blok vždy ve výchozím stavu (ostatní stavy patří vesmírným blokům)
             org.bukkit.block.data.type.NoteBlock nb = (org.bukkit.block.data.type.NoteBlock) Material.NOTE_BLOCK.createBlockData();
@@ -332,7 +323,11 @@ public final class Machines implements Listener {
         e.setCancelled(true);
         M m = at(b);
         if (SvItems.is(hand, "wrench")) {
-            if (p.isSneaking() && m != null) { b.setType(Material.AIR); brkDrop(b, m, id); return; }
+            if (p.isSneaking() && m != null) { SvBlocks.clear(b); b.setType(Material.AIR); brkDrop(b, m, id); return; }
+            if (m == null || m.type.equals("conveyor") || m.type.equals("drill")) {
+                if (SvSurvival.I.life != null && SvSurvival.I.life.denied(p, b.getLocation())) return;
+                SvBlocks.turn(b); if (m != null) m.face = SvBlocks.face(b);
+                p.playSound(b.getLocation(), Sound.ITEM_SPYGLASS_USE, 1f, 0.8f); U.bar(p, "&e🔧 " + SvItems.DEF.get(id)[1] + " &7otočeno"); return; }
             if (m != null) U.msg(p, "&e🔧 " + SvItems.DEF.get(id)[1] + "&7: pohon &f" + m.gen + " &7/ potřeba &f" + m.need + (m.powered ? " &a✔ běží" : " &c✘ málo pohonu")
                     + (m.type.equals("battery") ? " &7| baterie &a" + m.energy * 100 / BAT_CAP + "%" : "") + (m.type.equals("motor") || m.type.equals("boiler") ? " &7| palivo &6" + m.fuel / 20 + " s" : "") + (m.type.equals("boiler") ? " &7| voda &b" + m.water / 20 + " s" : ""));
             return;
@@ -360,7 +355,7 @@ public final class Machines implements Listener {
                 hand.setAmount(hand.getAmount() - 1); m.fuel = Math.min(m.fuel + burn, 20 * 3600);
                 U.bar(p, "&6♨ Kotel: palivo &f" + m.fuel / 20 + " s &7| voda &b" + m.water / 20 + " s"); p.playSound(b.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.0f);
             }
-            case "conveyor" -> U.bar(p, "&e➜ Dopravník míří na &f" + m.face.name().toLowerCase() + " &7(směr podle toho, kam ses díval při pokládání)");
+            case "conveyor" -> U.bar(p, "&e➜ Dopravník &7veze věci ve směru šipky &8(otočíš ho klíčem)");
             case "assembler" -> openAsm(p, m);
             case "battery" -> U.bar(p, "&a🔋 Baterie: &f" + m.energy * 100 / BAT_CAP + "% &7nabito");
             case "solar" -> U.bar(p, "&e☀ Solární panel: " + (m.gen > 0 ? "&avyrábí pohon" : "&7nesvítí na něj slunce"));

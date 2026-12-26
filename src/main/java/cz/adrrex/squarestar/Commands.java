@@ -82,7 +82,8 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 if (a.length < 2) { ChatFree.send(s, U.tc(s, "&c/ss give <item> [hráč] [počet] &7Itemy: " + String.join(", ", pl.items.defs.keySet()))); return true; }
                 Player t = a.length >= 3 ? Bukkit.getPlayerExact(a[2]) : p;
                 int n = a.length >= 4 ? parse(a[3]) : 1;
-                ItemStack it = pl.items.get(a[1], n);
+                boolean sv = t != null && cz.adrrex.squarestar.survival.SvSurvival.is(t.getWorld()) && cz.adrrex.squarestar.survival.SvItems.DEF.containsKey(a[1]);
+                ItemStack it = sv ? null : pl.items.get(a[1], n);   // v survivalu dát survivalovou verzi (lobby itemy se tam mažou)
                 if (it == null && cz.adrrex.squarestar.survival.SvItems.DEF.containsKey(a[1])) it = cz.adrrex.squarestar.survival.SvItems.item(a[1], n);
                 if (t == null || it == null) { ChatFree.send(s, U.tc(s, "&cŠpatný hráč nebo item.")); return true; }
                 t.getInventory().addItem(it);

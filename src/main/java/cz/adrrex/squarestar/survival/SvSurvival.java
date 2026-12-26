@@ -34,7 +34,7 @@ public final class SvSurvival implements Listener {
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
+        new SvBlocks(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
@@ -398,6 +398,8 @@ public final class SvSurvival implements Listener {
         String w = p.getWorld().getName();
         if (!(w.equals(MOON) || w.equals(VENUS)) || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
         ItemStack h = p.getInventory().getHelmet();
+        var EQ = io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE;
+        if (SvItems.is(h, "oxygen_helmet") && h.hasData(EQ) && h.getData(EQ).assetId() != null) { h.setData(EQ, SvItems.item("oxygen_helmet", 1).getData(EQ)); p.getInventory().setHelmet(h); }   // starší helmy: 3D model i na hlavě
         if (SvItems.is(h, "oxygen_helmet") || "oxygen_helmet".equals(U.tagOf(h, "ss_item"))) return;
         p.damage(2.0); U.bar(p, "&c🫧 Dusíš se! &7Nasaď si &bkyslíkovou helmu &7(montážní linka)");
     }

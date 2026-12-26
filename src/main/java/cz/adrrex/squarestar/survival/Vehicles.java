@@ -42,12 +42,12 @@ public final class Vehicles implements Listener {
 
     /** jeden díl vozidla */
     static final class Part {
-        final BlockData data; final String id; final Vector3f off;   // off = roh bloku vůči středu vozidla (ve směru a0)
+        final BlockData data; final String id; final Vector3f off; BlockFace face = BlockFace.NORTH; ItemDisplay top;   // off = roh bloku vůči středu vozidla (ve směru a0)
         Display disp; int recoil;
         Part(BlockData d, String id, Vector3f o) { data = d; this.id = id; off = o; }
     }
     static final class V {
-        final UUID owner; World w; double x, y, z, vy; float a0, a, speed, spin, prop, propV;
+        final UUID owner; World w; double x, y, z, vy; float a0, a, speed, spin, prop, propV, bit;
         final List<Part> parts = new ArrayList<>();
         int motors, solars, batteries, wheels, fuel, energy, drills, guns, ammo, pebbles, cool, burst, props, wings, rotors, burners, sails, rockets; boolean steer; V leader; float dist;
         Vector3f seat; ItemDisplay root; ArmorStand seatE; Interaction hit;
@@ -109,8 +109,10 @@ public final class Vehicles implements Listener {
         cx /= blocks.size(); cz /= blocks.size();
         V v = new V(p.getUniqueId(), start.getWorld());
         v.x = cx; v.y = minY; v.z = cz;
-        float yaw = Math.round(p.getLocation().getYaw() / 90f) * 90f;
-        v.a0 = v.a = (float) Math.toRadians(yaw);
+        // předek vozidla = kam míří sedačka / kokpit; vagon bez sedačky podle hráče
+        float yaw = (float) Math.toRadians(Math.round(p.getLocation().getYaw() / 90f) * 90f);
+        for (Block b : blocks) { String s = SvItems.blockId(b); if ("seat".equals(s) || "cockpit".equals(s)) { yaw = SvBlocks.yaw(SvBlocks.face(b)); break; } }
+        v.a0 = v.a = yaw;
         v.wheels = wheels; v.motors = motors; v.solars = solars; v.batteries = bats; v.steer = steer;
         float maxX = 0, maxY = 0;
         for (Block b : blocks) {
@@ -118,7 +120,7 @@ public final class Vehicles implements Listener {
             Machines.M m = sv.machines.at(b);
             if (m != null) { v.fuel += m.fuel; v.energy += m.energy; sv.machines.remove(m); }
             Vector3f off = new Vector3f((float) (b.getX() - cx), b.getY() - minY, (float) (b.getZ() - cz));
-            Part pt = new Part(b.getBlockData(), id, off);
+            Part pt = new Part(b.getBlockData(), id, off); pt.face = SvBlocks.face(b);
             if (id != null) switch (id) { case "drill" -> v.drills++; case "propeller" -> v.props++; case "wing" -> v.wings++; case "rotor" -> v.rotors++;
                 case "burner" -> v.burners++; case "sail" -> v.sails++; case "rocket_engine" -> v.rockets++; case "cannon", "machinegun" -> v.guns++; default -> {} }
             if (("seat".equals(id) || "cockpit".equals(id)) && v.seat == null) v.seat = new Vector3f(off).add(0.5f, 0.45f, 0.5f);
@@ -131,7 +133,7 @@ public final class Vehicles implements Listener {
                 if (new Vector(o.x + c.x, o.y + c.y, o.z + c.z).distance(b.getLocation().toVector().add(new Vector(0.5, 0.5, 0.5))) < 1.6 && v.leader == null) {
                     v.leader = o; v.dist = (float) Math.hypot(o.x - v.x, o.z - v.z); } }
         if (v.seat == null) v.seat = new Vector3f(0, 1, 0);
-        for (Block b : blocks) b.setType(Material.AIR, false);
+        for (Block b : blocks) { SvBlocks.clear(b); b.setType(Material.AIR, false); }
         v.w2 = maxX * 2; v.h = maxY;
         spawn(v); all.add(v);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.6f, 1.6f);
@@ -142,6 +144,7 @@ public final class Vehicles implements Listener {
     }
     private boolean ok(Block b) {
         Material t = b.getType();
+        if (t == Material.BARRIER && SvItems.blockId(b) == null) return false;
         if (t.isAir() || NATURAL.contains(t) || b.isLiquid()) return false;
         if (b.getState() instanceof org.bukkit.block.TileState && SvItems.blockId(b) == null) return false;   // truhly apod. ne
         return !t.name().contains("LEAVES") && !t.name().endsWith("_ORE");
@@ -153,7 +156,12 @@ public final class Vehicles implements Listener {
         v.root = v.w.spawn(base, ItemDisplay.class, d -> { d.setPersistent(false); d.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); d.setTeleportDuration(2); });
         for (Part pt : v.parts) {
             Display d;
-            if ("wheel".equals(pt.id) || "propeller".equals(pt.id) || "rotor".equals(pt.id)) d = v.w.spawn(base, ItemDisplay.class, i -> i.setItemStack(model(pt.id)));
+            pt.top = null;
+            if (pt.id != null && !SvBlocks.FULL.contains(pt.id)) {
+                boolean two = pt.id.equals("propeller") || pt.id.equals("rotor") || pt.id.equals("drill");
+                d = v.w.spawn(base, ItemDisplay.class, i -> i.setItemStack(SvBlocks.model(two ? pt.id + "_base" : pt.id)));
+                if (two) { pt.top = v.w.spawn(base, ItemDisplay.class, i -> { i.setItemStack(SvBlocks.model(pt.id + "_top")); i.setPersistent(false); i.setInterpolationDuration(2); i.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); }); v.root.addPassenger(pt.top); }
+            }
             else d = v.w.spawn(base, BlockDisplay.class, bd -> bd.setBlock(pt.data));
             d.setPersistent(false); d.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
             d.setInterpolationDuration(2);
@@ -164,9 +172,6 @@ public final class Vehicles implements Listener {
         v.hit = v.w.spawn(base, Interaction.class, i -> { i.setInteractionWidth(Math.max(1.2f, v.w2)); i.setInteractionHeight(Math.max(1f, v.h)); i.setPersistent(false); i.setResponsive(true);
             i.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); });
         pose(v);
-    }
-    private static ItemStack model(String id) {
-        ItemStack it = new ItemStack(Material.STICK); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", id)); it.setItemMeta(m); return it;
     }
     private Location seatLoc(V v) {
         Vector3f s = v.rot().transform(new Vector3f(v.seat));
@@ -179,9 +184,12 @@ public final class Vehicles implements Listener {
             Transformation t;
             if (pt.disp instanceof ItemDisplay) {
                 Vector3f c = r.transform(new Vector3f(pt.off).add(0.5f, 0.5f, 0.5f));
-                Quaternionf q = "wheel".equals(pt.id) ? new Quaternionf(r).rotateY(-v.a0).rotateX(v.spin)
-                        : "rotor".equals(pt.id) ? new Quaternionf(r).rotateY(v.prop) : new Quaternionf(r).rotateZ(v.prop);
+                Quaternionf q = new Quaternionf(r).rotateY(-("wheel".equals(pt.id) ? v.a0 : SvBlocks.yaw(pt.face)));
+                if ("wheel".equals(pt.id)) q.rotateX(v.spin);
+                if (pt.recoil > 0) { c.add(q.transform(new Vector3f(0, 0, -0.06f * pt.recoil))); pt.recoil--; }
                 t = new Transformation(c, q, new Vector3f(1, 1, 1), new Quaternionf());
+                if (pt.top != null) { Quaternionf q2 = new Quaternionf(q); if ("rotor".equals(pt.id)) q2.rotateY(v.prop); else q2.rotateZ("drill".equals(pt.id) ? v.bit : v.prop);
+                    pt.top.setInterpolationDelay(0); pt.top.setTransformation(new Transformation(new Vector3f(c), q2, new Vector3f(1, 1, 1), new Quaternionf())); }
             } else { Vector3f o = new Vector3f(pt.off);
                 Vector3f tr = r.transform(o); if (pt.recoil > 0) { Vector3f back = new Vector3f((float) Math.sin(v.a), 0, (float) -Math.cos(v.a)).mul(0.12f * pt.recoil); tr.add(back); pt.recoil--; }
                 t = new Transformation(tr, new Quaternionf(r), new Vector3f(1, 1, 1), new Quaternionf()); }
@@ -283,6 +291,8 @@ public final class Vehicles implements Listener {
             if (supported(v) && v.vy <= 0) { v.vy = 0; double fy = Math.floor(v.y * 2 + 0.001) / 2; if (!collides(v, v.x, fy, v.z, v.a)) v.y = fy; }
             if (collides(v, v.x, v.y, v.z, v.a)) v.y += 0.5;
             if (v.y < v.w.getMinHeight() - 5) { breakApart(v, null); continue; }
+            boolean boring = v.drills > 0 && d != null && fw && power > 0;
+            if (boring) v.bit += 0.7f;
             // kola
             if (v.speed != 0) { v.spin += v.speed * 2.2f; if (v.tick % 6 == 0 && v.wheels > 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.BLOCK_GRINDSTONE_USE, 0.15f, 0.6f + Math.abs(v.speed)); }
             Location base = new Location(v.w, v.x, v.y, v.z);
@@ -292,7 +302,7 @@ public final class Vehicles implements Listener {
             if (v.cool > 0) v.cool--;
             if (v.burst > 0 && v.tick % 2 == 0) { v.burst--; fire(v, d, "machinegun"); }
             boolean rec = v.parts.stream().anyMatch(x -> x.recoil > 0);
-            if (v.speed != 0 || turned || v.propV > 0 || rec) pose(v);
+            if (v.speed != 0 || turned || v.propV > 0 || rec || boring) pose(v);
             if (d != null && v.tick % 10 == 0) {
                 String fuel = v.motors + v.burners + v.rockets > 0 ? "&6⚙ palivo &f" + v.fuel / 20 + " s  " : "";
                 String bat = v.batteries > 0 ? "&a🔋 &f" + v.energy + "/" + v.batteries * Machines.BAT_CAP + "  " : "";
@@ -309,7 +319,7 @@ public final class Vehicles implements Listener {
         if (tw == null) { v.vy = 0; return; }
         Location pad = to.equals(SvSurvival.SURV) ? tw.getSpawnLocation() : SvSurvival.I.padOf(tw);
         List<Entity> riders = new ArrayList<>(v.seatE.getPassengers());
-        for (Part pt : v.parts) pt.disp.remove(); v.root.remove(); v.seatE.eject(); v.seatE.remove(); v.hit.remove();
+        for (Part pt : v.parts) { pt.disp.remove(); if (pt.top != null) pt.top.remove(); } v.root.remove(); v.seatE.eject(); v.seatE.remove(); v.hit.remove();
         v.w = tw; v.x = pad.getX() + 0.5; v.z = pad.getZ() + 0.5; v.y = pad.getY() + 60; v.vy = -0.4; v.speed = 0;
         spawn(v);
         for (Entity r : riders) { r.teleport(seatLoc(v)); Bukkit.getScheduler().runTaskLater(pl, () -> v.seatE.addPassenger(r), 2); }
@@ -350,9 +360,10 @@ public final class Vehicles implements Listener {
         }
     }
     private void fire(V v, Player p, String type) {
-        Quaternionf r = v.rot(); Vector dir = new Vector(-Math.sin(v.a), p == null ? 0 : -Math.sin(Math.toRadians(p.getLocation().getPitch())) , Math.cos(v.a));
+        Quaternionf r = v.rot(); double up = p == null ? 0 : -Math.sin(Math.toRadians(p.getLocation().getPitch()));
         boolean mgPower = v.motors > 0 && v.fuel > 0 || v.solars > 0 || v.energy > 0;
         for (Part pt : v.parts) if (type.equals(pt.id)) {
+            double ya = SvBlocks.yaw(pt.face) + v.a - v.a0; Vector dir = new Vector(-Math.sin(ya), up, Math.cos(ya));   // střílí tam, kam míří hlaveň
             Vector3f c = r.transform(new Vector3f(pt.off).add(0.5f, 0.6f, 0.5f));
             Location from = new Location(v.w, v.x + c.x, v.y + c.y, v.z + c.z).add(dir.clone().setY(0).normalize().multiply(0.9));
             if (type.equals("cannon")) {
@@ -472,9 +483,10 @@ public final class Vehicles implements Listener {
             if (free && (p == null || sv.life == null || !sv.life.denied(p, b.getLocation()))) {
                 BlockData bd = pt.data.clone();
                 if (bd instanceof org.bukkit.block.data.Directional dir && k != 0) try { dir.setFacing(rotate(dir.getFacing(), k)); } catch (Exception ignored) {}
-                b.setBlockData(bd, false);
+                BlockFace face = rotate(pt.face, k);
+                if (pt.id != null) SvItems.place(b, pt.id, face); else b.setBlockData(bd, false);
                 if (pt.id != null && Machines.MACHINE.contains(pt.id)) {
-                    Machines.M m = new Machines.M(pt.id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+                    Machines.M m = new Machines.M(pt.id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()); m.face = face;
                     if (pt.id.equals("motor")) { m.fuel = fuelLeft; fuelLeft = 0; }
                     if (pt.id.equals("battery")) { int put = Math.min(Machines.BAT_CAP, energyLeft); m.energy = put; energyLeft -= put; }
                     sv.machines.all.put(m.key(), m);
@@ -484,7 +496,7 @@ public final class Vehicles implements Listener {
         for (Object[] o : drops) { Part pt = (Part) o[0]; Location l = (Location) o[1];
             ItemStack it = pt.id != null ? SvItems.item(pt.id, 1) : new ItemStack(pt.data.getPlacementMaterial());
             if (it.getType() != Material.AIR) v.w.dropItemNaturally(l, it); }
-        for (Part pt : v.parts) if (pt.disp != null) pt.disp.remove();
+        for (Part pt : v.parts) { if (pt.disp != null) pt.disp.remove(); if (pt.top != null) pt.top.remove(); }
         v.root.remove(); v.seatE.eject(); v.seatE.remove(); v.hit.remove();
         if (p != null) { p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.5f, 1.4f); U.bar(p, "&e✔ Vozidlo rozloženo na bloky"); }
     }

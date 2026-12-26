@@ -48,7 +48,7 @@ public final class SvItems {
         d("heat_shield", "NETHERITE_SCRAP", "&6🔥 Tepelný štít", "&7Bez něj neletíš na Venuši");
         d("rocket", "FIREWORK_ROCKET", "&c&l🚀 Raketa", "&7Postav se na raketovou rampu", "&7a klikni na ni pravým tlačítkem");
         d("oxygen_helmet", "IRON_HELMET", "&b🫧 Kyslíková helma", "&7Bez ní se na Měsíci a Venuši dusíš");
-        d("wrench", "IRON_HOE", "&e🔧 Klíč", "&7Pravý klik na stroj = ukáže stav pohonu", "&7Shift + pravý klik = sebere stroj");
+        d("wrench", "IRON_HOE", "&e🔧 Klíč", "&7Pravý klik na stroj = ukáže stav pohonu", "&7Pravý klik na díl vozidla = otočí ho", "&7Shift + pravý klik = sebere stroj");
         d("iron_plate", "IRON_NUGGET", "&fŽelezný plech", "&7Z lisu – materiál pro montážní linku");
         d("copper_plate", "COPPER_INGOT", "&6Měděný plech", "&7Z lisu – materiál pro montážní linku");
         d("titan_plate", "PRISMARINE_SHARD", "&b⬡ Titanový plech", "&7Z lisu – materiál pro montážní linku");
@@ -84,7 +84,7 @@ public final class SvItems {
         b("burner", 23, "&6🔥 Hořák", "&7Ohřívá vzduch v balónu – spaluje palivo");
         b("sail", 24, "&f🎈 Plachtovina", "&7Z ní postavíš balón (aspoň 4 kusy)");
         b("rocket_engine", 25, "&c🚀 Raketový motor", "&7Obrovský tah – spaluje hodně paliva", "&7Vyleť nad výšku 300 = let na jinou planetu");
-        b("hull", 26, "&f⬜ Trupová deska", "&7Kovový plášť rakety a letadel");
+        b("hull_plate", 26, "&f⬜ Trupová deska", "&7Kovový plášť rakety a letadel");
         b("cockpit", 27, "&b🪟 Kokpit", "&7Sedačka se sklem – místo pro pilota");
         b("cannon", 28, "&f💥 Dioritový kanón", "&7Díl vozidla – &flevý klik&7 za jízdy vystřelí kouli", "&7Náboje: pravý klik na vozidlo s &fdioritem");
         b("machinegun", 29, "&f🔫 Kulomet", "&7Díl vozidla – &flevý klik&7 = dávka kamínků", "&7Potřebuje pohon • náboje: &fdioritové kamínky");
@@ -108,20 +108,31 @@ public final class SvItems {
         it.setItemMeta(m);
         it = U.tag(it, TAG, id);
         if (id.equals("sling")) SvWeapons.sling(it);
+        // helma se na hlavě ukáže jako 3D model (bez vzhledu železné zbroje)
+        if (id.equals("oxygen_helmet")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
         if (id.equals("diorite_shield")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE, 1000);
         return it;
     }
-    public static String id(ItemStack it) { return U.tagOf(it, TAG); }
+    public static String id(ItemStack it) {
+        String id = U.tagOf(it, TAG);
+        return "hull".equals(id) && it.getType() == Material.NOTE_BLOCK ? "hull_plate" : id;   // staré desky měly stejné id jako trup rakety
+    }
     public static boolean is(ItemStack it, String id) { return id.equals(id(it)); }
 
     // ---------------- vlastní bloky ----------------
-    public static void place(Block b, String id) {
+    static NoteBlock note(String id) {
         NoteBlock nb = (NoteBlock) Material.NOTE_BLOCK.createBlockData();
         int n = BLOCK.get(id); nb.setInstrument(n >= 25 ? Instrument.BIT : Instrument.BANJO); nb.setNote(new Note(n % 25)); nb.setPowered(false);
-        b.setBlockData(nb, false);
+        return nb;
+    }
+    public static void place(Block b, String id) { place(b, id, org.bukkit.block.BlockFace.NORTH); }
+    /** rudy a plné desky = nota-blok, ostatní = 3D blok s natočením (SvBlocks) */
+    public static void place(Block b, String id, org.bukkit.block.BlockFace face) {
+        if (SvBlocks.FULL.contains(id) || !SvSurvival.is(b.getWorld())) b.setBlockData(note(id), false); else SvBlocks.place(b, id, face);
     }
     /** id vlastního bloku, nebo null */
     public static String blockId(Block b) {
+        if (b.getType() == Material.BARRIER) { SvBlocks.CB c = SvBlocks.at(b); return c == null ? null : c.id; }
         if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb) || nb.getInstrument() != Instrument.BANJO && nb.getInstrument() != Instrument.BIT) return null;
         int n = nb.getNote().getId() + (nb.getInstrument() == Instrument.BIT ? 25 : 0);
         for (var e : BLOCK.entrySet()) if (e.getValue() == n) return e.getKey();
@@ -152,7 +163,7 @@ public final class SvItems {
         shaped(pl, "burner", 1, new String[]{" F ", "CBC"}, 'F', new RecipeChoice.MaterialChoice(Material.FLINT_AND_STEEL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'B', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE));
         shaped(pl, "sail", 4, new String[]{"WWW", "WSW", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.WHITE_WOOL), 'S', new RecipeChoice.MaterialChoice(Material.STRING));
         shaped(pl, "rocket_engine", 1, new String[]{"IBI", "IFI", "N N"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_BLOCK), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'N', new RecipeChoice.MaterialChoice(Material.NETHERITE_SCRAP));
-        shaped(pl, "hull", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "hull_plate", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "cockpit", 1, new String[]{"GGG", "GSG", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'S', new RecipeChoice.ExactChoice(item("seat", 1)), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "pebble", 4, new String[]{"D"}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE));
         shaped(pl, "sling", 1, new String[]{"S S", "LSL", " S "}, 'S', new RecipeChoice.MaterialChoice(Material.STICK), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));

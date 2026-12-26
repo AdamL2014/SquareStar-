@@ -51,6 +51,8 @@ public final class SpaceItems implements Listener {
         m.setItemModel(new NamespacedKey("squarestar", id));
         if (m instanceof LeatherArmorMeta lm && d.color() != null) lm.setColor(d.color());
         it.setItemMeta(m);
+        // helma se na hlavě ukáže jako 3D model, ne jako kožená zbroj
+        if (id.equals("oxygen_helmet")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(org.bukkit.inventory.EquipmentSlot.HEAD).build());
         return U.tag(it, "ss_item", id);
     }
 

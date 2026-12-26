@@ -29,14 +29,15 @@ class Mat:
                         v+=0.35
                     if s.kind=='wood': v+=((-1.1 if x%4==3 else 0.3) if side in('north','south','west','east') and h>4 else (-0.8 if (y%3==2) else 0.2))+(-0.5 if (x*7+y*3)%23==0 else 0)
                     if s.kind=='fur': v+=0.38*math.sin(x*2.1+y*1.3)
-                    if side in('north','south','west','east'):
+                    if s.kind=='plain': v=3.0+0.75*math.sin((x*12.9+y*78.2)*1.7) if side!='down' else 1.6
+                    if s.kind!='plain' and side in('north','south','west','east'):
                         if h>=4:
                             if y==0: v+=1.0
                             if y==h-1: v-=0.8
                         if w>=5:
                             if x==0: v+=0.35 if s.kind!='metal' else 0.7
                             if x==w-1: v-=0.55
-                    elif side=='up' and w>=4 and h>=4:
+                    elif s.kind!='plain' and side=='up' and w>=4 and h>=4:
                         if x in(0,w-1) or y in(0,h-1): v-=0.5
                 i=int(math.floor(v+BAY[y%2,x%2]*0.30)); i=max(0,min(5,i)); t[y,x,:3]=s.r[i]
         if s.deco: s.deco(t,w,h,side)
