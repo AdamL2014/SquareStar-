@@ -111,7 +111,7 @@ public final class Machines implements Listener {
     M at(Block b) { return all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())); }
 
     // ---------------- síť pohonu ----------------
-    private static boolean shaft(Block b) { return b.getType().name().contains("LIGHTNING_ROD"); }
+    private static boolean shaft(Block b) { return b.getType().name().contains("LIGHTNING_ROD") || "cable".equals(SvItems.blockId(b)); }
     private void network() {
         tick++;
         Set<String> done = new HashSet<>();
@@ -270,7 +270,7 @@ public final class Machines implements Listener {
         // ležící ozubené kolo otočené kolem svislé osy
         return new Transformation(new Vector3f(), new AxisAngle4f(a, 0, 1, 0).get(new org.joml.Quaternionf()).mul(new org.joml.Quaternionf().rotateX((float) Math.PI / 2)), new Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf());
     }
-    private void remove(M m) { all.remove(m.key()); if (m.cog != null) m.cog.remove(); }
+    void remove(M m) { all.remove(m.key()); if (m.cog != null) m.cog.remove(); }
 
     // ---------------- stavění a těžba ----------------
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void place(BlockPlaceEvent e) {

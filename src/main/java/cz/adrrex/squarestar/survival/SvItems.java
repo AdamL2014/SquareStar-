@@ -72,6 +72,11 @@ public final class SvItems {
         b("boiler", 12, "&6♨ Kotel", "&7Velký zdroj pohonu: palivo + voda", "&7Pravý klik s kbelíkem vody a s palivem");
         b("conveyor", 13, "&e➜ Dopravník", "&7Veze věci ve směru, kam ses díval", "&7Strčí je do stroje na konci pásu");
         b("battery", 9, "&a🔋 Baterie", "&7Ukládá pohon na noc");
+        b("wheel", 14, "&f🛞 Kolo", "&7Díl vozidla – bez kol vozidlo nepojede");
+        b("seat", 15, "&c💺 Sedačka", "&7Díl vozidla – tady sedí řidič");
+        b("steer", 16, "&e🔄 Signálovač", "&7Díl vozidla – umožní zatáčet (A/D)");
+        b("cable", 17, "&6⚡ Kabel", "&7Vede pohon / elektřinu mezi stroji");
+        d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
     private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{"NOTE_BLOCK", name, String.join("\n", lore)}); }
@@ -114,6 +119,11 @@ public final class SvItems {
         shaped(pl, "wrench", 1, new String[]{" I ", " MI", "I  "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         shaped(pl, "press", 1, new String[]{"III", "TPT", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'P', new RecipeChoice.MaterialChoice(Material.PISTON), 'M', met);
         shaped(pl, "mixer", 1, new String[]{"ITI", "ICI", "MMM"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'T', ti, 'C', new RecipeChoice.MaterialChoice(Material.CAULDRON), 'M', met);
+        shaped(pl, "wheel", 4, new String[]{" B ", "BIB", " B "}, 'B', new RecipeChoice.MaterialChoice(Material.BLACK_DYE), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "seat", 1, new String[]{"W  ", "WWW", "P P"}, 'W', new RecipeChoice.MaterialChoice(Material.RED_WOOL), 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS));
+        shaped(pl, "steer", 1, new String[]{" G ", "IRI", " I "}, 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REPEATER));
+        shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
+        shaped(pl, "magnet", 1, new String[]{"R B", "I I", "III"}, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'B', new RecipeChoice.MaterialChoice(Material.LAPIS_LAZULI), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         {   NamespacedKey k = new NamespacedKey(pl, "sv_lightning_staff"); Bukkit.removeRecipe(k);
             ShapedRecipe r = new ShapedRecipe(k, item("lightning_staff", 1)).shape(" RH", " S ", "S  ");

@@ -244,7 +244,7 @@ public final class SquareStar extends JavaPlugin {
     @Override public void onDisable() {
         if (intro != null) try { intro.shutdown(); } catch (Exception ignored) { }
         if (survival != null) try { survival.saveAll(); } catch (Exception ignored) { }
-        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (discord != null) discord.shutdown(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) survival.machines.shutdown(); }
+        if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (discord != null) discord.shutdown(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) { if (survival.vehicles != null) survival.vehicles.shutdown(); survival.machines.shutdown(); } }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);
