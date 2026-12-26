@@ -106,6 +106,7 @@ public class SvGrave implements Listener {
         try { v.inv.setContents(ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))); } catch (Exception ignored) { }
         p.openInventory(v.inv); p.playSound(box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.7f);
     }
+    private static final java.util.Map<String, long[]> MINE = new java.util.HashMap<>();
     /** levý klik na hrob: majitel ho rozbije (věci vypadnou), ostatní ne */
     @EventHandler(priority = EventPriority.HIGH) public void breakGrave(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
         if (!(e.getAttacked() instanceof org.bukkit.entity.Interaction box) || !box.getPersistentDataContainer().has(GITEMS)) return;
@@ -114,6 +115,16 @@ public class SvGrave implements Listener {
         try { for (ItemStack it : ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))) if (it != null && !it.getType().isAir()) { empty = false; break; } } catch (Exception ignored) { }
         if (!empty && !p.getUniqueId().toString().equals(d.get(GOWN, PersistentDataType.STRING)) && !SvLife.bypass(p)) {
             U.bar(p, "&c☠ Cizí hrob nejde rozbít, dokud v něm něco je."); p.playSound(p, org.bukkit.Sound.BLOCK_CHEST_LOCKED, 1f, 1f); return; }
+        // těžení: několik úderů (krumpáčem rychleji), jinak se postup po chvíli vynuluje
+        String gid = d.get(GID, PersistentDataType.STRING); long now = System.currentTimeMillis();
+        long[] st = MINE.get(gid); if (st == null || now - st[1] > 2500) st = new long[]{0, now};
+        String tool = p.getInventory().getItemInMainHand().getType().name();
+        int need = tool.endsWith("_PICKAXE") ? (tool.startsWith("NETHERITE") || tool.startsWith("DIAMOND") ? 2 : 3) : 6;
+        st[0]++; st[1] = now; MINE.put(gid, st);
+        box.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, box.getLocation().add(0, 0.7, 0), 8, 0.25, 0.3, 0.25, Material.STONE_BRICKS.createBlockData());
+        box.getWorld().playSound(box.getLocation(), org.bukkit.Sound.BLOCK_STONE_HIT, 1f, 0.8f);
+        if (st[0] < need) { int k = (int) (st[0] * 10 / need); U.bar(p, "&7⛏ Těžíš hrob &f" + "▮".repeat(k) + "&8" + "▯".repeat(10 - k)); return; }
+        MINE.remove(gid);
         for (var v : p.getServer().getOnlinePlayers()) if (v.getOpenInventory().getTopInventory().getHolder() instanceof GraveView gv && gv.box == box) v.closeInventory();
         try { for (ItemStack it : ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY)))
             if (it != null && !it.getType().isAir()) box.getWorld().dropItemNaturally(box.getLocation().add(0, 0.5, 0), it); } catch (Exception ignored) { }
