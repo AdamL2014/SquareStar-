@@ -208,51 +208,73 @@ public final class Vehicles implements Listener {
             if (power == 0 && v.energy > 0) { power = 10 * Math.max(1, v.batteries); src = "battery"; }
             boolean ground = supported(v);
             boolean fuelOk = v.fuel > 0;
-            // létání
-            boolean heli = v.rotors > 0 && power > 0, balloon = v.burners > 0 && v.sails >= 4 && fuelOk, rocket = v.rockets > 0 && fuelOk;
-            boolean plane = v.props > 0 && v.wings > 0 && power > 0 && Math.abs(v.speed) > 0.3f;
-            boolean flying = (heli || balloon || rocket || plane) && (!ground || up);
-            float max = power == 0 && !balloon ? 0 : (v.wheels > 0 && ground) ? Math.min(0.55f, 0.12f + power * 0.012f) : !ground && (v.props > 0 || heli || balloon) ? Math.min(0.9f, 0.2f + power * 0.015f + v.props * 0.05f) : 0;
-            if (v.props > 0 && power > 0 && ground) max = Math.max(max, Math.min(0.7f, 0.2f + v.props * 0.08f));   // rozjezd letadla po zemi
-            float target = fw ? max : bw ? -max * 0.5f : 0;
-            v.speed += Math.max(-0.03f, Math.min(0.03f, target - v.speed));
-            if (Math.abs(v.speed) < 0.005f && target == 0) v.speed = 0;
-            if (v.speed != 0) {
+            float mass = v.parts.size();
+            boolean water = inWater(v);
+            // --- zdroje tahu ---
+            boolean heli = v.rotors > 0 && power > 0, balloon = v.burners > 0 && v.sails >= 4, rocket = v.rockets > 0 && fuelOk;
+            float traction = v.wheels == 0 ? 0 : Math.min(1f, 0.25f + v.wheels * 4f / mass);      // málo kol na těžké auto = prokluzuje
+            float thrustGround = power == 0 ? 0 : power * 0.0016f / (0.4f + mass * 0.06f) * traction;
+            float thrustAir = power == 0 ? 0 : (v.props * 0.012f + (heli ? 0.006f : 0)) * Math.min(1f, power / 16f) / (0.5f + mass * 0.03f);
+            float thrust = ground ? Math.max(thrustGround, v.props > 0 && power > 0 ? thrustAir : 0) : thrustAir + (balloon ? 0.002f : 0);
+            float vmax = ground ? (v.props > 0 && power > 0 ? 0.75f : Math.min(0.6f, 0.15f + power * 0.01f) * traction) : Math.min(1.1f, 0.25f + v.props * 0.12f + (heli ? 0.35f : 0) + (balloon ? 0.15f : 0));
+            if (water) { vmax *= 0.4f; thrust *= 0.5f; }
+            // --- jízda / brzda / setrvačnost ---
+            if (fw && thrust > 0) v.speed = Math.min(vmax, v.speed + thrust);
+            else if (bw) { if (v.speed > 0.02f) v.speed = Math.max(0, v.speed - (ground ? 0.045f : 0.015f)); else if (thrust > 0) v.speed = Math.max(-vmax * 0.4f, v.speed - thrust * 0.6f); }
+            float drag = water ? 0.9f : ground ? (v.wheels > 0 ? 0.985f : 0.8f) : 0.993f;
+            if (!fw || thrust == 0) v.speed *= drag;
+            v.speed *= 1 - v.speed * v.speed * 0.02f;                                                   // odpor vzduchu roste s rychlostí
+            if (Math.abs(v.speed) < 0.004f && !fw && !bw) v.speed = 0;
+            if (v.speed != 0 && (fw || bw)) {
                 if ("motor".equals(src)) { v.fuel = Math.max(0, v.fuel - v.motors); if (v.tick % 4 == 0) v.w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, v.x, v.y + v.h + 0.2, v.z, 1, 0.1, 0, 0.1, 0.01); }
                 else if ("battery".equals(src) && v.tick % 2 == 0) v.energy = Math.max(0, v.energy - 1);
             }
+            // --- zatáčení: pomalu = ostře, rychle = široký oblouk ---
             boolean turned = false;
-            if (v.steer && (lt || rt) && Math.abs(v.speed) > 0.01f) {
-                float da = (float) Math.toRadians(3.5) * (lt ? -1 : 1) * Math.signum(v.speed);
-                if (!collides(v, v.x, v.y, v.z, v.a + da)) { v.a += da; turned = true; }
+            float as = Math.abs(v.speed);
+            boolean canTurn = v.steer || !ground && (v.props > 0 || heli);
+            if (canTurn && (lt || rt) && (as > 0.01f || heli && !ground)) {
+                float rate = (float) Math.toRadians(5) * Math.min(1f, Math.max(as, heli && !ground ? 0.15f : 0) / 0.15f) * (1 - 0.55f * Math.min(1f, as / 0.8f));
+                float da = rate * (lt ? -1 : 1) * (v.speed < 0 ? -1 : 1);
+                if (!collides(v, v.x, v.y, v.z, v.a + da)) { v.a += da; turned = true; if (ground && as > 0.4f) v.speed *= 0.985f; }
             }
-            // pohyb vpřed + schod
+            // --- svislý pohyb ---
+            if (water) { v.vy += 0.05; v.vy *= 0.7; }
+            else if (!ground || up || v.vy > 0) {
+                double g = 0.04;
+                double lift = 0;
+                if (v.wings > 0) lift += Math.min(0.06, v.wings * as * as * 0.06 / (0.5 + mass * 0.04));          // vztlak křídel ~ rychlost²
+                if (heli) lift += up ? 0.07 : dn ? 0.01 : g + (-v.vy) * 0.3;                                          // rotor drží výšku
+                if (balloon) { double hot = fuelOk && up ? 1 : 0; lift += Math.min(1, v.sails * 3.0 / mass) * (hot > 0 ? 0.048 : 0.036) + (dn ? -0.01 : 0); }
+                if (rocket && up) lift += v.rockets * 0.12 / (1 + mass * 0.05);
+                if (v.wings > 0 && v.props > 0 && power > 0 && !ground) { if (up) { lift += 0.015 * as; v.speed *= 0.997f; } else if (dn) { lift -= 0.03; v.speed = Math.min(vmax * 1.3f, v.speed + 0.006f); } }
+                v.vy += lift - g;
+                v.vy = Math.max(-1.6, Math.min(0.9, v.vy)) * 0.98;
+                if (rocket && up) { v.fuel = Math.max(0, v.fuel - 4 * v.rockets); v.w.spawnParticle(Particle.FLAME, v.x, v.y - 0.3, v.z, 12, 0.3, 0.1, 0.3, 0.05); v.w.spawnParticle(Particle.CAMPFIRE_SIGNAL_SMOKE, v.x, v.y - 0.5, v.z, 2, 0.4, 0.1, 0.4, 0.01);
+                    if (v.tick % 4 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BLAZE_SHOOT, 0.7f, 0.5f); }
+                if (balloon && up && fuelOk) { if (v.tick % 3 == 0) { v.fuel = Math.max(0, v.fuel - v.burners); v.w.spawnParticle(Particle.FLAME, v.x, v.y + 1, v.z, 4, 0.2, 0.2, 0.2, 0.01); v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ITEM_FIRECHARGE_USE, 0.3f, 0.6f); } }
+                if (balloon && !ground) { v.x += Math.sin(v.w.getFullTime() / 400.0) * 0.01; v.z += Math.cos(v.w.getFullTime() / 530.0) * 0.01; }   // vítr
+                if (heli && v.tick % 5 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BREEZE_IDLE_AIR, 0.5f, 0.6f);
+            }
+            if (rocket && v.y > Math.min(300, v.w.getMaxHeight() - 20)) { travel(v, d); continue; }
+            // --- pohyb vpřed: schod (půlblok / blok), vrták, náraz ---
             double nx = v.x - Math.sin(v.a) * v.speed, nz = v.z + Math.cos(v.a) * v.speed;
             if (v.speed != 0) {
                 if (!collides(v, nx, v.y, nz, v.a)) { v.x = nx; v.z = nz; }
                 else if (v.drills > 0 && v.speed > 0) { v.speed = Math.min(v.speed, 0.05f); if (v.tick % 6 == 0) drill(v, d); }
-                else if (!collides(v, nx, v.y + 1.05, nz, v.a)) { v.x = nx; v.z = nz; v.y += 1.05; }
-                else v.speed = 0;
+                else if (ground && v.wheels > 0 && !collides(v, nx, v.y + 0.55, nz, v.a)) { v.x = nx; v.z = nz; v.y += 0.55; v.speed *= 0.9f; }
+                else if (ground && v.wheels > 0 && !collides(v, nx, v.y + 1.05, nz, v.a)) { v.x = nx; v.z = nz; v.y += 1.05; v.speed *= 0.75f; }
+                else { crash(v, d, as); v.speed = 0; }
             }
-            // výška (vrtulník / balón / raketa / letadlo)
-            if (flying) {
-                double tv = 0;
-                if (up) tv = rocket ? 0.6 : heli ? 0.18 : balloon ? 0.07 : plane ? 0.2 : 0;
-                else if (dn) tv = -0.18;
-                else if (plane && !heli && !balloon && !rocket) tv = -0.02;
-                v.vy += Math.max(-0.05, Math.min(0.05, tv - v.vy));
-                if (rocket && up) { v.fuel = Math.max(0, v.fuel - 4 * v.rockets); v.w.spawnParticle(Particle.FLAME, v.x, v.y - 0.3, v.z, 12, 0.3, 0.1, 0.3, 0.05); v.w.spawnParticle(Particle.CAMPFIRE_SIGNAL_SMOKE, v.x, v.y - 0.5, v.z, 2, 0.4, 0.1, 0.4, 0.01);
-                    if (v.tick % 4 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BLAZE_SHOOT, 0.7f, 0.5f); }
-                if (balloon && (up || !ground)) { if (v.tick % 3 == 0) v.fuel = Math.max(0, v.fuel - v.burners); if (up && v.tick % 3 == 0) { v.w.spawnParticle(Particle.FLAME, v.x, v.y + 1, v.z, 4, 0.2, 0.2, 0.2, 0.01); v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ITEM_FIRECHARGE_USE, 0.3f, 0.6f); } }
-                if (heli && v.tick % 5 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BREEZE_IDLE_AIR, 0.5f, 0.6f);
-                double ny = v.y + v.vy;
-                if (!collides(v, v.x, ny, v.z, v.a)) v.y = ny; else v.vy = 0;
-                if (rocket && v.y > Math.min(300, v.w.getMaxHeight() - 20)) { travel(v, d); continue; }
+            hitEntities(v, as);
+            // --- svislá kolize, dopad ---
+            double ny = v.y + v.vy;
+            if (v.vy != 0) {
+                if (!collides(v, v.x, ny, v.z, v.a)) v.y = ny;
+                else { if (v.vy < -0.7) crash(v, d, (float) -v.vy * 0.8f); if (v.vy < 0) v.y = Math.ceil(ny - 0.001); v.vy = 0; }
             }
-            // gravitace
-            else if (!supported(v)) { v.vy = Math.max(-1.5, v.vy - 0.08); double ny = v.y + v.vy;
-                if (collides(v, v.x, ny, v.z, v.a)) { v.y = Math.floor(v.y + v.vy) + 1; v.vy = 0; } else v.y = ny; }
-            else { v.vy = 0; v.y = Math.floor(v.y + 0.001); if (collides(v, v.x, v.y, v.z, v.a)) v.y += 1; }
+            if (supported(v) && v.vy <= 0) { v.vy = 0; double fy = Math.floor(v.y * 2 + 0.001) / 2; if (!collides(v, v.x, fy, v.z, v.a)) v.y = fy; }
+            if (collides(v, v.x, v.y, v.z, v.a)) v.y += 0.5;
             if (v.y < v.w.getMinHeight() - 5) { breakApart(v, null); continue; }
             // kola
             if (v.speed != 0) { v.spin += v.speed * 2.2f; if (v.tick % 6 == 0 && v.wheels > 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.BLOCK_GRINDSTONE_USE, 0.15f, 0.6f + Math.abs(v.speed)); }
@@ -265,7 +287,7 @@ public final class Vehicles implements Listener {
                 String fuel = v.motors + v.burners + v.rockets > 0 ? "&6⚙ palivo &f" + v.fuel / 20 + " s  " : "";
                 String bat = v.batteries > 0 ? "&a🔋 &f" + v.energy + "/" + v.batteries * Machines.BAT_CAP + "  " : "";
                 String sol = v.solars > 0 ? (day ? "&e☀ svítí  " : "&8☀ tma  ") : "";
-                String warn = v.wheels == 0 ? "&cbez kol!" : power == 0 ? "&cžádný pohon!" : "";
+                String warn = v.wheels == 0 && v.props + v.rotors + v.burners + v.rockets == 0 ? "&cbez kol!" : power == 0 ? "&cžádný pohon!" : "";
                 U.bar(d, fuel + bat + sol + "&b" + Math.round(Math.abs(v.speed) * 20 * 3.6) + " km/h " + warn);
             }
         }
@@ -282,6 +304,29 @@ public final class Vehicles implements Listener {
         spawn(v);
         for (Entity r : riders) { r.teleport(seatLoc(v)); Bukkit.getScheduler().runTaskLater(pl, () -> v.seatE.addPassenger(r), 2); }
         if (d != null) U.title(d, "&c🚀 " + (to.equals(SvSurvival.MOON) ? "Měsíc" : to.equals(SvSurvival.VENUS) ? "Venuše" : "Země"), "&7Přistávej: drž &fmezerník&7 pro brzdění");
+    }
+
+    private boolean inWater(V v) { return v.w.getBlockAt((int) Math.floor(v.x), (int) Math.floor(v.y + 0.3), (int) Math.floor(v.z)).getType() == Material.WATER; }
+    /** náraz: zvuk, částice, zranění řidiče při velké rychlosti */
+    private void crash(V v, Player d, float sp) {
+        if (sp < 0.3f) return;
+        Location l = new Location(v.w, v.x - Math.sin(v.a) * v.w2 / 2, v.y + 0.5, v.z + Math.cos(v.a) * v.w2 / 2);
+        v.w.playSound(l, Sound.ENTITY_IRON_GOLEM_DAMAGE, 1f, 0.6f);
+        v.w.spawnParticle(Particle.CRIT, l, 20, 0.4, 0.4, 0.4, 0.2);
+        if (sp > 0.45f) { v.w.spawnParticle(Particle.EXPLOSION, l, 1); for (Entity r : v.seatE.getPassengers()) if (r instanceof LivingEntity le) le.damage((sp - 0.4f) * 14); }
+    }
+    /** srážka s moby a hráči: odhodí je a zraní */
+    private void hitEntities(V v, float sp) {
+        if (sp < 0.2f || v.tick % 2 != 0) return;
+        double fx = -Math.sin(v.a), fz = Math.cos(v.a), r = v.w2 / 2 + 0.6;
+        Location c = new Location(v.w, v.x + fx * 0.5, v.y + 0.5, v.z + fz * 0.5);
+        for (Entity e : v.w.getNearbyEntities(c, r, v.h / 2 + 0.5, r)) {
+            if (!(e instanceof LivingEntity le) || e instanceof ArmorStand || v.seatE.getPassengers().contains(e)) continue;
+            Vector to = e.getLocation().toVector().subtract(new Vector(v.x, e.getLocation().getY(), v.z));
+            if (to.dot(new Vector(fx, 0, fz)) * Math.signum(v.speed) < 0.2) continue;         // jen to, co je před vozidlem
+            le.damage(sp * 12); le.setVelocity(new Vector(fx, 0.35, fz).multiply(sp * 2.2 * Math.signum(v.speed)));
+            v.speed *= 0.85f;
+        }
     }
 
     /** vagon jede za svým vozidlem */
