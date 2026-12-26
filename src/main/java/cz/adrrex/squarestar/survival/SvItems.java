@@ -78,6 +78,14 @@ public final class SvItems {
         b("cable", 17, "&6⚡ Kabel", "&7Vede pohon / elektřinu mezi stroji");
         b("drill", 18, "&7⛏ Vrták", "&7S pohonem těží blok před sebou", "&7Na vozidle vrtá, kam jedeš");
         b("coupler", 19, "&8🔗 Spojovač", "&7Spojí dvě vozidla (vagony, přívěs)", "&7Postav spojovače k sobě a spoj magnetem");
+        b("propeller", 20, "&f✈ Vrtule", "&7S pohonem táhne vozidlo dopředu (letadlo)");
+        b("wing", 21, "&f🪽 Křídlo", "&7Drží letadlo ve vzduchu, když letí rychle");
+        b("rotor", 22, "&f🚁 Rotor", "&7S pohonem zvedá vozidlo svisle (vrtulník)");
+        b("burner", 23, "&6🔥 Hořák", "&7Ohřívá vzduch v balónu – spaluje palivo");
+        b("sail", 24, "&f🎈 Plachtovina", "&7Z ní postavíš balón (aspoň 4 kusy)");
+        b("rocket_engine", 25, "&c🚀 Raketový motor", "&7Obrovský tah – spaluje hodně paliva", "&7Vyleť nad výšku 300 = let na jinou planetu");
+        b("hull", 26, "&f⬜ Trupová deska", "&7Kovový plášť rakety a letadel");
+        b("cockpit", 27, "&b🪟 Kokpit", "&7Sedačka se sklem – místo pro pilota");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
@@ -98,13 +106,13 @@ public final class SvItems {
     // ---------------- vlastní bloky ----------------
     public static void place(Block b, String id) {
         NoteBlock nb = (NoteBlock) Material.NOTE_BLOCK.createBlockData();
-        nb.setInstrument(Instrument.BANJO); nb.setNote(new Note(BLOCK.get(id))); nb.setPowered(false);
+        int n = BLOCK.get(id); nb.setInstrument(n >= 25 ? Instrument.BIT : Instrument.BANJO); nb.setNote(new Note(n % 25)); nb.setPowered(false);
         b.setBlockData(nb, false);
     }
     /** id vlastního bloku, nebo null */
     public static String blockId(Block b) {
-        if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb) || nb.getInstrument() != Instrument.BANJO) return null;
-        int n = nb.getNote().getId();
+        if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb) || nb.getInstrument() != Instrument.BANJO && nb.getInstrument() != Instrument.BIT) return null;
+        int n = nb.getNote().getId() + (nb.getInstrument() == Instrument.BIT ? 25 : 0);
         for (var e : BLOCK.entrySet()) if (e.getValue() == n) return e.getKey();
         return null;
     }
@@ -127,6 +135,14 @@ public final class SvItems {
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "drill", 1, new String[]{"III", "IDI", " C "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "coupler", 2, new String[]{" C ", "IHI", " C "}, 'C', new RecipeChoice.MaterialChoice(Material.IRON_CHAIN), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'H', new RecipeChoice.MaterialChoice(Material.TRIPWIRE_HOOK));
+        shaped(pl, "propeller", 1, new String[]{" P ", "PIP", " P "}, 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "wing", 2, new String[]{"WWW", "SSS"}, 'W', new RecipeChoice.MaterialChoice(Material.WHITE_WOOL), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
+        shaped(pl, "rotor", 1, new String[]{"III", " C ", " I "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
+        shaped(pl, "burner", 1, new String[]{" F ", "CBC"}, 'F', new RecipeChoice.MaterialChoice(Material.FLINT_AND_STEEL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'B', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE));
+        shaped(pl, "sail", 4, new String[]{"WWW", "WSW", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.WHITE_WOOL), 'S', new RecipeChoice.MaterialChoice(Material.STRING));
+        shaped(pl, "rocket_engine", 1, new String[]{"IBI", "IFI", "N N"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_BLOCK), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'N', new RecipeChoice.MaterialChoice(Material.NETHERITE_SCRAP));
+        shaped(pl, "hull", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "cockpit", 1, new String[]{"GGG", "GSG", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'S', new RecipeChoice.ExactChoice(item("seat", 1)), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "magnet", 1, new String[]{"R B", "I I", "III"}, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'B', new RecipeChoice.MaterialChoice(Material.LAPIS_LAZULI), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         {   NamespacedKey k = new NamespacedKey(pl, "sv_lightning_staff"); Bukkit.removeRecipe(k);

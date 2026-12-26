@@ -47,9 +47,9 @@ public final class Vehicles implements Listener {
         Part(BlockData d, String id, Vector3f o) { data = d; this.id = id; off = o; }
     }
     static final class V {
-        final UUID owner; final World w; double x, y, z, vy; float a0, a, speed, spin;
+        final UUID owner; World w; double x, y, z, vy; float a0, a, speed, spin;
         final List<Part> parts = new ArrayList<>();
-        int motors, solars, batteries, wheels, fuel, energy, drills; boolean steer; V leader; float dist;
+        int motors, solars, batteries, wheels, fuel, energy, drills, props, wings, rotors, burners, sails, rockets; boolean steer; V leader; float dist;
         Vector3f seat; ItemDisplay root; ArmorStand seatE; Interaction hit;
         float w2, h; int tick;
         V(UUID o, World w) { owner = o; this.w = w; }
@@ -99,7 +99,7 @@ public final class Vehicles implements Listener {
             if (sv.life != null && sv.life.denied(p, b.getLocation()) && !p.hasPermission("squarestar.admin")) { U.bar(p, "&cČást stavby je v cizí rezidenci"); return; }
             String id = SvItems.blockId(b);
             if (id == null) continue;
-            switch (id) { case "seat" -> seats++; case "wheel" -> wheels++; case "motor" -> motors++; case "solar" -> solars++; case "battery" -> bats++; case "steer" -> steer = true; default -> {} }
+            switch (id) { case "seat", "cockpit" -> seats++; case "wheel" -> wheels++; case "motor" -> motors++; case "solar" -> solars++; case "battery" -> bats++; case "steer" -> steer = true; default -> {} }
         }
         boolean coupler = blocks.stream().anyMatch(b -> "coupler".equals(SvItems.blockId(b)));
         if (seats == 0 && !coupler) { U.bar(p, "&cChybí &f💺 sedačka&c – bez ní vozidlo nemá kdo řídit (vagon potřebuje &f🔗 spojovač&c)"); return; }
@@ -119,8 +119,9 @@ public final class Vehicles implements Listener {
             if (m != null) { v.fuel += m.fuel; v.energy += m.energy; sv.machines.remove(m); }
             Vector3f off = new Vector3f((float) (b.getX() - cx), b.getY() - minY, (float) (b.getZ() - cz));
             Part pt = new Part(b.getBlockData(), id, off);
-            if ("drill".equals(id)) v.drills++;
-            if ("seat".equals(id) && v.seat == null) v.seat = new Vector3f(off).add(0.5f, 0.45f, 0.5f);
+            if (id != null) switch (id) { case "drill" -> v.drills++; case "propeller" -> v.props++; case "wing" -> v.wings++; case "rotor" -> v.rotors++;
+                case "burner" -> v.burners++; case "sail" -> v.sails++; case "rocket_engine" -> v.rockets++; default -> {} }
+            if (("seat".equals(id) || "cockpit".equals(id)) && v.seat == null) v.seat = new Vector3f(off).add(0.5f, 0.45f, 0.5f);
             maxX = Math.max(maxX, Math.max(Math.abs(off.x), Math.abs(off.z)) + 1); maxY = Math.max(maxY, off.y + 1);
             v.parts.add(pt);
         }
@@ -135,7 +136,7 @@ public final class Vehicles implements Listener {
         spawn(v); all.add(v);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.6f, 1.6f);
         p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, start.getLocation().add(0.5, 0.5, 0.5), 30, 1, 0.5, 1, 0.1);
-        String miss = wheels == 0 ? " &c(bez kol nepojede)" : motors + solars + bats == 0 ? " &c(chybí pohon: motor / solár / baterie)" : !steer ? " &e(bez signálovače nezatočí)" : "";
+        String miss = wheels == 0 && v.props + v.rotors + v.burners + v.rockets == 0 ? " &c(bez kol nepojede)" : motors + solars + bats == 0 ? " &c(chybí pohon: motor / solár / baterie)" : !steer ? " &e(bez signálovače nezatočí)" : "";
         if (v.leader != null) { U.bar(p, "&a✔ Vagon připojen &7(" + blocks.size() + " bloků) – pojede za vozidlem"); return; }
         U.bar(p, "&a✔ Vozidlo spojeno &7(" + blocks.size() + " bloků) – klikni na něj a nasedni" + miss);
     }
@@ -195,8 +196,8 @@ public final class Vehicles implements Listener {
                 else { follow(v); continue; }
             }
             Player d = v.seatE.getPassengers().isEmpty() ? null : v.seatE.getPassengers().get(0) instanceof Player pp ? pp : null;
-            boolean fw = false, bw = false, lt = false, rt = false;
-            if (d != null) { var in = d.getCurrentInput(); fw = in.isForward(); bw = in.isBackward(); lt = in.isLeft(); rt = in.isRight(); }
+            boolean fw = false, bw = false, lt = false, rt = false, up = false, dn = false;
+            if (d != null) { var in = d.getCurrentInput(); fw = in.isForward(); bw = in.isBackward(); lt = in.isLeft(); rt = in.isRight(); up = in.isJump(); dn = in.isSprint(); }
             // nabíjení baterie ze soláru
             long tm = v.w.getTime() % 24000; boolean day = tm < 12300 || tm > 23850 || !v.w.getName().equals(SvSurvival.SURV);
             if (day && v.solars > 0 && v.batteries > 0 && v.tick % 5 == 0) v.energy = Math.min(v.batteries * Machines.BAT_CAP, v.energy + v.solars);
@@ -205,7 +206,14 @@ public final class Vehicles implements Listener {
             if (v.motors > 0 && v.fuel > 0) { power += 16 * v.motors; src = "motor"; }
             if (v.solars > 0 && day) { power += 4 * v.solars; if (src == null) src = "solar"; }
             if (power == 0 && v.energy > 0) { power = 10 * Math.max(1, v.batteries); src = "battery"; }
-            float max = v.wheels == 0 || power == 0 ? 0 : Math.min(0.55f, 0.12f + power * 0.012f);
+            boolean ground = supported(v);
+            boolean fuelOk = v.fuel > 0;
+            // létání
+            boolean heli = v.rotors > 0 && power > 0, balloon = v.burners > 0 && v.sails >= 4 && fuelOk, rocket = v.rockets > 0 && fuelOk;
+            boolean plane = v.props > 0 && v.wings > 0 && power > 0 && Math.abs(v.speed) > 0.3f;
+            boolean flying = (heli || balloon || rocket || plane) && (!ground || up);
+            float max = power == 0 && !balloon ? 0 : (v.wheels > 0 && ground) ? Math.min(0.55f, 0.12f + power * 0.012f) : !ground && (v.props > 0 || heli || balloon) ? Math.min(0.9f, 0.2f + power * 0.015f + v.props * 0.05f) : 0;
+            if (v.props > 0 && power > 0 && ground) max = Math.max(max, Math.min(0.7f, 0.2f + v.props * 0.08f));   // rozjezd letadla po zemi
             float target = fw ? max : bw ? -max * 0.5f : 0;
             v.speed += Math.max(-0.03f, Math.min(0.03f, target - v.speed));
             if (Math.abs(v.speed) < 0.005f && target == 0) v.speed = 0;
@@ -226,8 +234,23 @@ public final class Vehicles implements Listener {
                 else if (!collides(v, nx, v.y + 1.05, nz, v.a)) { v.x = nx; v.z = nz; v.y += 1.05; }
                 else v.speed = 0;
             }
+            // výška (vrtulník / balón / raketa / letadlo)
+            if (flying) {
+                double tv = 0;
+                if (up) tv = rocket ? 0.6 : heli ? 0.18 : balloon ? 0.07 : plane ? 0.2 : 0;
+                else if (dn) tv = -0.18;
+                else if (plane && !heli && !balloon && !rocket) tv = -0.02;
+                v.vy += Math.max(-0.05, Math.min(0.05, tv - v.vy));
+                if (rocket && up) { v.fuel = Math.max(0, v.fuel - 4 * v.rockets); v.w.spawnParticle(Particle.FLAME, v.x, v.y - 0.3, v.z, 12, 0.3, 0.1, 0.3, 0.05); v.w.spawnParticle(Particle.CAMPFIRE_SIGNAL_SMOKE, v.x, v.y - 0.5, v.z, 2, 0.4, 0.1, 0.4, 0.01);
+                    if (v.tick % 4 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BLAZE_SHOOT, 0.7f, 0.5f); }
+                if (balloon && (up || !ground)) { if (v.tick % 3 == 0) v.fuel = Math.max(0, v.fuel - v.burners); if (up && v.tick % 3 == 0) { v.w.spawnParticle(Particle.FLAME, v.x, v.y + 1, v.z, 4, 0.2, 0.2, 0.2, 0.01); v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ITEM_FIRECHARGE_USE, 0.3f, 0.6f); } }
+                if (heli && v.tick % 5 == 0) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BREEZE_IDLE_AIR, 0.5f, 0.6f);
+                double ny = v.y + v.vy;
+                if (!collides(v, v.x, ny, v.z, v.a)) v.y = ny; else v.vy = 0;
+                if (rocket && v.y > Math.min(300, v.w.getMaxHeight() - 20)) { travel(v, d); continue; }
+            }
             // gravitace
-            if (!supported(v)) { v.vy = Math.max(-1.5, v.vy - 0.08); double ny = v.y + v.vy;
+            else if (!supported(v)) { v.vy = Math.max(-1.5, v.vy - 0.08); double ny = v.y + v.vy;
                 if (collides(v, v.x, ny, v.z, v.a)) { v.y = Math.floor(v.y + v.vy) + 1; v.vy = 0; } else v.y = ny; }
             else { v.vy = 0; v.y = Math.floor(v.y + 0.001); if (collides(v, v.x, v.y, v.z, v.a)) v.y += 1; }
             if (v.y < v.w.getMinHeight() - 5) { breakApart(v, null); continue; }
@@ -239,7 +262,7 @@ public final class Vehicles implements Listener {
             v.hit.teleport(base);
             if (v.speed != 0 || turned) pose(v);
             if (d != null && v.tick % 10 == 0) {
-                String fuel = v.motors > 0 ? "&6⚙ palivo &f" + v.fuel / 20 + " s  " : "";
+                String fuel = v.motors + v.burners + v.rockets > 0 ? "&6⚙ palivo &f" + v.fuel / 20 + " s  " : "";
                 String bat = v.batteries > 0 ? "&a🔋 &f" + v.energy + "/" + v.batteries * Machines.BAT_CAP + "  " : "";
                 String sol = v.solars > 0 ? (day ? "&e☀ svítí  " : "&8☀ tma  ") : "";
                 String warn = v.wheels == 0 ? "&cbez kol!" : power == 0 ? "&cžádný pohon!" : "";
@@ -247,6 +270,20 @@ public final class Vehicles implements Listener {
             }
         }
     }
+    /** raketa vyletěla z atmosféry → přistání na jiné planetě */
+    private void travel(V v, Player d) {
+        String to = v.w.getName().equals(SvSurvival.SURV) ? (v.rockets >= 3 ? SvSurvival.VENUS : SvSurvival.MOON) : SvSurvival.SURV;
+        World tw; try { tw = sv.world(to); } catch (Exception e) { tw = null; }
+        if (tw == null) { v.vy = 0; return; }
+        Location pad = to.equals(SvSurvival.SURV) ? tw.getSpawnLocation() : SvSurvival.I.padOf(tw);
+        List<Entity> riders = new ArrayList<>(v.seatE.getPassengers());
+        for (Part pt : v.parts) pt.disp.remove(); v.root.remove(); v.seatE.eject(); v.seatE.remove(); v.hit.remove();
+        v.w = tw; v.x = pad.getX() + 0.5; v.z = pad.getZ() + 0.5; v.y = pad.getY() + 60; v.vy = -0.4; v.speed = 0;
+        spawn(v);
+        for (Entity r : riders) { r.teleport(seatLoc(v)); Bukkit.getScheduler().runTaskLater(pl, () -> v.seatE.addPassenger(r), 2); }
+        if (d != null) U.title(d, "&c🚀 " + (to.equals(SvSurvival.MOON) ? "Měsíc" : to.equals(SvSurvival.VENUS) ? "Venuše" : "Země"), "&7Přistávej: drž &fmezerník&7 pro brzdění");
+    }
+
     /** vagon jede za svým vozidlem */
     private void follow(V v) {
         V l = v.leader;
@@ -307,8 +344,10 @@ public final class Vehicles implements Listener {
             if (!p.getUniqueId().equals(v.owner) && !p.hasPermission("squarestar.admin")) { U.bar(p, "&cTohle vozidlo není tvoje"); return; }
             breakApart(v, p); return;
         }
-        int burn = hand.getType() == Material.COAL || hand.getType() == Material.CHARCOAL ? 20 * 40 : hand.getType() == Material.COAL_BLOCK ? 20 * 400 : hand.getType() == Material.BLAZE_ROD ? 20 * 60 : 0;
-        if (burn > 0 && v.motors > 0) {
+        int burn = SvItems.id(hand) != null && !SvItems.is(hand, "fuel_cell") ? 0 : hand.getType() == Material.COAL || hand.getType() == Material.CHARCOAL ? 20 * 40 : hand.getType() == Material.COAL_BLOCK ? 20 * 400 : hand.getType() == Material.BLAZE_ROD ? 20 * 60 : 0;
+        if (hand.getType().name().equals("PAPER")) burn = 0;
+        if (SvItems.is(hand, "fuel_cell")) burn = 20 * 120;
+        if (burn > 0 && v.motors + v.burners + v.rockets > 0) {
             hand.setAmount(hand.getAmount() - 1); v.fuel += burn;
             p.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.2f); U.bar(p, "&6⚙ Palivo: &f" + v.fuel / 20 + " s"); return;
         }
