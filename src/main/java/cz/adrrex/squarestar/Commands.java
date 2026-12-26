@@ -55,7 +55,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
             case "qc" -> { if (!admin(s) || !(s instanceof Player qp) || pl.survival == null) return true;
                 pl.survival.quests.spawn(qp.getLocation().add(qp.getLocation().getDirection().setY(0).normalize().multiply(3))); return true; }
-            case "trh" -> { if (!admin(s) || !(s instanceof Player tp) || pl.survival == null) return true;
+            case "trh" -> { if (!admin(s) || !(s instanceof Player tp) || pl.survival == null || pl.survival.market == null) return true;
                 if (a.length > 1 && a[1].equalsIgnoreCase("postav")) pl.survival.market.build(tp, a.length > 2 ? Math.max(2, Math.min(10, Integer.parseInt(a[2]))) : 4);
                 else U.msg(tp, "&e/ss trh postav [velikost 2-10] &7– postaví tržiště od tvé pozice (velikost×velikost pozemků 32×32)");
                 return true; }
