@@ -253,7 +253,8 @@ public class MobSkins implements org.bukkit.event.Listener {
     private void tick() {
         for (var it = live.values().iterator(); it.hasNext(); ) { Live l = it.next();
             if (!l.mob.isValid() || l.mob.isDead()) { for (var d : l.d) d.remove(); it.remove(); continue; }
-            pose(l, false); }
+            boolean seen = false; for (var p : l.mob.getWorld().getPlayers()) if (p.getLocation().distanceSquared(l.mob.getLocation()) < 64 * 64) { seen = true; break; }
+            if (seen) pose(l, false); }
     }
     private final Map<UUID, Long> attack = new HashMap<>();
     /** spustí útočnou animaci (mutant: postaví se, zařve, dupne – 30 ticků) */
@@ -329,7 +330,9 @@ public class MobSkins implements org.bukkit.event.Listener {
             off.mul(scale / 2f / 16f);
             Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br).rotateY((float) Math.PI);   // ItemDisplay každý díl otočí o 180° kolem jeho středu -> vyrušit
             new Quaternionf().rotateY(th).transform(off);
-            if (!first) { var dl = loc.clone(); dl.setYaw(0); dl.setPitch(0); d.teleport(dl); }   // natočení dělá jen transformace (jinak by se otočil dvakrát)
+            if (!first && d.getLocation().distanceSquared(loc) > 1e-6) { var dl = loc.clone(); dl.setYaw(0); dl.setPitch(0); d.teleport(dl); }   // natočení dělá jen transformace (jinak by se otočil dvakrát)
+            if (!first) { var o = d.getTransformation();   // beze změny nic neposílat
+                if (o.getTranslation().distanceSquared(off) < 1.2e-5f && Math.abs(o.getLeftRotation().dot(q)) > 0.99995f && Math.abs(o.getScale().x - scale) < 0.004f) continue; }
             d.setInterpolationDelay(0); d.setInterpolationDuration(2);
             d.setTransformation(new org.bukkit.util.Transformation(off, q, new Vector3f(scale, scale, scale), new Quaternionf()));
         }

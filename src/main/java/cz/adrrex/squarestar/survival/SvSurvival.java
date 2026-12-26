@@ -26,7 +26,7 @@ public final class SvSurvival implements Listener {
     final SquareStar pl;
     public final Machines machines;
     final Rocket rocket;
-    public SvExtras extras;
+    public SvExtras extras; public Zoo zoo;
     public SvZones zones;
     public SvLife life; public Rivers rivers;
     private final Random rnd = new Random();
@@ -39,7 +39,7 @@ public final class SvSurvival implements Listener {
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
         Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
-        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl); new SvNoLobby(pl); new SvVein(pl); new SvStaff(pl); new SvAnimals(pl); temple = new SvTemple(pl); copper = new SvCopperBoss(pl); vehicles = new Vehicles(pl, this); new SvWeapons(pl);
+        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl); new SvNoLobby(pl); new SvVein(pl); new SvStaff(pl); new SvAnimals(pl); temple = new SvTemple(pl); copper = new SvCopperBoss(pl); vehicles = new Vehicles(pl, this); new SvWeapons(pl); zoo = new Zoo(pl); new BlockFx(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
             if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL);

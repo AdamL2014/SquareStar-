@@ -1,0 +1,9 @@
+package cz.adrrex.squarestar.survival;
+import java.util.*;import java.io.*;
+public class Dump { public static void main(String[] a) throws Exception { var m=Rig.load(new FileInputStream(a[0])); StringBuilder s=new StringBuilder("{"); 
+ String[] acts={"idle","walk","atk","hurt","death","graze","air","fuse","run"};
+ for(var e:m.entrySet()){ if(e.getKey().equals("sheep_wool")) continue; for(String ac:acts){ for(int f=0;f<16;f++){ Rig.In in=new Rig.In(); in.seed=2; in.t=f*2; float k=f/15f;
+  switch(ac){case "walk"->{in.phase=f/16f*6.2832f;in.amp=.7f;} case "run"->{in.phase=f/16f*6.2832f;in.amp=1;in.aggro=true;in.bow=e.getKey().equals("skeleton");} case "atk"->{in.atk=k;in.aggro=true;} case "hurt"->in.hurt=1-k; case "death"->in.death=k; case "graze"->in.graze=Math.min(1,k*3); case "air"->in.air=true; case "fuse"->in.fuse=k; default->{in.t=f*8;in.headYaw=(float)Math.sin(k*6.28)*.6f;}}
+  for (var b : new String[]{e.getKey(), e.getKey().equals("sheep")?"sheep_wool":null}) if(b!=null){ var bs=m.get(b); Rig.Out[] o=new Rig.Out[bs.size()]; for(int i=0;i<o.length;i++)o[i]=new Rig.Out(); Rig.pose(b,bs,in,o);
+   s.append("\n\"").append(b+"/"+ac+"/"+f).append("\":["); for(int i=0;i<o.length;i++){ var q=o[i]; s.append(i>0?",":"").append(String.format(Locale.US,"[\"%s\",%f,%f,%f,%f,%f,%f,%f,%f,%f,%f]",bs.get(i).name,q.pos.x,q.pos.y,q.pos.z,q.rot.x,q.rot.y,q.rot.z,q.rot.w,q.scale.x,q.scale.y,q.scale.z)); } s.append("],"); } } } }
+ s.setLength(s.length()-1); s.append("}"); new FileWriter(a[1]){{write(s.toString());close();}}; } }

@@ -36,6 +36,13 @@ lobby:
   # skin NPC z resource packu (soubor textures/entity/npc_skin.png)
   npc-skin-from-pack: true
 
+# živé animace v survivalu (bez modů)
+animace:
+  mobi: true
+  bloky: true
+  # kolik mobů najednou (na slabém serveru dej 8)
+  max-mobu: 18
+
 # odpocet pred startem hry (sekundy)
 countdown: 15
 lobby-countdown: 30      # odpočet v čekárně minihry (sekundy) – delší, ať se stihne připojit víc hráčů
