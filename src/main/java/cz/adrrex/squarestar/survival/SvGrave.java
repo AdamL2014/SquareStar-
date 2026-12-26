@@ -110,8 +110,10 @@ public class SvGrave implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void breakGrave(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
         if (!(e.getAttacked() instanceof org.bukkit.entity.Interaction box) || !box.getPersistentDataContainer().has(GITEMS)) return;
         e.setCancelled(true); Player p = e.getPlayer(); var d = box.getPersistentDataContainer();
-        if (!p.getUniqueId().toString().equals(d.get(GOWN, PersistentDataType.STRING)) && !SvLife.bypass(p)) {
-            U.bar(p, "&c☠ Cizí hrob nejde rozbít."); p.playSound(p, org.bukkit.Sound.BLOCK_CHEST_LOCKED, 1f, 1f); return; }
+        boolean empty = true;
+        try { for (ItemStack it : ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))) if (it != null && !it.getType().isAir()) { empty = false; break; } } catch (Exception ignored) { }
+        if (!empty && !p.getUniqueId().toString().equals(d.get(GOWN, PersistentDataType.STRING)) && !SvLife.bypass(p)) {
+            U.bar(p, "&c☠ Cizí hrob nejde rozbít, dokud v něm něco je."); p.playSound(p, org.bukkit.Sound.BLOCK_CHEST_LOCKED, 1f, 1f); return; }
         for (var v : p.getServer().getOnlinePlayers()) if (v.getOpenInventory().getTopInventory().getHolder() instanceof GraveView gv && gv.box == box) v.closeInventory();
         try { for (ItemStack it : ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY)))
             if (it != null && !it.getType().isAir()) box.getWorld().dropItemNaturally(box.getLocation().add(0, 0.5, 0), it); } catch (Exception ignored) { }
