@@ -389,8 +389,9 @@ public final class LobbyFx implements Listener {
         clearOldPedestals();
         for (int i = 0; i < n; i++) {
             // jedna řada v půlkruhu těsně za spawnem (blíž než dřív)
-            double a = Math.toRadians(195 + 150.0 * i / Math.max(1, n - 1));
-            double r = 7.5;
+            // půlkruh přímo PŘED hráčem: PvP, bitvy, schovávané | Survival uprostřed | závody, zábava (herna je na konci vpravo)
+            double[] deg = {162, 138, 114, 66, 42, 90, 18}; double a = Math.toRadians(deg[Math.min(i, deg.length - 1)]);
+            double r = 9;
             double x = Math.cos(a) * r, z = Math.sin(a) * r;
             Location l = new Location(pl.mars, x + 0.5, Lobby.Y + 1, z + 0.5);
             l.setDirection(new Vector(-x, 0, -z));
@@ -538,8 +539,8 @@ public final class LobbyFx implements Listener {
             w.spawnParticle(Particle.FIREWORK, new Location(w, sx + vx * 18, y - 10.8, sz + vz * 18), 6, 0.3, 0.3, 0.3, 0.05, null, true);
         }
         // krystalové věže jemně září
-        if (tick % 6 == 0) for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3 + Math.toRadians(15);
+        if (tick % 6 == 0) for (int i = 0; i < 4; i++) {
+            double a = i * Math.PI / 2 + Math.PI / 4;
             w.spawnParticle(Particle.WITCH, new Location(w, Math.cos(a) * 30 + 0.5, Lobby.Y + 9, Math.sin(a) * 30 + 0.5), 2, 0.6, 2, 0.6, 0);
         }
     }
@@ -547,8 +548,8 @@ public final class LobbyFx implements Listener {
     // ---------------- VidRift postava: „podívej se na film" ----------------
     private Mannequin vidrift;
     private void spawnVidrift() {
-        Location l = new Location(pl.mars, -12.5, Lobby.Y + 1, 4.5);   // druhá strana než vánoční strom (8,5); vedle Redstone NPC (-9.5, 7.5)
-        l.setDirection(new Vector(12.5, 0, -4.5));
+        Location l = new Location(pl.mars, -10.5, Lobby.Y + 1, -2.5);   // druhá strana než vánoční strom (8,5); vedle Redstone NPC (-9.5, 7.5)
+        l.setDirection(new Vector(10.5, 0, 2.5));
         vidrift = pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&b&lVid&d&lRift\n&fPodívej se na film! &8| &eKlikni");
             e.setImmovable(true);
@@ -574,8 +575,8 @@ public final class LobbyFx implements Listener {
     }
     // ---------------- Redstone týden NPC (vlevo vpředu, zrcadlově k VidRiftu) ----------------
     private void spawnRedstoneNpc() {
-        Location l = new Location(pl.mars, -9.5, Lobby.Y + 1, 7.5);
-        l.setDirection(new Vector(10, 0, -7));
+        Location l = new Location(pl.mars, -8.5, Lobby.Y + 1, -8.5);
+        l.setDirection(new Vector(8.5, 0, 8.5));
         pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&c&l⚡ Redstone týden\n&7Téma: &e" + pl.redstone.theme() + " &8| &eKlikni");
             e.setImmovable(true);
@@ -586,13 +587,6 @@ public final class LobbyFx implements Listener {
             e.addScoreboardTag(TAG);
             e.addScoreboardTag("ss_npc_redstone"); e.addScoreboardTag("ss_npc3d:redstone"); e.addScoreboardTag("ss_model:redstone");
         });
-        TextDisplay rh = pl.mars.spawn(l.clone().add(0, 4.4, 0), TextDisplay.class, d -> {
-            d.setBillboard(Display.Billboard.CENTER);
-            d.setBackgroundColor(Color.fromARGB(200, 30, 4, 4));
-            d.setBrightness(new Display.Brightness(15, 15));
-            d.addScoreboardTag(TAG); d.setPersistent(false);
-        });
-        Holo.dual(rh, "&c&l⚡ REDSTONE TÝDEN ⚡\n&7Každý týden nové téma\n&eV neděli se hlasuje!");
         floor(l);
     }
     public void openRedstone(Player p) { if (RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }

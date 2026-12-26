@@ -35,6 +35,8 @@ public final class I18n implements Translator {
     private static final Set<String> PENDING_SK = ConcurrentHashMap.newKeySet();
     private static File fileSk;
     private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
+    /** značky se nepřekládají (Google dělal z „VidRift“ „AtRift“) */
+    private static final Set<String> BRAND = Set.of("Vid", "Rift", "VidRift", "SquareStar", "SQUARESTAR", "AdrrexAI", "Adrrex", "AdrrexStudio");
     private static boolean on;
     private static File file;
     private static SquareStar pl;
@@ -45,7 +47,7 @@ public final class I18n implements Translator {
         if (!p.getConfig().getBoolean("translate.server", true)) return;
         file = p.dataFile("translate-en.yml");
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
-        for (String k : y.getKeys(false)) { String cs = y.getString(k + ".cs"), en = y.getString(k + ".en"); if (cs != null && en != null) EN.put(cs, en); }
+        for (String k : y.getKeys(false)) { String cs = y.getString(k + ".cs"), en = y.getString(k + ".en"); if (cs != null && en != null) EN.put(cs, cs.contains("Vid&d&lRift") ? en.replaceAll("\\p{L}+(?=&d&lRift)", "Vid") : en); }
         fileSk = p.dataFile("translate-sk.yml");
         YamlConfiguration ys = YamlConfiguration.loadConfiguration(fileSk);
         for (String k : ys.getKeys(false)) { String cs = ys.getString(k + ".cs"), sk = ys.getString(k + ".sk"); if (cs != null && sk != null) SK.put(cs, sk); }
@@ -187,7 +189,7 @@ public final class I18n implements Translator {
             if (m.group(0).isEmpty()) { if (m.end() >= cs.length()) break; continue; }
             String codes = m.group(1), txt = m.group(2);
             b.append(codes);
-            if (txt.isBlank() || !txt.matches(".*\\p{L}{2,}.*")) { b.append(txt); continue; }
+            if (txt.isBlank() || BRAND.contains(txt.trim()) || !txt.matches(".*\\p{L}{2,}.*")) { b.append(txt); continue; }
             String lead = txt.replaceAll("^(\\s*).*$", "$1"), trail = txt.replaceAll("^.*?(\\s*)$", "$1");
             Translate.Res r = Translate.to(txt.trim(), tl);
             b.append(lead).append(r == null ? txt.trim() : r.text()).append(trail);
@@ -203,7 +205,7 @@ public final class I18n implements Translator {
                 if (m.group(0).isEmpty()) { if (m.end() >= cs.length()) break; continue; }
                 String codes = m.group(1), txt = m.group(2);
                 b.append(codes);
-                if (txt.isBlank() || !czech(txt) && !txt.matches(".*\\p{L}{3,}.*")) { b.append(txt); continue; }
+                if (txt.isBlank() || BRAND.contains(txt.trim()) || !czech(txt) && !txt.matches(".*\\p{L}{3,}.*")) { b.append(txt); continue; }
                 String lead = txt.replaceAll("^(\\s*).*$", "$1"), trail = txt.replaceAll("^.*?(\\s*)$", "$1");
                 Translate.Res r = Translate.to(txt.trim(), "en");
                 b.append(lead).append(r == null ? Lang.toEn(txt.trim()) : r.text()).append(trail);

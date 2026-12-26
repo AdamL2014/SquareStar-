@@ -11,7 +11,15 @@ import java.util.Map;
 /** Jen pro vývoj (-Dssdump=složka): vypíše bloky všech map do souborů, aby šly vykreslit mimo hru. */
 public final class MapDump {
     private MapDump() {}
+    /** výpis kusu světa (lobby) a entit v něm */
+    public static void world(SquareStar pl, org.bukkit.World w, int R, int y0, int y1, String file) {
+        Map<String, Integer> pal = new LinkedHashMap<>(); StringBuilder s = new StringBuilder();
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) for (int y = y0; y <= y1; y++) { var bl = w.getBlockAt(x, y, z); if (bl.getType().isAir()) continue; String d = bl.getBlockData().getAsString(true).replace("minecraft:", ""); int i = pal.computeIfAbsent(d, k -> pal.size()); s.append(x).append(' ').append(y).append(' ').append(z).append(' ').append(i).append('\n'); }
+        try (PrintWriter o = new PrintWriter(file, "UTF-8")) { o.println("Lobby"); o.println(String.join("\t", pal.keySet())); o.print(s); } catch (Exception ex) { ex.printStackTrace(); }
+        try (PrintWriter o = new PrintWriter(file + ".ent", "UTF-8")) { for (var e : w.getEntities()) { var l = e.getLocation(); String t = e instanceof org.bukkit.entity.TextDisplay td && td.text() != null ? net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(td.text()).replace('\n', '|') : ""; o.printf(java.util.Locale.US, "%s %.1f %.1f %.1f %s %s%n", e.getType(), l.getX(), l.getY(), l.getZ(), e.getScoreboardTags(), t); } } catch (Exception ex) { ex.printStackTrace(); }
+    }
     public static void run(SquareStar pl, GameManager gm, String dir) {
+        if (System.getProperty("sslobby") != null) { world(pl, pl.mars, 125, 80, 190, dir + "/LOBBY_0.txt"); return; }
         String only = System.getProperty("ssdumponly", "");
         for (GameType t : GameType.values()) {
             if (t == GameType.UHCRUN || !only.isEmpty() && !("," + only + ",").contains("," + t.name() + ",")) continue;

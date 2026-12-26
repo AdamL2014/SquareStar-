@@ -56,10 +56,10 @@ public final class SvSurvival implements Listener {
     private void npc() {
         if (pl.mars == null) return;
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC)) e.remove();
-        Location l = new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 1, 8.5); l.setDirection(new org.bukkit.util.Vector(1, 0, -1));
+        Location l = new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 1, 9.5); l.setDirection(new org.bukkit.util.Vector(0, 0, -1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, null, null, "npc");
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.addScoreboardTag("ss_model:survival"); m.setPersistent(false); });
-        logo3d(new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 3.6, 8.5));
+        logo3d(new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 3.9, 9.5));
     }
     // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
     /** logo z Adamova obrázku (3D model v resource packu), plynule se vznáší; když se na něj podíváš, poskočí a zatočí se */

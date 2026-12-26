@@ -18,7 +18,7 @@ import java.util.*;
 /** Vesmírný bezdomovec v lobby: žebrá o mince. Za 5 mincí dá hráči holuba na hlavu; druhý holub mu sedí na rameni. */
 public final class Beggar implements Listener {
     private static final String TAG = "ss_beggar";
-    private static final double X = -5.5, Z = 4.5;
+    private static final double X = -12.5, Z = -6.5;
     private final SquareStar pl;
     private Mannequin npc;
     private ItemDisplay pigeon;
