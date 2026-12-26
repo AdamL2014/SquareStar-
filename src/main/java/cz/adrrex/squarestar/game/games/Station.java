@@ -82,6 +82,7 @@ public final class Station extends Game {
                 }
             }
         }
+        rooms(b, y);
         // rekvizity
         int props = hide ? 110 : 40;
         for (int i = 0; i < props; i++) {
@@ -93,6 +94,32 @@ public final class Station extends Game {
         }
     }
 
+    /** každá z 16 místností má svůj účel a nábytek podél stěn (dveře zůstávají volné) */
+    private void rooms(U.BlockQueue.Builder b, int y) {
+        Material[][] SETS = {   // podlaha (koberec / dlažba), kusy k zemi, kusy na ně
+                {Material.BLUE_CARPET, Material.BLUE_WOOL, Material.WHITE_WOOL, Material.BOOKSHELF, Material.BARREL, Material.LANTERN},                         // ubytování
+                {Material.WHITE_CARPET, Material.SMOKER, Material.BARREL, Material.CAULDRON, Material.CRAFTING_TABLE, Material.CAKE},                          // kuchyň
+                {null, Material.IRON_BLOCK, Material.BLAST_FURNACE, Material.OBSERVER, Material.REDSTONE_LAMP, Material.LIGHTNING_ROD},                       // strojovna
+                {Material.GREEN_CARPET, Material.MOSS_BLOCK, Material.COMPOSTER, Material.MELON, Material.PUMPKIN, Material.FERN},                               // skleník
+                {null, Material.BARREL, Material.CHEST, Material.HAY_BLOCK, Material.BARREL, Material.LANTERN},                                                  // sklad
+                {Material.LIGHT_BLUE_CARPET, Material.WHITE_CONCRETE, Material.SMITHING_TABLE, Material.TARGET, Material.SEA_LANTERN, Material.BREWING_STAND},  // laboratoř
+                {Material.RED_CARPET, Material.BOOKSHELF, Material.BOOKSHELF, Material.LECTERN, Material.CARTOGRAPHY_TABLE, Material.LANTERN},                 // knihovna
+                {Material.GRAY_CARPET, Material.LODESTONE, Material.OBSERVER, Material.REDSTONE_LAMP, Material.JUKEBOX, Material.END_ROD}};                     // řídicí centrum
+        List<Integer> order = new ArrayList<>(); for (int i = 0; i < 16; i++) order.add(i % SETS.length); Collections.shuffle(order, rnd);
+        int[] from = {-21, -10, 1, 12};
+        for (int rx = 0; rx < 4; rx++) for (int rz = 0; rz < 4; rz++) { Material[] s = SETS[order.get(rx * 4 + rz)]; int x0 = from[rx], z0 = from[rz];
+            // koberec / vzor uprostřed + lampa u stropu
+            for (int x = 2; x <= 7; x++) for (int z = 2; z <= 7; z++) { boolean rim = x == 2 || x == 7 || z == 2 || z == 7; if (s[0] != null) { if (!rim || (x + z) % 2 == 0) b.set(ox + x0 + x, y + 1, oz + z0 + z, s[0]); } else if (rim) b.set(ox + x0 + x, y, oz + z0 + z, (x + z) % 2 == 0 ? Material.YELLOW_CONCRETE : Material.BLACK_CONCRETE); }
+            for (int x = 4; x <= 5; x++) for (int z = 4; z <= 5; z++) b.set(ox + x0 + x, y + 6, oz + z0 + z, map == 1 ? Material.SHROOMLIGHT : Material.SEA_LANTERN);
+            // nábytek podél stěn
+            for (int side = 0; side < 4; side++) for (int k = 0; k < 10; k++) { int x = side == 0 ? 0 : side == 1 ? 9 : k, z = side < 2 ? k : side == 2 ? 0 : 9, wx = side == 0 ? -1 : side == 1 ? 1 : 0, wz = side == 2 ? -1 : side == 3 ? 1 : 0, X = ox + x0 + x, Z = oz + z0 + z;
+                boolean door = false; for (int d = -2; d <= 2; d++) { int ax = X + wx + (wx == 0 ? d : 0), az = Z + wz + (wz == 0 ? d : 0); if (!solid.contains(U.pack(ax, y + 1, az))) door = true; }
+                if (door || solid.contains(U.pack(X, y + 1, Z)) || rnd.nextInt(100) < 38) continue;
+                wall(b, X, y + 1, Z, s[1 + rnd.nextInt(4)]); int up = rnd.nextInt(5); if (up == 0) wall(b, X, y + 2, Z, s[5]); else if (up == 1) wall(b, X, y + 2, Z, s[1 + rnd.nextInt(4)]); }
+            // sloupky v rozích se světlem
+            for (int[] c : new int[][]{{0, 0}, {9, 0}, {0, 9}, {9, 9}}) for (int h = 1; h <= 6; h++) wall(b, ox + x0 + c[0], y + h, oz + z0 + c[1], h == 4 ? (map == 1 ? Material.SHROOMLIGHT : Material.SEA_LANTERN) : map == 1 ? Material.POLISHED_BLACKSTONE_BRICKS : Material.QUARTZ_PILLAR);
+        }
+    }
     private void wall(U.BlockQueue.Builder b, int x, int y, int z, Material m) { b.set(x, y, z, m); solid.add(U.pack(x, y, z)); }
 
     private Location randomSpot() {

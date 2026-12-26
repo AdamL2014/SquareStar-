@@ -52,6 +52,8 @@ public abstract class Game {
     /** svět, ve kterém se hra odehrává (většina her = sdílená arena, UHC Run = vlastní vanilla overworld) */
     protected World pickWorld() { return pl.world(type); }
     protected abstract void buildMap(U.BlockQueue.Builder b);
+    /** pro výzdobu (MapArt): políčka, která musí zůstat volná, a střed trati */
+    protected Set<Long> artKeep; protected List<double[]> artPath;
     /** názvy variant mapy (hlasování) */
     public List<String> maps() { return List.of("Standard"); }
     /** barevné varianty map: {název, index základní mapy, Material z, Material na, z, na, ...} */
@@ -128,6 +130,14 @@ public abstract class Game {
     public void markPlaced(Block b) { if (placed.add(U.pack(b.getX(), b.getY(), b.getZ()))) placedList.add(new int[]{b.getX(), b.getY(), b.getZ()}); }
     public boolean owns(Location l) { return l.getWorld() == w && Math.abs(l.getBlockX() - ox) < 450 && Math.abs(l.getBlockZ() - oz) < 450; }
 
+    /** jen pro vývoj: postaví mapu do builderu bez světa (viz MapDump) */
+    void dump(int choice, U.BlockQueue.Builder b) {
+        List<String> base = maps();
+        if (choice >= base.size()) { Object[] t = themes()[choice - base.size()]; map = (int) t[1]; Map<Material, Material> re = new EnumMap<>(Material.class);
+            for (int k = 2; k + 1 < t.length; k += 2) re.put((Material) t[k], (Material) t[k + 1]); b.remap = re; } else map = choice;
+        buildMap(b);
+        MapArt.apply(this, b, allMaps().get(choice));
+    }
     void build() {
         U.BlockQueue.Builder b = pl.queue.builder(w);
         // čekárna nad mapou: kulatá plošina se vzorem, skleněné stěny, světla, kupole
@@ -423,6 +433,7 @@ public abstract class Game {
         U.BlockQueue.Builder b = pl.queue.builder(w);
         b.remap = remap;
         buildMap(b);
+        MapArt.apply(this, b, allMaps().get(best));
         record(b);
         b.submit(() -> {
             if (destroyed || state != State.STARTING) return;

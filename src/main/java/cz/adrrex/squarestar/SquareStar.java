@@ -88,6 +88,7 @@ public final class SquareStar extends JavaPlugin {
         items = new SpaceItems(this);
         crates = new Crates(this);
         games = new GameManager(this);
+        if (System.getProperty("ssdump") != null) Bukkit.getScheduler().runTaskLater(this, () -> cz.adrrex.squarestar.game.MapDump.run(this, games, System.getProperty("ssdump")), 100);
         labProps = new LabProps(this);
         film = new IntroFilm(this);
         lobby = new Lobby(this);

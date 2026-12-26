@@ -115,6 +115,7 @@ public final class Ski extends Game {
         for (int x = -HW; x <= HW; x++) { b.set(ox + x, oy + (int) Math.floor(gs), oz + 2, Material.LIME_CONCRETE); b.set(ox + x, oy + (int) Math.floor(gf), oz + L, x % 2 == 0 ? Material.BLACK_CONCRETE : Material.WHITE_CONCRETE); }
         for (int y = 0; y < 7; y++) { b.set(ox - HW - 1, oy + (int) gf + y, oz + L, Material.RED_CONCRETE); b.set(ox + HW + 1, oy + (int) gf + y, oz + L, Material.RED_CONCRETE); }
         for (int x = -HW - 1; x <= HW + 1; x++) b.set(ox + x, oy + (int) gf + 7, oz + L, Material.RED_CONCRETE);
+        artPath = new ArrayList<>(); for (int z = -6; z <= L + 14; z++) artPath.add(new double[]{HW + 3, Math.floor(ground(HW + 3.5, z + 0.5)), z});   // výška svahu pro hory po stranách
         // hvězdy nad rampami (sebereš ve skoku)
         for (Ramp r : ramps) stars.add(new double[]{r.x, ground(r.x, r.z + r.len) + 3.2, r.z + r.len + 5, 0});
     }

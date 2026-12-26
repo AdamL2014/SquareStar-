@@ -364,7 +364,7 @@ public final class Intro implements Listener {
         BukkitRunnable r = new BukkitRunnable() { int t = 0, after = 0;
             @Override public void run() {
                 if (!p.isOnline()) { cancel(); return; }
-                Location seat = pl.film.seat(); if (p.getLocation().distanceSquared(seat) > 0.05) { seat.setYaw(p.getLocation().getYaw()); seat.setPitch(p.getLocation().getPitch()); p.teleport(seat); }
+                Location seat = pl.film.seat(); if (seat.getWorld() != p.getWorld()) { p.teleport(seat); return; } if (p.getLocation().distanceSquared(seat) > 0.05) { seat.setYaw(p.getLocation().getYaw()); seat.setPitch(p.getLocation().getPitch()); p.teleport(seat); }
                 if (t == 96) { p.stopSound(Sound.MUSIC_DISC_CREATOR_MUSIC_BOX); p.playSound(p, Sound.MUSIC_DISC_CREATOR, SoundCategory.MASTER, 1f, 1f); }   // jeskyně: plná Creator
                 if (t++ % every != 0) return;
                 if (!pl.film.step(p)) {

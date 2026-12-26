@@ -75,6 +75,7 @@ public final class Parkour extends Game {
     private void side(int n) { int t = Math.max(-9, Math.min(9, sideOff + n)); n = t - sideOff; sideOff = t; cx += sx() * n; cz += sz() * n; }
     private void up(int n) { cy = Math.max(-14, Math.min(60, cy + n)); }
     private void plat(int x, int y, int z, int wd, int dp, Material m) {
+        if (artPath == null) artPath = new ArrayList<>(); artPath.add(new double[]{x, z});   // kudy vede trať (pro krajinu kolem)
         if (head != 0) { int t = wd; wd = dp; dp = t; }
         int x1 = x - (wd - 1) / 2, z1 = z - (dp - 1) / 2;
         plats.add(new Plat(x1, y, z1, x1 + wd - 1, z1 + dp - 1, m));

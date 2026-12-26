@@ -105,6 +105,7 @@ public final class RoverRace extends Game {
         for (double[] p : path)
             for (int dx = -HALF_W; dx <= HALF_W; dx++) for (int dz = -HALF_W; dz <= HALF_W; dz++)
                 if (dx * dx + dz * dz <= HALF_W * HALF_W + 1) track.add(key((int) Math.round(p[0]) + dx, (int) Math.round(p[1]) + dz));
+        artKeep = track; artPath = path;
         Set<Long> center = new HashSet<>();
         for (int i = 0; i < path.size(); i++) if ((i / 10) % 2 == 0) { double[] p = path.get(i); center.add(key((int) Math.round(p[0]), (int) Math.round(p[1]))); }
         boolean olympus = map == 1;
