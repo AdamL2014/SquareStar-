@@ -86,6 +86,14 @@ public final class SvItems {
         b("rocket_engine", 25, "&c🚀 Raketový motor", "&7Obrovský tah – spaluje hodně paliva", "&7Vyleť nad výšku 300 = let na jinou planetu");
         b("hull", 26, "&f⬜ Trupová deska", "&7Kovový plášť rakety a letadel");
         b("cockpit", 27, "&b🪟 Kokpit", "&7Sedačka se sklem – místo pro pilota");
+        b("cannon", 28, "&f💥 Dioritový kanón", "&7Díl vozidla – &flevý klik&7 za jízdy vystřelí kouli", "&7Náboje: pravý klik na vozidlo s &fdioritem");
+        b("machinegun", 29, "&f🔫 Kulomet", "&7Díl vozidla – &flevý klik&7 = dávka kamínků", "&7Potřebuje pohon • náboje: &fdioritové kamínky");
+        d("pebble", "FLINT", "&fDioritový kamínek", "&7Náboj do praku a kulometu");
+        d("cannonball", "FLINT", "&fDioritová koule", "&8(náboj kanónu)");
+        d("sling", "STICK", "&f🪨 Dioritový prak", "&7Drž pravé tlačítko = natáhni, pusť = výstřel", "&7Čím déle natahuješ, tím silněji");
+        d("hammer", "STONE_AXE", "&f🔨 Dioritové kladivo", "&7Silný úder rozhodí moby kolem");
+        d("grenade", "SNOWBALL", "&f💣 Dioritový granát", "&7Hoď ho – rozprskne se na ostré střepy", "&7Bloky neničí");
+        d("diorite_shield", "SHIELD", "&f🛡 Dioritový štít", "&7Odolnější než obyčejný štít");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
@@ -98,7 +106,10 @@ public final class SvItems {
         m.setItemModel(new NamespacedKey("squarestar", id));
         if (BLOCK.containsKey(id)) m.setMaxStackSize(64);
         it.setItemMeta(m);
-        return U.tag(it, TAG, id);
+        it = U.tag(it, TAG, id);
+        if (id.equals("sling")) SvWeapons.sling(it);
+        if (id.equals("diorite_shield")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE, 1000);
+        return it;
     }
     public static String id(ItemStack it) { return U.tagOf(it, TAG); }
     public static boolean is(ItemStack it, String id) { return id.equals(id(it)); }
@@ -143,6 +154,13 @@ public final class SvItems {
         shaped(pl, "rocket_engine", 1, new String[]{"IBI", "IFI", "N N"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_BLOCK), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'N', new RecipeChoice.MaterialChoice(Material.NETHERITE_SCRAP));
         shaped(pl, "hull", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "cockpit", 1, new String[]{"GGG", "GSG", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'S', new RecipeChoice.ExactChoice(item("seat", 1)), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "pebble", 4, new String[]{"D"}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE));
+        shaped(pl, "sling", 1, new String[]{"S S", "LSL", " S "}, 'S', new RecipeChoice.MaterialChoice(Material.STICK), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
+        shaped(pl, "hammer", 1, new String[]{"DDD", "DSD", " S "}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
+        shaped(pl, "grenade", 2, new String[]{" I ", "DGD", " D "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'G', new RecipeChoice.MaterialChoice(Material.GUNPOWDER));
+        shaped(pl, "diorite_shield", 1, new String[]{"DGD", "DDD", " D "}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT));
+        shaped(pl, "cannon", 1, new String[]{"DDD", "GOI", "AAA"}, 'D', new RecipeChoice.MaterialChoice(Material.POLISHED_DIORITE), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'O', new RecipeChoice.MaterialChoice(Material.DISPENSER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'A', new RecipeChoice.MaterialChoice(Material.ANDESITE));
+        shaped(pl, "machinegun", 1, new String[]{"III", "GOD", "AAA"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'O', new RecipeChoice.MaterialChoice(Material.DISPENSER), 'D', new RecipeChoice.MaterialChoice(Material.POLISHED_DIORITE), 'A', new RecipeChoice.MaterialChoice(Material.ANDESITE));
         shaped(pl, "magnet", 1, new String[]{"R B", "I I", "III"}, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'B', new RecipeChoice.MaterialChoice(Material.LAPIS_LAZULI), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         {   NamespacedKey k = new NamespacedKey(pl, "sv_lightning_staff"); Bukkit.removeRecipe(k);
