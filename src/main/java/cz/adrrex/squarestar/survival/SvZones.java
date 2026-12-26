@@ -99,8 +99,9 @@ public final class SvZones implements Listener {
         if (SvSurvival.SURV.equals(wn)) {
             int y = ex.hubY(to.getWorld());
             if (Math.abs(to.getX() - 0.5) < 1.6 && Math.abs(to.getZ() - 24.5) < 1.0 && to.getY() >= y && to.getY() < y + 5) {
-                World m = sv.world(SvSurvival.MARKET); if (m == null) return;
-                jump(p, new Location(m, 0.5, SvExtras.MY + 1, 6.5, 180, 0), "&d&l🛒 TRŽIŠTĚ", "&7Parcelu si koupíš přes &e/trh&7. Zpět portálem uprostřed.");
+                // staré tržiště (zvláštní svět) je zrušené – tržiště je teď místo v survivalu
+                cool.put(p.getUniqueId(), now + 5000);
+                if (sv.market != null) sv.market.cmd(p, new String[0]);
             }
         } else if (SvSurvival.MARKET.equals(wn)) {
             if (Math.abs(to.getX() - 0.5) < 1.6 && Math.abs(to.getZ() - 0.5) < 1.0 && to.getY() >= SvExtras.MY && to.getY() < SvExtras.MY + 5) {
