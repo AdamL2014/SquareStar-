@@ -47,7 +47,7 @@ public final class Vehicles implements Listener {
         Part(BlockData d, String id, Vector3f o) { data = d; this.id = id; off = o; }
     }
     static final class V {
-        final UUID owner; World w; double x, y, z, vy; float a0, a, speed, spin;
+        final UUID owner; World w; double x, y, z, vy; float a0, a, speed, spin, prop, propV;
         final List<Part> parts = new ArrayList<>();
         int motors, solars, batteries, wheels, fuel, energy, drills, props, wings, rotors, burners, sails, rockets; boolean steer; V leader; float dist;
         Vector3f seat; ItemDisplay root; ArmorStand seatE; Interaction hit;
@@ -153,7 +153,7 @@ public final class Vehicles implements Listener {
         v.root = v.w.spawn(base, ItemDisplay.class, d -> { d.setPersistent(false); d.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); d.setTeleportDuration(2); });
         for (Part pt : v.parts) {
             Display d;
-            if ("wheel".equals(pt.id)) d = v.w.spawn(base, ItemDisplay.class, i -> i.setItemStack(model("wheel")));
+            if ("wheel".equals(pt.id) || "propeller".equals(pt.id) || "rotor".equals(pt.id)) d = v.w.spawn(base, ItemDisplay.class, i -> i.setItemStack(model(pt.id)));
             else d = v.w.spawn(base, BlockDisplay.class, bd -> bd.setBlock(pt.data));
             d.setPersistent(false); d.getPersistentDataContainer().set(KEY, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
             d.setInterpolationDuration(2);
@@ -179,7 +179,8 @@ public final class Vehicles implements Listener {
             Transformation t;
             if (pt.disp instanceof ItemDisplay) {
                 Vector3f c = r.transform(new Vector3f(pt.off).add(0.5f, 0.5f, 0.5f));
-                Quaternionf q = new Quaternionf(r).rotateY(-v.a0).rotateX(v.spin);
+                Quaternionf q = "wheel".equals(pt.id) ? new Quaternionf(r).rotateY(-v.a0).rotateX(v.spin)
+                        : "rotor".equals(pt.id) ? new Quaternionf(r).rotateY(v.prop) : new Quaternionf(r).rotateZ(v.prop);
                 t = new Transformation(c, q, new Vector3f(1, 1, 1), new Quaternionf());
             } else t = new Transformation(r.transform(new Vector3f(pt.off)), new Quaternionf(r), new Vector3f(1, 1, 1), new Quaternionf());
             pt.disp.setInterpolationDelay(0); pt.disp.setTransformation(t);
@@ -238,6 +239,10 @@ public final class Vehicles implements Listener {
                 float da = rate * (lt ? -1 : 1) * (v.speed < 0 ? -1 : 1);
                 if (!collides(v, v.x, v.y, v.z, v.a + da)) { v.a += da; turned = true; if (ground && as > 0.4f) v.speed *= 0.985f; }
             }
+            // --- vrtule a rotory: roztočí se s pohonem, pomalu dobíhají ---
+            boolean spinning = d != null && power > 0 && (v.props > 0 || v.rotors > 0);
+            v.propV += spinning ? Math.min(0.08f, 0.9f - v.propV) : -Math.min(v.propV, 0.015f);
+            if (v.propV > 0) { v.prop += v.propV; if (v.tick % 4 == 0 && v.propV > 0.5f) v.w.playSound(new Location(v.w, v.x, v.y, v.z), Sound.ENTITY_BEE_LOOP, 0.4f, 0.5f + v.propV * 0.4f); }
             // --- svislý pohyb ---
             if (water) { v.vy += 0.05; v.vy *= 0.7; }
             else if (!ground || up || v.vy > 0) {
@@ -282,7 +287,7 @@ public final class Vehicles implements Listener {
             v.root.teleport(base, TeleportFlag.EntityState.RETAIN_PASSENGERS);
             v.seatE.teleport(seatLoc(v), TeleportFlag.EntityState.RETAIN_PASSENGERS);
             v.hit.teleport(base);
-            if (v.speed != 0 || turned) pose(v);
+            if (v.speed != 0 || turned || v.propV > 0) pose(v);
             if (d != null && v.tick % 10 == 0) {
                 String fuel = v.motors + v.burners + v.rockets > 0 ? "&6⚙ palivo &f" + v.fuel / 20 + " s  " : "";
                 String bat = v.batteries > 0 ? "&a🔋 &f" + v.energy + "/" + v.batteries * Machines.BAT_CAP + "  " : "";
