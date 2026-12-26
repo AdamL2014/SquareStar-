@@ -49,7 +49,7 @@ public final class Vehicles implements Listener {
     static final class V {
         final UUID owner; final World w; double x, y, z, vy; float a0, a, speed, spin;
         final List<Part> parts = new ArrayList<>();
-        int motors, solars, batteries, wheels, fuel, energy; boolean steer;
+        int motors, solars, batteries, wheels, fuel, energy, drills; boolean steer; V leader; float dist;
         Vector3f seat; ItemDisplay root; ArmorStand seatE; Interaction hit;
         float w2, h; int tick;
         V(UUID o, World w) { owner = o; this.w = w; }
@@ -101,7 +101,8 @@ public final class Vehicles implements Listener {
             if (id == null) continue;
             switch (id) { case "seat" -> seats++; case "wheel" -> wheels++; case "motor" -> motors++; case "solar" -> solars++; case "battery" -> bats++; case "steer" -> steer = true; default -> {} }
         }
-        if (seats == 0) { U.bar(p, "&cChybí &f💺 sedačka&c – bez ní vozidlo nemá kdo řídit"); return; }
+        boolean coupler = blocks.stream().anyMatch(b -> "coupler".equals(SvItems.blockId(b)));
+        if (seats == 0 && !coupler) { U.bar(p, "&cChybí &f💺 sedačka&c – bez ní vozidlo nemá kdo řídit (vagon potřebuje &f🔗 spojovač&c)"); return; }
         // střed vozidla
         double cx = 0, cz = 0; int minY = Integer.MAX_VALUE;
         for (Block b : blocks) { cx += b.getX() + 0.5; cz += b.getZ() + 0.5; minY = Math.min(minY, b.getY()); }
@@ -118,16 +119,24 @@ public final class Vehicles implements Listener {
             if (m != null) { v.fuel += m.fuel; v.energy += m.energy; sv.machines.remove(m); }
             Vector3f off = new Vector3f((float) (b.getX() - cx), b.getY() - minY, (float) (b.getZ() - cz));
             Part pt = new Part(b.getBlockData(), id, off);
+            if ("drill".equals(id)) v.drills++;
             if ("seat".equals(id) && v.seat == null) v.seat = new Vector3f(off).add(0.5f, 0.45f, 0.5f);
             maxX = Math.max(maxX, Math.max(Math.abs(off.x), Math.abs(off.z)) + 1); maxY = Math.max(maxY, off.y + 1);
             v.parts.add(pt);
         }
+        // spojovač vedle spojovače jiného vozidla = připojit jako vagon
+        for (Block b : blocks) if ("coupler".equals(SvItems.blockId(b))) for (V o : all) if (o.w == v.w && o.leader != v)
+            for (Part op : o.parts) if ("coupler".equals(op.id)) { Vector3f c = o.rot().transform(new Vector3f(op.off).add(0.5f, 0.5f, 0.5f));
+                if (new Vector(o.x + c.x, o.y + c.y, o.z + c.z).distance(b.getLocation().toVector().add(new Vector(0.5, 0.5, 0.5))) < 1.6 && v.leader == null) {
+                    v.leader = o; v.dist = (float) Math.hypot(o.x - v.x, o.z - v.z); } }
+        if (v.seat == null) v.seat = new Vector3f(0, 1, 0);
         for (Block b : blocks) b.setType(Material.AIR, false);
         v.w2 = maxX * 2; v.h = maxY;
         spawn(v); all.add(v);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.6f, 1.6f);
         p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, start.getLocation().add(0.5, 0.5, 0.5), 30, 1, 0.5, 1, 0.1);
         String miss = wheels == 0 ? " &c(bez kol nepojede)" : motors + solars + bats == 0 ? " &c(chybí pohon: motor / solár / baterie)" : !steer ? " &e(bez signálovače nezatočí)" : "";
+        if (v.leader != null) { U.bar(p, "&a✔ Vagon připojen &7(" + blocks.size() + " bloků) – pojede za vozidlem"); return; }
         U.bar(p, "&a✔ Vozidlo spojeno &7(" + blocks.size() + " bloků) – klikni na něj a nasedni" + miss);
     }
     private boolean ok(Block b) {
@@ -181,6 +190,10 @@ public final class Vehicles implements Listener {
         for (V v : new ArrayList<>(all)) {
             if (v.root == null || !v.root.isValid()) { all.remove(v); continue; }
             v.tick++;
+            if (v.leader != null) {
+                if (!all.contains(v.leader)) { v.leader = null; }
+                else { follow(v); continue; }
+            }
             Player d = v.seatE.getPassengers().isEmpty() ? null : v.seatE.getPassengers().get(0) instanceof Player pp ? pp : null;
             boolean fw = false, bw = false, lt = false, rt = false;
             if (d != null) { var in = d.getCurrentInput(); fw = in.isForward(); bw = in.isBackward(); lt = in.isLeft(); rt = in.isRight(); }
@@ -209,6 +222,7 @@ public final class Vehicles implements Listener {
             double nx = v.x - Math.sin(v.a) * v.speed, nz = v.z + Math.cos(v.a) * v.speed;
             if (v.speed != 0) {
                 if (!collides(v, nx, v.y, nz, v.a)) { v.x = nx; v.z = nz; }
+                else if (v.drills > 0 && v.speed > 0) { v.speed = Math.min(v.speed, 0.05f); if (v.tick % 6 == 0) drill(v, d); }
                 else if (!collides(v, nx, v.y + 1.05, nz, v.a)) { v.x = nx; v.z = nz; v.y += 1.05; }
                 else v.speed = 0;
             }
@@ -231,6 +245,35 @@ public final class Vehicles implements Listener {
                 String warn = v.wheels == 0 ? "&cbez kol!" : power == 0 ? "&cžádný pohon!" : "";
                 U.bar(d, fuel + bat + sol + "&b" + Math.round(Math.abs(v.speed) * 20 * 3.6) + " km/h " + warn);
             }
+        }
+    }
+    /** vagon jede za svým vozidlem */
+    private void follow(V v) {
+        V l = v.leader;
+        double dx = l.x - v.x, dz = l.z - v.z, dd = Math.hypot(dx, dz);
+        boolean moved = false;
+        if (dd > v.dist + 0.01) { v.x = l.x - dx / dd * v.dist; v.z = l.z - dz / dd * v.dist; moved = true; }
+        if (dd > 0.2) { float na = (float) Math.atan2(-dx, dz); float diff = (float) Math.atan2(Math.sin(na - v.a), Math.cos(na - v.a));
+            if (moved && Math.abs(diff) > 0.001f) v.a += diff; }
+        v.y = l.y; v.spin += moved ? Math.abs(l.speed) * 2.2f : 0;
+        Location base = new Location(v.w, v.x, v.y, v.z);
+        v.root.teleport(base, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        v.seatE.teleport(seatLoc(v), TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        v.hit.teleport(base);
+        if (moved) pose(v);
+    }
+    /** vrták na vozidle: vytěží bloky před sebou */
+    private void drill(V v, Player d) {
+        Quaternionf r = v.rot(); Player owner = Bukkit.getPlayer(v.owner);
+        double fx = -Math.sin(v.a), fz = Math.cos(v.a);
+        for (Part pt : v.parts) if ("drill".equals(pt.id)) {
+            Vector3f c = r.transform(new Vector3f(pt.off).add(0.5f, 0.5f, 0.5f));
+            Block t = v.w.getBlockAt((int) Math.floor(v.x + c.x + fx), (int) Math.floor(v.y + c.y), (int) Math.floor(v.z + c.z + fz));
+            if (t.getType().isAir() || t.isLiquid() || t.getType().getHardness() < 0 || SvItems.blockId(t) != null) continue;
+            if (owner != null && sv.life != null && sv.life.denied(owner, t.getLocation())) continue;
+            v.w.spawnParticle(Particle.BLOCK, t.getLocation().add(0.5, 0.5, 0.5), 16, 0.3, 0.3, 0.3, t.getBlockData());
+            v.w.playSound(t.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 0.7f);
+            t.breakNaturally(new ItemStack(Material.IRON_PICKAXE));
         }
     }
     /** srazí se vozidlo na této pozici s něčím pevným? */
@@ -283,6 +326,7 @@ public final class Vehicles implements Listener {
     // ---------------- rozložení zpět na bloky ----------------
     void breakApart(V v, Player p) {
         all.remove(v);
+        for (V o : all) if (o.leader == v) o.leader = null;
         float k = Math.round((v.a - v.a0) / (float) (Math.PI / 2)) * (float) (Math.PI / 2);
         Quaternionf r = new Quaternionf().rotateY(-k);
         int fuelLeft = v.fuel, energyLeft = v.energy;

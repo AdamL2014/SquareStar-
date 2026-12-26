@@ -76,6 +76,8 @@ public final class SvItems {
         b("seat", 15, "&c💺 Sedačka", "&7Díl vozidla – tady sedí řidič");
         b("steer", 16, "&e🔄 Signálovač", "&7Díl vozidla – umožní zatáčet (A/D)");
         b("cable", 17, "&6⚡ Kabel", "&7Vede pohon / elektřinu mezi stroji");
+        b("drill", 18, "&7⛏ Vrták", "&7S pohonem těží blok před sebou", "&7Na vozidle vrtá, kam jedeš");
+        b("coupler", 19, "&8🔗 Spojovač", "&7Spojí dvě vozidla (vagony, přívěs)", "&7Postav spojovače k sobě a spoj magnetem");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
@@ -123,6 +125,8 @@ public final class SvItems {
         shaped(pl, "seat", 1, new String[]{"W  ", "WWW", "P P"}, 'W', new RecipeChoice.MaterialChoice(Material.RED_WOOL), 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS));
         shaped(pl, "steer", 1, new String[]{" G ", "IRI", " I "}, 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REPEATER));
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
+        shaped(pl, "drill", 1, new String[]{"III", "IDI", " C "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
+        shaped(pl, "coupler", 2, new String[]{" C ", "IHI", " C "}, 'C', new RecipeChoice.MaterialChoice(Material.IRON_CHAIN), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'H', new RecipeChoice.MaterialChoice(Material.TRIPWIRE_HOOK));
         shaped(pl, "magnet", 1, new String[]{"R B", "I I", "III"}, 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'B', new RecipeChoice.MaterialChoice(Material.LAPIS_LAZULI), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "conveyor", 4, new String[]{"LLL", "IMI"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'M', met);
         {   NamespacedKey k = new NamespacedKey(pl, "sv_lightning_staff"); Bukkit.removeRecipe(k);

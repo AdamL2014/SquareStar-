@@ -36,8 +36,8 @@ import java.util.*;
  * Ozubená kola na strojích se točí, když síť má pohon.
  */
 public final class Machines implements Listener {
-    static final Set<String> MACHINE = Set.of("solar", "motor", "crusher", "assembler", "battery", "launchpad", "press", "mixer", "boiler", "conveyor");
-    static final Map<String, Integer> NEED = Map.of("crusher", 8, "assembler", 12, "press", 10, "mixer", 8, "conveyor", 2);
+    static final Set<String> MACHINE = Set.of("solar", "motor", "crusher", "assembler", "battery", "launchpad", "press", "mixer", "boiler", "conveyor", "drill");
+    static final Map<String, Integer> NEED = Map.of("crusher", 8, "assembler", 12, "press", 10, "mixer", 8, "conveyor", 2, "drill", 6);
     static final int SOLAR = 4, MOTOR = 16, BOILER = 48, BAT_CAP = 4000;
     static final Map<String, String[]> CRUSH = new HashMap<>();
     static {
@@ -142,6 +142,7 @@ public final class Machines implements Listener {
                     case "crusher" -> { if (!m.buf.isEmpty()) need += NEED.get("crusher"); }
                     case "press" -> { if (!m.buf.isEmpty()) need += NEED.get("press"); }
                     case "mixer" -> { if (mixReady(m) >= 0) need += NEED.get("mixer"); }
+                    case "drill" -> need += NEED.get("drill");
                     case "conveyor" -> { if (m.jobT > 0) { need += NEED.get("conveyor"); m.jobT--; } }
                     case "assembler" -> { if (m.job >= 0) need += NEED.get("assembler"); }
                     default -> {}
@@ -161,6 +162,14 @@ public final class Machines implements Listener {
     }
     private void work(M m) {
         Block b = m.block();
+        if (m.type.equals("drill") && m.powered) {
+            Block t = b.getRelative(m.face);
+            if (!t.getType().isAir() && !t.isLiquid() && t.getType().getHardness() >= 0 && t.getType() != Material.BEDROCK && SvItems.blockId(t) == null) {
+                b.getWorld().spawnParticle(Particle.BLOCK, t.getLocation().add(0.5, 0.5, 0.5), 16, 0.3, 0.3, 0.3, t.getBlockData());
+                b.getWorld().playSound(t.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.5f, 0.7f);
+                t.breakNaturally(new ItemStack(Material.IRON_PICKAXE));
+            }
+        }
         if (m.type.equals("crusher") && m.powered && !m.buf.isEmpty() && tick % 2 == 0) {
             var e = m.buf.entrySet().iterator().next(); String in = e.getKey();
             if (e.getValue() <= 1) m.buf.remove(in); else m.buf.put(in, e.getValue() - 1);
@@ -279,7 +288,7 @@ public final class Machines implements Listener {
         if (id != null && SvItems.BLOCK.containsKey(id)) {
             SvItems.place(b, id);
             if (MACHINE.contains(id)) { all.put(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()), new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
-                if (id.equals("conveyor")) all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = e.getPlayer().getFacing();
+                if (id.equals("conveyor") || id.equals("drill")) all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = e.getPlayer().getFacing();
                 U.bar(e.getPlayer(), "&a✔ " + SvItems.DEF.get(id)[1] + " &7– propoj ho hřídelí (hromosvodem) se zdrojem pohonu"); }
         } else if (b.getType() == Material.NOTE_BLOCK) {
             // obyčejný nota-blok vždy ve výchozím stavu (ostatní stavy patří vesmírným blokům)
