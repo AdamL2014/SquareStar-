@@ -150,10 +150,10 @@ public class AntiCheat implements Listener {
             }
         }
     }
-    /** pod nohama (do 1,5 bloku) nebo hned vedle je pevný blok – stojí/šplhá/drží se hrany */
+    /** pod nohama (do 1,5 bloku) nebo hned vedle je blok s kolizí (i hlava, koberec, květináč, svíčka…) – stojí/šplhá/drží se hrany */
     private static boolean nearSolid(Location l) {
         for (double dx = -0.35; dx <= 0.35; dx += 0.35) for (double dz = -0.35; dz <= 0.35; dz += 0.35)
-            for (double dy = -1.5; dy <= 0.1; dy += 0.5) if (l.clone().add(dx, dy, dz).getBlock().getType().isSolid()) return true;
+            for (double dy = -1.5; dy <= 0.1; dy += 0.5) { Block b = l.clone().add(dx, dy, dz).getBlock(); if (b.getType().isSolid() || !b.isPassable() || !b.getCollisionShape().getBoundingBoxes().isEmpty()) return true; }
         return false;
     }
 
