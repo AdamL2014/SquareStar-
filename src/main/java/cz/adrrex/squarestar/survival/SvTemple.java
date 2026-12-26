@@ -130,7 +130,7 @@ public final class SvTemple implements Listener {
         return w.spawn(l, Creeper.class, c -> {
             c.getPersistentDataContainer().set(MUT, PersistentDataType.STRING, t.id + (giant ? ":g" : ""));
             c.customName(U.c(giant ? "&4&l☢ Obří mutant" : "&2☢ Mutantní creeper")); c.setCustomNameVisible(true);
-            c.setPowered(true); c.setRemoveWhenFarAway(false); c.setMaxFuseTicks(Integer.MAX_VALUE);
+            c.addScoreboardTag("ss_skin:mutant"); c.setRemoveWhenFarAway(false); c.setMaxFuseTicks(Integer.MAX_VALUE);
             double hp = giant ? 300 : 40;
             c.getAttribute(Attribute.MAX_HEALTH).setBaseValue(hp); c.setHealth(hp);
             c.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(giant ? 0.24 : 0.3);
@@ -214,11 +214,11 @@ public final class SvTemple implements Listener {
     // ---------------- předměty ----------------
     public static ItemStack radPowder(int n) {
         ItemStack it = U.item(Material.GUNPOWDER, n, "&a☢ Radioaktivní střelný prach", "&7Z mutantních creeperů v džungli", "&7Svítí a trochu hřeje…");
-        var m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); it.setItemMeta(m); return U.tag(it, "ss_tmp", "radpowder");
+        var m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); m.setItemModel(new NamespacedKey("squarestar", "rad_gunpowder")); it.setItemMeta(m); return U.tag(it, "ss_tmp", "radpowder");
     }
     public static ItemStack nuke(int year) {
         ItemStack it = U.item(Material.TNT, 1, "&4&l☢ ATOMOVKA " + year, "&7Jediná za rok " + year + ".", "&cV PvP zóně: pravý klik na zem = odpálení", "&7Jinde: postav ji jako výstavku", "&8Shift + pravý klik na výstavku = vzít zpět");
-        var m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); m.setMaxStackSize(1); it.setItemMeta(m); return U.tag(it, "ss_tmp", "nuke:" + year);
+        var m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); m.setMaxStackSize(1); m.setItemModel(new NamespacedKey("squarestar", "nuke")); it.setItemMeta(m); return U.tag(it, "ss_tmp", "nuke:" + year);
     }
     private static boolean isNuke(ItemStack it) { String t = U.tagOf(it, "ss_tmp"); return t != null && t.startsWith("nuke:"); }
 
@@ -229,10 +229,12 @@ public final class SvTemple implements Listener {
         boolean pvp = SvSurvival.SURV.equals(l.getWorld().getName()) && l.getX() > SvZones.PVP_X;
         e.getItem().setAmount(e.getItem().getAmount() - 1);
         if (!pvp) {   // výstavka
-            l.getWorld().spawn(l, BlockDisplay.class, d -> { d.setBlock(Material.TNT.createBlockData());
-                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-0.75f, 0, -0.75f), new org.joml.AxisAngle4f(), new org.joml.Vector3f(1.5f), new org.joml.AxisAngle4f()));
+            ItemStack show = new ItemStack(Material.PAPER); { var sm = show.getItemMeta(); sm.setItemModel(new NamespacedKey("squarestar", "nuke")); show.setItemMeta(sm); }
+            float yaw = p.getLocation().getYaw();
+            l.getWorld().spawn(l.clone().add(0, 0.9, 0), ItemDisplay.class, d -> { d.setItemStack(show); d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f((float) Math.toRadians(-yaw), 0, 1, 0), new org.joml.Vector3f(2.2f), new org.joml.AxisAngle4f()));
                 d.setGlowing(true); d.setGlowColorOverride(Color.fromRGB(255, 40, 40)); d.getPersistentDataContainer().set(NUKE_D, PersistentDataType.STRING, tag + "|" + p.getUniqueId()); });
-            l.getWorld().spawn(l.clone().add(0, 2, 0), TextDisplay.class, t -> { t.text(U.c("&4&l☢ " + tag.replace("nuke:", "ATOMOVKA ") + "\n&7vystavuje " + p.getName())); t.setBillboard(Display.Billboard.CENTER);
+            l.getWorld().spawn(l.clone().add(0, 2.4, 0), TextDisplay.class, t -> { t.text(U.c("&4&l☢ " + tag.replace("nuke:", "ATOMOVKA ") + "\n&7vystavuje " + p.getName())); t.setBillboard(Display.Billboard.CENTER);
                 t.getPersistentDataContainer().set(NUKE_D, PersistentDataType.STRING, tag + "|" + p.getUniqueId()); });
             l.getWorld().spawn(l, Interaction.class, i -> { i.setInteractionWidth(1.6f); i.setInteractionHeight(1.6f); i.getPersistentDataContainer().set(NUKE_D, PersistentDataType.STRING, tag + "|" + p.getUniqueId()); });
             U.bar(p, "&a☢ Atomovka vystavena. &7(odpálit jde jen v PvP zóně)"); return;

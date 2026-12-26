@@ -186,6 +186,14 @@ public class MobSkins implements org.bukkit.event.Listener {
         P2("guard","shaft",6.00f,31.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
         P2("guard","tip",6.00f,38.08f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
         P2("guard","side",8.40f,24.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
+        P("mutant","legFL",-8.00f,9.00f,-8.00f,-8.00f,18.00f,-8.00f,1);
+        P("mutant","legFR",8.00f,9.00f,-8.00f,8.00f,18.00f,-8.00f,2);
+        P("mutant","legBL",-8.00f,9.00f,8.00f,-8.00f,18.00f,8.00f,2);
+        P("mutant","legBR",8.00f,9.00f,8.00f,8.00f,18.00f,8.00f,1);
+        P("mutant","body",0.00f,19.00f,0.00f,0.00f,19.00f,0.00f,0);
+        P("mutant","neck1",0.00f,28.00f,-2.00f,0.00f,28.00f,-2.00f,0);
+        P("mutant","neck2",0.00f,33.00f,-5.00f,0.00f,28.00f,-14.00f,5);
+        P("mutant","head",0.00f,34.00f,-14.00f,0.00f,28.00f,-14.00f,5);
     }
     /** sekuriťák si jednou za ~30 s upraví čepici (0..1..0 během 2 s) */
     private static float capAdj(Live l, float t) { long c = ((long) t + l.mob.getEntityId() * 37L) % 600; if (c >= 40) return 0f; return (float) Math.sin(c / 40.0 * Math.PI); }
@@ -249,8 +257,8 @@ public class MobSkins implements org.bukkit.event.Listener {
         boolean wave = false;   // QuestChallenger zamává, když přijde hráč
         if (l.mob instanceof org.bukkit.entity.WanderingTrader && sp < 0.1) for (var e : l.mob.getNearbyEntities(5, 3, 5)) if (e instanceof org.bukkit.entity.Player) { wave = true; break; }
         Long at = attack.get(l.mob.getUniqueId()); float atk = at == null ? 0 : Math.max(0, 1 - (t - at) / 7f);   // máchnutí po útoku
-        float scale = 2f;
-        if (l.mob instanceof org.bukkit.entity.Creeper c && c.getFuseTicks() > 0) { float f = c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks()); scale = 2f * (1 + 0.18f * f) + (float) Math.sin(t * 1.3) * 0.04f * f; }
+        float scale = 2f * (float) (l.mob.getAttribute(org.bukkit.attribute.Attribute.SCALE) != null ? l.mob.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue() : 1);
+        if (l.mob instanceof org.bukkit.entity.Creeper c && c.getFuseTicks() > 0) { float f = c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks()); scale = scale * (1 + 0.18f * f) + (float) Math.sin(t * 1.3) * 0.04f * f; }
         for (int i = 0; i < l.parts.size(); i++) { Part p = l.parts.get(i); ItemDisplay d = l.d.get(i); if (!d.isValid()) continue;
             Quaternionf local = new Quaternionf();
             switch (p.swing()) {
