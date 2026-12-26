@@ -128,12 +128,12 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
     // ---------------- NPC v lobby ----------------
     private void spawnNpc() {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC_TAG)) e.remove();
-        Location l = new Location(pl.mars, 0.5, Lobby.Y + 1, 13.5);   // v koutku za bednami (z=9), mimo davy u spawnu
-        l.setDirection(new org.bukkit.util.Vector(0, 0, -1));
+        Location l = new Location(pl.mars, 3.6, Lobby.Y + 1, 13.5);   // za bednami v mezeře mezi nimi, ať ho bedna ani popisek nezakrývá
+        l.setDirection(new org.bukkit.util.Vector(-3.6, 0, -13.5));
         npc = pl.mars.spawn(l, Mannequin.class, m -> {
             LobbyFx.npc(m, "\uE9A0 &b&lAdrrexAI", "&eMáš otázku nebo potřebuješ pomoct? Klikni!", "ai");
             m.addScoreboardTag(NPC_TAG);
-            m.setGlowing(true);                                    // zvýrazněný obrys, vidět i zdálky
+            m.addScoreboardTag("ss_model:ai");                     // 3D robot (NpcModels)
         });
         var sb = Bukkit.getScoreboardManager().getMainScoreboard();
         var team = sb.getTeam("ss_ai_glow");

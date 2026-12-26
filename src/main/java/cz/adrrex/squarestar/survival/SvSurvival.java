@@ -48,6 +48,7 @@ public final class SvSurvival implements Listener {
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) air(p); }, 40, 40);
         // padající meteority v survivalu (každých 15–25 minut)
         Bukkit.getScheduler().runTaskTimer(pl, this::meteorTick, 20L * 60, 20L * 60);
+        Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) if (is(p.getWorld()) && !p.isDead()) backup(p); }, 20L * 60 * 5, 20L * 60 * 5);   // průběžná záloha itemů každých 5 minut
         Bukkit.getScheduler().runTaskLater(pl, this::npc, 60);
     }
     // ---------------- vstup z lobby (NPC vedle AdrrexAI) ----------------
@@ -57,7 +58,7 @@ public final class SvSurvival implements Listener {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC)) e.remove();
         Location l = new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 1, 8.5); l.setDirection(new org.bukkit.util.Vector(1, 0, -1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, null, null, "npc");
-            cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.setPersistent(false); });
+            cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.addScoreboardTag("ss_model:survival"); m.setPersistent(false); });
         logo3d(new Location(pl.mars, -7.5, cz.adrrex.squarestar.Lobby.Y + 3.6, 8.5));
     }
     // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
@@ -331,7 +332,10 @@ public final class SvSurvival implements Listener {
             java.io.File[] old = dir.listFiles(); byte[] now = ItemStack.serializeItemsAsBytes(p.getInventory().getContents());
             if (old != null && old.length > 0) { java.util.Arrays.sort(old); if (java.util.Arrays.equals(java.nio.file.Files.readAllBytes(old[old.length - 1].toPath()), now)) return; }
             java.nio.file.Files.write(new java.io.File(dir, System.currentTimeMillis() + ".bin").toPath(), now);
-            old = dir.listFiles(); java.util.Arrays.sort(old); for (int i = 0; i < old.length - 12; i++) old[i].delete();
+            // zůstává posledních 20 záloh + jedna z každé hodiny za poslední 3 dny (ať dobrou zálohu nepřepíšou novější)
+            old = dir.listFiles(); java.util.Arrays.sort(old); long hour = -1, nowMs = System.currentTimeMillis();
+            for (int i = 0; i < old.length - 20; i++) { long ts = Long.parseLong(old[i].getName().replace(".bin", "")), h = ts / 3_600_000L;
+                if (nowMs - ts > 3L * 24 * 3_600_000L || h == hour) old[i].delete(); else hour = h; }
         } catch (Exception ex) { pl.getLogger().warning("Zaloha inventare " + p.getName() + ": " + ex); }
     }
     /** vrátí zálohu: n = 1 nejnovější, 2 předchozí… ; vrací text pro admina */

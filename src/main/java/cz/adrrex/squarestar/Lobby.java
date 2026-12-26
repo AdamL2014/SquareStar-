@@ -989,7 +989,7 @@ public final class Lobby implements Listener {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_rk")) e.remove();
         Location l = new Location(pl.mars, RKX + 3.5, Y + 1, RKZ + 9.5); l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { LobbyFx.npc(m, "&b&l🚀 Kosmodrom", "&eklikni a leť", "game");
-            LobbyFx.suit(m, Color.fromRGB(0xF0F0F0), Material.FIREWORK_ROCKET); m.addScoreboardTag("ss_rk"); m.addScoreboardTag("ss_rk_npc"); m.addScoreboardTag("ss_npc3d:rocket"); });
+            LobbyFx.suit(m, Color.fromRGB(0xF0F0F0), Material.FIREWORK_ROCKET); m.addScoreboardTag("ss_rk"); m.addScoreboardTag("ss_rk_npc"); m.addScoreboardTag("ss_npc3d:rocket"); m.addScoreboardTag("ss_model:rocket"); });
         standRocket();
     }
     @EventHandler public void rocketNpcClick(PlayerInteractEntityEvent e) {
@@ -1322,13 +1322,14 @@ public final class Lobby implements Listener {
         portalTask = org.bukkit.Bukkit.getScheduler().runTaskTimer(pl, this::portalTick, 20, 5);
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_tram")) e.remove();
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("ss_holo_lobby")) e.remove();
-        Location l = new Location(pl.mars, 0.5, Y + 4.2, 6.5);
+        Location l = new Location(pl.mars, 0.5, Y + 4.15, 8.9);   // mezi popisky beden a obřím nápisem, ať se nic nepřekrývá
         TextDisplay holo = pl.mars.spawn(l, TextDisplay.class, t -> {
             t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
             t.addScoreboardTag("ss_holo_lobby");
-            t.setPersistent(false);
+            t.setPersistent(false); t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); t.setShadowed(true);
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.8f, 0.8f, 0.8f), new org.joml.Quaternionf()));
         });
-        Holo.dual(holo, "&c&l♂ SQUARESTAR ♂\n&6Minihry na Marsu\n&7Nízká gravitace všude!\n\n&eNPC za tebou &7nebo &eKompas &7= minihry\n&dBedny &7jsou přímo před tebou\n&bDvojskok: &7skoč 2x");
+        Holo.dual(holo, "&eNPC za tebou &7nebo &eKompas &7= minihry\n&bDvojskok: &7skoč 2x");
     }
 
     /** Uloží lobby inventář (klíče, odměny z beden) do dat hráče, než jde do hry. */

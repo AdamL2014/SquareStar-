@@ -39,7 +39,7 @@ public final class Rpg implements Listener {
         for (var e : l.getWorld().getEntities()) if (e.getScoreboardTags().contains("ss_kn")) e.remove();
         l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
         l.getWorld().spawn(l, Mannequin.class, m -> { LobbyFx.npc(m, "&6&l⚔ Sir Adrian", "&7úkoly a odměny", "game");
-            LobbyFx.suit(m, Color.fromRGB(0x9AA0A6), Material.IRON_SWORD); m.addScoreboardTag("ss_kn"); m.addScoreboardTag("ss_npc3d:knight"); });
+            LobbyFx.suit(m, Color.fromRGB(0x9AA0A6), Material.IRON_SWORD); m.addScoreboardTag("ss_kn"); m.addScoreboardTag("ss_npc3d:knight"); m.addScoreboardTag("ss_model:knight"); });
     }
 
     @EventHandler public void click(PlayerInteractEntityEvent e) {

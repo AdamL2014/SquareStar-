@@ -375,6 +375,11 @@ public final class LobbyFx implements Listener {
         }
     }
 
+    /** pod postavou obyčejná podlaha (dřív tu byl zlatý/ruditový/terakotový blok) */
+    static void floor(Location l) {
+        var b = l.getWorld().getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ());
+        if (b.getType() == Material.GOLD_BLOCK || b.getType() == Material.PURPLE_GLAZED_TERRACOTTA || b.getType() == Material.REDSTONE_BLOCK) b.setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+    }
     private void spawnNpcs() {
         // jedno NPC na kategorii (stejné kategorie jako v menu miniher) + PvP
         java.util.List<String> keys = new java.util.ArrayList<>();
@@ -397,9 +402,10 @@ public final class LobbyFx implements Listener {
                 suit(e, pvp ? Color.fromRGB(0xE63946) : COLORS[(keys.indexOf(key) * 3) % COLORS.length], pvp ? Material.DIAMOND_SWORD : cat.icon);
                 e.addScoreboardTag(TAG);
                 e.addScoreboardTag(pvp ? "ss_npc_pvp" : "ss_npc_cat:" + key); if (pvp) e.addScoreboardTag("ss_npc3d:pvp");
+                e.addScoreboardTag("ss_model:" + (pvp ? "pvp" : key.toLowerCase(Locale.ROOT)));
             });
             npcs.put(key, m);
-            pl.mars.getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ()).setType(Material.GOLD_BLOCK, false);
+            floor(l);   // místo zlatého bloku má postava vlastní 3D podstavec
         }
     }
 
@@ -551,7 +557,7 @@ public final class LobbyFx implements Listener {
                     .skinPatch(sp -> sp.body(net.kyori.adventure.key.Key.key("squarestar", "entity/vidrift_skin"))).build());
             e.getEquipment().setItemInMainHand(new ItemStack(Material.SPYGLASS));
             e.addScoreboardTag(TAG);
-            e.addScoreboardTag("ss_npc_vidrift"); e.addScoreboardTag("ss_npc3d:vidrift");
+            e.addScoreboardTag("ss_npc_vidrift"); e.addScoreboardTag("ss_npc3d:vidrift"); e.addScoreboardTag("ss_model:vidrift");
         });
         // cedule VidRift ZA postavou (dál od středu, aby nic nepřekrývala)
         Vector back = l.getDirection().clone().multiply(-1).setY(0).normalize();
@@ -564,7 +570,7 @@ public final class LobbyFx implements Listener {
             d.addScoreboardTag(TAG); d.setPersistent(false);
         });
         Holo.dual(vh, "&b&lVid&d&lRift\n&f▶ Podívej se na film ◀\n&7filmy &8• &7kanály &8• &7hry");
-        pl.mars.getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ()).setType(Material.PURPLE_GLAZED_TERRACOTTA, false);
+        floor(l);
     }
     // ---------------- Redstone týden NPC (vlevo vpředu, zrcadlově k VidRiftu) ----------------
     private void spawnRedstoneNpc() {
@@ -578,7 +584,7 @@ public final class LobbyFx implements Listener {
             e.getEquipment().setItemInMainHand(new ItemStack(Material.REDSTONE_TORCH));
             e.getEquipment().setHelmet(new ItemStack(Material.REDSTONE_LAMP));
             e.addScoreboardTag(TAG);
-            e.addScoreboardTag("ss_npc_redstone"); e.addScoreboardTag("ss_npc3d:redstone");
+            e.addScoreboardTag("ss_npc_redstone"); e.addScoreboardTag("ss_npc3d:redstone"); e.addScoreboardTag("ss_model:redstone");
         });
         TextDisplay rh = pl.mars.spawn(l.clone().add(0, 4.4, 0), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
@@ -587,7 +593,7 @@ public final class LobbyFx implements Listener {
             d.addScoreboardTag(TAG); d.setPersistent(false);
         });
         Holo.dual(rh, "&c&l⚡ REDSTONE TÝDEN ⚡\n&7Každý týden nové téma\n&eV neděli se hlasuje!");
-        pl.mars.getBlockAt(l.getBlockX(), Lobby.Y, l.getBlockZ()).setType(Material.REDSTONE_BLOCK, false);
+        floor(l);
     }
     public void openRedstone(Player p) { if (RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }
 

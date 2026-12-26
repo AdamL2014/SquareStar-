@@ -105,6 +105,7 @@ public final class SquareStar extends JavaPlugin {
         cinema = new Cinema(this);
         new Graphics(this);
         fx = new LobbyFx(this);
+        new NpcModels(this);
         cosmetics = new Cosmetics(this);
         new Footprints(this);
         var pm = getServer().getPluginManager();
