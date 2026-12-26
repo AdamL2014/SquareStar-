@@ -186,15 +186,36 @@ public class MobSkins implements org.bukkit.event.Listener {
         P2("guard","shaft",6.00f,31.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
         P2("guard","tip",6.00f,38.08f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
         P2("guard","side",8.40f,24.58f,-6.33f,6.00f,18.36f,-2.06f,14,6.00f,22.58f,-6.33f,0.550f,0.000f,-0.550f);
-        P("mutant","legFL",-8.00f,9.00f,-8.00f,-8.00f,18.00f,-8.00f,1);
-        P("mutant","legFR",8.00f,9.00f,-8.00f,8.00f,18.00f,-8.00f,2);
-        P("mutant","legBL",-8.00f,9.00f,8.00f,-8.00f,18.00f,8.00f,2);
-        P("mutant","legBR",8.00f,9.00f,8.00f,8.00f,18.00f,8.00f,1);
+        P("mutant","legFL",-9.00f,9.00f,-8.00f,-9.00f,18.00f,-8.00f,21);
+        P("mutant","legFR",9.00f,9.00f,-8.00f,9.00f,18.00f,-8.00f,23);
+        P("mutant","legBL",-9.00f,9.00f,8.00f,-9.00f,18.00f,8.00f,20);
+        P("mutant","legBR",9.00f,9.00f,8.00f,9.00f,18.00f,8.00f,22);
         P("mutant","body",0.00f,19.00f,0.00f,0.00f,19.00f,0.00f,0);
-        P("mutant","neck1",0.00f,28.00f,-2.00f,0.00f,28.00f,-2.00f,0);
-        P("mutant","neck2",0.00f,33.00f,-5.00f,0.00f,28.00f,-14.00f,5);
-        P("mutant","head",0.00f,34.00f,-14.00f,0.00f,28.00f,-14.00f,5);
+        P("mutant","core",0.00f,19.00f,-7.10f,0.00f,19.00f,-7.10f,0);
+        P("mutant","tank",0.00f,27.50f,5.50f,0.00f,27.50f,5.50f,0);
+        P("mutant","sp1",-5.00f,27.00f,-2.00f,-5.00f,27.00f,-2.00f,0);
+        P("mutant","sp2",5.00f,28.00f,-1.00f,5.00f,28.00f,-1.00f,0);
+        P("mutant","sp3",0.00f,33.50f,5.00f,0.00f,33.50f,5.00f,0);
+        P("mutant","sp4",-5.00f,26.00f,5.00f,-5.00f,26.00f,5.00f,0);
+        P("mutant","neck1",0.00f,28.00f,-3.00f,0.00f,28.00f,-3.00f,0);
+        P("mutant","neck2",0.00f,33.00f,-6.00f,0.00f,28.00f,-9.00f,24);
+        P("mutant","head",0.00f,35.50f,-15.00f,0.00f,28.00f,-9.00f,24);
+        P("mutant","horn",0.00f,42.00f,-15.00f,0.00f,28.00f,-9.00f,24);
+        P("mutant","mouth",0.00f,30.30f,-15.50f,0.00f,28.00f,-9.00f,24);
+        P("mutant","jaw",0.00f,27.75f,-15.50f,0.00f,29.50f,-10.00f,25);
+        P("mutant","tU1",-3.90f,30.40f,-20.20f,0.00f,28.00f,-9.00f,24);
+        P("mutant","tU2",-1.00f,30.40f,-20.20f,0.00f,28.00f,-9.00f,24);
+        P("mutant","tU3",2.00f,30.40f,-20.20f,0.00f,28.00f,-9.00f,24);
+        P("mutant","tU4",4.20f,30.40f,-20.20f,0.00f,28.00f,-9.00f,24);
+        P("mutant","tL1",-2.60f,30.10f,-20.00f,0.00f,29.50f,-10.00f,25);
+        P("mutant","tL2",0.60f,30.10f,-20.00f,0.00f,29.50f,-10.00f,25);
+        P("mutant","tL3",3.20f,30.10f,-20.00f,0.00f,29.50f,-10.00f,25);
     }
+    private static float ease(float x) { x = Math.max(0, Math.min(1, x)); return 0.5f - 0.5f * (float) Math.cos(Math.PI * x); }
+    /** mutant: chůze čtyřnožce s opřenými nohami (pořadí LZ, LP, PZ, PP), vrací {úhel, zdvih} */
+    private static float[] gait(float p) { final float L = 18, S = 3.2f, D = 0.72f; float u, lift = 0;
+        if (p < D) u = 1 - 2 * p / D; else { float q = (p - D) / (1 - D); u = -1 + 2 * (0.5f - 0.5f * (float) Math.cos(Math.PI * q)); lift = (float) Math.sin(Math.PI * q) * 2.2f; }
+        return new float[]{(float) Math.asin(Math.max(-1, Math.min(1, u * S / L))), lift}; }
     /** sekuriťák si jednou za ~30 s upraví čepici (0..1..0 během 2 s) */
     private static float capAdj(Live l, float t) { long c = ((long) t + l.mob.getEntityId() * 37L) % 600; if (c >= 40) return 0f; return (float) Math.sin(c / 40.0 * Math.PI); }
     private static final class Live { int fxTick = -1; org.bukkit.Location last; final LivingEntity mob; final List<ItemDisplay> d = new ArrayList<>(); final List<Part> parts; float phase; Live(LivingEntity m, List<Part> p) { mob = m; parts = p; } }
@@ -235,6 +256,8 @@ public class MobSkins implements org.bukkit.event.Listener {
             pose(l, false); }
     }
     private final Map<UUID, Long> attack = new HashMap<>();
+    /** spustí útočnou animaci (mutant: postaví se, zařve, dupne – 30 ticků) */
+    public static void trigger(LivingEntity m) { if (INSTANCE != null) INSTANCE.attack.put(m.getUniqueId(), (long) Bukkit.getCurrentTick()); }
     /** mob se načetl do světa (spawn, načtení chunku, restart) -> nasadit model */
     @org.bukkit.event.EventHandler public void added(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) {
         if (e.getEntity() instanceof LivingEntity m && skinOf(m) != null) Bukkit.getScheduler().runTask(pl, () -> { if (m.isValid()) attach(m); });
@@ -259,8 +282,15 @@ public class MobSkins implements org.bukkit.event.Listener {
         Long at = attack.get(l.mob.getUniqueId()); float atk = at == null ? 0 : Math.max(0, 1 - (t - at) / 7f);   // máchnutí po útoku
         float scale = 2f * (float) (l.mob.getAttribute(org.bukkit.attribute.Attribute.SCALE) != null ? l.mob.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue() : 1);
         if (l.mob instanceof org.bukkit.entity.Creeper c && c.getFuseTicks() > 0) { float f = c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks()); scale = scale * (1 + 0.18f * f) + (float) Math.sin(t * 1.3) * 0.04f * f; }
+        boolean mut = !l.parts.isEmpty() && l.parts.get(0).mob().equals("mutant"); float gt = (float) ((l.phase / (2 * Math.PI) * 0.5) % 1), drop = 0;
+        if (mut && sp > 0.08) { float hip = 18; for (float o : new float[]{0, .25f, .5f, .75f}) { float[] g = gait((gt + o) % 1); if (g[1] == 0) hip = Math.min(hip, 18 * (float) Math.cos(g[0])); } drop = hip - 18; }
+        float ma = at == null ? 1 : (t - at) / 30f; boolean matk = mut && ma >= 0 && ma < 1;
+        float rear = !matk ? 0 : ma < .4f ? ease(ma / .4f) : ma < .55f ? 1 - ease((ma - .4f) / .15f) : 0;
+        float slam = !matk ? 0 : ma > .45f && ma < .55f ? ease((ma - .45f) / .1f) : ma >= .55f ? 1 - ease((ma - .55f) / .3f) : 0;
+        float roar = !matk ? 0 : ma < .35f ? ease(ma / .35f) : ma < .6f ? 1 : 1 - ease((ma - .6f) / .3f);
+        float jaw = 0.55f * roar + 0.05f + 0.05f * ((float) Math.sin(t * 0.08) + 1) + (sp < 0.08 && (t % 200) > 170 ? 0.25f * (float) Math.sin(((t % 200) - 170) / 30f * Math.PI) : 0) + (sp > 0.08 ? 0.1f * (float) Math.abs(Math.sin(l.phase)) : 0);
         for (int i = 0; i < l.parts.size(); i++) { Part p = l.parts.get(i); ItemDisplay d = l.d.get(i); if (!d.isValid()) continue;
-            Quaternionf local = new Quaternionf();
+            Quaternionf local = new Quaternionf(); float lift = 0;
             switch (p.swing()) {
                 case 1 -> local.rotateX(sw);
                 case 2 -> local.rotateX(-sw);
@@ -279,6 +309,10 @@ public class MobSkins implements org.bukkit.event.Listener {
                 case 16 -> { float c = capAdj(l, t); local.rotateY(-headYaw + (float) Math.sin(t * 0.5) * 0.28f * c).rotateX(-headPitch); }   // čepice: točí s ní doleva-doprava
                 case 17 -> { float c = capAdj(l, t); local.rotateY(-headYaw).rotateX(-headPitch - 0.15f * c); }   // hlava se při úpravě skloní
                 case 5 -> local.rotateY(-headYaw).rotateX(-headPitch);
+                case 20, 21, 22, 23 -> { if (sp > 0.08 && !matk) { float[] g = gait((gt + (p.swing() - 20) * 0.25f) % 1); local.rotateX(g[0]); lift = g[1]; }
+                    if (matk && (p.swing() == 21 || p.swing() == 23)) local.rotateX(0.9f * rear - 0.3f * slam); }
+                case 24 -> local.rotateY(-headYaw).rotateX(-headPitch + 0.05f * (float) Math.sin(t * 0.08) + 0.35f * slam - 0.25f * rear);
+                case 25 -> local.rotateY(-headYaw).rotateX(-headPitch + 0.05f * (float) Math.sin(t * 0.08) + 0.35f * slam - 0.25f * rear - jaw);
                 case 6 -> local.rotateY(sw * 0.5f).rotateZ((float) Math.max(0, Math.sin(l.phase)) * amp * 0.3f);
                 case 7 -> local.rotateY(-sw * 0.5f).rotateZ((float) Math.max(0, -Math.sin(l.phase)) * amp * 0.3f);
                 default -> { }
@@ -286,7 +320,11 @@ public class MobSkins implements org.bukkit.event.Listener {
             Vector3f base = new Vector3f(p.c()); Quaternionf br = new Quaternionf();
             if (p.br() != null) { base.sub(p.bp()); p.br().transform(base); base.add(p.bp()); br.set(p.br()); }
             Vector3f off = base.sub(p.pivot()); local.transform(off); off.add(p.pivot());
-            if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;
+            if (matk && p.swing() != 20 && p.swing() != 22) {   // celé tělo se zvedne kolem zadních nohou
+                Quaternionf rp = new Quaternionf().rotateX(0.5f * rear); Vector3f piv = new Vector3f(0, 9, 8);
+                off.sub(piv); rp.transform(off); off.add(piv); off.y -= 1.5f * slam; local = new Quaternionf(rp).mul(local); }
+            if (mut) { if (p.swing() >= 20 && p.swing() <= 23) off.y += drop + lift; else off.y += drop + (float) Math.sin(t * 0.08) * 0.35f; }
+            else if (p.swing() != 1 && p.swing() != 2 && p.swing() != 6 && p.swing() != 7) off.y += breath;
             if (p.swing() == 8) off.y += (float) Math.sin(t * 0.1) * 1.2f;   // vykřičník se vznáší   // nohy stojí, tělo dýchá
             off.mul(scale / 2f / 16f);
             Quaternionf q = new Quaternionf().rotateY(th).mul(local).mul(br).rotateY((float) Math.PI);   // ItemDisplay každý díl otočí o 180° kolem jeho středu -> vyrušit

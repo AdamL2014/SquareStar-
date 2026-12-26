@@ -155,13 +155,45 @@ public final class SvTemple implements Listener {
                 c.setIgnited(false); c.setFuseTicks(0);
                 Player tg = nearest(ps, c.getLocation()); if (tg != null) c.setTarget(tg);
                 boolean g = c.getPersistentDataContainer().get(MUT, PersistentDataType.STRING).endsWith(":g");
-                if (r.nextInt(g ? 2 : 4) == 0 && tg != null) throwMini(c, tg, g ? 3 : 1);
+                if (tg != null && !CHARGING.contains(c.getUniqueId())) {
+                    double dist = c.getLocation().distance(tg.getLocation());
+                    if (dist > (g ? 6 : 4) && dist < 16 && r.nextInt(3) == 0) charge(c, tg, g);
+                    else if (dist <= (g ? 6 : 3)) slam(c, g);
+                    else if (r.nextInt(g ? 2 : 4) == 0) throwMini(c, tg, g ? 3 : 1);
+                }
                 if (r.nextInt(6) == 0) c.getWorld().playSound(c.getLocation(), Sound.ENTITY_CREEPER_PRIMED, 0.7f, 0.5f);
                 c.getWorld().spawnParticle(Particle.DUST, c.getLocation().add(0, g ? 4 : 1.4, 0), 4, .3, .4, .3, 0, new Particle.DustOptions(Color.fromRGB(70, 255, 60), 1.2f));
             }
             if (t.bar != null) t.bar.progress((float) Math.max(0, Math.min(1, max == 0 ? 0 : alive / max)));
             if (t.mobs.isEmpty() && !t.adv) { if (t.wave >= 4) end(t, true); else { t.adv = true; Bukkit.getScheduler().runTaskLater(pl, () -> { t.adv = false; if (t.state == 1) wave(t); }, 40); } }
         }
+    }
+    private final Set<UUID> CHARGING = new HashSet<>();
+    /** rozběhne se na hráče a na konci dupne */
+    private void charge(Creeper c, Player tg, boolean g) {
+        CHARGING.add(c.getUniqueId());
+        c.getWorld().playSound(c.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.4f, g ? 0.6f : 1.3f);
+        new org.bukkit.scheduler.BukkitRunnable() { int i = 0; @Override public void run() {
+            if (!c.isValid() || !tg.isValid() || ++i > 22) { CHARGING.remove(c.getUniqueId()); cancel(); return; }
+            Vector v = tg.getLocation().toVector().subtract(c.getLocation().toVector()); double d = v.length(); v.setY(0);
+            if (d < (g ? 5.5 : 2.6)) { cancel(); slam(c, g); Bukkit.getScheduler().runTaskLater(pl, () -> CHARGING.remove(c.getUniqueId()), 30); return; }
+            Location face = c.getLocation(); face.setDirection(v); c.setRotation(face.getYaw(), 0);
+            c.setVelocity(v.normalize().multiply(g ? 0.62 : 0.78).setY(c.isOnGround() ? 0.08 : c.getVelocity().getY()));
+            if (i % 2 == 0) c.getWorld().spawnParticle(Particle.BLOCK, c.getLocation(), 6, .4, .05, .4, 0, c.getLocation().add(0, -0.5, 0).getBlock().getBlockData());
+            if (i % 4 == 0) c.getWorld().playSound(c.getLocation(), Sound.ENTITY_RAVAGER_STEP, 1f, g ? 0.6f : 1.2f);
+        } }.runTaskTimer(pl, 0, 2);
+    }
+    /** postaví se, zařve, dupne – tlaková vlna */
+    private void slam(Creeper c, boolean g) {
+        MobSkins.trigger(c);
+        c.getWorld().playSound(c.getLocation(), Sound.ENTITY_WARDEN_ROAR, 1.2f, g ? 0.7f : 1.5f);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (!c.isValid()) return;
+            Location l = c.getLocation(); double rad = g ? 6 : 3.5;
+            for (int k = 0; k < 32; k++) { double a = k / 32.0 * Math.PI * 2; l.getWorld().spawnParticle(Particle.DUST, l.clone().add(Math.cos(a) * rad, 0.2, Math.sin(a) * rad), 2, .1, 0, .1, 0, new Particle.DustOptions(Color.fromRGB(120, 255, 60), 1.6f)); }
+            l.getWorld().spawnParticle(Particle.EXPLOSION, l, g ? 3 : 1); l.getWorld().playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.4f);
+            for (Player p : l.getWorld().getPlayers()) { double d = p.getLocation().distance(l); if (d > rad) continue;
+                p.damage(g ? 9 : 5, c); p.setVelocity(p.getLocation().toVector().subtract(l.toVector()).setY(0).normalize().multiply(g ? 1.3 : 0.9).setY(0.5)); }
+        }, 15);
     }
     private Player nearest(List<Player> ps, Location l) { Player b = null; double d = 1e9; for (Player p : ps) { if (p.getGameMode() == GameMode.SPECTATOR) continue; double x = p.getLocation().distanceSquared(l); if (x < d) { d = x; b = p; } } return b; }
     private void throwMini(Creeper c, Player tg, int n) {
