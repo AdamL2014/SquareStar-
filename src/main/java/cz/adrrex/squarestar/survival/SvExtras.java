@@ -177,7 +177,7 @@ public final class SvExtras implements Listener {
             st.owner = UUID.fromString(c.getString("owner")); st.name = c.getString("name", "Obchod"); st.price = c.getInt("price", 10); stalls[i] = st; }
         var e = y.getConfigurationSection("earn"); if (e != null) for (String k : e.getKeys(false)) earnings.put(UUID.fromString(k), e.getInt(k));
     }
-    private void saveStalls() {
+    void saveStalls() {
         YamlConfiguration y = new YamlConfiguration();
         for (int i = 0; i < STALLS; i++) { Stall st = stalls[i]; if (st == null) continue; y.set("s" + i + ".owner", st.owner.toString()); y.set("s" + i + ".name", st.name); y.set("s" + i + ".price", st.price); }
         for (var e : earnings.entrySet()) y.set("earn." + e.getKey(), e.getValue());
@@ -245,7 +245,7 @@ public final class SvExtras implements Listener {
         if (o != null) { pl.coins.add(o, cost, "trh"); U.msg(o, "&a🛒 " + p.getName() + " koupil " + n + "× u tebe (+" + cost + " ⛃)"); } else { earnings.merge(st.owner, cost, Integer::sum); saveStalls(); }
         p.playSound(p, Sound.ENTITY_VILLAGER_YES, 1, 1.2f); openStall(p, h.stall);
     }
-    private Block barrel(World w, int i) { int[] c = stall(i); World m = Bukkit.getWorld(SvSurvival.MARKET); return m.getBlockAt(c[0], MY + 1, c[1]); }
+    Block barrel(World w, int i) { int[] c = stall(i); World m = Bukkit.getWorld(SvSurvival.MARKET); return m.getBlockAt(c[0], MY + 1, c[1]); }
     private void openStall(Player p, int i) {
         Block bar = barrel(p.getWorld(), i); if (!(bar.getState() instanceof org.bukkit.block.Barrel b)) return;
         Stall st = stalls[i]; Market h = new Market(); h.stall = i;

@@ -270,10 +270,11 @@ public final class SvLife implements Listener {
         p.teleportAsync(to);
         p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
     }
+    /** tržiště je teď místo v survivalu – žádný teleport, jen ukáže cestu */
     public void goMarket(Player p) {
-        World m = sv.world(SvSurvival.MARKET); if (m == null) return;
-        p.teleportAsync(new Location(m, 0.5, SvExtras.MY + 1, 6.5, 180, 0)); p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
-        U.msg(p, t(p, "&d🛒 Tržiště – bez PvP. Obchod si pronajmeš přes &e/trh", "&d🛒 Market – no PvP. Rent a stall with &e/trh"));
+        if (sv.market == null || !sv.market.built) { U.msg(p, t(p, "&7🛒 Nové tržiště se teprve staví.", "&7🛒 The new market is being built.")); return; }
+        if (!p.getWorld().getName().equals(sv.market.world)) { Location h = home(p); if (h != null) p.teleportAsync(h); }
+        Bukkit.getScheduler().runTaskLater(pl, () -> sv.market.cmd(p, new String[0]), 10);
     }
     // ---------------- výběr místa: hráč se vznáší nad biomem a sám zvolí chunk ----------------
     private final Map<UUID, Sel> picking = new HashMap<>();

@@ -152,7 +152,7 @@ public final class SvZones implements Listener {
                     p.spawnParticle(Particle.FALLING_WATER, 0.5, y + 8.6, 0.5, 14, 1.2, 0.1, 1.2, 0);
                     p.spawnParticle(Particle.SPLASH, 0.5, y + 6.3, 0.5, 10, 1.0, 0.1, 1.0, 0.1);
                     p.spawnParticle(Particle.SPLASH, 0.5, y + 2.2, 0.5, 14, 2.4, 0.1, 2.4, 0.1);
-                    p.spawnParticle(Particle.REVERSE_PORTAL, 0.5, y + 3, 24.5, 12, 1, 1.2, 0.1, 0.05); }
+                }
             } else if (SvSurvival.MARKET.equals(w.getName()) && Math.abs(l.getX()) < 30 && Math.abs(l.getZ()) < 30)
                 p.spawnParticle(Particle.REVERSE_PORTAL, 0.5, SvExtras.MY + 3, 0.5, 12, 1, 1.2, 0.1, 0.05);
         }

@@ -187,7 +187,31 @@ public final class SvMarket implements Listener {
         if (v <= 0) { if (tell) U.msg(p, "&7Zatím nic nevyděláno."); return; }
         earnings.remove(p.getUniqueId()); save(); pl.coins.add(p, v, "trh"); U.msg(p, "&a🛒 +" + v + " ⛃ z tvého obchodu!");
     }
-    @EventHandler public void join(PlayerJoinEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> payout(e.getPlayer(), false), 60); }
+    @EventHandler public void join(PlayerJoinEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> { payout(e.getPlayer(), false); evict(e.getPlayer()); oldStall(e.getPlayer()); }, 60); }
+    @EventHandler public void world(PlayerChangedWorldEvent e) { Bukkit.getScheduler().runTaskLater(pl, () -> evict(e.getPlayer()), 5); }
+    /** věci ze sudu ve starém stánku vrátí majiteli do inventáře (co se nevejde, padne k nohám) */
+    private void oldStall(Player p) {
+        if (sv.extras == null || !p.isOnline()) return;
+        World m = Bukkit.getWorld(SvSurvival.MARKET); if (m == null) return;
+        for (int i = 0; i < SvExtras.STALLS; i++) {
+            var st = sv.extras.stalls[i]; if (st == null || !p.getUniqueId().equals(st.owner)) continue;
+            Block b = sv.extras.barrel(m, i); int n = 0;
+            if (b.getState() instanceof Container c) { for (ItemStack it : c.getInventory().getContents()) if (it != null && !it.getType().isAir()) { n += it.getAmount();
+                for (ItemStack over : p.getInventory().addItem(it.clone()).values()) p.getWorld().dropItemNaturally(p.getLocation(), over); } c.getInventory().clear(); }
+            sv.extras.stalls[i] = null; sv.extras.saveStalls();
+            pl.coins.add(p, SvExtras.RENT, "trh");
+            U.msg(p, "&e🛒 Tvůj stánek ze starého tržiště je zrušený: &fvrátil jsem ti " + n + " věcí z jeho sudu &e+ peníze za pronájem (" + SvExtras.RENT + " ⛃).");
+        }
+    }
+    /** staré tržiště (zvláštní svět) je zrušené – kdo v něm je, jde zpátky do survivalu */
+    private void evict(Player p) {
+        if (!p.isOnline() || !p.getWorld().getName().equals(SvSurvival.MARKET) || SvLife.bypass(p)) return;
+        Location h = sv.life != null ? sv.life.home(p) : null;
+        if (h == null) h = Bukkit.getWorld(SvSurvival.SURV) != null ? Bukkit.getWorld(SvSurvival.SURV).getSpawnLocation() : null;
+        if (h == null) return;
+        p.teleportAsync(h);
+        U.msg(p, "&e🛒 Staré tržiště je zrušené. &7Nové je přímo v survivalu – cestu ukáže &f/trh");
+    }
 
     // ---------------- ochrana ----------------
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void brk(BlockBreakEvent e) { guard(e.getPlayer(), e.getBlock(), e); }
