@@ -27,7 +27,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.*;
 
 /**
- * Pravidla survivalu: svět 6000×6000, PvP jen v jedné třetině (x &gt; 1000), portály mezi spawnem a tržištěm ve vzduchu,
+ * Pravidla survivalu: svět 6000×6000, PvP jen v jedné třetině (x &gt; 1000) ve vzduchu,
  * ochrana parcel, hlavy po výbuchu nabitého creepera, elitní moby a boss v dungeonu.
  */
 public final class SvZones implements Listener {
@@ -85,59 +85,10 @@ public final class SvZones implements Listener {
     }
     @EventHandler public void cross(PlayerMoveEvent e) {
         if (!e.hasChangedBlock()) return;
-        portals(e);
         if (!SvSurvival.SURV.equals(e.getTo().getWorld().getName())) return;
         boolean f = e.getFrom().getX() > PVP_X, t = e.getTo().getX() > PVP_X;
         if (f != t) { Player p = e.getPlayer(); if (t) { U.title(p, "&c&l⚔ PvP ZÓNA", "&7Tady se smí bojovat hráč proti hráči!"); p.playSound(p, Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.6f); }
             else { U.title(p, "&a&l🛡 BEZPEČNÁ ZÓNA", "&7PvP je vypnuté"); p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.4f); } }
-    }
-
-    // ---------------- portály spawn ⇄ tržiště ----------------
-    private void portals(PlayerMoveEvent e) {
-        Player p = e.getPlayer(); Location to = e.getTo(); String wn = to.getWorld().getName();
-        long now = System.currentTimeMillis(); if (cool.getOrDefault(p.getUniqueId(), 0L) > now) return;
-        if (SvSurvival.SURV.equals(wn)) {
-            int y = ex.hubY(to.getWorld());
-            if (Math.abs(to.getX() - 0.5) < 1.6 && Math.abs(to.getZ() - 24.5) < 1.0 && to.getY() >= y && to.getY() < y + 5) {
-                // staré tržiště (zvláštní svět) je zrušené – tržiště je teď místo v survivalu
-                cool.put(p.getUniqueId(), now + 5000);
-                if (sv.market != null) sv.market.cmd(p, new String[0]);
-            }
-        } else if (SvSurvival.MARKET.equals(wn)) {
-            if (Math.abs(to.getX() - 0.5) < 1.6 && Math.abs(to.getZ() - 0.5) < 1.0 && to.getY() >= SvExtras.MY && to.getY() < SvExtras.MY + 5) {
-                Location h = sv.life.home(p); if (h == null) { sv.life.openMap(p); return; }
-                jump(p, h, "&a&l🌍 SURVIVAL", "&7Zpátky doma");
-            }
-        }
-    }
-    private void jump(Player p, Location to, String t, String sub) {
-        cool.put(p.getUniqueId(), System.currentTimeMillis() + 3000);
-        p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.2);
-        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 60, 0, false, false, false));
-        p.teleportAsync(to).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> { U.title(p, t, sub); p.playSound(p, Sound.BLOCK_PORTAL_TRAVEL, 0.5f, 1.4f); }));
-    }
-
-    // ---------------- ochrana parcel na tržišti ----------------
-    private int plotAt(Location l) {
-        for (int i = 0; i < SvExtras.STALLS; i++) { int[] c = SvExtras.stall(i);
-            if (Math.abs(l.getBlockX() - c[0]) <= 3 && Math.abs(l.getBlockZ() - c[1]) <= 3 && l.getBlockY() > SvExtras.MY && l.getBlockY() <= SvExtras.MY + 18) return i; }
-        return -1;
-    }
-    private boolean may(Player p, Block b) {
-        if (p.hasPermission("squarestar.admin")) return true;
-        int i = plotAt(b.getLocation()); if (i < 0) return false;
-        SvExtras.Stall st = ex.stalls[i]; if (st == null || !st.owner.equals(p.getUniqueId())) return false;
-        int[] c = SvExtras.stall(i); return !(b.getX() == c[0] && b.getZ() == c[1] && b.getY() == SvExtras.MY + 1);   // sud na prodej nejde zničit
-    }
-    private boolean market(World w) { return SvSurvival.MARKET.equals(w.getName()); }
-    private void deny(Player p) { U.bar(p, "&c🛒 Stavět a ničit můžeš jen na &esvé parcele &c(pronájem: &e/trh&c)"); }
-    @EventHandler(priority = EventPriority.HIGH) public void brk(BlockBreakEvent e) { if (market(e.getBlock().getWorld()) && !may(e.getPlayer(), e.getBlock())) { e.setCancelled(true); deny(e.getPlayer()); } }
-    @EventHandler(priority = EventPriority.HIGH) public void plc(BlockPlaceEvent e) { if (market(e.getBlock().getWorld()) && !may(e.getPlayer(), e.getBlock())) { e.setCancelled(true); deny(e.getPlayer()); } }
-    @EventHandler(priority = EventPriority.HIGH) public void bucket(PlayerBucketEmptyEvent e) { if (market(e.getBlock().getWorld()) && !may(e.getPlayer(), e.getBlock())) { e.setCancelled(true); deny(e.getPlayer()); } }
-    @EventHandler(priority = EventPriority.HIGH) public void boom(EntityExplodeEvent e) { if (market(e.getLocation().getWorld())) e.blockList().clear(); }
-    @EventHandler(priority = EventPriority.HIGH) public void use(PlayerInteractEvent e) {
-        Block b = e.getClickedBlock(); if (b == null || e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || !market(b.getWorld())) return;
-        if (b.getState() instanceof org.bukkit.block.Container && b.getType() != Material.BARREL && !may(e.getPlayer(), b)) { e.setCancelled(true); U.bar(e.getPlayer(), "&c🔒 Cizí truhla"); }
     }
 
     // ---------------- efekty: hranice PvP, fontána, portály ----------------
@@ -153,8 +104,7 @@ public final class SvZones implements Listener {
                     p.spawnParticle(Particle.SPLASH, 0.5, y + 6.3, 0.5, 10, 1.0, 0.1, 1.0, 0.1);
                     p.spawnParticle(Particle.SPLASH, 0.5, y + 2.2, 0.5, 14, 2.4, 0.1, 2.4, 0.1);
                 }
-            } else if (SvSurvival.MARKET.equals(w.getName()) && Math.abs(l.getX()) < 30 && Math.abs(l.getZ()) < 30)
-                p.spawnParticle(Particle.REVERSE_PORTAL, 0.5, SvExtras.MY + 3, 0.5, 12, 1, 1.2, 0.1, 0.05);
+            }
         }
     }
 

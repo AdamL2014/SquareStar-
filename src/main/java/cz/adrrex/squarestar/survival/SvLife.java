@@ -166,7 +166,6 @@ public final class SvLife implements Listener {
                 mods.put(tiles.size(), ISLETS.get(hs));
                 tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.RED_BED, "Domů\n&7" + (mine0.extra.size() + 1) + " chunků", "Home\n&7" + (mine0.extra.size() + 1) + " chunks", "")); acts.add(pp -> { roomDone(pp); goHome(pp); });
             }
-            tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.EMERALD, "Obchod", "Market", "")); acts.add(pp -> { roomDone(pp); goMarket(pp); });
             tiles.add(new cz.adrrex.squarestar.HoloMenu.Tile(Material.ARROW, "Zpět", "Back", "")); acts.add(this::leaveRoom);
             if (!cz.adrrex.squarestar.Ranks.bedrock(p)) { whiteRoom(p, () -> pl.holoMenu.openChoices(p, en ? (mine0 == null ? "&6&l🗺 Choose where to live" : "&6&l🌍 Survival") + " &8| &7look and click · Shift = close" : (mine0 == null ? "&6&l🗺 Vyber, kde chceš bydlet" : "&6&l🌍 Survival") + " &8| &7podívej se a klikni · Shift = zavřít", tiles, acts, mods, () -> leaveRoom(p))); return; }
         }
@@ -187,7 +186,6 @@ public final class SvLife implements Listener {
                     mine == null ? (en ? "&aClick to choose" : "&aKlikni pro výběr") : (en ? "&cYou already have a residence" : "&cUž máš rezidenci")));
         }
         inv.setItem(45, U.item(Material.RED_BED, 1, en ? "&a&lMy residence" : "&a&lMoje rezidence", mine == null ? (en ? "&7Choose a biome first" : "&7Nejdřív vyber biom") : (en ? "&7Click to teleport home" : "&7Klikni pro teleport domů")));
-        inv.setItem(49, U.item(Material.EMERALD, 1, en ? "&a&lMarket" : "&a&lObchod", en ? "&7Trade items from survival (no PvP)" : "&7Vyměňuj věci ze survivalu (bez PvP)"));
         inv.setItem(53, U.item(Material.BARRIER, 1, en ? "&cClose" : "&cZavřít"));
         p.openInventory(inv);
     }
@@ -196,7 +194,6 @@ public final class SvLife implements Listener {
         e.setCancelled(true); if (e.getClickedInventory() != e.getInventory()) return;
         int s = e.getSlot();
         if (s == 53) { p.closeInventory(); return; }
-        if (s == 49) { p.closeInventory(); goMarket(p); return; }
         if (s == 45) { p.closeInventory(); goHome(p); return; }
         for (Sel sel : Sel.values()) if (sel.slot == s) { p.closeInventory(); claim(p, sel, false); return; }
     }
@@ -269,12 +266,6 @@ public final class SvLife implements Listener {
         p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 80, 0, false, false, false));
         p.teleportAsync(to);
         p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1, 1);
-    }
-    /** tržiště je teď místo v survivalu – žádný teleport, jen ukáže cestu */
-    public void goMarket(Player p) {
-        if (sv.market == null || !sv.market.built) { U.msg(p, t(p, "&7🛒 Nové tržiště se teprve staví.", "&7🛒 The new market is being built.")); return; }
-        if (!p.getWorld().getName().equals(sv.market.world)) { Location h = home(p); if (h != null) p.teleportAsync(h); }
-        Bukkit.getScheduler().runTaskLater(pl, () -> sv.market.cmd(p, new String[0]), 10);
     }
     // ---------------- výběr místa: hráč se vznáší nad biomem a sám zvolí chunk ----------------
     private final Map<UUID, Sel> picking = new HashMap<>();
@@ -468,7 +459,7 @@ public final class SvLife implements Listener {
         if (!(e.getEntity() instanceof Player v)) return;
         Player a = e.getDamager() instanceof Player x ? x : e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player y ? y : null;
         if (a == null) return;
-        if (plotAt(v.getLocation()) != null || SvSurvival.MARKET.equals(v.getWorld().getName())) e.setCancelled(true);
+        if (plotAt(v.getLocation()) != null) e.setCancelled(true);
         else if (SvSurvival.SURV.equals(v.getWorld().getName()) && (!pvpZone(v.getLocation().getX()) || !pvpZone(a.getLocation().getX()))) { e.setCancelled(true); U.bar(a, t(a, "&a🛡 Klidná zóna – tady se nebojuje.", "&a🛡 Peaceful zone – no fighting here.")); }
     }
 

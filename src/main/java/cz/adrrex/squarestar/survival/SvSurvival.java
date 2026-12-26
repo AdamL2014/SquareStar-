@@ -37,9 +37,9 @@ public final class SvSurvival implements Listener {
         machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
-        for (String wn : new String[]{SURV, MOON, VENUS, STATION, MARKET}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
+        for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
         Bukkit.getScheduler().runTaskTimer(pl, this::saveAll, 600, 600);
-        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl); new SvNoLobby(pl); new SvVein(pl); new SvStaff(pl); new SvAnimals(pl); temple = new SvTemple(pl); copper = new SvCopperBoss(pl); vehicles = new Vehicles(pl, this); new SvWeapons(pl); /* tržiště vypnuto (na přání majitele) */ market = null;
+        new SvRewards(pl); new SvSleep(pl); quests = new SvQuests(pl); new SvGrave(pl); new SvLoot(pl); new SvNoLobby(pl); new SvVein(pl); new SvStaff(pl); new SvAnimals(pl); temple = new SvTemple(pl); copper = new SvCopperBoss(pl); vehicles = new Vehicles(pl, this); new SvWeapons(pl);
         // ve survivalu se vždy dá těžit: kdo tam zůstal v adventure (po výběru, menu…), dostane survival
         Bukkit.getScheduler().runTaskTimer(pl, () -> { World sw = Bukkit.getWorld(SURV); if (sw != null) for (Player p : sw.getPlayers())
             if (p.getGameMode() == GameMode.ADVENTURE && !life.isPicking(p)) p.setGameMode(GameMode.SURVIVAL);
@@ -133,7 +133,6 @@ public final class SvSurvival implements Listener {
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
             w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setTime(6000); w.setStorm(false);
-            extras.buildMarket(w);
         } else {
             w.setDifficulty(Difficulty.PEACEFUL);
             w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, name.equals(VENUS));
@@ -346,7 +345,7 @@ public final class SvSurvival implements Listener {
             return "&aVráceno " + c + " stacků hráči " + target.getName() + " (záloha z " + new java.text.SimpleDateFormat("d.M. HH:mm").format(new java.util.Date(Long.parseLong(f[f.length - n].getName().replace(".bin", "")))) + ").";
         } catch (Exception ex) { return "&cChyba: " + ex.getMessage(); }
     }
-    public SvQuests quests; public SvTemple temple; public Vehicles vehicles; public SvMarket market; public SvCopperBoss copper;
+    public SvQuests quests; public SvTemple temple; public Vehicles vehicles; public SvCopperBoss copper;
     /** smrt ve survivalu: záloha ještě před vypadnutím věcí (ať jdou vrátit přes /ss obnovit) */
     @EventHandler(priority = EventPriority.LOWEST) public void deathBackup(org.bukkit.event.entity.PlayerDeathEvent e) {
         Player p = e.getEntity(); if (!is(p.getWorld())) return;
