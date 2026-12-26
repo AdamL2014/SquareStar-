@@ -178,6 +178,9 @@ public final class SvZones implements Listener {
             if (!dn.startsWith("☠ Hlava: ")) continue;
             String id = dn.substring(9).trim().toUpperCase().replace(' ', '_');
             EntityType t; try { t = EntityType.valueOf(id); } catch (IllegalArgumentException ex2) { continue; }
+            Material vanilla = switch (t) { case CREEPER -> Material.CREEPER_HEAD; case ZOMBIE -> Material.ZOMBIE_HEAD; case SKELETON -> Material.SKELETON_SKULL;
+                case WITHER_SKELETON -> Material.WITHER_SKELETON_SKULL; case PIGLIN -> Material.PIGLIN_HEAD; case ENDER_DRAGON -> Material.DRAGON_HEAD; default -> null; };
+            if (vanilla != null) { it.setType(vanilla); var vm = it.getItemMeta(); vm.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, id.toLowerCase()))); it.setItemMeta(vm); continue; }
             var pr = headProfile(t); if (pr == null) continue;
             m.setPlayerProfile(pr); m.displayName(U.c("&e☠ Hlava " + CZ.getOrDefault(t, id.toLowerCase()))); it.setItemMeta(m);
         }
