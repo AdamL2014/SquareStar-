@@ -9,6 +9,7 @@ const E = {
   relace: ["Přihlášení", "Přihlášení vypršelo", "Web už tě nepoznává. O věci ani mince nepřijdeš, všechno je uložené na serveru.", ["Ve hře napiš <code>/web</code> a přihlas se novým kódem."], [["Přihlásit se", "login"], ["Zpátky", ""]], { hat: "hat_halo", emote: "hi" }],
   server: ["Server", "Server neodpovídá", "Web se teď nedovolá na server. Prohlížet a zkoušet můžeš všechno, nakupovat ne.", ["Ve hře koupíš klíče přes <code>/obchod</code> a oblečení přes <code>/kosmetika</code>.", "Web to zkouší znovu sám."], [["Kopírovat IP", "ip"], ["Zpátky", ""]], { hat: "hat_satellite", emote: "sleep" }],
   hra: ["Minecraft", "Nejsi na serveru", "Kupovat a oblékat se jde, jen když jsi zrovna ve hře. Věci ti pak přijdou rovnou k postavě.", ["Připoj se na server a zkus to znovu."], [["Kopírovat IP", "ip"], ["Zpátky", ""]], { hat: "hat_rocket", emote: "rocket" }],
+  nabor: ["Nábor", "Přihláška neodešla", "Nic jsi neztratil. Všechno, co jsi vyplnil, máš pořád uložené v prohlížeči.", [], [["Zpátky k přihlášce", ""]], { hat: "hat_alien", emote: "sleep" }],
   404: ["404", "Tady nic není", "Tahle stránka neexistuje, nebo ji odnesl meteorit.", [], [["Na hlavní stránku", "#top"], ["Do obchodu", "#obchod"]], { hat: "hat_ufo", emote: "spin" }],
 };
 let cur = null, back = null, s = scene();

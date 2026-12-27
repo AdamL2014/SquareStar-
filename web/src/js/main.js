@@ -6,6 +6,7 @@ import { startAccount, setLink, open } from "./account.js";
 import { startWardrobe } from "./wardrobe.js";
 import { startShop } from "./shop.js";
 import { startTutor } from "./tutor.js";
+import { startNabor } from "./nabor.js";
 import { startErrors } from "./errors.js";
 import { startGlass } from "./glass.js";
 import { startLang } from "./i18n.js";
@@ -50,7 +51,7 @@ async function findTunnel() {
   } catch {}
 }
 if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
-startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startLang(); startGlass();
+startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startNabor(); startLang(); startGlass();
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-action]")?.dataset.action;
