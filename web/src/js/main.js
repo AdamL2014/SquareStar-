@@ -7,6 +7,7 @@ import { startWardrobe } from "./wardrobe.js";
 import { startShop } from "./shop.js";
 import { startTutor } from "./tutor.js";
 import { startNabor } from "./nabor.js";
+import { startKino } from "./kino.js";
 import { startErrors } from "./errors.js";
 import { startGlass } from "./glass.js";
 import { startLang } from "./i18n.js";
@@ -21,7 +22,7 @@ const cfg = await loadConfig();
 $("y").textContent = new Date().getFullYear();
 if (cfg.serverIp) $("ip").textContent = cfg.serverIp;
 if (cfg.discord) { const a = $("discord"); a.href = cfg.discord; a.hidden = false; }
-renderCategories(); startReveal(); setSkinSource(cfg); watchTop(); startHero($("hero3d"), $("heroTip"));
+renderCategories(); startKino(); startReveal(); setSkinSource(cfg); watchTop(); startHero($("hero3d"), $("heroTip"));
 const drive = startDrive();
 
 let mode = "offline";

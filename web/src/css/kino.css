@@ -1,0 +1,16 @@
+/* kino VidRift */
+.kino{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;box-shadow:0 0 0 4px #160b0d,0 18px 0 -6px #0006}
+.kin{position:absolute;inset:0;transform-origin:50% 39.3%;transition:transform 1.6s cubic-bezier(.6,0,.2,1) .5s}
+.kin>img,.kval{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kdark{opacity:0;transition:opacity 1.2s}
+.kval{clip-path:polygon(29% 6%,71% 6%,71% 20.9%,65.9% 20.9%,65.9% 13.8%,54.2% 13.8%,54.2% 20.9%,45.8% 20.9%,45.8% 13.8%,34.1% 13.8%,34.1% 20.9%,29% 20.9%)}
+.kscr{position:absolute;left:38.75%;top:29.35%;width:22.5%;height:20%;background:#000;outline:.35vw solid #d9a233}.kscr video{display:block;width:100%;height:100%;object-fit:contain}
+.kcur{position:absolute;top:13.8%;height:42.4%;width:20%;display:flex;transition:transform 1.6s cubic-bezier(.5,0,.2,1)}.kcur i{flex:1;background:linear-gradient(90deg,#6d1213,#b3241f 45%,#8a1817)}.kcur i:nth-child(even){background:linear-gradient(90deg,#8e1a18,#c62c25 55%,#7a1514)}
+#kinoL{left:30%;transform-origin:0 0}#kinoR{right:30%;transform-origin:100% 0}
+.kino.on .kcur{transform:scaleX(.16)}.kino.on .kdark{opacity:1}.kino.on .kin{transform:translateY(10.7%) scale(3.95)}
+.kplay{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%)}.kbar{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s}.kino.film .kbar{opacity:1;pointer-events:auto}.kbar button{font:600 15px/1 var(--body);color:#fff;background:#1a0f12e6;border:0;padding:12px 14px;box-shadow:var(--cut);cursor:pointer}.kbar button:hover{background:#3a2327}
+.kunder{display:grid;grid-template-columns:auto 1fr;gap:44px;align-items:center;margin-top:40px}.kpost{display:flex;gap:16px}.kpost img{width:150px;height:225px;display:block;box-shadow:0 6px 0 #0006}
+.kunder ul{list-style:none;display:grid;gap:14px;font-size:18px}.kunder li b{display:block;font:700 22px/1.2 var(--px);color:var(--text)}.kunder .kact{display:flex;flex-wrap:wrap;gap:14px;margin-top:24px}
+/* Sir Adrian */
+.adrian{display:grid;grid-template-columns:250px 1fr;gap:34px;align-items:center;margin-top:64px;scroll-margin-top:110px}.adrian>img{width:100%;height:auto}.adrian h3{font:700 32px/1.1 var(--px);color:var(--text)}.adrian p{margin-top:10px;font-size:18px;max-width:62ch}
+.aq{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px}.aq li{background:#2c1c1c;box-shadow:var(--cut);padding:16px 18px}.aq b{display:block;font:700 20px/1.2 var(--px);color:var(--text)}.aq span{display:block;margin-top:6px;font-size:16px}.aq em{display:block;margin-top:10px;font-style:normal;font-weight:600;color:#ffd76a}
+@media(max-width:860px){.kino{margin:0 -4px}.kunder{grid-template-columns:1fr;gap:26px}.kpost{gap:10px}.kpost img{width:calc((100% - 20px)/3);height:auto;min-width:0}.adrian{grid-template-columns:1fr;gap:16px}.adrian>img{width:170px}.aq{grid-template-columns:1fr}.kbar{right:6px;bottom:6px}.kbar button{padding:9px 10px;font-size:13px}}

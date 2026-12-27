@@ -4,7 +4,7 @@ import { createView, loop, merge, qAxis } from "./voxel.js";
 const B = 16;
 // přední řada a zadní řada na skalním stupni; x roste na obrazovce doprava
 const FRONT = [["survival", "#survival", "Survival"], ["race", "#minihry", "Závodní minihry"], ["pvp", "#minihry", "PvP"], ["battle", "#minihry", "Bojové minihry"], ["fun", "#minihry", "Zábavné minihry"], ["hide", "#minihry", "Schovávací minihry"], ["beggar", "#obchod", "Obchod"]];
-const BACK = [["redstone", "#strojovna", "Strojovna"], ["rocket", "#pripojit", "Jak hrát"], ["knight", "#zebricky", "Žebříčky"], ["ai", "#funkce", "Funkce"], ["arcade", "#online", "Kdo právě hraje"], ["vidrift", "#nabor", "Nábor"]];
+const BACK = [["redstone", "#strojovna", "Strojovna"], ["rocket", "#pripojit", "Jak hrát"], ["knight", "#adrian", "Sir Adrian"], ["ai", "#funkce", "Funkce"], ["arcade", "#online", "Kdo právě hraje"], ["vidrift", "#kino", "Kino"]];
 
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
