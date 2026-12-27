@@ -119,13 +119,22 @@ for c in C: c.build()
 I=lambda n:(PACK,'item/i3d/'+n)
 M={n:I(n) for n in 'assembler battery boiler burner conveyor crusher drill_top drill_base mixer motor press solar wheel coupler rocket_engine titan_raw titan_dust titan_plate titan_ingot meteorit_raw uran_cell hammer wrench'.split()}
 M['rocket_big']=(PACK,'item/rocket_big'); M['hat_crown']=(PACK,'item/hat_crown'); M['crate_common']=(PACK,'item/crate_common'); M['crate_rare']=(PACK,'item/crate_rare'); M['crate']=(PACK,'item/crate_legendary'); M['crate_lid']=(PACK,'item/crate_lid_legendary')
+HATS='hat_rocket hat_ufo earth oxygen_helmet star_shard hat_crown hat_halo hat_alien hat_saturn hat_propeller hat_satellite hat_mars hat_witch hat_santa pet_spider pet_chicken pet_slime pet_fox pet_endy pet_cat pet_raccoon pet_cthulhu pet_pigeon'.split()
+COS=HATS+['balloon_'+c for c in 'red blue purple gold green white'.split()]+['crate_lid_common','crate_lid_rare']
+for n in COS: M[n]=(PACK,'item/i3d/oxygen_helmet' if n=='oxygen_helmet' else 'item/'+n)
+SEQ={}; HEAD={}
 for c in C: M[c.id]=(TMP,f'item/npc3d/{c.id}_b')
 import chars as CHM
 NPC='pvp battle hide race fun arcade survival redstone vidrift ai rocket knight beggar'.split()
 D=json.loads(subprocess.run(['bash','/tmp/posedump.sh',','.join(NPC)]+[str(t) for t in range(-20,360,4)],capture_output=True,text=True).stdout)
 for i in NPC:
     for g in list(D[i]['0'])+['ped']+([] if i=='beggar' else ['ring']): M[f'{i}.{g}']=(PACK,f'item/npc3d/{i}_{g}')
-tex={}; recs={}
+tex={}; recs={}; alias={}
+def vis(root,t):
+    """snímky animované textury, ve kterých je póza vidět (jinak None)"""
+    f=f'{root}/textures/{t}.png.mcmeta'
+    if not os.path.exists(f): return None
+    a=json.load(open(f))['animation']; return dict(ft=a.get('frametime',1),on=[int(q==0) for q in a['frames']],h=a.get('height'))
 def load(root,ref):
     j=json.load(open(f'{root}/models/{ref}.json')); T={k:v for k,v in j['textures'].items()}
     def rt(k):
@@ -142,13 +151,27 @@ def load(root,ref):
             t=rt(f['texture']); t=t.split(':')[-1]; key=(root,t); uv=f.get('uv')
             if uv is None:
                 x0,y0,z0=e['from']; x1,y1,z1=e['to']; uv={'north':[16-x1,16-y1,16-x0,16-y0],'south':[x0,16-y1,x1,16-y0],'west':[z0,16-y1,z1,16-y0],'east':[16-z1,16-y1,16-z0,16-y0],'up':[x0,z0,x1,z1],'down':[x0,16-z1,x1,16-z0]}[s]
-            if key not in tex: tex[key]=Image.open(f'{root}/textures/{t}.png').convert('RGBA')
+            if key not in tex:
+                im=Image.open(f'{root}/textures/{t}.png').convert('RGBA'); v=vis(root,t); im=im.crop((0,0,im.width,v['h'])) if v and v['h'] else im
+                same=next((k for k,q in tex.items() if q.size==im.size and q.tobytes()==im.tobytes()),None)
+                if same: alias[key]=same
+                else: tex[key]=im
+            pose=t; key=alias.get(key,key)
             F.append((key,uv,f.get('rotation',0)))
-        out.append((e['from'],e['to'],ax,an,o,1 if e.get('light_emission') else 0,F))
+        out.append((e['from'],e['to'],ax,an,o,1 if e.get('light_emission') else 0,F,pose))
     return out
 D2=lambda v:[8+(q-8)*2 for q in v]
 for n,(r,ref) in M.items():
     recs[n]=load(r,ref)
+    if n in HATS or n in COS:
+        poses={}
+        for e in recs[n]: poses.setdefault(e[7],[]).append(e)
+        names=[]
+        for t,els in poses.items():
+            v=vis(r,t); k=f'{n}~{len(names)}'; names.append([k,v['ft'] if v else 0,''.join(map(str,v['on'])) if v else '']); recs[k]=[e[:7] for e in els]
+        SEQ[n]=names; h=json.load(open(f'{r}/models/{ref}.json')).get('display',{}).get('head',{}); HEAD[n]=[h.get('translation',[0,0,0]),h.get('scale',[1,1,1])[0]]
+        del recs[n]; continue
+    recs[n]=[e[:7] for e in recs[n]]
     if r==TMP: recs[n]=[(D2(f),D2(t),ax,an,D2(o),em,F) for f,t,ax,an,o,em,F in recs[n]]   # vlastní díly jsou v poloviční velikosti
 W=512; x=y=rh=0; pos={}
 for k,im in sorted(tex.items(),key=lambda q:(-q[1].height,-q[1].width)):
@@ -182,5 +205,5 @@ for i in NPC:
             prev[p]=v[3:]; buf+=struct.pack('<7h',*[int(round(q*400)) for q in v[:3]],*[int(round(q*32000)) for q in v[3:]])
 from io import BytesIO
 b=BytesIO(); at.save(b,'PNG',optimize=True)
-js='// Vygenerováno: tools/web/voxdata.py (3D modely serveru: stroje, NPC, předměty)\nexport const VOX = '+json.dumps(dict(w=W,h=H,frames=90,models=models,npc=npc,atlas='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode(),bin=base64.b64encode(bytes(buf)).decode()),separators=(',',':'))+';\n'
+js='// Vygenerováno: tools/web/voxdata.py (3D modely serveru: stroje, NPC, předměty)\nexport const VOX = '+json.dumps(dict(cos=SEQ,head=HEAD,w=W,h=H,frames=90,models=models,npc=npc,atlas='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode(),bin=base64.b64encode(bytes(buf)).decode()),separators=(',',':'))+';\n'
 open(OUT,'w').write(js); print('atlas',W,H,len(b.getvalue()),'bin',len(buf),'js kB',len(js)//1024,'modelů',len(models))

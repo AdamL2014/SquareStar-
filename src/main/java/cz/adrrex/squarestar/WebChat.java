@@ -67,7 +67,7 @@ public final class WebChat implements Listener {
                 if (System.currentTimeMillis() - lastLogin.getOrDefault(ip, 0L) < 2000) { json(ex, 429, err("Moc pokusů, zkus to za chvilku.")); return; }
                 lastLogin.put(ip, System.currentTimeMillis());
                 Code c = codes.get(name.toLowerCase(Locale.ROOT));
-                if (c == null || c.until < System.currentTimeMillis() || !c.code.equals(code)) { json(ex, 401, err("Špatný nebo prošlý kód. Ve hře napiš /ss web.")); return; }
+                if (c == null || c.until < System.currentTimeMillis() || !c.code.equals(code)) { json(ex, 401, err("Špatný nebo prošlý kód. Ve hře napiš /web.")); return; }
                 codes.remove(name.toLowerCase(Locale.ROOT));
                 byte[] t = new byte[24]; rnd.nextBytes(t);
                 String tok = HexFormat.of().formatHex(t);
