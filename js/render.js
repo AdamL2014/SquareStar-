@@ -1,6 +1,8 @@
 import { $, esc, time, safeColor, pixelHead } from "./util.js";
 import { RANK_IMG } from "./ranks.js";
 import { GI } from "./fx.js";
+import { startPodium } from "./podium.js";
+import { playerView } from "./player3d.js";
 
 export const state = { data: null, tab: "xpTotal" };
 
@@ -45,16 +47,23 @@ const TAB_UNIT = { xpTotal: "LEVEL", wins: "VÝHER", kills: "ZABITÍ", minutes: 
 const title = (lv) => lv >= 30 ? ["Legenda Marsu", "t-leg"] : lv >= 20 ? ["Bojový mistr", "t-ace"] : lv >= 10 ? ["Bojový specialista", "t-spec"] : ["Nováček", "t-new"];
 const MEDAL = ['<path d="m2 8 5 4 5-8 5 8 5-4-2 12H4z"/>', '<circle cx="12" cy="14" r="6"/><path d="M8 3h8l-2 5h-4z"/>', '<circle cx="12" cy="14" r="6"/><path d="M8 3h8l-2 5h-4z"/>'];
 const tierHtml = (t) => `<div class="tier tr${t.t[2]}" title="${esc(t.n)} · ${t.t}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${GI[t.g] || ""}</svg></i><span>${t.t}</span></div>`;
+let pod = null, podTried = false;
+/** 3D stupně vítězů se připraví, až když se k žebříčkům někdo blíží */
+export function watchTop() { new IntersectionObserver((e, o) => { if (!e[0].isIntersecting || podTried) return; podTried = true; o.disconnect(); pod = startPodium(showModal); lastTop = ""; renderTop(); }, { rootMargin: "700px" }).observe($("zebricky")); }
+const UNIT = { xpTotal: "", wins: "výher", kills: "zabití", minutes: "", gamesPlayed: "her" };
 export function renderTop() {
   const l = state.data?.top?.[state.tab];
-  if (!l?.length) { $("lb").innerHTML = '<div class="empty">Zatím tu nikdo není.</div>'; lastTop = ""; return; }
+  $("podEmpty").hidden = !!l?.length; $("lbCols").hidden = !(l?.length > 3 || (l?.length && !pod));
+  if (!l?.length) { $("lb").innerHTML = ""; $("lbCount").textContent = ""; $("podEmpty").querySelector("b").textContent = state.data && !state.data.basic ? "Tohle místo je volné" : "Žebříček čeká na server"; $("podEmpty").querySelector("p").textContent = state.data && !state.data.basic ? "V téhle kategorii zatím nikdo neboduje. Připoj se a buď první." : "Výsledky se ukážou, jakmile se web spojí se serverem. Ve hře je najdeš na tabuli v lobby."; pod?.set([], state.tab, () => "", "", () => ""); lastTop = ""; return; }
+  pod?.set(l.slice(0, 3), state.tab, (p) => val(p, state.tab), UNIT[state.tab], rank);
   $("lbCount").textContent = `${state.data.registered ?? l.length} hráčů v žebříčku`;
-  const rows = l.slice(0, 10).map((p, i) => {
+  const best = Math.max(1, +l[0][state.tab] || 1), rows = l.slice(0, 10).map((p, i) => {
+    if (pod && i < 3) return "";
     const [tt, tc] = title(p.level), v = val(p, state.tab);
     const pos = i < 3 ? `<div class="pos m${i + 1}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEDAL[i]}</svg>${i + 1}</div>` : `<div class="pos">${i + 1}</div>`;
     return `<div class="lr${i < 3 ? " top" + (i + 1) : ""}" data-top="${i}" style="--d:${i * 55}ms">${pos}${face(p, 44)}
       <div class="who"><b>${esc(p.name)}</b><span class="ttl ${tc}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.8 1.2 6.9-6.2-3.3-6.2 3.3L7 14.1 2 9.3l6.9-1z"/></svg>${tt}</span></div>
-      <div class="pts"><b>${String(v).replace(/^Lv /, "")}</b><span>${TAB_UNIT[state.tab]}</span></div>
+      <div class="pts"><b>${String(v).replace(/^Lv /, "")}</b><span>${TAB_UNIT[state.tab]}</span><u style="--w:${Math.max(3, Math.round((+p[state.tab] || 0) / best * 100))}%"></u></div>
       <div class="lrk">${rank(p)}</div>
       <div class="tiers">${(p.tiers || []).map(tierHtml).join("")}</div></div>`;
   }).join("");
@@ -66,11 +75,14 @@ export function renderTop() {
 
 export function showModal(p) {
   if (!p) return;
-  $("mbox").innerHTML = `<button class="x" data-action="close" aria-label="Zavřít"><svg class="ic" style="width:18px;height:18px"><use href="#i-x"/></svg></button>${face(p, 96)}
-   <h3>${esc(p.name)}</h3><div style="margin-top:8px">${rank(p)}</div>
+  const v3 = playerView(p.name);
+  $("mbox").innerHTML = `<button class="x" data-action="close" aria-label="Zavřít"><svg class="ic" style="width:18px;height:18px"><use href="#i-x"/></svg></button><div class="pmodel" id="pmodel">${v3 ? "" : face(p, 96)}</div><div class="pinfo">
+   <h3>${esc(p.name)}</h3><div class="prank">${rank(p)}<span>${p.playing ? esc(p.playing) : "Offline"}</span></div>
    <div class="mgrid"><div><b>${p.level}</b><span>level</span></div><div><b>${time(p.minutes)}</b><span>odehraný čas</span></div>
    <div><b>${p.wins ?? 0}</b><span>výhry</span></div><div><b>${p.kills ?? 0}</b><span>zabití</span></div>
-   <div><b>${p.gamesPlayed ?? 0}</b><span>odehrané hry</span></div><div><b style="font-size:14px">${p.playing ? esc(p.playing) : "offline"}</b><span>právě</span></div></div>`;
+   <div><b>${p.gamesPlayed ?? 0}</b><span>odehrané hry</span></div><div><b>${p.xpTotal ?? p.xp ?? 0}</b><span>zkušenosti</span></div></div>
+   ${p.tiers?.length ? `<div class="ptiers"><h4>Úroveň v minihrách</h4><div class="tiers">${p.tiers.map(tierHtml).join("")}</div></div>` : ""}</div>`;
+  if (v3) $("pmodel").append(v3); $("mbox").classList.add("player");
   $("modal").classList.add("on");
 }
 export const closeModal = () => $("modal").classList.remove("on");

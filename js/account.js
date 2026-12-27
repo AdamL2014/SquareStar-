@@ -1,66 +1,91 @@
-// Účet (přihlášení kódem ze hry /web), obchod za Mars Coiny a přátelé.
-// V náhledu (cfg.demo) vše běží jen v prohlížeči. Napojení na server: viz komentáře "API:".
+// Účet, obchod za Mars Coiny a přátelé. Na živém webu jde všechno přes plugin (/api/login, /api/account), v ukázce (cfg.demo) jen v prohlížeči.
 import { $, esc, pixelHead } from "./util.js";
 import { toast } from "./fx.js";
 import { RANK_IMG } from "./ranks.js";
 import { modelThumb } from "./render3d.js";
 
-// Stejné jako na serveru: klíče z /obchod (Coins.java), ranky se za Mars Coiny nekupují.
-const SHOP = [
-  { id: "vip", cat: "Rank", name: "VIP", desc: "Barevné jméno, /fly v lobby a další výhody", price: 0, noCoin: 1, c: "t-green", icon: "crown", rk: "vip" },
-  { id: "mvp", cat: "Rank", name: "MVP", desc: "Vše z VIP a ještě víc", price: 0, noCoin: 1, c: "t-pink", icon: "star", rk: "mvp" },
-  { id: "key-common", model: "crate_common", cat: "Klíč", name: "Obyčejný klíč", desc: "Otevře obyčejnou bednu na spawnu", price: 60, c: "t-green", icon: "gift" },
-  { id: "key-rare", model: "crate_rare", cat: "Klíč", name: "Vzácný klíč", desc: "Otevře vzácnou bednu na spawnu", price: 150, c: "t-blue", icon: "gift" },
-  { id: "key-legendary", model: "crate_legendary", cat: "Klíč", name: "Legendární klíč", desc: "Otevře legendární bednu na spawnu", price: 400, c: "t-gold", icon: "gift" },
-  { id: "cos", cat: "Kosmetika", name: "Šatník", desc: "Čepice, pety, balónky, stopy, aury a emoty", price: 0, link: "#kosmetika", c: "t-purple", icon: "spark" },
+// Stejné jako na serveru: klíče z /obchod (Coins.java), obsah beden a šance z config.yml, ranky se za Mars Coiny nekupují.
+const KEYS = [
+  { id: "common", name: "Obyčejná bedna", price: 60, c: "#3f9a4a", loot: [["space_ration", "8× Vesmírná porce", 30], ["moon_rock", "4× Měsíční kámen", 25], ["meteor_grenade", "3× Meteoritový granát", 20], ["", "16× Lahvička zkušeností", 15], ["star_shard", "Hvězdný úlomek", 8], ["", "Klíč ke vzácné bedně", 2]] },
+  { id: "rare", name: "Vzácná bedna", price: 150, c: "#3a6fc4", loot: [["jetpack", "Jetpack", 25], ["gravity_boots", "Gravitační boty", 20], ["oxygen_helmet", "Kyslíková helma", 20], ["star_shard", "3× Hvězdný úlomek", 20], ["", "3× Diamant", 10], ["", "Klíč k legendární bedně", 5]] },
+  { id: "legendary", name: "Legendární bedna", price: 400, c: "#c98a1e", loot: [["laser_pistol", "Laserová pistole", 30], ["plasma_sword", "Plazmový meč", 30], ["star_shard", "10× Hvězdný úlomek", 25], ["", "Netheritový ingot", 10], ["", "Elytra", 5]] },
+];
+const RANKS = [
+  { id: "vip", c: "#2f8a45", npc: "rocket", t: ["Zelený odznak VIP u jména", "Létání v lobby přes /fly", "10 zpráv pro AdrrexAI týdně místo 3"] },
+  { id: "mvp", c: "#a83a86", npc: "knight", t: ["Odznak MVP u jména", "Létání v lobby přes /fly", "10 zpráv pro AdrrexAI týdně místo 3", "V seznamu hráčů stojíš nad VIP"] },
 ];
 export const coin = (n) => `${Number(n).toLocaleString("cs-CZ")}<i class="coin" title="Mars Coin"></i>`;
-const MC = "Mars Coinů";
 
-export const S = { cat: "", user: null, coins: 0, cart: new Set(), owned: new Set(),
-  friends: [{ name: "Kuba123", on: true, play: "BedWars" }, { name: "Terka_CZ", on: true, play: "Lobby" }, { name: "MarsKing", on: false, play: "" }],
-  requests: ["PixelPavel"], pendingNick: "" };
-
+export const S = { user: null, coins: 0, on: true, link: false, demo: false, owned: new Set(), wearing: {}, friends: [], requests: [] };
+let CFG = {}, token = null, sure = null, sureT = 0, nick = "";
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* bez úložiště */ } return null; };
 const NICK = /^[A-Za-z0-9_]{3,16}$/;
-const open = () => { $("lgStep1").hidden = false; $("lgStep2").hidden = true; $("login").classList.add("on"); setTimeout(() => $("lgN").focus(), 50); };
-const close = () => $("login").classList.remove("on");
-export const needLogin = () => { if (S.user) return false; open(); return true; };
 
+/* ---------- spojení s pluginem ---------- */
+/** co jde právě dělat: "ok", "off" (web není spojený se serverem), "login", "join" (hráč není ve hře) */
+export const can = () => S.demo ? (S.user ? "ok" : "login") : !S.link ? "off" : !S.user ? "login" : !S.on ? "join" : "ok";
+async function call(path, body) {
+  let r; try { r = await fetch((CFG.apiBase || "") + path, body ? { method: "POST", body: JSON.stringify(body) } : { cache: "no-store" }); } catch { throw new Error("Server teď neodpovídá. Zkus to za chvíli."); }
+  let j = null; try { j = await r.json(); } catch { throw new Error("Server teď neodpovídá. Zkus to za chvíli."); }
+  if (r.status === 401 && token) { token = null; store("ss_web_token", null); S.user = null; all(); }
+  if (!r.ok) throw new Error(j.error || "Tohle se nepovedlo."); return j;
+}
+function take(j) { S.user = j.name; S.coins = j.coins ?? 0; S.on = j.online; S.friends = j.friends || []; S.requests = j.requests || []; if (j.owned) S.owned = new Set(j.owned); if (j.wearing) S.wearing = j.wearing; all(); }
+/** pošle akci na server; vrátí true, když vyšla (chybu ukáže sama) */
+export async function act(op, id) {
+  const st = can(); if (st === "login") { open(); return false; }
+  if (st === "off") { toast("Web teď není spojený se serverem"); return false; } if (st === "join") { toast("Nejdřív se připoj na server"); return false; }
+  if (S.demo) return demoAct(op, id);
+  try { take(await call("/api/account", { token, op, id })); return true; } catch (e) { toast(e.message); return false; }
+}
+function demoAct(op, id) {
+  if (op === "key") { const k = KEYS.find((q) => q.id === id); if (S.coins < k.price) { toast("Nemáš dost Mars Coinů"); return false; } S.coins -= k.price; }
+  else if (op === "friend-add") S.requests.includes(id) || S.friends.push({ name: id, on: false, play: "", wait: true });
+  else if (op === "friend-accept") { S.requests = S.requests.filter((x) => x !== id); S.friends.push({ name: id, on: true, play: "Lobby" }); }
+  else if (op === "friend-deny") S.requests = S.requests.filter((x) => x !== id);
+  else if (op === "friend-remove") S.friends = S.friends.filter((x) => x.name !== id);
+  all(); return true;
+}
+let linkT = null;
+export function setLink(v) { if (S.demo || S.link === v) return; S.link = CFG.linked = v; all(); if (v && token) refresh(); clearInterval(linkT); if (v) linkT = setInterval(() => { if (token && !document.hidden && document.body.dataset.page !== "home") refresh(); }, 10000); }
+async function refresh() { try { take(await call("/api/account?token=" + encodeURIComponent(token))); } catch { /* chvíli bez spojení */ } }
+
+/* ---------- přihlášení ---------- */
+const open = () => { const off = !S.demo && !S.link; $("lgOff").hidden = !off; $("lgOn").hidden = off; $("lgHint").textContent = ""; $("login").classList.add("on"); if (!off) setTimeout(() => $("lgN").focus(), 50); };
+const close = () => $("login").classList.remove("on");
+
+function note() {
+  const s = can(), T = { off: ["Web teď není spojený se serverem", "Prohlížet a zkoušet můžeš všechno. Koupit to jde přímo ve hře:"], login: ["Přihlas se a kupuj rovnou odsud", "Věci přijdou tvojí postavě ve hře."], join: ["Připoj se na server", "Nakupovat a oblékat se jde, jen když jsi zrovna ve hře."] }[s];
+  document.querySelectorAll("[data-note]").forEach((n) => { n.hidden = !T || (s === "login" && n.dataset.note === "/pritel"); if (n.hidden) return; n.innerHTML = `<img src="img/npc-redstone.webp" alt=""><div><b>${T[0]}</b><p>${T[1]}${s === "off" ? ` <code>${n.dataset.note}</code>` : ""}</p></div>${s === "login" ? '<button class="gbtn" data-action="account">Přihlásit se</button>' : s === "off" ? '<button class="gbtn" data-action="copy-ip">Kopírovat IP</button>' : ""}`; });
+}
 function renderAcc() {
   const b = $("accBtn"), c = $("coins");
-  if (S.user) { b.innerHTML = `<img class="av head" src="${pixelHead(S.user)}" alt="">${esc(S.user)}`; c.hidden = false; c.innerHTML = coin(S.coins); }
-  else { b.textContent = "Přihlásit"; c.hidden = true; }
-  $("balance").innerHTML = S.user ? coin(S.coins) : "Přihlas se";
+  if (S.user) { b.innerHTML = `<img class="av head" src="${pixelHead(S.user)}" alt=""><span>${esc(S.user)}</span>`; b.title = "Odhlásit"; c.hidden = false; c.innerHTML = coin(S.coins); }
+  else { b.textContent = "Přihlásit"; b.title = ""; c.hidden = true; }
+  $("shopBal").hidden = !S.user; $("balance").innerHTML = coin(S.coins);
   $("frLocked").hidden = !!S.user; $("frBox").hidden = !S.user;
 }
 
 function renderShop() {
-  $("shop").innerHTML = SHOP.filter((it) => !S.cat || it.cat === S.cat).map((it) => {
-    const inCart = S.cart.has(it.id);
-    const lbl = it.noCoin ? "Nelze za Mars Coiny" : it.link ? "Otevřít šatník →" : inCart ? "V košíku · zrušit" : `${coin(it.price)} · Do košíku`;
-    return `<div class="tile item ${it.c}"><i class="shine"></i>${it.model ? `<img class="art mdl" src="${modelThumb(it.model, 200)}" alt="">` : `<svg class="art" viewBox="0 0 24 24"><use href="#i-${it.icon}"/></svg>`}
-      <span class="tag">${it.cat}</span><div class="tx">${it.rk ? `<img class="rkbig" src="${RANK_IMG[it.rk]}" alt="Rank ${it.name}">` : ""}<h2>${it.name}</h2><p>${it.desc}</p>
-      ${it.link ? `<a class="buy" href="${it.link}">${lbl}</a>` : `<button class="buy${inCart || it.noCoin ? " on" : ""}" data-action="cart" data-id="${it.id}" ${it.noCoin ? "disabled" : ""}>${lbl}</button>`}</div></div>`;
-  }).join("");
-  const sel = SHOP.filter((i) => S.cart.has(i.id)), total = sel.reduce((a, i) => a + i.price, 0);
-  $("cartInfo").textContent = sel.length ? `Košík: ${sel.map((i) => i.name).join(", ")} · ${total} ${MC}` : "Košík je prázdný";
-  $("checkoutBtn").innerHTML = `Koupit (${coin(total)})`;
-  
+  $("shopKeys").innerHTML = KEYS.map((k) => `<article class="chest" style="--c:${k.c}"><div class="chimg"><img src="${modelThumb("crate_" + k.id, 260)}" alt=""></div><h4>${k.name}</h4>
+    <ul>${k.loot.map(([i, n, w]) => `<li>${i ? `<img src="img/loot-${i}.webp" alt="">` : "<i></i>"}<span>${n}</span><b>${w} %</b></li>`).join("")}</ul>
+    <button class="gbtn${sure === k.id ? " sure" : ""}" data-action="key" data-id="${k.id}">${sure === k.id ? "Opravdu koupit?" : `Klíč za ${coin(k.price)}`}</button></article>`).join("");
 }
+const ranks = () => RANKS.map((r) => `<article class="rankp" style="--c:${r.c}"><img class="npc" src="img/npc-${r.npc}.webp" alt=""><div><img class="rkbig" src="${RANK_IMG[r.id]}" alt="${r.id.toUpperCase()}"><ul>${r.t.map((x) => `<li>${x}</li>`).join("")}</ul></div></article>`).join("");
 
 function renderFriends() {
-  $("frReq").innerHTML = S.requests.map((n) => `<div class="req"><span>${esc(n)} ti poslal žádost o přátelství</span>
-    <button class="gbtn green sm" data-action="fr-accept" data-n="${esc(n)}">Přijmout</button><button class="gbtn ghost sm" data-action="fr-deny" data-n="${esc(n)}">Odmítnout</button></div>`).join("");
-  $("frList").innerHTML = S.friends.length ? S.friends.map((f) => `<div class="fr"><span class="fav${f.on ? " on" : ""}"><img class="head" src="${pixelHead(f.name.replace(" (čeká)", ""))}" alt=""></span>
-    <div class="fi2"><b>${esc(f.name)}</b><span class="${f.on ? "on" : ""}">${f.wait ? "Žádost odeslána…" : f.on ? "Online · " + esc(f.play) : "Offline"}</span></div>
-    <button class="rm" data-action="fr-rm" data-n="${esc(f.name)}" aria-label="Odebrat ${esc(f.name)}">×</button></div>`).join("")
-    : '<div class="empty">Zatím nemáš žádné přátele. Přidej prvního!</div>';
+  $("frReq").innerHTML = S.requests.map((n) => `<div class="req"><img class="head" src="${pixelHead(n)}" alt=""><span><b>${esc(n)}</b> si tě chce přidat</span>
+    <button class="gbtn sm" data-action="friend-accept" data-id="${esc(n)}">Přijmout</button><button class="gbtn ghost sm" data-action="friend-deny" data-id="${esc(n)}">Odmítnout</button></div>`).join("");
+  const l = [...S.friends].sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
+  $("frList").innerHTML = l.length ? l.map((f) => `<div class="fr${f.on ? " on" : ""}"><img class="head" src="${pixelHead(f.name)}" alt=""><div class="fi2"><b>${esc(f.name)}</b><span>${f.wait ? "Žádost odeslána" : f.on ? esc(f.play || "Online") : "Offline"}</span></div>
+    <button class="rm" data-action="friend-remove" data-id="${esc(f.name)}" aria-label="Odebrat ${esc(f.name)}">×</button></div>`).join("")
+    : '<div class="frnone"><img src="img/npc-fun.webp" alt=""><div><b>Zatím tu nikdo není</b><p>Napiš nahoru jméno kamaráda, který je zrovna na serveru.</p></div></div>';
 }
 
 export const onAccount = [];
-export const all = () => { renderAcc(); renderShop(); renderFriends(); onAccount.forEach((f) => f()); };
+export const all = () => { note(); renderAcc(); renderShop(); renderFriends(); onAccount.forEach((f) => f()); };
 
-/* samostatné stránky: #obchod a #pratele */
+/* samostatné stránky: #obchod, #kosmetika a #pratele */
 const PAGES = ["obchod", "pratele", "kosmetika"];
 function route() {
   const p = location.hash.slice(1), page = PAGES.includes(p) ? p : "home";
@@ -72,50 +97,34 @@ function route() {
 }
 
 export function startAccount(cfg) {
+  CFG = cfg; S.demo = !!cfg.demo;
+  if (S.demo) { S.friends = [{ name: "Kuba123", on: true, play: "BedWars" }, { name: "Terka_CZ", on: true, play: "Lobby" }, { name: "MarsKing", on: false, play: "" }]; S.requests = ["PixelPavel"]; }
+  else { token = store("ss_web_token"); S.user = token ? store("ss_web_name") : null; S.on = false; }
+  $("shopRanks").innerHTML = ranks();
   all(); route(); addEventListener("hashchange", route);
-  $("shopTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.cat = b.dataset.cat; $("shopTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("act", x === b)); renderShop(); });
-  $("lgNick").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const n = $("lgN").value.trim();
-    if (!NICK.test(n)) { $("lgN").classList.add("bad"); return; }
-    $("lgN").classList.remove("bad"); S.pendingNick = n;
-    // API: POST /api/auth/start {nick} -> server čeká, až hráč napíše /web, a ve hře mu ukáže kód
-    $("lgStep1").hidden = true; $("lgStep2").hidden = false; $("lgHint").textContent = cfg.demo ? "Náhled: projde jakýchkoli 6 číslic." : "";
-    setTimeout(() => $("lgC").focus(), 50);
+  $("lgForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const n = $("lgN"), c = $("lgC"), code = c.value.trim(); nick = n.value.trim();
+    n.classList.toggle("bad", !NICK.test(nick)); c.classList.toggle("bad", !/^\d{6}$/.test(code)); if (!NICK.test(nick) || !/^\d{6}$/.test(code)) return;
+    try {
+      if (S.demo) take({ name: nick, coins: 2500, online: true, friends: S.friends, requests: S.requests });
+      else { const j = await call("/api/login", { name: nick, code }); token = j.token; store("ss_web_token", token); store("ss_web_name", j.name); S.user = j.name; await refresh(); }
+      c.value = ""; close(); toast("Vítej, " + S.user + "!");
+    } catch (er) { $("lgHint").textContent = er.message; c.classList.add("bad"); }
   });
-  $("lgCode").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const c = $("lgC").value.trim();
-    if (!/^\d{6}$/.test(c)) { $("lgC").classList.add("bad"); return; }
-    // API: POST /api/auth/verify {nick, code} -> přihlašovací token (cookie)
-    $("lgC").classList.remove("bad"); $("lgC").value = "";
-    S.user = S.pendingNick; S.coins = 2500; close(); all(); toast("Vítej, " + S.user + "!");
+  $("addFr").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = $("frName"), n = f.value.trim(), bad = !NICK.test(n) || n === S.user; f.classList.toggle("bad", bad); if (bad) return;
+    if (await act("friend-add", n)) { f.value = ""; toast("Žádost odeslána hráči " + n); }
   });
-  $("addFr").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const n = $("frName").value.trim();
-    if (!NICK.test(n) || n === S.user || S.friends.some((f) => f.name.toLowerCase() === n.toLowerCase())) { $("frName").classList.add("bad"); return; }
-    // API: POST /api/friends/request {to} -> hráč dostane žádost ve hře (titulek)
-    $("frName").classList.remove("bad"); $("frName").value = "";
-    S.friends.push({ name: n, on: false, play: "", wait: true }); renderFriends(); toast("Žádost odeslána hráči " + n);
-  });
-  document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-action]"); if (!el) return;
-    const a = el.dataset.action, n = el.dataset.n;
-    if (a === "account") { if (S.user) { S.user = null; S.cart.clear(); all(); toast("Odhlášeno"); } else open(); }
+  document.addEventListener("click", async (e) => {
+    const el = e.target.closest("[data-action]"); if (!el) return; const a = el.dataset.action, id = el.dataset.id;
+    if (a === "account") { if (S.user) { S.user = null; token = null; store("ss_web_token", null); S.owned = new Set(); S.wearing = {}; all(); toast("Odhlášeno"); } else open(); }
     else if (a === "close-login") close();
-    else if (a === "cart") { if (needLogin()) return; const id = el.dataset.id; S.cart.has(id) ? S.cart.delete(id) : S.cart.add(id); $("buyMsg").textContent = ""; renderShop(); }
-    else if (a === "checkout") {
-      if (needLogin()) return;
-      const sel = SHOP.filter((i) => S.cart.has(i.id)), total = sel.reduce((x, i) => x + i.price, 0);
-      if (!sel.length) return void ($("buyMsg").textContent = "Košík je prázdný.");
-      if (total > S.coins) return void ($("buyMsg").textContent = "Nemáš dost Mars Coinů.");
-      // API: POST /api/shop/buy {items} -> server odečte mince a dá věci hráči ve hře
-      S.coins -= total; S.cart.clear(); $("buyMsg").textContent = "Koupeno! Klíče máš ve hře."; all();
+    else if (a === "key") {
+      if (can() !== "ok") { act("key", id); return; }
+      clearTimeout(sureT); if (sure !== id) { sure = id; renderShop(); sureT = setTimeout(() => { sure = null; renderShop(); }, 3500); return; }
+      sure = null; if (await act("key", id)) toast("Koupeno! Klíč máš ve hře v inventáři"); else renderShop();
     }
-    else if (a === "fr-accept") { S.requests = S.requests.filter((x) => x !== n); S.friends.push({ name: n, on: true, play: "Lobby" }); renderFriends(); }
-    else if (a === "fr-deny") { S.requests = S.requests.filter((x) => x !== n); renderFriends(); }
-    else if (a === "fr-rm") { S.friends = S.friends.filter((x) => x.name !== n); renderFriends(); }
+    else if (a.startsWith("friend-")) act(a, id);
   });
   $("login").addEventListener("click", (e) => { if (e.target === $("login")) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
