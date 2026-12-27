@@ -146,6 +146,7 @@ public final class SquareStar extends JavaPlugin {
         mod = new Mod(this); pm.registerEvents(mod, this); for (String n : Mod.CMDS) bind(n, mod, mod);
         webChat = new WebChat(this); Bukkit.getPluginManager().registerEvents(webChat, this);
         voice = new Voice(this);
+        nabor = new Nabor(this);   // před webem, ten si od něj bere adresu /api/nabor
         web = new Web(this);
         tunnel = new Tunnel(this); tunnel.start();
         new Announcer(this);
@@ -189,6 +190,7 @@ public final class SquareStar extends JavaPlugin {
         bind("web", (snd, cmd, lbl, args) -> {   // /web = kód pro přihlášení na webu
             if (snd instanceof org.bukkit.entity.Player p) { webChat.code(p); p.sendMessage(U.c(Lang.t(p, "&7Web: &b" + getConfig().getString("web.public-url", "https://squarestar.netlify.app")))); }
             return true; }, null);
+        pm.registerEvents(nabor, this); bind("nabor", nabor, nabor);
         ai = new Ai(this); pm.registerEvents(ai, this); bind("ai", ai, ai);
         updater = new Updater(this);
         bind("pritel", friends, friends);
@@ -254,6 +256,7 @@ public final class SquareStar extends JavaPlugin {
         c.setExecutor(ex); if (tc != null) c.setTabCompleter(tc);
     }
 
+    public Nabor nabor;
     public final java.util.Map<cz.adrrex.squarestar.game.GameType, World> gameWorlds = new java.util.EnumMap<>(cz.adrrex.squarestar.game.GameType.class);
     public World world(cz.adrrex.squarestar.game.GameType t) { return gameWorlds.getOrDefault(t, arenas); }
     public boolean isArena(World w) { return w == arenas || gameWorlds.containsValue(w) || uhcWorlds.contains(w); }

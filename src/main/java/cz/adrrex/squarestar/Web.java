@@ -70,7 +70,7 @@ public final class Web {
                 else send(ex, 404, "text/plain; charset=utf-8", "404".getBytes(StandardCharsets.UTF_8));
             });
             http.setExecutor(Executors.newFixedThreadPool(8, r -> { Thread t = new Thread(r, "SquareStar-Web"); t.setDaemon(true); return t; }));
-            if (pl.webChat != null) { pl.webChat.register(http); new WebShop(pl).register(http); }
+            if (pl.webChat != null) { pl.webChat.register(http); new WebShop(pl).register(http); if (pl.nabor != null) pl.nabor.register(http); }
             if (pl.voice != null) pl.voice.register(http);
             http.start();
             pl.getLogger().info("Web bezi na portu " + port + " (http://<ip-serveru>:" + port + "/)");
