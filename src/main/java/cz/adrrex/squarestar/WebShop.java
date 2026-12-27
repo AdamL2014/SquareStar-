@@ -49,6 +49,7 @@ public final class WebShop {
                 case "key" -> !v.matches("common|rare|legendary") ? "Takový klíč neexistuje." : pl.coins.buyKey(p, v) ? null : "Nemáš dost Mars Coinů.";
                 case "wear", "buy" -> pl.cosmetics.web(p, v, op.equals("buy"));
                 case "friend-add", "friend-accept", "friend-deny", "friend-remove" -> v.matches("[A-Za-z0-9_.]{2,20}") ? pl.friends.web(p, op.substring(7), v) : "Takové jméno neexistuje.";
+                case "daily" -> { if (!pl.progress.dailyReady(p)) yield "Dnešní odměnu už máš."; pl.progress.claimDaily(p); yield null; }
                 default -> "Neznámá akce.";
             };
             if (er != null) return WebChat.err(er);
@@ -57,6 +58,7 @@ public final class WebShop {
         o.addProperty("name", name); o.addProperty("online", p != null);
         o.addProperty("coins", p != null ? pl.coins.get(p) : pl.stats == null ? 0 : pl.stats.raw().getInt(id + ".coins"));
         if (p != null) pl.cosmetics.web(p, o);
+        if (pl.web != null && pl.stats != null) o.add("me", pl.web.profile(id, name));
         JsonArray f = new JsonArray(), r = new JsonArray();
         pl.friends.web(id, f, r); o.add("friends", f); o.add("requests", r);
         return o;

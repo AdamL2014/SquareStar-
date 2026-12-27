@@ -190,6 +190,13 @@ public final class Progress implements CommandExecutor, Listener {
             pl.coins.add(p, (int) a[4], "úspěch");
         }
     }
+    /** denní odměna, dnešní úkoly a úspěchy pro panel hráče na webu */
+    void web(Player p, com.google.gson.JsonObject o) {
+        o.addProperty("dailyReady", dailyReady(p)); o.addProperty("streak", streak(p)); o.addProperty("ach", achCount(p)); o.addProperty("achAll", ACHS.length);
+        List<String> ids = quests(p); int[] n = prog(p); int done = num(p, Q_DONE); var a = new com.google.gson.JsonArray();
+        for (int i = 0; i < ids.size(); i++) { Object[] q = quest(ids.get(i)); if (q == null) continue; var j = new com.google.gson.JsonObject(); boolean ok = (done >> i & 1) == 1; j.addProperty("name", (String) q[1]); j.addProperty("need", (int) q[2]); j.addProperty("have", ok ? (int) q[2] : Math.min((int) q[2], n[i])); j.addProperty("done", ok); j.addProperty("coins", (int) q[4]); a.add(j); }
+        o.add("quests", a);
+    }
     public int questsDone(Player p) { quests(p); return Integer.bitCount(num(p, Q_DONE) & 7); }
     public int achCount(Player p) { int n = 0; for (Object[] a : ACHS) if (has(p, (String) a[0])) n++; return n; }
 

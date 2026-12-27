@@ -165,6 +165,15 @@ public final class Web {
 
     private static int[] lvl(int xp) { int l = 1; while (xp >= Levels.need(l)) { xp -= Levels.need(l); l++; } return new int[]{l, xp, Levels.need(l)}; }
 
+    /** profil jednoho hráče pro jeho panel (hlavní vlákno); funguje i když zrovna není ve hře */
+    JsonObject profile(UUID id, String name) {
+        YamlConfiguration y = pl.stats.raw(); Player p = Bukkit.getPlayer(id); String k = id.toString(); int xp = p != null ? pl.levels.xp(p) : y.getInt(k + ".xp"); int[] l = lvl(xp);
+        JsonObject o = player(name, p != null ? pl.ranks.of(p).name() : y.getString(k + ".rank", "HRAC"), l[0], l[1], l[2], p != null ? p.getStatistic(Statistic.PLAY_ONE_MINUTE) / 1200 : y.getLong(k + ".minutes"));
+        o.addProperty("wins", y.getInt(k + ".wins")); o.addProperty("kills", y.getInt(k + ".kills")); o.addProperty("gamesPlayed", y.getInt(k + ".games")); o.addProperty("xpTotal", xp);
+        int better = 0; for (String i : y.getKeys(false)) if (!i.equals(k) && y.getString(i + ".name") != null && y.getInt(i + ".xp") > xp) better++;
+        o.addProperty("place", better + 1); if (p != null && pl.progress != null) pl.progress.web(p, o); return o;
+    }
+
     /** složí JSON s živými daty (hlavní vlákno) */
     private void snapshot() {
         try {
