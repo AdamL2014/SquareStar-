@@ -55,7 +55,24 @@ def art(rows,pal,ox=0,oy=0):
 DIRS=['north','south','west','east','up','down']
 def dims(side,w,h,d): return {'north':(w,h),'south':(w,h),'west':(d,h),'east':(d,h),'up':(w,d),'down':(w,d)}[side]
 class Char:
-    def __init__(s,id): s.id=id; s.b=[]; s.pv={'body':(0,9,0),'head':(0,19,0),'armr':(6.5,17.5,0),'arml':(-6.5,17.5,0),'legr':(2.5,9,0),'legl':(-2.5,9,0),'ex':(0,9,0)}
+    def __init__(s,id): s.id=id; s.b=[]; s.pv={'body':(0,9,0),'head':(0,19,0),'armr':(7,17.5,0),'arml':(-7,17.5,0),'legr':(2.5,9,0),'legl':(-2.5,9,0),'ex':(0,9,0)}
+    # klouby: výška lokte, kolene a dlaně (None = končetina se neohýbá); stejná čísla má NpcModels.java
+    el=13.4; kn=5.2; ha=9.6
+    def split(s):
+        """rozdělí ruce a nohy v lokti/koleni; díly se v kloubu překrývají, takže při ohnutí nevznikne díra"""
+        out=[]
+        for b in s.b:
+            g=b['g']; J=s.el if g in('armr','arml') else s.kn if g in('legr','legl') else None
+            if J is None: out.append(b); continue
+            low=('fore' if g[:3]=='arm' else 'shin')+g[3]; x,y,z=b['p']; w,h,d=b['s']; X=1.9 if g[:3]=='arm' else 2.0
+            if y<J-1 and y+h>J+1:
+                assert not b['rot']
+                a=max(y,J-X); out.append(dict(b,p=(x,a,z),s=(w,y+h-a,d),full=(y,h)))
+                t=min(y+h,J+X); f=.07; out.append(dict(b,g=low,p=(x-f,y,z-f),s=(w+2*f,t-y,d+2*f),full=(y,h),fs=b['s']))
+            else: out.append(b if y+h/2>J else dict(b,g=low))
+        s.b=out
+        ax,ay,_=s.pv['armr']; lx,ly,_=s.pv['legr']
+        for k,q in(('r',1),('l',-1)): s.pv['fore'+k]=(q*ax,s.el or 0,0); s.pv['shin'+k]=(q*lx,s.kn or 0,0)
     def box(s,g,x,y,z,w,h,d,m,rot=None,**a):   # rot=(axis,angle,(ox,oy,oz)); a: north=fn...
         s.b.append(dict(g=g,p=(x,y,z),s=(w,h,d),m=m,rot=rot,a=a)); return s
     def sym(s,g,x,y,z,w,h,d,m,rot=None,**a):   # zrcadlově podle x=0 (g může být 'arm'/'leg')
@@ -67,12 +84,15 @@ class Char:
         if 'east' in a or 'west' in a: a2['east']=a.get('west'); a2['west']=a.get('east'); a2={k:v for k,v in a2.items() if v}
         s.box(gl,-x-w,y,z,w,h,d,m,r2,**a2); return s
     def build(s):
+        s.split()
         W=128; x=y=rh=0; tiles=[]; cache={}
         for i,b in enumerate(s.b):
             for sd in DIRS:
-                tw,th=[max(1,int(round(v))) for v in dims(sd,*b['s'])]
+                F=b.get('full'); bs=b.get('fs',b['s']); tw,th=[max(1,int(round(v))) for v in dims(sd,bs[0],F[1] if F else bs[1],bs[2])]
                 t=b['m'].tex(tw,th,sd)
                 if b['a'].get(sd): b['a'][sd](t,tw,th,sd)
+                if F and sd not in('up','down'):   # výřez textury celé končetiny
+                    top=F[0]+F[1]; r0=int(round((top-b['p'][1]-b['s'][1])/F[1]*th)); r1=max(r0+1,int(round((top-b['p'][1])/F[1]*th))); t=t[r0:r1]; th=t.shape[0]
                 key=(tw,th,t.astype(np.uint8).tobytes())
                 if key in cache: tiles.append((i,sd,cache[key])); continue
                 if x+tw>W: x=0; y+=rh; rh=0

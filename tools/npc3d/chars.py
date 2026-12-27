@@ -26,7 +26,7 @@ CH=[]
 def new(i): c=Char(i); CH.append(c); return c
 
 # ===== 1 PvP – gladiátor =====
-c=new('pvp'); R1=Mat('#b3241f'); 
+c=new('pvp'); c.pv['itr']=(7.1,9.6,0); R1=Mat('#b3241f'); 
 legs(c,SK2,Mat('#6a3b22'),None,GOLD)
 c.sym('leg',.1,2.6,-2.9,5,1,5.8,GOLD)
 abs_=art(['..gggggg..','.g......g.','....gg....','...gggg...','....gg....'],{'g':'#ffe08a'},0,1)
@@ -43,15 +43,15 @@ PL=Mat('#d8261f','fur')
 c.box('head',-1.3,29.2,-5.4,2.6,3,10.8,PL); c.box('head',-1.1,31.8,-4,2.2,2,9.6,PL); c.box('head',-1.2,24,5.6,2.4,8.6,2.4,PL); c.box('head',-1,20.4,6.4,2,4.4,2,PL,('x',-12,(0,24,7)))
 # meč + štít
 BL=Mat('#c9d6e6','metal',1.2)
-c.box('armr',6.3,8.8,-3.6,1.6,1.6,4.8,LEA); c.box('armr',5,8.4,-5,4.2,2.4,1.4,GOLD); c.box('armr',6.4,8.6,-18,1.4,2.2,13.2,BL); c.box('armr',6.4,9,-20,1.4,1.4,2.2,BL); c.box('armr',6.3,8.8,1,1.6,1.6,1.6,GOLD)
+c.box('itr',6.3,8.8,-3.6,1.6,1.6,4.8,LEA); c.box('itr',5,8.4,-5,4.2,2.4,1.4,GOLD); c.box('itr',6.4,8.6,-18,1.4,2.2,13.2,BL); c.box('itr',6.4,9,-20,1.4,1.4,2.2,BL); c.box('itr',6.3,8.8,1,1.6,1.6,1.6,GOLD)
 em=art(['.....gg.....','....gggg....','...gg..gg...','..gg.gg.gg..','...gg..gg...','....gggg....','.....gg.....'],{'g':'#ffd86a'},0,2)
 SH=Mat('#a51f1c')
-c.box('arml',-11,8,-5,1.6,11,10,SH,west=None); c.box('arml',-11,6.4,-3.4,1.6,14.2,6.8,SH); c.box('arml',-11.5,12,-1.8,1,3.6,3.6,GOLD)
-c.box('arml',-11.3,18.6,-3.6,2,1.2,7.2,GOLD); c.box('arml',-11.3,7.2,-3.6,2,1.2,7.2,GOLD); c.box('arml',-11.3,8.4,-5.3,2,10.2,1.2,GOLD); c.box('arml',-11.3,8.4,4.1,2,10.2,1.2,GOLD)
+c.box('forel',-11,8,-5,1.6,11,10,SH,west=None); c.box('forel',-11,6.4,-3.4,1.6,14.2,6.8,SH); c.box('forel',-11.5,12,-1.8,1,3.6,3.6,GOLD)
+c.box('forel',-11.3,18.6,-3.6,2,1.2,7.2,GOLD); c.box('forel',-11.3,7.2,-3.6,2,1.2,7.2,GOLD); c.box('forel',-11.3,8.4,-5.3,2,10.2,1.2,GOLD); c.box('forel',-11.3,8.4,4.1,2,10.2,1.2,GOLD)
 CP=Mat('#8e1c1c'); c.box('body',-4.6,4,3.4,9.2,14.6,1,CP,('x',7,(0,18,3.4))); c.sym('body',2.4,17,-3.6,2.4,2.4,1,GOLD)
 
 # ===== 2 Bitvy – velitel s postelí na zádech =====
-c=new('battle'); BU=Mat('#2f5fc4'); BD=Mat('#223f86')
+c=new('battle'); c.pv['itr']=(9.7,9.6,-3.7); BU=Mat('#2f5fc4'); BD=Mat('#223f86')
 legs(c,Mat('#d8d4cc','cloth',.7),BLK,DK)
 c.sym('leg',.1,3.4,-3,5,1.2,5.6,LEA)
 bt=art(['.yyyyyyyy.','..........','..yyyyyy..','..........','...yyyy...','..........'],{'y':'#ffd65a','w':'#eef0f6'},0,1)
@@ -68,13 +68,13 @@ c.box('head',-5.8,26.6,-5.8,11.6,3,11.6,BU); c.box('head',-6.4,28.8,-6.2,12.8,2.
 BR=Mat('#c62a2c'); c.box('body',-6.4,10,4.2,12.8,3,3,WD,('z',0,(0,0,0))); c.box('body',-6.4,9.6,3.2,12.8,11,1.4,WD); c.box('body',-5.8,10.2,4.4,11.6,7.6,3,BR); c.box('body',-5.9,17.4,4.4,11.8,3.4,3.2,WHITE); c.box('body',-5.9,16.6,4.3,11.8,1.2,3.3,Mat('#f0d9d9','cloth',.7))
 c.sym('body',5.2,8.2,3.4,1.4,1.6,4,WD); c.sym('body',2.4,9.4,-3.6,1.5,9.8,.7,LEA)
 # prapor
-c.box('armr',9,1.4,-4.4,1.4,33,1.4,WD); c.box('armr',8.6,34,-4.8,2.2,2.2,2.2,GOLD)
+c.box('itr',9,1.4,-4.4,1.4,33,1.4,WD); c.box('itr',8.6,34,-4.8,2.2,2.2,2.2,GOLD)
 fl=art(['rrrrbbbb']*7,{'r':'#d8362f','b':'#2f6fe0'}); 
-FR=Mat('#d8362f'); FB=Mat('#2f6fe0'); c.box('armr',10.4,23.4,-4.1,5.4,10,.8,FR); c.box('armr',15.8,22.8,-4.4,5.4,10,.8,FB); c.box('armr',13.6,26.6,-4.9,4.4,3.6,.7,GOLD)
+FR=Mat('#d8362f'); FB=Mat('#2f6fe0'); c.box('itr',10.4,23.4,-4.1,5.4,10,.8,FR); c.box('itr',15.8,22.8,-4.4,5.4,10,.8,FB); c.box('itr',13.6,26.6,-4.9,4.4,3.6,.7,GOLD)
 
 # ===== 3 Schovávaná – tajemník v sudu =====
 c=new('hide'); BW=Mat('#9a6636','wood',1.1); HO=Mat('#4a4f5c','metal'); 
-c.pv['head']=(0,19,0)
+c.pv['armr']=(9.1,16.5,0); c.pv['arml']=(-9.1,16.5,0); c.el=13; c.kn=None; c.pv['itr']=(9.1,9.5,-1.4)
 c.sym('leg',.4,0.8,-3.4,4.6,2.6,5.8,Mat('#5a2f7a')); c.sym('leg',.2,0,-3.7,5,1,6.4,DK); c.sym('leg',.9,3,-1.8,3.4,3,3.6,DK)
 c.box('body',-7,5,-7,14,13,14,BW); c.box('body',-7.9,7,-5.6,15.8,9,11.2,BW); c.box('body',-5.6,7,-7.9,11.2,9,15.8,BW)
 for y in(6,14.6): c.box('body',-7.4,y,-7.4,14.8,1.6,14.8,HO); c.box('body',-8.3,y,-5.4,16.6,1.6,10.8,HO); c.box('body',-5.4,y,-8.3,10.8,1.6,16.6,HO)
@@ -86,10 +86,10 @@ c.sym('head',1.2,19.6,-5.9,2.8,2.6,.7,G('#ffe36a')); c.sym('head',2,20,-6.2,1.2,
 c.box('head',-5.8,15.6,-5.9,11.6,2.8,11.8,Mat('#7b3fae'))
 c.box('head',-7.4,24,-7.4,14.8,1.8,14.8,BW); c.box('head',-8.2,24,-5.4,16.4,1.8,10.8,BW); c.box('head',-5.4,24,-8.2,10.8,1.8,16.4,BW); c.box('head',-6,25.6,-6,12,.8,12,WD); c.box('head',-1.6,26,-1.6,3.2,1.8,3.2,HO)
 # lupa
-c.box('armr',8.4,8.8,-8,1.4,1.4,7,LEA); c.box('armr',5.8,6.4,-9,6.6,1.2,1.4,GOLD); c.box('armr',5.8,12.4,-9,6.6,1.2,1.4,GOLD); c.box('armr',5.2,7,-9,1.2,6,1.4,GOLD); c.box('armr',11.8,7,-9,1.2,6,1.4,GOLD); c.box('armr',6.3,7.5,-8.7,5.6,5,.8,Mat('#a8e4ff','glow',alpha=130))
+c.box('itr',8.4,8.8,-8,1.4,1.4,7,LEA); c.box('itr',5.8,6.4,-9,6.6,1.2,1.4,GOLD); c.box('itr',5.8,12.4,-9,6.6,1.2,1.4,GOLD); c.box('itr',5.2,7,-9,1.2,6,1.4,GOLD); c.box('itr',11.8,7,-9,1.2,6,1.4,GOLD); c.box('itr',6.3,7.5,-8.7,5.6,5,.8,Mat('#a8e4ff','glow',alpha=130))
 
 # ===== 4 Závody – závodník =====
-c=new('race'); CY=Mat('#12b5d6'); W=Mat('#eef2f8','cloth',.7); OR=Mat('#ff7a1c')
+c=new('race'); c.pv['itr']=(7,9.6,-3.4); CY=Mat('#12b5d6'); W=Mat('#eef2f8','cloth',.7); OR=Mat('#ff7a1c')
 legs(c,DK,W,G('#38f0ff'),CY); c.sym('leg',-.1,1.8,-3.8,5.4,.9,6.4,OR)
 n=art(['..wwwwww..','.....ww...','....ww....','...ww.....','...ww.....'],{'w':'#ffffff'},0,2)
 torso(c,CY,DK,None,north=n); c.sym('body',4.2,11,-3.3,1.2,8,6.6,W); c.box('body',-5.1,17.6,-3.3,10.2,1.6,6.6,W)
@@ -105,7 +105,7 @@ SC=Mat('#ff5a1c'); c.box('body',-5.4,18.2,-4,10.8,2,8,SC); c.box('body',-3.4,17.
 def chk(t,w,h,s):
     for y in range(h):
         for x in range(w): put(t,x,y,'#f4f6fa' if (x//2+y//2)%2 else '#17161f')
-c.box('armr',6.4,4,-4,1.2,24,1.2,IRON); c.box('armr',7.6,18,-3.8,6,9,.8,Mat('#ffffff',deco=chk)); c.box('armr',13.6,17.4,-4.1,5,9,.8,Mat('#ffffff',deco=chk)); c.box('armr',6,27.8,-4.4,2,1.8,2,OR)
+c.box('itr',6.4,4,-4,1.2,24,1.2,IRON); c.box('itr',7.6,18,-3.8,6,9,.8,Mat('#ffffff',deco=chk)); c.box('itr',13.6,17.4,-4.1,5,9,.8,Mat('#ffffff',deco=chk)); c.box('itr',6,27.8,-4.4,2,1.8,2,OR)
 
 # ===== 5 Zábava – TNT maskot =====
 c=new('fun'); c.pv['head']=(0,10,0); c.pv['body']=(0,9,0); c.pv['ex']=(0,10,0)
@@ -121,16 +121,17 @@ ban=art(['kkk.k..k.kkk','.k..kk.k..k.','.k..k.kk..k.','.k..k..k..k.'],{'k':'#1e1
 c.box('head',-8.1,10.6,-8.1,16.2,5.6,16.2,PAP,north=ban,south=ban,east=ban,west=ban)
 fa=art(['wwww...wwww','wwdd...wwdd','wwdd...wwdd','wwww...wwww','...........','.k.......k.','.kwwwwwwwk.','..krrrrrk..'],{'w':'#ffffff','d':'#1d1626','k':'#5a0f10','r':'#ff8a7a'},2,0); c.box('head',-7.5,16.6,-8.2,15,8.2,.6,Mat('#dc352b'),north=fa)
 c.sym('arm',8.6,12,-1.6,3,7,3.2,Mat('#dc352b')); c.sym('arm',7.7,8.2,-2.6,5,4.2,5.2,WHITE); c.sym('arm',8,12,-2.2,4.2,1.2,4.4,Mat('#ffbf1e'))
-for g in('armr','arml'): c.pv[g]=(9.6 if g=='armr' else -9.6,18,0)
+for g in('armr','arml'): c.pv[g]=(10.1 if g=='armr' else -10.1,18,0)
+c.el=13.6; c.ha=10.3; c.kn=5.4; c.pv['itr']=(10.1,9.6,-.7)
 # party čepice + zápalná šňůra
 for i,(w,m) in enumerate(((9,'#35c46a'),(7,'#ffd23a'),(5,'#3aa0ff'),(3,'#ff5aa8'))): c.box('head',-w/2-1.5,26.4+i*2.4,-w/2,w,2.4,w,Mat(m))
 c.box('head',-3,35.8,-1.5,3,3,3,Mat('#ffffff','fur',.7)); c.box('head',3.6,26.2,1.4,1.4,4,1.4,Mat('#b8a888'),('z',-18,(4,26,2))); c.box('ex',4.4,29.6,1,2.4,2.4,2.4,G('#ffb02e')); c.box('ex',5,30.2,.6,1.2,1.2,3.2,G('#fff6b0'))
 c.pv['head']=(0,9,0)
 # balónek v ruce
-c.box('armr',9.8,9,-1,.6,17,.6,WHITE); BA=Mat('#ffd23a','metal'); c.box('armr',6.6,26,-4,7,8,7,BA); c.box('armr',5.9,27.4,-3,8.4,5.2,5,BA); c.box('armr',7.6,27.4,-4.7,5,5.2,8.4,BA); c.box('armr',9.2,25,-1.4,1.8,1.2,1.8,OR)
+c.box('itr',9.8,9,-1,.6,17,.6,WHITE); BA=Mat('#ffd23a','metal'); c.box('itr',6.6,26,-4,7,8,7,BA); c.box('itr',5.9,27.4,-3,8.4,5.2,5,BA); c.box('itr',7.6,27.4,-4.7,5,5.2,8.4,BA); c.box('itr',9.2,25,-1.4,1.8,1.2,1.8,OR)
 
 # ===== 6 Survival – průzkumník =====
-c=new('survival'); PL1=Mat('#c0392b'); 
+c=new('survival'); c.pv['itr']=(7.15,9.6,-2.45); PL1=Mat('#c0392b'); 
 def plaid(t,w,h,s):
     for y in range(h):
         for x in range(w):
@@ -145,10 +146,10 @@ BE=Mat('#b05a20','fur'); head(c,F6,SK,BE); c.box('head',-4.6,17,-5.7,9.2,4,2,BE)
 c.box('head',-5.9,26.2,-5.9,11.8,3.2,11.8,YE); c.box('head',-4.8,29,-4.8,9.6,1.8,9.6,YE); c.box('head',-1.2,29.4,-5.4,2.4,2.2,10.8,Mat('#ffcf4a','metal')); c.box('head',-6.9,25.8,-7.6,13.8,1.1,14.6,YE)
 c.box('head',-2.2,27,-7.6,4.4,3.8,2,IRON); c.box('head',-1.6,27.6,-8,3.2,2.6,.6,G('#fff2a8'))
 c.box('body',-5,10,3,10,9,4.6,Mat('#6f7d3a')); c.box('body',-4,11,7.4,8,4.6,1.6,Mat('#5d6a30')); c.box('body',-5.2,17.4,2.9,10.4,2,5.2,Mat('#7f8f45')); c.box('body',-6.6,19.4,3.4,13.2,3.6,3.6,Mat('#d9c08c')); c.sym('body',3.2,19.2,3.2,1.2,4,4,LEA); c.sym('body',5,11,3.6,1.8,5,3,Mat('#5d6a30'))
-c.box('armr',6.4,6.6,-3.2,1.5,24,1.5,WD); PK=Mat('#5fd9e8','metal',1.2); c.box('armr',5.9,28.4,-3.8,2.6,3,2.6,IRON); c.box('armr',6.1,29.2,-9.4,2.1,2.1,14,PK); c.box('armr',6.2,27.6,-12,1.9,2.2,3.2,PK); c.box('armr',6.2,27.6,4,1.9,2.2,3.2,PK); c.box('armr',6.3,26,-13.2,1.7,2,1.8,PK); c.box('armr',6.3,26,6.6,1.7,2,1.8,PK)
+c.box('itr',6.4,6.6,-3.2,1.5,24,1.5,WD); PK=Mat('#5fd9e8','metal',1.2); c.box('itr',5.9,28.4,-3.8,2.6,3,2.6,IRON); c.box('itr',6.1,29.2,-9.4,2.1,2.1,14,PK); c.box('itr',6.2,27.6,-12,1.9,2.2,3.2,PK); c.box('itr',6.2,27.6,4,1.9,2.2,3.2,PK); c.box('itr',6.3,26,-13.2,1.7,2,1.8,PK); c.box('itr',6.3,26,6.6,1.7,2,1.8,PK)
 
 # ===== 7 Redstone – robot =====
-c=new('redstone'); CO=Mat('#d2743f','metal',1.1); CO2=Mat('#9c4f2a','metal'); RG=G('#ff3a2a')
+c=new('redstone'); c.pv['armr']=(7.7,17.2,0); c.pv['arml']=(-7.7,17.2,0); CO=Mat('#d2743f','metal',1.1); CO2=Mat('#9c4f2a','metal'); RG=G('#ff3a2a')
 c.sym('leg',.8,2.6,-1.8,3.4,6.6,3.6,IRON); c.sym('leg',.2,4.6,-2.4,4.6,2.2,4.8,CO); c.sym('leg',-.1,1,-4,5.4,3,7,CO2); c.sym('leg',-.3,0,-4.3,5.8,1.2,7.6,DK); c.sym('leg',1,2,-4.4,3,1,.6,RG)
 c.box('body',-3,8.6,-2.4,6,2.4,4.8,IRON); c.box('body',-6,10.4,-3.8,12,8.8,7.6,CO); c.box('body',-6.3,17.6,-4.1,12.6,1.6,8.2,CO2); c.box('body',-6.3,10.2,-4.1,12.6,1.4,8.2,CO2)
 ga=art(['..kkkk..','.kwwwwk.','kwwwrwwk','kwwrwwwk','kwwkwwwk','.kwwwwk.'],{'k':'#2a2430','w':'#f3efe2','r':'#e0261c'},0,0); c.box('body',-4,11.6,-4.4,8,6,.8,CO,north=ga); c.sym('body',4.6,12,-4.5,.9,4.8,.6,RG)
@@ -161,7 +162,7 @@ c.sym('head',1.4,24.6,-6.2,3.2,3.2,.5,G('#ffd34a')); c.box('head',-3.6,22.4,-6.1
 c.box('head',-.7,30.4,-.7,1.4,4.6,1.4,WD); c.box('head',-1.2,34.6,-1.2,2.4,2.4,2.4,RG); c.box('head',-1.9,34.2,-1.9,3.8,3.4,3.8,Mat('#ff5a3a','glow',alpha=70))
 
 # ===== 8 VidRift – filmař =====
-c=new('vidrift'); PU=Mat('#7a3ff0'); PK_=Mat('#ff4fb0'); CYN=Mat('#25c8f0')
+c=new('vidrift'); c.pv['itr']=(6.6,8,-10.1); c.pv['itl']=(-7,9.2,-6.6); PU=Mat('#7a3ff0'); PK_=Mat('#ff4fb0'); CYN=Mat('#25c8f0')
 legs(c,Mat('#2b2f45'),W,G('#ff5ac0'))
 c.sym('leg',.1,2.4,-3.8,5,.8,3,CYN)
 pl=art(['..........','...w......','...www....','...wwwww..','...www....','...w......'],{'w':'#ffffff'},0,1)
@@ -174,15 +175,15 @@ c.sym('head',5.4,20.8,-2.2,2,5.2,4.4,CYN); c.sym('head',7.2,21.8,-1.2,.7,3.2,2.4
 def clap(t,w,h,s):
     for y in range(h):
         for x in range(w): put(t,x,y,'#f4f6fa' if ((x+y)//2)%2 else '#17161f')
-c.box('armr',5.2,6,-10.6,10,7,1,Mat('#22212c'),north=art(['..........','.wwwwwwww.','..........','.www..www.','..........','.wwwwww...'],{'w':'#cfd6e4'},0,0)); c.box('armr',5.2,13,-10.8,10,1.8,1.4,Mat('#fff',deco=clap) if False else Mat('#ffffff',deco=clap)); c.box('armr',5.2,14.8,-10.8,10,1.8,1.4,Mat('#ffffff',deco=clap),('z',22,(5.2,14.8,-10))); c.box('armr',5.8,8.6,-9.8,2.4,2.4,7.6,SK)
+c.box('itr',5.2,6,-10.6,10,7,1,Mat('#22212c'),north=art(['..........','.wwwwwwww.','..........','.www..www.','..........','.wwwwww...'],{'w':'#cfd6e4'},0,0)); c.box('itr',5.2,13,-10.8,10,1.8,1.4,Mat('#fff',deco=clap) if False else Mat('#ffffff',deco=clap)); c.box('itr',5.2,14.8,-10.8,10,1.8,1.4,Mat('#ffffff',deco=clap),('z',22,(5.2,14.8,-10)))
 def pop(t,w,h,s):
     for y in range(h):
         for x in range(w):
             if (x//2)%2: put(t,x,y,'#f4f1ea')
-c.box('arml',-9.8,8,-9.4,5.6,6.6,5.6,Mat('#e0322c',deco=pop)); c.box('arml',-10.1,14.2,-9.7,6.2,1.6,6.2,Mat('#ffe9a0','fur')); c.box('arml',-9,15.6,-8.8,4,1.4,3.6,Mat('#fff4c8','fur')); c.box('arml',-8.4,8.4,-5,2.6,2.6,3,SK)
+c.box('itl',-9.8,8,-9.4,5.6,6.6,5.6,Mat('#e0322c',deco=pop)); c.box('itl',-10.1,14.2,-9.7,6.2,1.6,6.2,Mat('#ffe9a0','fur')); c.box('itl',-9,15.6,-8.8,4,1.4,3.6,Mat('#fff4c8','fur'))
 
 # ===== 9 AdrrexAI – vznášející se robot =====
-c=new('ai'); c.pv['ex']=(0,14,0); WA=Mat('#eef3fb','metal',.8); NV=Mat('#16203c'); CG=G('#3ff0ff'); BLU=Mat('#3f7cf0','metal')
+c=new('ai'); c.el=c.kn=None; c.pv['ex']=(0,14,0); WA=Mat('#eef3fb','metal',.8); NV=Mat('#16203c'); CG=G('#3ff0ff'); BLU=Mat('#3f7cf0','metal')
 FA=art(['..............','..cc......cc..','.cccc....cccc.','.cwcc....cwcc.','.cccc....cccc.','..cc......cc..','..............','....c....c....','.....cccc.....'],{'c':'#46f2ff','w':'#ffffff'},0,0)
 c.box('head',-8,18,-6.4,16,12.4,12.8,WA); c.box('head',-8.8,19.6,-5,17.6,9.2,10,WA); c.box('head',-6.6,17.2,-5,13.2,14,10,WA); c.box('head',-7.2,19,-7,14,10,1,NV); c.box('head',-7,19.4,-7.3,14,9,.5,NV,north=FA)
 c.sym('head',8.6,21.4,-2.6,1.4,5.6,5.2,BLU); c.sym('head',9.8,22.6,-1.4,.7,3.2,2.8,CG); c.box('head',-.6,31,-.6,1.2,3.4,1.2,BLU); c.box('head',-1.3,34.2,-1.3,2.6,2.6,2.6,CG); c.sym('head',3,30,-3,3.4,1.2,6,BLU)
@@ -196,7 +197,7 @@ for sx in(1,-1):
     for sz in(1,-1): c.box('ex',sx*10-5.6,14.4,sz*10-.5,11.2,.9,1,BLU,('y',45*sx*sz,(sx*10,14.8,sz*10)))
 
 # ===== 10 Kosmodrom – pilot rakety =====
-c=new('rocket'); O=Mat('#ff7a1c'); 
+c=new('rocket'); c.pv['itr']=(7.4,8.4,-6.4); O=Mat('#ff7a1c'); 
 legs(c,W,O,DK,Mat('#c9d0dc','metal')); c.sym('leg',.1,4,-2.9,5,1.1,5.8,O)
 pn=art(['..........','.rr.bb.gg.','..........','.kkkkkkkk.','.kccckyyk.','.kkkkkkkk.'],{'r':'#ff3b30','b':'#2f7bff','g':'#3ad06a','k':'#4a5266','c':'#5ff0ff','y':'#ffd23a'},0,1)
 torso(c,W,Mat('#8b94a6','metal'),O,north=pn); c.box('body',-5.4,17.6,-3.6,10.8,2,7.2,Mat('#b9c2d0','metal')); c.sym('body',4.4,11,-3.2,.9,6.6,6.4,O)
@@ -205,7 +206,7 @@ head(c,eyes('#3a78d8','#c98a2a'),SK,Mat('#e8b23c','fur')); c.b=[b for b in c.b i
 c.box('head',-6.8,18.4,-6.8,13.6,1.8,13.6,Mat('#b9c2d0','metal')); c.box('head',-6.6,20,1.4,13.2,10.4,5.6,W); c.box('head',-6.6,28.6,-6.6,13.2,2,9,W); c.sym('head',5.6,20,-6.4,1.2,9,8,Mat('#bfeaff','glow',alpha=70)); c.box('head',-5.7,20,-6.8,11.4,8.8,.6,Mat('#bfeaff','glow',alpha=60)); c.sym('head',6.5,22,-1.4,1.4,4.6,4.4,O); c.box('head',-1.6,30.4,-5.6,3.2,.8,11.6,O); c.box('head',6.6,26.6,1,1,7,1,IRON); c.box('head',6.2,33.4,.6,1.8,1.8,1.8,G('#ff4a3a'))
 c.box('body',-4.8,9.6,3,9.6,9.4,4.4,W); c.box('body',-3.6,11,7.2,7.2,5.6,1,Mat('#b9c2d0','metal')); c.sym('body',4.6,10.4,3.6,2,7.6,3.2,O); c.sym('body',.8,12,8,1.8,1.8,.5,G('#5ff0ff'))
 # raketka v ruce
-c.box('armr',5.2,10.4,-8.6,4.4,10,4.4,W); c.box('armr',5.7,20.4,-8.1,3.4,2.4,3.4,RED); c.box('armr',6.4,22.6,-7.4,2,2,2,RED); c.box('armr',4.9,12.6,-8.9,5,1.2,5,RED); c.box('armr',6.4,15.6,-9,2,2.2,.6,G('#5ff0ff')); c.box('armr',3.2,8.6,-7,2.2,4.6,1.2,RED); c.box('armr',9.4,8.6,-7,2.2,4.6,1.2,RED); c.box('armr',6.8,8.6,-10.4,1.2,4.6,2.2,RED); c.box('armr',6.4,8.2,-7.4,2,2.4,2,IRON); c.box('armr',6.6,5.4,-7.2,1.6,3,1.6,G('#ffb02e'))
+c.box('itr',5.2,10.4,-8.6,4.4,10,4.4,W); c.box('itr',5.7,20.4,-8.1,3.4,2.4,3.4,RED); c.box('itr',6.4,22.6,-7.4,2,2,2,RED); c.box('itr',4.9,12.6,-8.9,5,1.2,5,RED); c.box('itr',6.4,15.6,-9,2,2.2,.6,G('#5ff0ff')); c.box('itr',3.2,8.6,-7,2.2,4.6,1.2,RED); c.box('itr',9.4,8.6,-7,2.2,4.6,1.2,RED); c.box('itr',6.8,8.6,-10.4,1.2,4.6,2.2,RED); c.box('itr',6.4,8.2,-7.4,2,2.4,2,IRON); c.box('itr',6.6,5.4,-7.2,1.6,3,1.6,G('#ffb02e'))
 
 # ===== 11 Sir Adrian – rytíř =====
 c=new('knight'); ST=Mat('#b9c4d4','metal',1.2); S2=Mat('#7f8ba0','metal',1.1); BC=Mat('#2a55c8')
@@ -218,9 +219,24 @@ for y in(20.4,21.6): c.sym('head',1.6,y,-5.7,2.8,.6,.5,BLK)
 PB=Mat('#2f66e8','fur'); c.box('head',-1.1,30,-1,2.2,4.4,2.4,PB); c.box('head',-1.4,32.6,.6,2.8,3.2,5,PB); c.box('head',-1.3,29.4,4.8,2.6,5,2.6,PB); c.box('head',-1,26,6,2,4.4,2,PB)
 CC=Mat('#234ab0'); c.box('body',-5.2,2.4,3.6,10.4,16.4,1,CC,('x',8,(0,18,3.6))); c.box('body',-5.4,1.6,3.4,10.8,1.4,1.4,GOLD,('x',8,(0,18,3.6)))
 # obouruční meč opřený o zem
-BB=Mat('#d3deec','metal',1.2); c.box('ex',-1.3,1,-9.6,2.6,12,1.2,BB); c.box('ex',-.4,1.4,-9.9,.8,11,1.8,Mat('#8fb4e8','metal')); c.box('ex',-.8,0,-9.5,1.6,1.2,1,BB); c.box('ex',-4.6,12.8,-10,9.2,1.8,2,GOLD); c.sym('ex',4.2,12.2,-10.2,1.6,3,2.4,GOLD); c.box('ex',-.8,14.4,-9.8,1.6,5.4,1.6,LEA); c.box('ex',-1.4,19.6,-10.4,2.8,2.6,2.8,GOLD); c.box('ex',-.6,20.2,-10.7,1.2,1.2,.5,G('#6fd8ff'))
+BB=Mat('#d3deec','metal',1.2); c.box('itr',-1.3,1,-9.6,2.6,12,1.2,BB); c.box('itr',-.4,1.4,-9.9,.8,11,1.8,Mat('#8fb4e8','metal')); c.box('itr',-.8,0,-9.5,1.6,1.2,1,BB); c.box('itr',-4.6,12.8,-10,9.2,1.8,2,GOLD); c.sym('itr',4.2,12.2,-10.2,1.6,3,2.4,GOLD); c.box('itr',-.8,14.4,-9.8,1.6,5.4,1.6,LEA); c.box('itr',-1.4,19.6,-10.4,2.8,2.6,2.8,GOLD); c.box('itr',-.6,20.2,-10.7,1.2,1.2,.5,G('#6fd8ff'))
+c.pv['itr']=(0,17,-9)
+# ===== 12 Herna – hráč s gamepadem =====
+c=new('arcade'); PI=Mat('#ff2f8e'); NA=Mat('#262a4a'); YE=Mat('#ffd23a'); CYG=G('#3ff0ff'); c.pv['itr']=(7,9.6,0)
+legs(c,NA,YE,W,Mat('#ff2f8e')); c.sym('leg',.1,2.3,-3.8,5,.8,3,W)
+pac=art(['..........','...yyyy...','..yyyy....','..yyy..w.w','..yyyy....','...yyyy...'],{'y':'#ffd23a','w':'#ffffff'},0,1)
+torso(c,PI,NA,None,north=pac); c.box('body',-5.3,8.4,-3.3,10.6,2.2,6.6,PI); c.box('body',-5.1,17.2,-3.5,10.2,2,7,NA); c.sym('body',4.3,11,-3.3,1,6.4,6.6,NA)
+arms(c,PI,SK,NA); c.sym('arm',4.8,14.4,-2.6,4.4,1.2,5.2,YE)
+head(c,art(['.hhh..hhh.','.wdd..ddw.','.wid..diw.','c...nn...c','..mWWWWm..','...mmmm...'],{'h':'#2479ad','w':'#ffffff','W':'#ffffff','i':'#8a4ff5','d':'#1d1626','m':'#8c4a3c','n':'#c98560','c':'#ee9a86'},0,2),SK,Mat('#3fb8f0','fur')); HR=Mat('#3fb8f0','fur')
+c.box('head',-5.2,25.4,-6.4,4.4,2.6,1.6,HR); c.box('head',-1.4,26,-6.6,5,2.2,1.6,HR); c.box('head',2.8,25.2,-6.2,2.4,2.4,1.2,HR); c.box('head',-3.6,28.6,-3.6,3,2.4,5,HR,('z',14,(-2,28.6,0))); c.box('head',.8,28.6,-2.6,3,2,4.6,HR,('z',-12,(2,28.6,0)))
+c.sym('head',5.4,20.8,-2.4,2,5.4,4.8,NA); c.sym('head',7.2,21.8,-1.4,.7,3.4,2.8,CYG); c.sym('head',5.9,26,-.9,1.4,4.2,1.8,NA); c.box('head',-7.2,29.8,-.9,14.4,1.4,1.8,NA)
+c.box('head',-7.4,20.2,-6.6,1,1,5.4,NA); c.box('head',-7.4,20.2,-7.2,3,1,1,CYG)
+GP=Mat('#eef2fa','cloth',.8)   # gamepad drží oběma rukama
+c.box('itr',2.6,8.8,-1.9,8.8,1.9,3.8,GP); c.box('itr',1.6,8.4,-.2,2.8,2.1,3.6,GP); c.box('itr',9.6,8.4,-.2,2.8,2.1,3.6,GP)
+c.box('itr',3.3,10.6,-.9,2.4,.4,.8,DK); c.box('itr',4.1,10.6,-1.7,.8,.41,2.4,DK); c.box('itr',8.6,10.6,-1.5,.9,.5,.9,G('#ff4f6a')); c.box('itr',9.8,10.6,-.4,.9,.5,.9,G('#4fe08a')); c.box('itr',5.5,10.6,.4,1,.8,1,DK); c.box('itr',7.5,10.6,.4,1,.8,1,DK); c.box('itr',6.5,10.6,-1.2,1,.4,.6,CYG)
+
 # ===== podstavce: tmavý osmiúhelník + otáčející se svítící prstenec v barvě postavy =====
-ACC=dict(pvp='#ff4136',battle='#3f8bff',hide='#c05cff',race='#2fe6ff',fun='#ffc21f',survival='#ffb52e',redstone='#ff3a2a',vidrift='#ff5ac8',ai='#3ff0ff',rocket='#ff8a2a',knight='#5fa8ff')
+ACC=dict(pvp='#ff4136',battle='#3f8bff',hide='#c05cff',race='#2fe6ff',fun='#ffc21f',survival='#ffb52e',redstone='#ff3a2a',vidrift='#ff5ac8',ai='#3ff0ff',rocket='#ff8a2a',knight='#5fa8ff',arcade='#ff2f9e')
 PB_=Mat('#343a4c','metal'); PT=Mat('#4a5268','metal',.8)
 for c in CH:
     c.pv['ped']=(0,0,0); c.pv['ring']=(0,0,0); g=G(ACC[c.id])

@@ -1,0 +1,16 @@
+package cz.adrrex.squarestar;
+import java.util.*;
+/** vypíše umístění dílů: args = id,id  ticky...  (g:<0-100> = pozdrav) */
+public class PoseDump {
+    public static void main(String[] a) {
+        StringBuilder s = new StringBuilder("{"); boolean f1 = true;
+        for (String id : a[0].split(",")) { s.append(f1 ? "" : ",").append('"').append(id).append("\":{"); f1 = false; boolean f2 = true;
+            for (int i = 1; i < a.length; i++) { boolean g = a[i].startsWith("g:"); float v = Float.parseFloat(g ? a[i].substring(2) : a[i]);
+                var m = NpcPoses.solve(id, NpcPoses.animate(id, g ? 60 : v, g ? v / 100 : -1), 0, 0); s.append(f2 ? "" : ",").append('"').append(a[i]).append("\":{"); f2 = false; boolean f3 = true;
+                for (String p : NpcPoses.parts(id)) { var q = m.get(p); if (q == null) continue; s.append(f3 ? "" : ",").append('"').append(p).append("\":["); f3 = false;
+                    s.append(String.format(Locale.ROOT, "%f,%f,%f,%f,%f,%f,%f]", q.pos().x, q.pos().y, q.pos().z, q.rot().x, q.rot().y, q.rot().z, q.rot().w)); }
+                s.append('}'); }
+            s.append('}'); }
+        System.out.println(s.append('}'));
+    }
+}

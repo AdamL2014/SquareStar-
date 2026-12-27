@@ -181,6 +181,7 @@ public final class Arcade implements Listener, CommandExecutor {
         // NPC v lobby
         enterNpc = npc(new Location(w, 13.5, y + 2, 11.5), new Vector(-13, 0, -11), "&d&l🕹 Herna", "&7Arkádové automaty &8| &eKlikni", "ss_arc_enter", Material.NETHER_STAR, Color.fromRGB(0xFF006E));
         look(enterNpc);
+        enterNpc.addScoreboardTag("ss_model:arcade");           // 3D hráč s gamepadem (NpcModels)
     }
 
     private Mannequin npc(Location l, Vector dir, String name, String desc, String tag, Material hand, Color col) {
