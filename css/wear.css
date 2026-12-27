@@ -66,5 +66,5 @@ nav.lg .nlinks a{border-radius:14px;padding:7px 11px;transition:background .15s}
 @media(max-width:2400px){nav.lg .nlinks a{padding:7px 8px;font-size:15px}nav.lg .nlinks{gap:1px}}
 .coins:not([hidden])~.pill{display:none}
 nav .acc span{max-width:120px;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:1380px){nav.lg .nlinks{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;padding:10px;border-radius:22px;background:#241617f7}nav.lg.open .nlinks{display:flex}nav.lg .nlinks a{padding:12px 14px;font-size:17px}nav.lg .burger{display:flex}}
+@media(max-width:1060px){nav.lg .nlinks{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;padding:10px;border-radius:22px;background:#241617f7}nav.lg.open .nlinks{display:flex}nav.lg .nlinks a{padding:12px 14px;font-size:17px}nav.lg .burger{display:flex}}
 @media(max-width:620px){nav .acc:has(img) span{display:none}nav.lg .coins{font-size:14px;padding:7px 9px}}

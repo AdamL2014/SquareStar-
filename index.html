@@ -49,7 +49,7 @@
 
 <nav id="nav" class="lg">
  <a class="nlogo" href="#top" aria-label="SquareStar, nahoru"><img src="img/squarestar-logo.png" alt="SquareStar" width="720" height="117"></a>
- <div class="nlinks" id="nlinks"><a href="#top">Úvod</a><a href="#panel" id="navPanel" hidden>Můj panel</a><a href="#minihry">Minihry</a><a href="#survival">Survival</a><a href="#online">Online</a><a href="#zebricky">Žebříčky</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#pratele">Přátelé</a><a href="#kino">Kino</a><a href="#navody">Návody</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
+ <div class="nlinks" id="nlinks"><a href="#top">Úvod</a><a href="#panel" id="navPanel" hidden>Můj panel</a><a href="#minihry">Hry</a><a href="#obchod">Obchod</a><a href="#online">Hráči</a><a href="#pripojit">Pomoc</a></div>
  <span class="here" id="here" aria-live="polite"></span>
  <div class="nright"><span class="coins" id="coins" hidden></span><button class="acc" id="accBtn" data-action="account">Přihlásit</button><span class="pill"><span class="dot" id="dot"></span><span id="livetxt">Načítám…</span></span><button class="burger" data-action="menu" aria-label="Menu"><i></i><i></i><i></i></button></div>
 </nav>
@@ -75,6 +75,7 @@
 </div>
 
 <main>
+ <div class="subnav show" id="subnav" role="navigation" aria-label="Podstránky" hidden></div>
  <div class="driveshaft" aria-hidden="true"><i id="dshaft"></i></div>
 
  <section id="onas" class="panel reveal">
@@ -84,7 +85,7 @@
 
  <section id="kategorie" class="panel reveal">
   <div class="phd"><h2>Co tu najdeš</h2></div>
-  <div class="bts"><a class="bt big" style="--c:#7a35bf" href="#minihry"><i class="ba a-pvp" aria-hidden="true"></i><b>Minihry</b><span>PvP, BedWars, parkour a další</span></a><a class="bt" style="--c:#c9561d" href="#survival"><i class="ba a-survival" aria-hidden="true"></i><b>Survival</b><span>Vlastní továrna, vozidla a raketa</span></a><a class="bt" style="--c:#c98512" href="#obchod"><i class="ba a-beggar" aria-hidden="true"></i><b>Obchod</b><span>Bedny a věci za Mars Coiny</span></a><a class="bt" style="--c:#c22f5c" href="#kosmetika"><i class="ba a-hide" aria-hidden="true"></i><b>Kosmetika</b><span>Vyzkoušej si oblečení ve 3D</span></a><a class="bt" style="--c:#4a50c4" href="#kino"><i class="ba a-vidrift" aria-hidden="true"></i><b>Kino</b><span>Filmy přímo v Minecraftu</span></a><a class="bt" style="--c:#a8281f" href="#zebricky"><i class="ba a-battle" aria-hidden="true"></i><b>Žebříčky</b><span>Kdo je na serveru nejlepší</span></a><a class="bt" style="--c:#1c7cbd" href="#online"><i class="ba a-arcade" aria-hidden="true"></i><b>Online</b><span>Kdo hraje a kde zrovna je</span></a></div>
+  <div class="bts"><a class="bt" style="--c:#7a35bf" href="#minihry"><i class="ba a-pvp" aria-hidden="true"></i><b>Minihry</b><span>PvP, BedWars, parkour a další</span></a><a class="bt" style="--c:#c9561d" href="#survival"><i class="ba a-survival" aria-hidden="true"></i><b>Survival</b><span>Vlastní továrna, vozidla a raketa</span></a><a class="bt" style="--c:#c98512" href="#obchod"><i class="ba a-beggar" aria-hidden="true"></i><b>Obchod</b><span>Bedny a věci za Mars Coiny</span></a><a class="bt" style="--c:#1c7cbd" href="#online"><i class="ba a-arcade" aria-hidden="true"></i><b>Hráči</b><span>Kdo hraje a kdo je nejlepší</span></a></div>
  </section>
 
  <section id="online" class="panel reveal">
