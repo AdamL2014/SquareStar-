@@ -555,11 +555,33 @@ const EN = [
   ["sledujících", "followers"],
   ["sledujících kanálu", "channel followers"],
   ["členů", "members"],
+  ["Přihlášení teď nejde", "Logging in isn't possible right now"],
+  ["Web není spojený se serverem, takže neověří, kdo jsi. Podmínky si můžeš projít, přihláška se otevře, až se web spojí.", "The website isn't connected to the server, so it can't check who you are. You can read the requirements; applications open once it connects."],
+  ["Nejdřív se přihlas", "Log in first"],
+  ["Pak uvidíš svůj rank, co ti chybí na lepší, a můžeš poslat přihlášku.", "Then you'll see your rank, what you need for a better one, and you can apply."],
+  ["Přihlášku už posuzujeme. Výsledek ti napíše server, jakmile se připojíš.", "We're reviewing your application. The server tells you the result when you join."],
+  ["Máš odehráno dost na Moderátora.", "You've played enough for Moderator."],
+  ["Zlepšit na Moderátora", "Move up to Moderator"],
+  ["Zlepšit rank", "Improve rank"],
+  ["Máš nejvyšší úroveň. Lepší už to být nemůže.", "You have the highest level. It doesn't get better."],
+  ["Patříš do týmu. O dalším postupu rozhoduje majitel.", "You're on the team. The owner decides what comes next."],
+  ["Vyber si dole rank, na který se chceš přihlásit.", "Pick the rank you want to apply for below."],
+  ["Tvůj rank", "Your rank"],
+  ["Přihlásit se a pokračovat", "Log in and continue"],
+  ["Odeslat to teď nejde. Přihláška zůstane uložená v tomhle prohlížeči, stačí se sem vrátit později.", "It can't be sent right now. The application stays saved in this browser, just come back later."],
+  ["Jednu přihlášku už máš podanou", "You already have an application waiting"],
+  ["Tenhle rank už máš. Tohle je žádost o vyšší úroveň, takže se ptáme jen na to nové.", "You already have this rank. This is a request for a higher level, so we only ask what's new."],
+  ["Co jsi od minula pro SquareStar udělal nebo udělala?", "What have you done for SquareStar since last time?"],
+  ["Videa, vysílání, akce, cokoliv.", "Videos, streams, events, anything."],
+  ["Zlepšení", "Upgrade"],
+  ["10 zpráv pro AdrrexAI týdně místo 3, na úrovni II 20 a na III 30", "10 AdrrexAI messages a week instead of 3, 20 at level II and 30 at level III"],
+  ["Tenhle rank už máš. Zlepšit ho můžeš, až dosáhneš na další úroveň.", "You already have this rank. You can improve it once you reach the next level."],
+  ["vlastních videí", "own videos"],
 ];
 EN.sort((a, b) => b[0].length - a[0].length);
 const EXACT = new Map(EN);   // celý text má přednost před skládáním po kouskách (novější překlad vyhrává)
-const UN = { "odběratelů": "subscribers", "sledujících": "followers", "sledujících kanálu": "channel followers", "členů": "members", "odehraných hodin": "hours played" };
-const RX = [[/^Od (\d+) (.+)$/, (_, n, k) => `From ${n} ${UN[k] || k}`], [/^Kolik máš (.+)\?$/, (_, k) => `How many ${UN[k] || k} do you have?`], [/^Kolik (.+)$/, (_, k) => `Number of ${UN[k] || k}`], [/^(\d+) podmínek$/, "$1 requirements"], [/^(\d+) z (\d+)$/, "$1 of $2"], [/^Chybí ti ještě (\d+)\. Zkus to znovu, až je budeš mít\.$/, "You need $1 more. Try again when you have them."], [/^Napiš počet\. Potřebuješ aspoň (\d+)\.$/, "Type a number. You need at least $1."], [/^Zkus to trochu rozepsat, chybí ještě (\d+) znaků\.$/, "Try to write a bit more, $1 characters to go."], [/^Tohle není odkaz na (.+)\.$/, "This isn't a $1 link."], [/^Server ti počítá (\d+) h (\d+) min\. To stačí\.$/, "The server counts $1 h $2 min. That's enough."], [/^Server ti počítá (\d+) h (\d+) min\. Potřebuješ (\d+) hodin\.$/, "The server counts $1 h $2 min. You need $3 hours."], [/^(\d+) kroky$/, "$1 steps"], [/^Stojí (\d+), máš (\d+)\. Chybí ti (\d+)\.$/, "It costs $1, you have $2. You need $3 more."], [/^Máš (\d+) z (\d+) věcí$/, "You own $1 of $2 items"], [/^(\d+) věcí a (\d+) emotů$/, "$1 items and $2 emotes"], [/^(\d+) hráč(?:i|ů)? v lobby$/, "$1 players in the lobby"], [/^(\d+) hráčů v žebříčku$/, "$1 ranked players"]];
+const UN = { "odběratelů": "subscribers", "sledujících": "followers", "sledujících kanálu": "channel followers", "členů": "members", "vlastních videí": "own videos", "odehraných hodin": "hours played" };
+const RX = [[/^od ([\d\s\u00a0]+)$/, "from $1"], [/^z (I+) na (I+)$/, "from $1 to $2"], [/^Super, to je úroveň (I+)\.$/, "Great, that's level $1."], [/^Na Moderátora ti chybí (\d+) hodin hraní\.$/, "You need $1 more hours of play for Moderator."], [/^Úroveň (I+) je od ([\d\s\u00a0]+) (.+)\. Dostaneš novou značku a (\d+) zpráv pro AdrrexAI týdně\.$/, (_, a, n, k, m) => `Level ${a} starts at ${n} ${UN[k] || k}. You get a new badge and ${m} AdrrexAI messages a week.`], [/^Od (\d+) (.+)$/, (_, n, k) => `From ${n} ${UN[k] || k}`], [/^Kolik máš (.+)\?$/, (_, k) => `How many ${UN[k] || k} do you have?`], [/^Kolik (.+)$/, (_, k) => `Number of ${UN[k] || k}`], [/^(\d+) podmínek$/, "$1 requirements"], [/^(\d+) z (\d+)$/, "$1 of $2"], [/^Chybí ti ještě (\d+)\. Zkus to znovu, až je budeš mít\.$/, "You need $1 more. Try again when you have them."], [/^Napiš počet\. Potřebuješ aspoň (\d+)\.$/, "Type a number. You need at least $1."], [/^Zkus to trochu rozepsat, chybí ještě (\d+) znaků\.$/, "Try to write a bit more, $1 characters to go."], [/^Tohle není odkaz na (.+)\.$/, "This isn't a $1 link."], [/^Server ti počítá (\d+) h (\d+) min\. To stačí\.$/, "The server counts $1 h $2 min. That's enough."], [/^Server ti počítá (\d+) h (\d+) min\. Potřebuješ (\d+) hodin\.$/, "The server counts $1 h $2 min. You need $3 hours."], [/^(\d+) kroky$/, "$1 steps"], [/^Stojí (\d+), máš (\d+)\. Chybí ti (\d+)\.$/, "It costs $1, you have $2. You need $3 more."], [/^Máš (\d+) z (\d+) věcí$/, "You own $1 of $2 items"], [/^(\d+) věcí a (\d+) emotů$/, "$1 items and $2 emotes"], [/^(\d+) hráč(?:i|ů)? v lobby$/, "$1 players in the lobby"], [/^(\d+) hráčů v žebříčku$/, "$1 ranked players"]];
 let lang = "cs";
 const tr = (s) => { const k = s.trim(), hit = EXACT.get(k); if (hit) return s.replace(k, () => hit); for (const [r, e] of RX) if (r.test(k)) return s.replace(k, k.replace(r, e)); let o = s; for (const [c, e] of EN) if (o.includes(c)) o = o.split(c).join(e); return o; };
 // co slovník nezná (popisy, žebříčky, zakoupené věci…), přeloží Google na pozadí; výsledky se pamatují v prohlížeči
