@@ -651,11 +651,30 @@ const EN = [
   ["Odehraj 2 závodní hry", "Play 2 racing games"],
   ["Odehraj 2 zábavné hry", "Play 2 fun games"],
   ["Odehraj 2 schovávací hry", "Play 2 hiding games"],
+  ["O nás", "About us"],
+  ["Jsme AdrrexStudio a SquareStar je náš český Minecraft server na Marsu. Nestojí na hotových balíčcích. Minihry, stroje do survivalu, postavy i bedny si děláme sami.", "We are AdrrexStudio and SquareStar is our Czech Minecraft server on Mars. It isn't built from ready-made packs. We make the minigames, survival machines, characters and crates ourselves."],
+  ["Hraje se zdarma a stačí ti obyčejný Minecraft Java 1.21.11. Žádné mody neinstaluješ.", "It's free to play and all you need is regular Minecraft Java 1.21.11. No mods to install."],
+  ["Začít hrát", "Start playing"],
+  ["Přidat se do týmu", "Join the team"],
+  ["Co tu najdeš", "What's here"],
+  ["PvP, BedWars, parkour a další", "PvP, BedWars, parkour and more"],
+  ["Vlastní továrna, vozidla a raketa", "Your own factory, vehicles and rocket"],
+  ["Bedny a věci za Mars Coiny", "Crates and items for Mars Coins"],
+  ["Vyzkoušej si oblečení ve 3D", "Try outfits on in 3D"],
+  ["Filmy přímo v Minecraftu", "Movies right inside Minecraft"],
+  ["Kdo je na serveru nejlepší", "Who's the best on the server"],
+  ["Kdo hraje a kde zrovna je", "Who's playing and where they are"],
+  ["Obleč svou postavu", "Dress up your character"],
+  ["Přidej si kamarády", "Add your friends"],
+  ["Vyber si, co budeš hrát", "Pick what to play"],
+  ["Továrna, vozidla a raketa", "Factory, vehicles and rocket"],
+  ["Kdo je nejlepší", "Who's the best"],
+  ["Kdo zrovna hraje", "Who's playing now"],
 ];
 EN.sort((a, b) => b[0].length - a[0].length);
 const EXACT = new Map(EN);   // celý text má přednost před skládáním po kouskách (novější překlad vyhrává)
 const UN = { "odběratelů": "subscribers", "sledujících": "followers", "sledujících kanálu": "channel followers", "členů": "members", "vlastních videí": "own videos", "odehraných hodin": "hours played" };
-const RX = [[/^od ([\d\s\u00a0]+)$/, "from $1"], [/^z (I+) na (I+)$/, "from $1 to $2"], [/^Super, to je úroveň (I+)\.$/, "Great, that's level $1."], [/^Na Moderátora ti chybí (\d+) hodin hraní\.$/, "You need $1 more hours of play for Moderator."], [/^Úroveň (I+) je od ([\d\s\u00a0]+) (.+)\. Dostaneš novou značku a (\d+) zpráv pro AdrrexAI týdně\.$/, (_, a, n, k, m) => `Level ${a} starts at ${n} ${UN[k] || k}. You get a new badge and ${m} AdrrexAI messages a week.`], [/^Od (\d+) (.+)$/, (_, n, k) => `From ${n} ${UN[k] || k}`], [/^Kolik máš (.+)\?$/, (_, k) => `How many ${UN[k] || k} do you have?`], [/^Kolik (.+)$/, (_, k) => `Number of ${UN[k] || k}`], [/^(\d+) podmínek$/, "$1 requirements"], [/^(\d+) z (\d+)$/, "$1 of $2"], [/^Chybí ti ještě (\d+)\. Zkus to znovu, až je budeš mít\.$/, "You need $1 more. Try again when you have them."], [/^Napiš počet\. Potřebuješ aspoň (\d+)\.$/, "Type a number. You need at least $1."], [/^Zkus to trochu rozepsat, chybí ještě (\d+) znaků\.$/, "Try to write a bit more, $1 characters to go."], [/^Tohle není odkaz na (.+)\.$/, "This isn't a $1 link."], [/^Server ti počítá (\d+) h (\d+) min\. To stačí\.$/, "The server counts $1 h $2 min. That's enough."], [/^Server ti počítá (\d+) h (\d+) min\. Potřebuješ (\d+) hodin\.$/, "The server counts $1 h $2 min. You need $3 hours."], [/^(\d+) kroky$/, "$1 steps"], [/^Stojí (\d+), máš (\d+)\. Chybí ti (\d+)\.$/, "It costs $1, you have $2. You need $3 more."], [/^Máš (\d+) z (\d+) věcí$/, "You own $1 of $2 items"], [/^(\d+) věcí a (\d+) emotů$/, "$1 items and $2 emotes"], [/^(\d+) hráč(?:i|ů)? v lobby$/, "$1 players in the lobby"], [/^(\d+) hráčů v žebříčku$/, "$1 ranked players"]];
+const RX = [[/^Jsi na (\d+)\. místě$/, "You are #$1"], [/^Právě hrají: (\d+)$/, "Playing now: $1"], [/^(\d+) žádost[ií]?$/, "$1 requests"], [/^od ([\d\s\u00a0]+)$/, "from $1"], [/^z (I+) na (I+)$/, "from $1 to $2"], [/^Super, to je úroveň (I+)\.$/, "Great, that's level $1."], [/^Na Moderátora ti chybí (\d+) hodin hraní\.$/, "You need $1 more hours of play for Moderator."], [/^Úroveň (I+) je od ([\d\s\u00a0]+) (.+)\. Dostaneš novou značku a (\d+) zpráv pro AdrrexAI týdně\.$/, (_, a, n, k, m) => `Level ${a} starts at ${n} ${UN[k] || k}. You get a new badge and ${m} AdrrexAI messages a week.`], [/^Od (\d+) (.+)$/, (_, n, k) => `From ${n} ${UN[k] || k}`], [/^Kolik máš (.+)\?$/, (_, k) => `How many ${UN[k] || k} do you have?`], [/^Kolik (.+)$/, (_, k) => `Number of ${UN[k] || k}`], [/^(\d+) podmínek$/, "$1 requirements"], [/^(\d+) z (\d+)$/, "$1 of $2"], [/^Chybí ti ještě (\d+)\. Zkus to znovu, až je budeš mít\.$/, "You need $1 more. Try again when you have them."], [/^Napiš počet\. Potřebuješ aspoň (\d+)\.$/, "Type a number. You need at least $1."], [/^Zkus to trochu rozepsat, chybí ještě (\d+) znaků\.$/, "Try to write a bit more, $1 characters to go."], [/^Tohle není odkaz na (.+)\.$/, "This isn't a $1 link."], [/^Server ti počítá (\d+) h (\d+) min\. To stačí\.$/, "The server counts $1 h $2 min. That's enough."], [/^Server ti počítá (\d+) h (\d+) min\. Potřebuješ (\d+) hodin\.$/, "The server counts $1 h $2 min. You need $3 hours."], [/^(\d+) kroky$/, "$1 steps"], [/^Stojí (\d+), máš (\d+)\. Chybí ti (\d+)\.$/, "It costs $1, you have $2. You need $3 more."], [/^Máš (\d+) z (\d+) věcí$/, "You own $1 of $2 items"], [/^(\d+) věcí a (\d+) emotů$/, "$1 items and $2 emotes"], [/^(\d+) hráč(?:i|ů)? v lobby$/, "$1 players in the lobby"], [/^(\d+) hráčů v žebříčku$/, "$1 ranked players"]];
 let lang = "cs";
 const tr = (s) => { const k = s.trim(), hit = EXACT.get(k); if (hit) return s.replace(k, () => hit); for (const [r, e] of RX) if (r.test(k)) return s.replace(k, k.replace(r, e)); let o = s; for (const [c, e] of EN) if (o.includes(c)) o = o.split(c).join(e); return o; };
 // co slovník nezná (popisy, žebříčky, zakoupené věci…), přeloží Google na pozadí; výsledky se pamatují v prohlížeči

@@ -47,5 +47,5 @@ export function startFilm() {
 export function flyTo(pos, href) {
   if (calm || film.zoom) { location.hash = href; return; } film.zoom = { pos, t0: performance.now() / 1000 }; document.body.classList.add("zoom");
   const iv = setInterval(() => { const k = clamp((performance.now() / 1000 - film.zoom.t0 - .42) / .36); document.body.style.setProperty("--dive", k.toFixed(2)); }, 16);
-  setTimeout(() => { clearInterval(iv); film.zoom = null; document.body.classList.remove("zoom"); location.hash = href; setTimeout(() => document.body.style.setProperty("--dive", 0), 60); }, 800);
+  setTimeout(() => { clearInterval(iv); film.zoom = null; document.body.classList.remove("zoom"); if (location.hash === href) document.querySelector(href)?.scrollIntoView({ behavior: "instant" }); location.hash = href; setTimeout(() => document.body.style.setProperty("--dive", 0), 60); }, 800);
 }
