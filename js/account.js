@@ -16,7 +16,7 @@ const RANKS = [
 ];
 export const coin = (n) => `${Number(n).toLocaleString("cs-CZ")}<i class="coin" title="Mars Coin"></i>`;
 
-export const S = { user: null, coins: 0, on: true, link: false, demo: false, owned: new Set(), wearing: {}, friends: [], requests: [] };
+export const S = { user: null, me: null, coins: 0, on: true, link: false, demo: false, owned: new Set(), wearing: {}, friends: [], requests: [] };
 let CFG = {}, token = null, nick = "";
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* bez úložiště */ } return null; };
 const NICK = /^[A-Za-z0-9_]{3,16}$/;
@@ -32,7 +32,7 @@ async function call(path, body) {
 }
 /** volání pluginu za přihlášeného hráče (další části webu, třeba nábor) */
 export const request = (path, body) => body ? call(path, { token, ...body }) : call(path + "?token=" + encodeURIComponent(token));
-function take(j) { S.user = j.name; S.coins = j.coins ?? 0; S.on = j.online; S.friends = j.friends || []; S.requests = j.requests || []; if (j.owned) S.owned = new Set(j.owned); if (j.wearing) S.wearing = j.wearing; all(); }
+function take(j) { S.user = j.name; S.me = j.me || S.me; S.coins = j.coins ?? 0; S.on = j.online; S.friends = j.friends || []; S.requests = j.requests || []; if (j.owned) S.owned = new Set(j.owned); if (j.wearing) S.wearing = j.wearing; all(); }
 /** pošle akci na server; vrátí true, když vyšla (chybu ukáže sama) */
 export async function act(op, id, it) {
   const pay = op === "key" || op === "buy";
@@ -43,7 +43,8 @@ export async function act(op, id, it) {
   try { take(await call("/api/account", { token, op, id })); return true; } catch (e) { if (e.status === 401) return false; if (pay) showError("platba", { msg: e.message, unsure: !e.status }); else toast(e.message); return false; }
 }
 function demoAct(op, id, it) {
-  if (op === "key") S.coins -= it.price;
+  if (op === "daily") { S.coins += 115; S.me = { ...S.me, dailyReady: false, streak: S.me.streak + 1 }; }
+  else if (op === "key") S.coins -= it.price;
   else if (op === "buy") { S.coins -= it.price; S.owned.add(id); S.wearing[id.split(":")[0]] = id; }
   else if (op === "friend-add") S.requests.includes(id) || S.friends.push({ name: id, on: false, play: "", wait: true });
   else if (op === "friend-accept") { S.requests = S.requests.filter((x) => x !== id); S.friends.push({ name: id, on: true, play: "Lobby" }); }
@@ -67,7 +68,7 @@ function renderAcc() {
   const b = $("accBtn"), c = $("coins");
   if (S.user) { b.innerHTML = `<img class="av head" src="${pixelHead(S.user)}" alt=""><span>${esc(S.user)}</span>`; b.setAttribute("aria-label", S.user); c.hidden = false; c.innerHTML = coin(S.coins); }
   else { b.textContent = "Přihlásit"; b.removeAttribute("aria-label"); c.hidden = true; }
-  $("shopBal").hidden = !S.user; $("balance").innerHTML = coin(S.coins);
+  $("navPanel").hidden = !S.user; $("shopBal").hidden = !S.user; $("balance").innerHTML = coin(S.coins);
   $("frLocked").hidden = !!S.user; $("frBox").hidden = !S.user;
 }
 
@@ -85,18 +86,18 @@ function renderFriends() {
 export const onAccount = [];
 export const all = () => { note(); renderAcc(); renderFriends(); onAccount.forEach((f) => f()); };
 
-/* samostatné stránky: #obchod, #kosmetika a #pratele */
-const PAGES = ["obchod", "pratele", "kosmetika", "navody", "prihlaska"];
+/* záložky: každá adresa (#minihry, #obchod…) = jedna stránka; některé části patří k sobě */
+const WITH = { let: "survival", funkce: "minihry" }, NAMES = { strojovna: "Strojovna", prihlaska: "Přihláška" };
+let ran = false;
 function route() {
-  const p = location.hash.slice(1);
-  if (p && !document.getElementById(p)) { showError(p.startsWith("chyba-") ? p.slice(6) : "404"); if (document.body.dataset.page) return; }
-  const page = PAGES.includes(p) ? p : "home";
-  if (document.body.dataset.page === page && page === "home") return;
-  const was = document.body.dataset.page; document.body.dataset.page = page;
-  document.querySelectorAll("#nlinks a").forEach((a) => a.classList.toggle("act", a.getAttribute("href") === "#" + page));
-  if (page !== "home") { document.querySelectorAll(".page").forEach((s) => s.classList.toggle("show", s.id === page)); scrollTo({ top: 0, behavior: "instant" }); }
-  else if (!was && p) { for (const ms of [60, 700]) setTimeout(() => { if (scrollY < 40) document.getElementById(p)?.scrollIntoView({ behavior: "instant" }); }, ms); }   // odkaz rovnou na část hlavní stránky
-  else if (was && was !== "home") { const t = p && document.getElementById(p); if (t) requestAnimationFrame(() => t.scrollIntoView({ behavior: "instant" })); else scrollTo({ top: 0, behavior: "instant" }); }
+  let p = decodeURIComponent(location.hash.slice(1)); const b = document.body, first = !ran; ran = true;
+  if (!p && first && S.user) { history.replaceState(null, "", "#panel"); p = "panel"; }        // přihlášený začíná na svém panelu
+  let el = p && p !== "top" ? document.getElementById(p) : null;
+  if (p && p !== "top" && !el) { showError(p.startsWith("chyba-") ? p.slice(6) : "404"); if (b.dataset.page) return; }
+  const sec = el?.closest(".panel,.engine"), page = sec ? WITH[sec.id] || sec.id : "home"; b.dataset.page = page;
+  document.querySelectorAll(".panel,.engine").forEach((s) => s.classList.toggle("show", (WITH[s.id] || s.id) === page));
+  let name = NAMES[page] || ""; document.querySelectorAll("#nlinks a").forEach((a) => { const on = a.getAttribute("href") === "#" + (page === "home" ? "top" : page); a.classList.toggle("act", on); if (on) { a.setAttribute("aria-current", "page"); name = a.textContent; } else a.removeAttribute("aria-current"); }); $("here").textContent = page === "home" ? "" : name;
+  scrollTo({ top: 0, behavior: "instant" }); if (el && el !== sec || el && WITH[sec?.id]) setTimeout(() => el.scrollIntoView({ behavior: "instant", block: "start" }), 60);
 }
 
 export function startAccount(cfg) {
@@ -109,9 +110,9 @@ export function startAccount(cfg) {
     e.preventDefault(); const n = $("lgN"), c = $("lgC"), code = c.value.trim(); nick = n.value.trim();
     n.classList.toggle("bad", !NICK.test(nick)); c.classList.toggle("bad", !/^\d{6}$/.test(code)); if (!NICK.test(nick) || !/^\d{6}$/.test(code)) return;
     try {
-      if (S.demo) take({ name: nick, coins: 2500, online: true, friends: S.friends, requests: S.requests });
+      if (S.demo) take({ name: nick, coins: 2500, online: true, me: { rank: "VIP", rankColor: "#55ff55", rankTier: 1, level: 14, xp: 430, xpNeed: 750, minutes: 1840, wins: 37, kills: 212, gamesPlayed: 146, place: 6, playing: "Lobby", dailyReady: true, streak: 4, ach: 6, achAll: 13, quests: [{ name: "Odehraj 3 hry", need: 3, have: 2 }, { name: "Vyhraj 1 hru", need: 1, have: 1, done: true }, { name: "Vyřaď 5 hráčů", need: 5, have: 1 }] }, friends: S.friends, requests: S.requests });
       else { const j = await call("/api/login", { name: nick, code }); token = j.token; store("ss_web_token", token); store("ss_web_name", j.name); S.user = j.name; await refresh(); }
-      c.value = ""; close(); toast("Vítej, " + S.user + "!");
+      c.value = ""; close(); toast("Vítej, " + S.user + "!"); location.hash = "#panel";
     } catch (er) { c.classList.add("bad"); close(); showError("prihlaseni", { msg: er.status && er.status !== 401 ? er.message : null, net: !er.status }); }
   });
   $("addFr").addEventListener("submit", async (e) => {
@@ -120,10 +121,11 @@ export function startAccount(cfg) {
   });
   document.addEventListener("click", async (e) => {
     const el = e.target.closest("[data-action]"); if (!el) return; const a = el.dataset.action, id = el.dataset.id;
-    if (a === "account") { if (S.user) { S.user = null; token = null; store("ss_web_token", null); S.owned = new Set(); S.wearing = {}; all(); toast("Odhlášeno"); } else open(); }
+    if (a === "account") { if (S.user) location.hash = "#panel"; else open(); }
     else if (a === "close-login") close();
     else if (a.startsWith("friend-")) act(a, id);
   });
+  document.addEventListener("ss-logout", () => { S.user = S.me = null; token = null; store("ss_web_token", null); S.owned = new Set(); S.wearing = {}; all(); toast("Odhlášeno"); location.hash = "#top"; });
   $("login").addEventListener("click", (e) => { if (e.target === $("login")) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 }

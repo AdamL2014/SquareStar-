@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/nabor.css">
 <link rel="stylesheet" href="css/kino.css">
 <link rel="stylesheet" href="css/film.css">
+<link rel="stylesheet" href="css/tabs.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,15 +49,16 @@
 
 <nav id="nav" class="lg">
  <a class="nlogo" href="#top" aria-label="SquareStar, nahoru"><img src="img/squarestar-logo.png" alt="SquareStar" width="720" height="117"></a>
- <div class="nlinks" id="nlinks"><a href="#online">Online</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#navody">Návody</a><a href="#pratele">Přátelé</a><a href="#zebricky">Žebříčky</a><a href="#survival">Survival</a><a href="#minihry">Minihry</a><a href="#kino">Kino</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
+ <div class="nlinks" id="nlinks"><a href="#top">Úvod</a><a href="#panel" id="navPanel" hidden>Můj panel</a><a href="#minihry">Minihry</a><a href="#survival">Survival</a><a href="#online">Online</a><a href="#zebricky">Žebříčky</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#pratele">Přátelé</a><a href="#kino">Kino</a><a href="#navody">Návody</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
+ <span class="here" id="here" aria-live="polite"></span>
  <div class="nright"><span class="coins" id="coins" hidden></span><button class="acc" id="accBtn" data-action="account">Přihlásit</button><span class="pill"><span class="dot" id="dot"></span><span id="livetxt">Načítám…</span></span><button class="burger" data-action="menu" aria-label="Menu"><i></i><i></i><i></i></button></div>
 </nav>
 
 <i class="bar t" aria-hidden="true"></i><i class="bar b" aria-hidden="true"></i><button type="button" class="skip">Přeskočit</button>
-<div class="lamp" id="lamp" aria-hidden="true"></div><div class="depth" id="depth" aria-hidden="true"><b>0 m</b><span>pod povrchem</span></div>
+<div class="lamp" id="lamp" aria-hidden="true"></div><div class="depth" id="depth" aria-hidden="true"><b>0 km</b><span>nad zemí</span></div>
 <div class="herowrap" id="herowrap">
 <header class="hero" id="top">
- <div class="sky" aria-hidden="true"><i class="sun"></i><i class="earth"></i></div>
+ <canvas id="sky" aria-hidden="true"></canvas>
  <canvas id="hero3d" aria-label="Postavy z lobby SquareStaru na povrchu Marsu"></canvas>
  <div class="herotip" id="heroTip"></div>
  <div class="hcopy">
@@ -114,7 +116,7 @@
    <div class="lstop"><h2>Postav si raketu</h2><p>V survivalu ji složíš z vlastních dílů. Potom už jen natankovat a letět.</p></div>
    <div class="lstop"><h3>Měsíc</h3><p>Není tu vzduch. Vezmi si kyslíkovou helmu, jinak se udusíš.</p></div>
    <div class="lstop"><h3>Vesmírná stanice</h3><p>Uvnitř se dá dýchat i bez helmy.</p></div>
-   <div class="lstop"><h3>Venuše</h3><p>Těží se tu uran. Helmu nech na hlavě.</p></div>
+   <div class="lstop"><h3>Mars</h3><p>Tady má SquareStar lobby a odsud se jde do všech miniher.</p></div>
   </div>
  </section>
 
@@ -181,6 +183,11 @@
    <li class="st"><b>3</b><h3>Potvrď „Ano"</h3><p>Server nabídne svůj vzhled. Klikni Ano a uvidíš 3D modely a vlastní menu.</p></li>
    <li class="st"><b>4</b><h3>Hraj!</h3><p>Kompas v lobby otevře minihry. Nezapomeň na /odmena.</p></li>
   </ol>
+ </section>
+
+ <section id="panel" class="panel page">
+  <div class="pgate" id="pGate"><img src="img/npc-rocket.webp" alt=""><div><h2>Tvůj panel</h2><p>Po přihlášení tu uvidíš svou postavu, level, Mars Coiny, denní odměnu, úkoly a kamarády.</p><button class="gbtn" data-action="account">Přihlásit se</button></div></div>
+  <div id="pBox" hidden></div>
  </section>
 
  <section id="obchod" class="panel page">

@@ -4,7 +4,9 @@ import { calm } from "./voxel.js";
 
 export const film = { on: false, t0: 0, done: false, p: 0 };
 const LEN = 6.2, CUT = [2.1, 4.1], LAND = 4.75;
-export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) ** 3;
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const ease = (k) => k * k * (3 - 2 * k);
+const out = (k) => 1 - (1 - k) ** 3;
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 /** kamera úvodu v čase (s): [oko, cíl, zorné pole, otřes] nebo null, když film neběží */
@@ -22,7 +24,7 @@ function play() {
 }
 
 export function startFilm() {
-  const b = document.body, wrap = $("herowrap"), seen = (() => { try { return sessionStorage.getItem("ss_film"); } catch { return 1; } })();
+  const b = document.body, seen = (() => { try { return sessionStorage.getItem("ss_film"); } catch { return 1; } })();
   if (calm || seen || location.hash.length > 1 || scrollY > 40) b.classList.add("landed");
   else {
     b.classList.add("waitfilm");
@@ -32,19 +34,18 @@ export function startFilm() {
     for (const e of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(e, (x) => { if (film.on && !(e === "keydown" && x.key === "Tab")) stop(); }, { passive: true });
   }
   if (calm) return;
-  /* průběh ponoru: 0 = povrch, 1 = pod zemí */
-  const lamp = $("lamp"), gauge = $("depth"), num = gauge.querySelector("b"), unit = gauge.querySelector("span"), let_ = $("let"); let x = innerWidth * .6, y = innerHeight * .4, tx = x, ty = y, mouse = false, shown = "";
+  const lamp = $("lamp"), gauge = $("depth"), num = gauge.querySelector("b"), let_ = $("let"); let x = innerWidth * .6, y = innerHeight * .4, tx = x, ty = y, mouse = false, shown = ""; const DARK = new Set(["online", "minihry", "survival", "kino", "zebricky", "nabor", "pripojit"]);
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { mouse = true; tx = e.clientX; ty = e.clientY; } }, { passive: true });
   (function f(n) {
-    requestAnimationFrame(f); if (document.hidden) return;
-    const vh = innerHeight, r = wrap.offsetHeight - vh; film.p = r > 0 ? clamp(scrollY / r) : 0;
-    b.style.setProperty("--dive", clamp((film.p - .55) / .4).toFixed(3)); b.style.setProperty("--ui", clamp(1 - film.p * 3.2).toFixed(3));
-    const under = b.dataset.page === "home" && scrollY > wrap.offsetHeight - vh * .75; lamp.classList.toggle("on", under); gauge.classList.toggle("on", under);
-    if (!under) { b.classList.remove("bars"); return; }
-    if (!mouse) { tx = innerWidth * (.5 + Math.sin(n / 2600) * .22); ty = vh * (.46 + Math.sin(n / 1900) * .1); }
-    x += (tx - x) * .13; y += (ty - y) * .13; lamp.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-    const L = let_.getBoundingClientRect(), fly = L.top < vh * .4 && L.bottom > vh * .6, k = clamp(-L.top / Math.max(1, L.height - vh)), alt = Math.round(Math.max(0, k - .3) ** 2 * 2400);
-    const s = fly ? alt + " km" : Math.max(0, Math.round((scrollY - wrap.offsetHeight + vh) / 12)) + " m"; if (s !== shown) { shown = s; num.textContent = s; unit.textContent = fly ? "nad zemí" : "pod povrchem"; gauge.classList.toggle("up", fly); }
-    b.classList.toggle("bars", fly);
+    requestAnimationFrame(f); if (document.hidden) return; const vh = innerHeight, dark = DARK.has(b.dataset.page); lamp.classList.toggle("on", dark);
+    if (dark) { if (!mouse) { tx = innerWidth * (.5 + Math.sin(n / 2600) * .22); ty = vh * (.46 + Math.sin(n / 1900) * .1); } x += (tx - x) * .13; y += (ty - y) * .13; lamp.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
+    const L = let_.getBoundingClientRect(), fly = b.dataset.page === "survival" && L.height > 0 && L.top < vh * .4 && L.bottom > vh * .6; b.classList.toggle("bars", fly); gauge.classList.toggle("on", fly); if (!fly) return;
+    const k = clamp(-L.top / Math.max(1, L.height - vh)), alt = k > .8 ? Math.round(Math.max(0, 1 - (k - .8) / .16) * 900) : Math.round(Math.max(0, k - .3) ** 2 * 2400), s = alt + " km"; if (s !== shown) { shown = s; num.textContent = s; gauge.querySelector("span").textContent = k > .8 ? "nad Marsem" : "nad zemí"; }
   })(0);
+}
+/** klik na postavu: kamera k ní přiletí, zatmí se a otevře se její stránka */
+export function flyTo(pos, href) {
+  if (calm || film.zoom) { location.hash = href; return; } film.zoom = { pos, t0: performance.now() / 1000 }; document.body.classList.add("zoom");
+  const iv = setInterval(() => { const k = clamp((performance.now() / 1000 - film.zoom.t0 - .42) / .36); document.body.style.setProperty("--dive", k.toFixed(2)); }, 16);
+  setTimeout(() => { clearInterval(iv); film.zoom = null; document.body.classList.remove("zoom"); location.hash = href; setTimeout(() => document.body.style.setProperty("--dive", 0), 60); }, 800);
 }

@@ -48,9 +48,6 @@ export function renderCategories() {
 
 export function startReveal() {
   addEventListener("scroll", () => $("nav").classList.toggle("sc", scrollY > 20), { passive: true });
-  const secs = [...document.querySelectorAll("main section[id]")], links = [...document.querySelectorAll("#nlinks a")];
-  const so = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && document.body.dataset.page === "home") links.forEach((a) => a.classList.toggle("act", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
-  secs.forEach((s) => so.observe(s));
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .1 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;

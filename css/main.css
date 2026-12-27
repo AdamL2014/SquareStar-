@@ -321,7 +321,7 @@ body{font-family:var(--body);font-size:16px;-webkit-font-smoothing:antialiased}
 
 /* ===== samostatné stránky ===== */
 .page{display:none}
-body:not([data-page=home]) .hero,body:not([data-page=home]) main > :not(.page.show){display:none}
+body:not([data-page=home]) .hero,body:not([data-page=home]) main > :not(.show){display:none}
 body:not([data-page=home]) .page.show{display:block;margin-top:34px;animation:pageIn .5s cubic-bezier(.2,.9,.3,1)}
 @keyframes pageIn{from{opacity:0;transform:translateY(24px)}}
 .back{display:inline-flex;align-items:center;gap:6px;font:15px var(--px);color:var(--muted);margin-bottom:16px;padding:8px 0;transition:color .15s,transform .15s}
