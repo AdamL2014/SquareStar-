@@ -21,12 +21,12 @@ public final class NpcModels {
 
     /** výška modelu (kvůli cedulce) */
     private static final Map<String, Float> HEIGHT = Map.ofEntries(Map.entry("pvp", 35f), Map.entry("battle", 33f), Map.entry("hide", 29f), Map.entry("race", 34f), Map.entry("fun", 40f),
-            Map.entry("survival", 34f), Map.entry("redstone", 39f), Map.entry("vidrift", 33f), Map.entry("ai", 40f), Map.entry("rocket", 36f), Map.entry("knight", 37f), Map.entry("arcade", 34f));
+            Map.entry("survival", 34f), Map.entry("redstone", 39f), Map.entry("vidrift", 33f), Map.entry("ai", 40f), Map.entry("rocket", 36f), Map.entry("knight", 37f), Map.entry("arcade", 34f), Map.entry("beggar", 36f));
 
     private static final class Rig {
         final Mannequin npc; final String id; final float baseYaw; final int seed;
         final Map<String, ItemDisplay> parts = new LinkedHashMap<>(); final Map<String, NpcPoses.Part> sent = new HashMap<>();
-        final ItemStack[] look = new ItemStack[5]; Mannequin bedrock;
+        final ItemStack[] look = new ItemStack[5]; Mannequin bedrock; ArmorStand seat;
         float yaw, headYaw, headPitch; int greet = -1000, away = 100; boolean labelled, placed;
         Rig(Mannequin n, String i) { npc = n; id = i; baseYaw = yaw = n.getLocation().getYaw(); seed = n.getEntityId() * 37; }
     }
@@ -48,7 +48,7 @@ public final class NpcModels {
         for (var it = rigs.values().iterator(); it.hasNext(); ) { Rig r = it.next();
             if (r.npc.isValid()) { label(r); bedrock(r); continue; }
             for (ItemDisplay d : r.parts.values()) d.remove();
-            if (r.bedrock != null) r.bedrock.remove();
+            if (r.bedrock != null) r.bedrock.remove(); if (r.seat != null) r.seat.remove();
             it.remove(); }
     }
     private void attach(Mannequin m, String id) {
@@ -83,10 +83,15 @@ public final class NpcModels {
                 m.setProfile(r.npc.getProfile()); var q = m.getEquipment(); q.setHelmet(r.look[0]); q.setChestplate(r.look[1]); q.setLeggings(r.look[2]); q.setBoots(r.look[3]); q.setItemInMainHand(r.look[4]);
                 for (String t : r.npc.getScoreboardTags()) if (!t.startsWith("ss_model:")) m.addScoreboardTag(t);
                 m.addScoreboardTag(TAG); });
+            if (r.id.equals("beggar") && r.seat == null) {                               // na Bedrocku sedí aspoň obyčejná postava
+                r.seat = pl.mars.spawn(r.npc.getLocation().subtract(0, 0.05, 0), ArmorStand.class, a -> { a.setPersistent(false); a.addScoreboardTag(TAG); a.setInvisible(true); a.setMarker(true); a.setGravity(false); a.setSilent(true); });
+                r.seat.addPassenger(r.bedrock); }
             p.showEntity(pl, r.bedrock); }
     }
 
     // ---------------- animace ----------------
+    /** postava hned zamává (třeba jako poděkování) */
+    public void greet(Entity npc) { Rig r = rigs.get(npc.getUniqueId()); if (r != null) r.greet = Bukkit.getCurrentTick(); }
     private void tick() {
         if (pl.mars.getPlayers().isEmpty()) return;
         int t = Bukkit.getCurrentTick();
@@ -108,7 +113,7 @@ public final class NpcModels {
             wantY = wrap((float) Math.atan2(-dx, dz) - (float) Math.toRadians(r.baseYaw)); wantP = (float) Math.max(-0.45, Math.min(0.45, Math.atan2(dy, Math.hypot(dx, dz)))); }
         else wantY = (float) (Math.sin(t * 0.017) * 0.45 + Math.sin(t * 0.0071) * 0.2);   // nikdo u něj není -> rozhlíží se
         // tělo se natočí jen trochu, zbytek dotočí hlava
-        float by = Math.max(-0.7f, Math.min(0.7f, wantY * 0.45f)); r.yaw += (by - r.yaw) * 0.12f;
+        float by = Math.max(-0.7f, Math.min(0.7f, wantY * 0.45f)); r.yaw += (by - r.yaw) * 0.12f; if (r.id.equals("beggar")) r.yaw = 0;   // sedí na bedně -> otáčí jen hlavou
         float hy = Math.max(-1.0f, Math.min(1.0f, wantY - r.yaw)); r.headYaw += (hy - r.headYaw) * 0.25f; r.headPitch += (wantP - r.headPitch) * 0.25f;
         float g = (tick - r.greet) / 60f; if (g < 0 || g > 1) g = -1;                        // 0..1 průběh pozdravu
         Map<String, NpcPoses.Part> parts = NpcPoses.solve(r.id, NpcPoses.animate(r.id, t, g), r.headYaw, r.headPitch);

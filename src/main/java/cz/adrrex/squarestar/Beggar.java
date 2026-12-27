@@ -8,22 +8,17 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.*;
 
-/** Vesmírný bezdomovec v lobby: žebrá o mince. Za 5 mincí dá hráči holuba na hlavu; druhý holub mu sedí na rameni. */
+/** Vesmírný bezdomovec v lobby: sedí u sudu s ohněm a žebrá o mince. Za 5 mincí dá hráči holuba na hlavu; vlastní holub mu poletuje kolem. */
 public final class Beggar implements Listener {
     private static final String TAG = "ss_beggar";
     private static final double X = -12.5, Z = -7.5;
     private final SquareStar pl;
     private Mannequin npc;
-    private ItemDisplay pigeon;
-    private ArmorStand seat;
-    private static final double SIT_DY = -0.05;   // posadí hráče „zadkem“ na podlahu
+    private Location fire;
+    private static final double U16 = 0.94 / 16;   // jednotka 3D modelu v blocích (jako NpcModels)
     private final Map<UUID, Long> asked = new HashMap<>();
     private final Random rnd = new Random();
     private int tick;
@@ -44,67 +39,33 @@ public final class Beggar implements Listener {
     private void spawn() {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(TAG)) e.remove();
         double fy = Lobby.Y + 1;                                           // povrch podlahy
-        Location l = new Location(pl.mars, X, fy + SIT_DY, Z);
+        Location l = new Location(pl.mars, X, fy, Z);
         l.setDirection(new org.bukkit.util.Vector(-X, 0, -Z));
-        seat = pl.mars.spawn(l, ArmorStand.class, a -> {
-            a.setPersistent(false); a.addScoreboardTag(TAG); a.setInvisible(true); a.setMarker(true); a.setGravity(false); a.setSilent(true);
-        });
         npc = pl.mars.spawn(l, Mannequin.class, m -> {
             LobbyFx.npc(m, "&6&lVesmírný bezdomovec", "&eKlikni = dej mu 5 mincí", "beggar");
             m.addScoreboardTag(TAG);
+            m.addScoreboardTag("ss_model:beggar");                         // 3D postava s táborem a holubem (NpcModels)
             var eq = m.getEquipment();
             eq.setHelmet(null); eq.setChestplate(null); eq.setLeggings(null); eq.setBoots(null);
             m.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile()
                     .skinPatch(sp -> sp.body(net.kyori.adventure.key.Key.key("squarestar", "entity/bezdomovec"))).build());
         });
-        seat.addPassenger(npc);                                            // sedí (jízdní póza)
-        npc.setRotation(l.getYaw(), 0);
-        if (System.getProperty("ssdebug") != null) Bukkit.getScheduler().runTaskLater(pl, () -> pl.getLogger().info("BEGGAR seat y=" + seat.getLocation().getY() + " npc y=" + npc.getLocation().getY()), 20);
-        double yaw = Math.toRadians(l.getYaw());
-        // kalíšek s drobnými před ním
-        Location cup = new Location(pl.mars, X, fy, Z).add(-Math.sin(yaw) * 0.85, 0.02, Math.cos(yaw) * 0.85);
-        pl.mars.spawn(cup, ItemDisplay.class, d -> {
-            d.setPersistent(false); d.addScoreboardTag(TAG);
-            d.setItemStack(new ItemStack(Material.BOWL));
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            d.setTransformation(new Transformation(new Vector3f(0, 0.16f, 0), new Quaternionf().rotateX((float) Math.toRadians(-90)), new Vector3f(0.45f, 0.45f, 0.45f), new Quaternionf()));
-        });
-        for (int i = 0; i < 4; i++) {
-            final int k = i;
-            pl.mars.spawn(cup.clone().add((k % 2 - .5) * 0.1, 0.1 + k * 0.012, (k / 2 - .5) * 0.1), ItemDisplay.class, d -> {
-                d.setPersistent(false); d.addScoreboardTag(TAG);
-                d.setItemStack(new ItemStack(Material.GOLD_NUGGET));
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                d.setBrightness(new Display.Brightness(15, 15));
-                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateX((float) Math.toRadians(-90)).rotateZ(k * 1.3f), new Vector3f(0.18f, 0.18f, 0.18f), new Quaternionf()));
-            });
-        }
-        // holub na rameni (pravé rameno)
-        Location pgl = new Location(pl.mars, X, fy + 0.8, Z).add(Math.cos(yaw) * 0.32 * -1, 0, Math.sin(yaw) * 0.32 * -1);
-        pigeon = pl.mars.spawn(pgl, ItemDisplay.class, d -> {
-            d.setPersistent(false); d.addScoreboardTag(TAG);
-            d.setItemStack(Cosmetics.model(Material.PAPER, "pet_pigeon", "Holub"));
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            d.setBrightness(new Display.Brightness(14, 14));
-            d.setInterpolationDuration(10); d.setInterpolationDelay(0);
-            d.setRotation(l.getYaw(), 0);
-            d.setTransformation(tr(0, 0, 0));
-        });
-    }
-
-    private Transformation tr(float bob, float tilt, float peck) {
-        return new Transformation(new Vector3f(0, 0.18f + bob, 0), new Quaternionf().rotateZ(tilt).rotateX(peck), new Vector3f(0.42f, 0.42f, 0.42f), new Quaternionf());
+        // oheň v sudu po jeho pravé ruce (sud je součást 3D modelu)
+        double yaw = Math.toRadians(l.getYaw()), side = 10.8 * U16, front = 4.8 * U16;
+        fire = new Location(pl.mars, X - Math.cos(yaw) * side - Math.sin(yaw) * front, fy + 11.5 * U16, Z - Math.sin(yaw) * side + Math.cos(yaw) * front);
     }
 
     private void loop() {
         tick++;
         if (npc == null || !npc.isValid()) { if (tick % 40 == 0) spawn(); return; }
-        // holub se houpe a občas klove
-        if (pigeon != null && pigeon.isValid() && tick % 2 == 0) {
-            int ph = (tick / 2) % 12;
-            float peck = ph == 5 || ph == 6 ? 0.55f : 0f;
-            pigeon.setInterpolationDelay(0); pigeon.setInterpolationDuration(2);
-            pigeon.setTransformation(tr((float) Math.sin(tick * 0.2) * 0.01f, (float) Math.sin(tick * 0.09) * 0.08f, peck));
+        // praská oheň, občas zavrká holub
+        if (tick % 2 == 0 && fire != null) {
+            boolean near = false; for (Player p : pl.mars.getPlayers()) if (p.getLocation().distanceSquared(fire) < 20 * 20) { near = true; break; }
+            if (near) {
+                pl.mars.spawnParticle(Particle.SMALL_FLAME, fire, 1, .07, .03, .07, .004);
+                if (tick % 8 == 0) pl.mars.spawnParticle(Particle.SMOKE, fire.clone().add(0, .12, 0), 1, .05, .02, .05, .01);
+                if (tick % 24 == 0) pl.mars.playSound(fire, Sound.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.AMBIENT, .35f, 1.1f);
+            }
         }
         // žebrá na hráče v okolí
         if (tick % 60 == 0) {
@@ -132,6 +93,7 @@ public final class Beggar implements Listener {
         }
         if (!pl.coins.pay(p, 5)) { U.msg(p, "&6Bezdomovec: &eNemáš ani 5 mincí? Tak se vrať, až něco vyhraješ..."); return; }
         pl.cosmetics.giveBeggarPet(p);
+        if (pl.npcModels != null) pl.npcModels.greet(npc);
         U.msg(p, "&6Bezdomovec: &eDíky, kámo! Tady máš mýho holuba. &aPet: Holub &7je na tvé hlavě!");
         U.title(p, "&e&l🕊 Holub!", "&7Nový pet na hlavě");
         p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2.2, 0), 8, .3, .2, .3, 0);

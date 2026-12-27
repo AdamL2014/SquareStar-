@@ -32,6 +32,7 @@ final class NpcPoses {
             case "vidrift" -> std(new Vector3f(6.6f, 8, -10.1f), new Vector3f(-7, 9.2f, -6.6f));
             case "rocket" -> std(new Vector3f(7.4f, 8.4f, -6.4f), null);
             case "knight" -> std(new Vector3f(0, 17, -9), null);
+            case "beggar" -> std(new Vector3f(7, 9.6f, -1.4f), new Vector3f());   // plechovka, holub
             default -> std(new Vector3f(7, 9.6f, 0), null);
         };
     }
@@ -44,6 +45,7 @@ final class NpcPoses {
         if (id.equals("hide")) l.removeAll(List.of("shinr", "shinl"));
         if (id.equals("fun")) l.remove("body");                  // TNT je celé hlava
         if (Set.of("race", "fun", "ai").contains(id)) l.add("ex");
+        if (id.equals("beggar")) { l.remove("ring"); l.add("lids"); }       // sedí ve vlastním táboře, umí zavřít oči
         Bones b = bones(id); if (b.itr != null) l.add("itr"); if (b.itl != null) l.add("itl");
         return l;
     }
@@ -54,11 +56,12 @@ final class NpcPoses {
     static final class Pose {
         final Map<String, Quaternionf> r = new HashMap<>(); final Map<String, Vector3f> o = new HashMap<>();
         final Map<String, float[]> at = new HashMap<>();          // předmět na pevném místě (x, y, z, váha) místo v ruce
-        float hip, dy; final Bones b;                             // hip = výška pánve (i nohy), dy = jen trup (dýchání)
+        float hip, dy, look = 1; final Bones b;                             // hip = výška pánve (i nohy), dy = jen trup (dýchání), look = jak moc sleduje hráče (spící = 0)
         Pose(Bones b) { this.b = b; }
         Pose rot(String g, double x, double y, double z) { r.put(g, e(x, y, z)); return this; }
         Pose off(String g, double x, double y, double z) { o.put(g, new Vector3f((float) x, (float) y, (float) z)); return this; }
-        Pose at(double x, double y, double z) { at.put("itr", new float[]{(float) x, (float) y, (float) z, 1}); return this; }
+        Pose at(double x, double y, double z) { return at("itr", x, y, z); }
+        Pose at(String g, double x, double y, double z) { at.put(g, new float[]{(float) x, (float) y, (float) z, 1}); return this; }
         Pose hip(double v) { hip = (float) v; return this; }
         /** ruka sáhne na místo; x kladné = ven od těla (platí pro obě strany), loket míří ven, dolů a dozadu */
         Pose hand(char s, double x, double y, double z) { return hand(s, x, y, z, .6, -.7, .5); }
@@ -91,15 +94,15 @@ final class NpcPoses {
 
     static Pose blend(Pose a, Pose b, float k) {
         if (k <= 0) return a; if (k >= 1) return b;
-        Pose p = new Pose(a.b); p.hip = a.hip + (b.hip - a.hip) * k; p.dy = a.dy + (b.dy - a.dy) * k;
+        Pose p = new Pose(a.b); p.hip = a.hip + (b.hip - a.hip) * k; p.dy = a.dy + (b.dy - a.dy) * k; p.look = a.look + (b.look - a.look) * k;
         Set<String> ks = new HashSet<>(a.r.keySet()); ks.addAll(b.r.keySet()); Quaternionf id = new Quaternionf(); Vector3f no = new Vector3f();
         for (String s : ks) p.r.put(s, new Quaternionf(a.r.getOrDefault(s, id)).slerp(b.r.getOrDefault(s, id), k));
         ks = new HashSet<>(a.o.keySet()); ks.addAll(b.o.keySet());
         for (String s : ks) p.o.put(s, new Vector3f(a.o.getOrDefault(s, no)).lerp(b.o.getOrDefault(s, no), k));
-        float[] x = a.at.get("itr"), y = b.at.get("itr");
-        if (x != null && y != null) p.at.put("itr", new float[]{x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k, x[3] + (y[3] - x[3]) * k});
-        else if (x != null) p.at.put("itr", new float[]{x[0], x[1], x[2], x[3] * (1 - k)});
-        else if (y != null) p.at.put("itr", new float[]{y[0], y[1], y[2], y[3] * k});
+        ks = new HashSet<>(a.at.keySet()); ks.addAll(b.at.keySet());
+        for (String s : ks) { float[] x = a.at.get(s), y = b.at.get(s);
+            p.at.put(s, x == null ? new float[]{y[0], y[1], y[2], y[3] * k} : y == null ? new float[]{x[0], x[1], x[2], x[3] * (1 - k)}
+                    : new float[]{x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k, x[3] + (y[3] - x[3]) * k}); }
         return p;
     }
 
@@ -109,9 +112,10 @@ final class NpcPoses {
         Bones b = p.b; Map<String, Part> m = new HashMap<>(); Quaternionf B = p.r.getOrDefault("body", new Quaternionf()), I = new Quaternionf();
         java.util.function.UnaryOperator<Vector3f> up = v -> B.transform(new Vector3f(v).sub(HIP)).add(HIP).add(0, p.hip + p.dy, 0);
         m.put("body", new Part(up.apply(new Vector3f(HIP).add(p.o.getOrDefault("body", new Vector3f()))), new Quaternionf(B)));
-        boolean fun = id.equals("fun"); Quaternionf look = new Quaternionf().rotateY(-headYaw).rotateX(fun ? headPitch * .25f : headPitch).mul(p.r.getOrDefault("head", I));
+        boolean fun = id.equals("fun"); Quaternionf look = new Quaternionf().rotateY(-headYaw * p.look).rotateX((fun ? headPitch * .25f : headPitch) * p.look).mul(p.r.getOrDefault("head", I));
         // hlava drží vodorovný pohled, i když se trup naklání
         m.put("head", new Part(up.apply(headPivot(id).add(p.o.getOrDefault("head", new Vector3f()))), new Quaternionf(fun ? B : new Quaternionf().slerp(B, .3f)).mul(look)));
+        Part hd = m.get("head"); m.put("lids", new Part(hd.rot.transform(new Vector3f(p.o.getOrDefault("lids", new Vector3f()))).add(hd.pos), new Quaternionf(hd.rot)));
         m.put("ex", new Part(up.apply(exPivot(id).add(p.o.getOrDefault("ex", new Vector3f()))), new Quaternionf(B).mul(p.r.getOrDefault("ex", I))));
         for (char s : new char[]{'r', 'l'}) {
             int q = s == 'r' ? 1 : -1; Vector3f sh = new Vector3f(q * b.ax, b.ay, 0).add(p.o.getOrDefault("arm" + s, new Vector3f()));
@@ -119,7 +123,7 @@ final class NpcPoses {
             m.put("arm" + s, new Part(up.apply(sh), new Quaternionf(B).mul(a)));
             Vector3f el = a.transform(new Vector3f(0, b.el - b.ay, 0)).add(sh), ha = f.transform(new Vector3f(0, b.ha - b.el, 0)).add(el);
             m.put("fore" + s, new Part(up.apply(el), new Quaternionf(B).mul(f)));
-            Vector3f h = up.apply(ha).add(p.o.getOrDefault("it" + s, new Vector3f())); float[] at = s == 'r' ? p.at.get("itr") : null;
+            Vector3f h = up.apply(ha).add(p.o.getOrDefault("it" + s, new Vector3f())); float[] at = p.at.get("it" + s);
             if (at != null) h.lerp(new Vector3f(at[0], at[1], at[2]), at[3]);
             m.put("it" + s, new Part(h, new Quaternionf(p.r.getOrDefault("it" + s, I))));   // předmět má vlastní směr -> prapor zůstane svisle, popcorn se nevysype
             Vector3f hp = new Vector3f(q * b.lx, 9 + p.hip, 0); Quaternionf l = p.r.getOrDefault("leg" + s, I);
@@ -135,6 +139,7 @@ final class NpcPoses {
         Bones b = bones(id); int n = (int) Math.floor(t / SLOT); float u = t - n * SLOT;
         Pose p = pose(id, b, Math.floorMod(n, 3), u, t);
         if (u < BLEND) p = blend(pose(id, b, Math.floorMod(n - 1, 3), u + SLOT, t), p, ease(u / BLEND));
+        if (id.equals("beggar") && u < BLEND) { float[] q = p.at.get("itl"); q[1] += (float) Math.sin(u / BLEND * PI) * 5; }   // holub přeletí obloučkem
         if (g >= 0) p = blend(p, pose(id, b, 3, g * 60, t), ease(g / .16f) * ease((1 - g) / .16f));
         return p;
     }
@@ -234,6 +239,19 @@ final class NpcPoses {
                 case 1 -> p.feet(2.6, 0, 2.6, 0).hand('r', 2.8, 15.4 + c * .15, -6.6, 1, -.6, .2).rot("itr", PI - .08, 0, 0).hand('l', 6.4, 11, 1.6, 1, .1, .5).rot("head", .05, 0, 0);   // čestný pozdrav mečem
                 case 2 -> p.hip(-.9).feet(3.6, 3.2, 2.8, -4).rot("body", -.08, -.3, 0).hand('r', 8.4, 21.4 + c * .2, .4, 1, 0, .4).rot("itr", PI - .75 + c * .03, .15, 0).hand('l', 4.4, 17.4, -7.4);   // bojový střeh nad hlavou
                 default -> p.feet(3, 0, 3, -.6).at(8.6, 17, -4.2).hand('r', 8.4, 17.2, -3.6).rot("body", -.34, 0, 0).rot("head", -.3, 0, 0).hand('l', 1.6, 15.2, -5); } }   // úklona
+            // ===== Vesmírný bezdomovec: sedí na bedně u sudu s ohněm =====
+            case "beggar" -> {
+                p.hip(-2.5).foot('r', 3.2, 0, -5.6).foot('l', 3, 0, -4.4); boolean blink = t % 74 < 5; double peck = Math.max(0, Math.sin(t * .13)) > .93 ? .55 : 0;
+                p.off("lids", 0, 0, blink ? 0 : .7).at("itl", -9.2, 16.9 + b * .22, -1.2).rot("itl", 0, Math.sin(t * .05) * .5, 0); switch (n) {
+                case 0 -> {   // žebrá: natahuje plechovku a chrastí mincemi
+                    double sh = u % 60 > 34 && u % 60 < 52 ? Math.sin(t * 1.9) * .5 : 0; p.rot("body", -.16 + b * .012, .06, 0).rot("head", .05, 0, .10 + c * .02).hand('r', 5.6, 14.4 + sh, -7.2).rot("itr", 0, 0, sh * .12).hand('l', 4.2, 11, -4.6); }
+                case 1 -> {   // hřeje si ruce u ohně, drkotá zuby
+                    double ru = Math.sin(t * .5) * .35, sh = Math.sin(t * 2.1) * .012; p.rot("body", -.22, -.42 + sh, 0).rot("head", -.10, -.12, sh * 2).hand('r', 5.2, 14.6 + ru, -6.8).hand('l', 1.2, 14.4 - ru, -7.6)
+                     .at("itr", 1.2, 1.4, -8.4).rot("itr", 0, .4, 0).at("itl", -12, 9, -3.4).rot("itl", -peck, -.5, 0); }
+                case 2 -> {   // usnul; holub mu mezitím sedí na čepici
+                    double z = Math.sin(t * .055); p.dy = (float) (z * .35); p.look = 0; p.rot("body", -.20 + z * .03, 0, .05).rot("head", -.42 + z * .05, 0, .16).off("lids", 0, 0, 0).hand('r', 3.2, 11.4, -5.2).hand('l', 1.8, 11.2, -5.4)
+                     .at("itr", 3.6, 1.4, -8.6).rot("itr", 0, -.3, 0).at("itl", -1.2, 28.3 + z * .4, -3.6).rot("itl", -peck * .6, .3 + Math.sin(t * .04) * .4, 0); }
+                default -> p.rot("body", .04, 0, 0).rot("head", .08, 0, 0).hand('r', 5.4, 13.6, -6.4).hand('l', 10 + w * 1.6, 23.4, -2).at("itl", -12, 9, -3.4).rot("itl", 0, -.2, 0); } }
             // ===== Herna: hráč s gamepadem =====
             default -> { switch (n) {
                 case 0 -> { double l = Math.sin(t * .11) * .16;   // zabraný do hry, naklání se do zatáček

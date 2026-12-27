@@ -55,7 +55,7 @@ def art(rows,pal,ox=0,oy=0):
 DIRS=['north','south','west','east','up','down']
 def dims(side,w,h,d): return {'north':(w,h),'south':(w,h),'west':(d,h),'east':(d,h),'up':(w,d),'down':(w,d)}[side]
 class Char:
-    def __init__(s,id): s.id=id; s.b=[]; s.pv={'body':(0,9,0),'head':(0,19,0),'armr':(7,17.5,0),'arml':(-7,17.5,0),'legr':(2.5,9,0),'legl':(-2.5,9,0),'ex':(0,9,0)}
+    def __init__(s,id): s.id=id; s.b=[]; s.pv={'body':(0,9,0),'head':(0,19,0),'armr':(7,17.5,0),'arml':(-7,17.5,0),'legr':(2.5,9,0),'legl':(-2.5,9,0),'ex':(0,9,0),'lids':(0,19,0)}
     # klouby: výška lokte, kolene a dlaně (None = končetina se neohýbá); stejná čísla má NpcModels.java
     el=13.4; kn=5.2; ha=9.6
     def split(s):

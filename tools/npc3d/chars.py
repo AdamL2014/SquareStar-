@@ -235,11 +235,55 @@ GP=Mat('#eef2fa','cloth',.8)   # gamepad drží oběma rukama
 c.box('itr',2.6,8.8,-1.9,8.8,1.9,3.8,GP); c.box('itr',1.6,8.4,-.2,2.8,2.1,3.6,GP); c.box('itr',9.6,8.4,-.2,2.8,2.1,3.6,GP)
 c.box('itr',3.3,10.6,-.9,2.4,.4,.8,DK); c.box('itr',4.1,10.6,-1.7,.8,.41,2.4,DK); c.box('itr',8.6,10.6,-1.5,.9,.5,.9,G('#ff4f6a')); c.box('itr',9.8,10.6,-.4,.9,.5,.9,G('#4fe08a')); c.box('itr',5.5,10.6,.4,1,.8,1,DK); c.box('itr',7.5,10.6,.4,1,.8,1,DK); c.box('itr',6.5,10.6,-1.2,1,.4,.6,CYG)
 
+# ===== 13 Vesmírný bezdomovec – ztroskotaný kosmonaut u sudu s ohněm =====
+c=new('beggar'); c.pv['itr']=(7,9.6,-1.4); c.pv['itl']=(0,0,0)
+SU=Mat('#b9b19a','fur',.8); SU2=Mat('#8f8874','cloth'); GR=Mat('#55735a','cloth'); RE=Mat('#b04a38','cloth'); BL=Mat('#4a6c94','cloth'); MU_=Mat('#c79a3c','cloth'); TAPE=Mat('#a9adb5','metal',.8); BRD=Mat('#6b4a30','fur',1.1); BRD2=Mat('#8b6644','fur',1.1); BT=Mat('#5a4030'); GLV=Mat('#3c3a40','cloth')
+# nohy: každá bota jiná, z pravé kouká palec
+c.sym('leg',.3,2.6,-2.4,4.6,6.6,4.8,SU); c.sym('leg',.05,2.2,-2.8,5,1.3,5.6,SU2)
+c.box('shinr',-.0,.8,-3.4,5.2,2.2,6.2,BT); c.box('shinr',-.2,0,-3.7,5.6,.9,6.8,DK); c.box('shinr',1.2,.9,-4.5,1.7,1.4,1.4,SK2); c.box('shinr',2.9,.9,-4.1,1.2,1.1,1,SK2); c.box('shinr',-.15,1.7,-2.2,5.5,.8,2,TAPE)
+c.box('shinl',-5.2,.8,-3.6,5.2,2.4,6.4,GR); c.box('shinl',-5.4,0,-3.9,5.6,.9,7,DK); c.box('shinl',-3.6,2.6,-3.8,2,.8,3,WHITE)
+c.box('legr',1.2,4.9,-2.85,3,2.8,.7,RE); c.box('legl',-4.4,6,-2.8,2.4,2.2,.7,BL)
+# potrhaný skafandr se záplatami, zhaslý panel, šála
+st=art(['..........','.d......d.','..........','..........','.......d..','.d........','..........'],{'d':'#7d765f'},0,1)
+torso(c,SU,LEA,None,north=st); c.box('body',-5.3,8.4,-3.3,10.6,1.8,6.6,SU2)
+c.box('body',.4,11.6,-3.7,3.8,3.2,.9,DK); c.box('body',1,13.2,-3.95,.8,.8,.4,G('#ff4a34')); c.box('body',2.2,13.2,-3.9,.8,.8,.4,IRON); c.box('body',1,12.1,-3.9,2.6,.6,.4,IRON)
+c.box('body',-4.4,12.4,-3.4,3,3,.6,MU_); c.box('body',-3.4,9.9,-3.6,1.6,2.6,.5,TAPE,('z',18,(-2.6,11.2,-3.4)))
+c.box('body',-5.6,17,-4,11.2,2.8,8,RE); c.box('body',-5.7,17.9,-4.1,11.4,.9,8.2,MU_); c.box('body',2,11.4,-4.7,2.6,6.4,1,RE,('z',7,(3.3,17,-4.2))); c.box('body',2,12.6,-4.8,2.6,1,1.2,MU_,('z',7,(3.3,17,-4.2)))
+# deka přes záda
+c.box('body',-6.2,7.4,3,12.4,11.4,1.2,GR); c.box('body',-5.4,9.4,4,4.2,3.8,.4,BL); c.box('body',1.2,12.6,4,3.4,3.4,.4,MU_); c.box('body',-6.3,7,2.9,12.6,1,1.4,MU_)
+arms(c,SU,SK2,GLV); c.sym('arm',5,10.2,-2.45,4,1.4,4.9,GLV); c.box('armr',8.6,14,-1.6,.7,3,3.2,BL); c.box('armr',4.8,14.4,-2.8,4.4,.9,5.6,TAPE); c.box('arml',-9.3,13.8,-1.4,.7,2.8,2.8,RE); c.sym('arm',4.6,17.2,-2.9,4.8,2.2,5.8,GR)
+# hlava: rozcuchané vlasy, vousy, červený nos, pletená čepice
+fb=art(['.BB....BB.','.wBB..BBw.','.wid..diw.','.cc....cc.','..........'],{'B':'#5a3d26','w':'#ffffff','i':'#4f9a58','d':'#1d1626','c':'#cf7f66'},0,2)
+c.box('head',-5,19,-5,10,9,10,SK2,north=fb)
+c.sym('lids',.95,21.95,-5.3,3.15,2.15,.35,SK2,north=art(['...','ddd'],{'d':'#4a2f22'},0,0))
+c.box('head',-1.3,20.9,-6.6,2.6,2,1.8,Mat('#d8705a','skin',.7))
+c.box('head',-5.3,18.6,-5.7,10.6,2.4,3,BRD); c.box('head',-4.4,16.4,-6,8.8,2.6,3,BRD); c.box('head',-3,14.6,-5.8,6,2.2,2.4,BRD); c.box('head',-1.5,13.2,-5.6,3,1.8,1.8,BRD2); c.sym('head',.5,20.1,-6.3,3.8,1.3,1.6,BRD2); c.box('head',-1.3,19,-6.0,2.6,.8,.6,Mat('#7c3a34','skin'))
+c.sym('head',4.5,18.4,-4.6,1.3,6.6,4.4,BRD); c.box('head',-5.6,17.4,-.4,11.2,8.4,6.2,BRD); c.sym('head',2.6,16.2,2.4,2.8,2,2.8,BRD2)
+BE=Mat('#3f7f86','fur',1.1); BE2=Mat('#2f5f68','fur',1.1)
+c.box('head',-5.7,26.6,-5.7,11.4,3,11.4,BE); c.box('head',-4.9,29.2,-4.9,9.8,1.8,9.8,BE); c.box('head',-3.4,30.8,-3.4,6.8,1.1,6.8,BE); c.box('head',-6.1,25,-6.1,12.2,2.4,12.2,BE2); c.box('head',1,27.6,-6,3,2.6,.6,MU_); c.box('head',-3.4,25.4,-6.4,2.2,1.6,.5,TAPE)
+# plechovka s mincemi v ruce
+TIN=Mat('#b7bec9','metal',1.1)
+c.box('itr',4.8,8.2,-3.6,4.4,5,4.4,TIN); c.box('itr',4.65,9.4,-3.75,4.7,2.4,4.7,Mat('#c23b32')); c.box('itr',5.2,12.7,-3.2,3.6,.8,3.6,GOLD); c.box('itr',5.6,13.2,-2.4,1.6,.7,1.6,GOLD); c.box('itr',7,13.1,-3,1.5,1.2,.6,GOLD)
+# holub
+PG=Mat('#8d95a6','fur'); PG2=Mat('#5e6679','fur'); PN=Mat('#3f8f78','metal'); OR_=Mat('#e8843a')
+c.box('itl',-1.7,1,-2.2,3.4,3.2,5,PG); c.box('itl',-1.2,1.9,2.4,2.4,1.3,2.8,PG2); c.sym('itl',1.5,1.7,-1.2,.7,2.2,4.4,PG2); c.box('itl',-1.2,3.4,-2.9,2.4,2,2.3,PN); c.box('itl',-1.3,5,-3.2,2.6,2.3,2.6,PG); c.box('itl',-.45,5.5,-4.3,.9,.8,1.3,OR_); c.sym('itl',1.15,6,-2.6,.35,.8,.8,Mat('#ff9a2a')); c.sym('itl',.4,0,-.4,.7,1.2,.7,OR_)
+# tábor: karton, deka, bedna, batoh, sud s ohněm, cedule
+CB=Mat('#b98a58','wood',.7); CB2=Mat('#a47746','wood',.7)
+c.box('ped',-12,0,-10.5,24,.7,20.5,CB,('y',4,(0,0,0))); c.box('ped',-18.8,.05,-7.4,22,.75,14.4,CB2,('y',-3,(0,0,0))); c.box('ped',-7.4,.6,-9.4,14.8,1,14,GR); c.box('ped',-7.5,.62,-9.6,15,1.02,1.4,MU_); c.box('ped',-7.5,.62,-6.6,15,1.02,1,RE)
+c.box('ped',-6,1.6,-2.8,12,4,8.6,WD); c.box('ped',-6.4,1.5,-3.2,1.4,4.2,9.4,LEA); c.box('ped',5,1.5,-3.2,1.4,4.2,9.4,LEA); c.box('ped',-6.2,4.6,-3.1,12.4,1,9.2,LEA); c.box('ped',-5.6,5.4,-2.6,11.2,.4,8,BL)
+c.box('ped',-13.4,.7,-1.6,6.4,7.4,6,Mat('#6a5a3c')); c.box('ped',-13.7,6.6,-1.9,7,2.4,6.6,Mat('#84714a')); c.box('ped',-14,9,-.6,7.6,2.8,3.2,RE); c.box('ped',-12.6,2,-2.4,4.8,3.2,1,Mat('#84714a')); c.box('ped',-10.7,6.2,-2.3,1.2,1.6,.6,GOLD)
+sg=art(['ddd...ggg..','d....gGGGg.','dd..gGgggGg','..d.gGgggGg','dd...gGGGg.','......ggg..'],{'d':'#33241a','g':'#c98a12','G':'#ffd23a'},1,1)
+c.box('ped',-18.2,.8,-5.6,13,8,.8,CB,('x',16,(-11,.7,-5)),north=sg)
+c.box('ped',7.8,.6,-7.8,6,7.4,6,Mat('#6b4334','metal',1.2)); c.box('ped',7.5,2.2,-8.1,6.6,.8,6.6,IRON); c.box('ped',7.5,6,-8.1,6.6,.8,6.6,IRON); c.box('ped',9,3.6,-8.05,1.2,1.6,.5,G('#ff8a1e')); c.box('ped',11.4,3.4,-8.05,1.2,1.8,.5,G('#ffb52e')); c.box('ped',8.3,7.6,-7.3,5,.8,5,G('#ff6a14')); c.box('ped',9,8.2,-6.6,1.6,2.6,1.6,G('#ff8a1e')); c.box('ped',10.9,8.2,-5.4,1.5,3.6,1.5,G('#ffb52e')); c.box('ped',10.4,8.2,-7,1.2,1.8,1.2,G('#fff0a0'))
+c.box('ped',2.6,1.6,-8.6,1.6,.4,1.6,GOLD); c.box('ped',.6,1.6,-7.8,1.6,.4,1.6,GOLD)
+
 # ===== podstavce: tmavý osmiúhelník + otáčející se svítící prstenec v barvě postavy =====
 ACC=dict(pvp='#ff4136',battle='#3f8bff',hide='#c05cff',race='#2fe6ff',fun='#ffc21f',survival='#ffb52e',redstone='#ff3a2a',vidrift='#ff5ac8',ai='#3ff0ff',rocket='#ff8a2a',knight='#5fa8ff',arcade='#ff2f9e')
 PB_=Mat('#343a4c','metal'); PT=Mat('#4a5268','metal',.8)
 for c in CH:
-    c.pv['ped']=(0,0,0); c.pv['ring']=(0,0,0); g=G(ACC[c.id])
+    c.pv['ped']=(0,0,0); c.pv['ring']=(0,0,0)
+    if c.id=='beggar': continue   # má vlastní tábor místo podstavce
+    g=G(ACC[c.id])
     for a in(0,45):
         r=('y',a,(0,0,0)) if a else None
         c.box('ped',-11,0,-4.6,22,.9,9.2,PB_,r); c.box('ped',-4.6,0.01,-11,9.2,.9,22,PB_,r); c.box('ped',-9,.9,-3.8,18,.7,7.6,PT,r); c.box('ped',-3.8,.91,-9,7.6,.7,18,PT,r)

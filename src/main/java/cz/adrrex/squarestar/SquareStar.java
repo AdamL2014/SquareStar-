@@ -47,6 +47,7 @@ public final class SquareStar extends JavaPlugin {
     public Updater updater;
     public EventManager events;
     public Beggar beggar;
+    public NpcModels npcModels;
     public Ai ai;
     public Meteors meteors;
     public Coins coins;
@@ -106,7 +107,7 @@ public final class SquareStar extends JavaPlugin {
         cinema = new Cinema(this);
         new Graphics(this);
         fx = new LobbyFx(this);
-        new NpcModels(this);
+        npcModels = new NpcModels(this);
         cosmetics = new Cosmetics(this);
         new Footprints(this);
         var pm = getServer().getPluginManager();
