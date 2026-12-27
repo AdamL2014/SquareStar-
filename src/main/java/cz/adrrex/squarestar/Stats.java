@@ -63,7 +63,7 @@ public final class Stats {
     private static final String[][] BOARDS = {
             {"wins", "&6&l♛ NEJVÍC VÝHER"}, {"level", "&b&l★ NEJVYŠŠÍ LEVEL"}, {"kills", "&c&l⚔ NEJVÍC ZABITÍ"}, {"games", "&a&l✪ NEJVÍC HER"}};
     // jedna pevná tabule (neotáčí se za hráčem) uprostřed jižní části kopule, čelem ke spawnu
-    private static final double CX = 0.5, CZ = -12.9;   // sever, za řadou NPC minimaher, čelem ke spawnu (jih)
+    private static final double CX = 0.5, CZ = -17.9;   // nad zadním vchodem za Survivalem, čelem ke spawnu (jih)
     private int cur;
     private BlockDisplayHolder panel;
     private static final class BlockDisplayHolder { org.bukkit.entity.BlockDisplay d; }
@@ -87,7 +87,7 @@ public final class Stats {
     public void spawnBoards() {
         for (Entity e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(TAG)) e.remove();
         boards.clear();
-        double cy = Lobby.Y + 8.9, face = 0;   // yaw 0 = čelem k jihu (ke spawnu)
+        double cy = Lobby.Y + 10.4, face = 0;   // yaw 0 = čelem k jihu (ke spawnu)
         // panel (zasklená tabule)
         panel = new BlockDisplayHolder();
         panel.d = pl.mars.spawn(new Location(pl.mars, CX, cy, CZ - 0.08, (float) face, 0), org.bukkit.entity.BlockDisplay.class, d -> {

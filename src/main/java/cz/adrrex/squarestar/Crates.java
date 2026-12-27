@@ -50,8 +50,8 @@ public final class Crates implements Listener {
             if (c == null) continue;
             List<Integer> xyz = c.getIntegerList("location");
             Location loc = xyz.size() == 3 ? new Location(pl.mars, xyz.get(0), xyz.get(1), xyz.get(2)) : null;
-            // od 4.6.251 stojí bedny za spawnem (vepředu jsou minihry a survival); starý výchozí config se přesune sám
-            if (loc != null && loc.getBlockY() == 100 && loc.getBlockZ() == 9 && Math.abs(loc.getBlockX()) <= 4) loc.setZ(-9);
+            // od 4.6.253 stojí bedny vlevo od spawnu; staré výchozí místo v configu (před/za spawnem) se přesune samo
+            if (loc != null && loc.getBlockY() == 100 && Math.abs(loc.getBlockZ()) == 9 && Math.abs(loc.getBlockX()) <= 4) { int o = loc.getBlockX(); loc.setX(o == 0 ? 13 : 12); loc.setZ(Integer.signum(o) * 5); }
             List<Reward> rw = new ArrayList<>();
             for (String line : c.getStringList("rewards")) {
                 String[] a = line.split(":");

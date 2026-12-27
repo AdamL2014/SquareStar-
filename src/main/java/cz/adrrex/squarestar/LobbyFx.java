@@ -69,7 +69,7 @@ public final class LobbyFx implements Listener {
         spawnNpcs();
         if (pl.getConfig().getBoolean("lobby.vidrift-npc", true)) spawnVidrift();
         spawnRedstoneNpc();
-        spawnSpinners();
+        spawnSpinners(); spawnZones();
         if (pl.getConfig().getBoolean("lobby.fx.earth", true)) spawnEarth();
     }
 
@@ -388,10 +388,9 @@ public final class LobbyFx implements Listener {
         int n = keys.size();
         clearOldPedestals();
         for (int i = 0; i < n; i++) {
-            // jedna řada v půlkruhu těsně za spawnem (blíž než dřív)
-            // půlkruh přímo PŘED hráčem: PvP, bitvy, schovávané | Survival uprostřed | závody, zábava (herna je na konci vpravo)
-            double[] deg = {162, 138, 114, 66, 42, 90, 18}; double a = Math.toRadians(deg[Math.min(i, deg.length - 1)]);
-            double r = 9;
+            // vepředu dva a dva kolem cesty (uprostřed je volný průchod), na levém konci herna
+            double[] deg = {132, 116, 100, 80, 64}; double a = Math.toRadians(deg[Math.min(i, deg.length - 1)]);
+            double r = 13;
             double x = Math.cos(a) * r, z = Math.sin(a) * r;
             Location l = new Location(pl.mars, x + 0.5, Lobby.Y + 1, z + 0.5);
             l.setDirection(new Vector(-x, 0, -z));
@@ -408,6 +407,23 @@ public final class LobbyFx implements Listener {
             npcs.put(key, m);
             floor(l);   // místo zlatého bloku má postava vlastní 3D podstavec
         }
+    }
+
+    // ---------------- nápisy stran: na bráně a na podlaze u spawnu ----------------
+    private void spawnZones() {
+        for (Lobby.Zone q : Lobby.ZONES) {
+            double ux = Math.round(Math.cos(Math.toRadians(q.deg()))), uz = Math.round(Math.sin(Math.toRadians(q.deg())));
+            float yaw = (float) Math.toDegrees(Math.atan2(ux, -uz));   // čelem ke spawnu
+            if (!q.board()) sign(q.cs(), new Location(pl.mars, 0.5 + ux * 17.44, Lobby.Y + 7.25, 0.5 + uz * 17.44, yaw, 0), 5f, new AxisAngle4f());
+            sign((q.deg() == 0 ? "&0&l" : "&f&l") + q.cs().substring(4), new Location(pl.mars, 0.5 + ux * 6.6, Lobby.Y + 1.03, 0.5 + uz * 6.6, yaw, 0), 2.6f, new AxisAngle4f((float) -Math.PI / 2, 1, 0, 0));
+        }
+    }
+    private void sign(String cs, Location l, float s, AxisAngle4f rot) {
+        TextDisplay t = pl.mars.spawn(l, TextDisplay.class, d -> {
+            d.setBillboard(Display.Billboard.FIXED); d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); d.setShadowed(true); d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(2f);
+            d.setTransformation(new Transformation(new Vector3f(), rot, new Vector3f(s, s, s), new AxisAngle4f())); d.addScoreboardTag(TAG); d.setPersistent(false);
+        });
+        Holo.dual(t, cs);
     }
 
     // ---------------- točící se ikony nad bednami ----------------
@@ -517,7 +533,7 @@ public final class LobbyFx implements Listener {
         if (w.getPlayers().isEmpty()) return;
         // marsovský prach ve větru
         for (int i = 0; i < 3; i++) {
-            double a = fxr.nextDouble() * Math.PI * 2, d = 18 + fxr.nextDouble() * 30;
+            double a = fxr.nextDouble() * Math.PI * 2, d = Lobby.D + 1 + fxr.nextDouble() * 24;
             w.spawnParticle(Particle.DUST, new Location(w, Math.cos(a) * d, Lobby.Y + 1.5 + fxr.nextDouble() * 4, Math.sin(a) * d), 1, 0.5, 0.2, 0.5, 0, new Particle.DustOptions(Color.fromRGB(205, 110, 60), 1.4f));
         }
         // polární záře – rotující prstenec nad kopulí
@@ -525,7 +541,7 @@ public final class LobbyFx implements Listener {
         for (int i = 0; i < 4; i++) {
             double a = base + i * Math.PI / 2;
             Color c = Color.fromRGB(java.awt.Color.HSBtoRGB((float) ((tick * 0.004 + i * 0.25) % 1), 0.7f, 1f) & 0xFFFFFF);
-            w.spawnParticle(Particle.DUST, new Location(w, Math.cos(a) * 20, Lobby.Y + 21 + Math.sin(a * 3) * 1.5, Math.sin(a) * 20), 2, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(c, 2.2f));
+            w.spawnParticle(Particle.DUST, new Location(w, Math.cos(a) * 26, Lobby.Y + 24 + Math.sin(a * 3) * 1.5, Math.sin(a) * 26), 2, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(c, 2.2f));
         }
         // světlušky uvnitř kopule
         if (tick % 2 == 0) w.spawnParticle(Particle.GLOW, new Location(w, fxr.nextGaussian() * 7, Lobby.Y + 1.5 + fxr.nextDouble() * 5, fxr.nextGaussian() * 7), 1, 0, 0, 0, 0);
@@ -541,15 +557,15 @@ public final class LobbyFx implements Listener {
         // krystalové věže jemně září
         if (tick % 6 == 0) for (int i = 0; i < 4; i++) {
             double a = i * Math.PI / 2 + Math.PI / 4;
-            w.spawnParticle(Particle.WITCH, new Location(w, Math.cos(a) * 30 + 0.5, Lobby.Y + 9, Math.sin(a) * 30 + 0.5), 2, 0.6, 2, 0.6, 0);
+            w.spawnParticle(Particle.WITCH, new Location(w, Math.cos(a) * 36 + 0.5, Lobby.Y + 9, Math.sin(a) * 36 + 0.5), 2, 0.6, 2, 0.6, 0);
         }
     }
 
     // ---------------- VidRift postava: „podívej se na film" ----------------
     private Mannequin vidrift;
     private void spawnVidrift() {
-        Location l = new Location(pl.mars, -10.5, Lobby.Y + 1, -2.5);   // druhá strana než vánoční strom (8,5); vedle Redstone NPC (-9.5, 7.5)
-        l.setDirection(new Vector(10.5, 0, 2.5));
+        Location l = new Location(pl.mars, -12.3, Lobby.Y + 1, 2.8);   // strana OBJEVUJ (vpravo)
+        l.setDirection(new Vector(12.8, 0, -2.3));
         vidrift = pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&b&lVid&d&lRift\n&fPodívej se na film! &8| &eKlikni");
             e.setImmovable(true);
@@ -575,8 +591,8 @@ public final class LobbyFx implements Listener {
     }
     // ---------------- Redstone týden NPC (vlevo vpředu, zrcadlově k VidRiftu) ----------------
     private void spawnRedstoneNpc() {
-        Location l = new Location(pl.mars, -8.5, Lobby.Y + 1, -8.5);
-        l.setDirection(new Vector(8.5, 0, 8.5));
+        Location l = new Location(pl.mars, -11, Lobby.Y + 1, 6.6);
+        l.setDirection(new Vector(11.5, 0, -6.1));
         pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&c&l⚡ Redstone týden\n&7Téma: &e" + pl.redstone.theme() + " &8| &eKlikni");
             e.setImmovable(true);
