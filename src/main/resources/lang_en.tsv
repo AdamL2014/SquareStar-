@@ -444,10 +444,6 @@ tentokrát neprošla. Znovu to můžeš zkusit za 14 dní.	was declined this tim
 &7Zmáčkni &eF5&7, ať se vidíš	&7Press &eF5 &7to see yourself
 &a🎒 Batoh máš na zádech &7(otevřeš ho &eShift + F&7)	&a🎒 Backpack is on your back &7(open it with &eShift + F&7)
 &cNemáš batoh.	&cYou have no backpack.
-&6🎒 Batoh na zádech	&6🎒 Backpack on your back
-&eKlik &7= otevřít	&eClick &7= open
-&eShift + klik &7= sundat	&eShift + click &7= take off
-&8Nebo Shift + F	&8Or Shift + F
 &f🎒 Slot na záda	&f🎒 Back slot
 &7Polož sem batoh.	&7Put a backpack here.
 &7Hrudník zůstane volný na &felytru	&7Chest slot stays free for &felytra
@@ -456,3 +452,10 @@ tentokrát neprošla. Znovu to můžeš zkusit za 14 dní.	was declined this tim
 &7Vezmi batoh a polož ho sem.	&7Pick up a backpack and put it here.
 &cBatoh jde otevřít jen v survivalu.	&cThe backpack only works in survival.
 &7Shift + pravý klik = dát na záda	&7Shift + right click = put on back
+&8🎒 Výbava a batoh	&8🎒 Gear and backpack
+&fHelma	&fHelmet
+&fHrudník &7nebo &felytra	&fChestplate &7or &felytra
+&fKalhoty	&fLeggings
+&fBoty	&fBoots
+&fDruhá ruka	&fOffhand
+&8Nejdřív si nasaď batoh	&8Put a backpack on first

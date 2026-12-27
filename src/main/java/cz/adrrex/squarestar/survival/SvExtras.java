@@ -369,7 +369,7 @@ public final class SvExtras implements Listener {
         if (h.slot == WORN) SvBack.wear(p, it);
     }
     /** pokud má hráč otevřený batoh, hned ho uložit (před zálohou inventáře, odpojením, aktualizací) */
-    public static void flushPack(Player p) { if (p.getOpenInventory().getTopInventory().getHolder() instanceof Pack h) savePack(p, h); }
+    public static void flushPack(Player p) { if (p.getOpenInventory().getTopInventory().getHolder() instanceof SvBack.Wear w) SvBack.save(p, w); if (p.getOpenInventory().getTopInventory().getHolder() instanceof Pack h) savePack(p, h); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void packChange(org.bukkit.event.inventory.InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder() instanceof Pack h) || !(e.getWhoClicked() instanceof Player p)) return;
         Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) savePack(p, h); });

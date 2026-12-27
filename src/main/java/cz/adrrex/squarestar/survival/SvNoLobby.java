@@ -39,11 +39,12 @@ public class SvNoLobby implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST) public void open(InventoryOpenEvent e) {
         if (!(e.getPlayer() instanceof Player p) || !surv(p.getWorld())) return;
-        int n = clean(e.getInventory()) + clean(p.getEnderChest());
+        int n = (cz.adrrex.squarestar.Gui.menu(e.getInventory().getHolder()) ? 0 : clean(e.getInventory())) + clean(p.getEnderChest());
         if (n > 0) pl.getLogger().info("SvNoLobby: odebrano " + n + " lobby itemu z " + e.getInventory().getType() + " (" + p.getName() + ")");
     }
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) public void click(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p) || !surv(p.getWorld())) return;
+        if (cz.adrrex.squarestar.Gui.menu(e.getView().getTopInventory().getHolder()) && e.getClickedInventory() == e.getView().getTopInventory()) return;   // tlačítka v našich menu (emoty, hudba…)
         ItemStack hot = e.getClick() == ClickType.NUMBER_KEY ? p.getInventory().getItem(e.getHotbarButton()) : null;
         if (lobbyItem(e.getCurrentItem()) || lobbyItem(e.getCursor()) || lobbyItem(hot)) {
             e.setCancelled(true);

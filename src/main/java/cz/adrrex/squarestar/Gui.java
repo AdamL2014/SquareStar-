@@ -59,8 +59,10 @@ public final class Gui implements org.bukkit.event.Listener {
     /** inventáře, do kterých si hráč ukládá věci – tlačítka by se tam uložila */
     private static boolean storage(Object h) {
         String n = h.getClass().getSimpleName();
-        return n.equals("Pack") || n.equals("GraveView") || n.equals("View") || n.equals("ChestHolder") || n.equals("Asm");
+        return n.equals("Pack") || n.equals("GraveView") || n.equals("View") || n.equals("ChestHolder") || n.equals("Asm") || n.equals("Wear");
     }
+    /** naše menu (ne úložiště): jeho tlačítka nikam neutečou, tak se v survivalu nesmí mazat */
+    public static boolean menu(Object h) { return h != null && h.getClass().getName().startsWith("cz.adrrex.squarestar") && !storage(h); }
     /** odstraní tlačítka Zavřít / meteor, která se dřív omylem uložila do úložišť */
     private static void strip(org.bukkit.inventory.Inventory inv) {
         for (int i = 0; i < inv.getSize(); i++) { String t = U.tagOf(inv.getItem(i), "ss_btn"); if ("close".equals(t) || "meteor".equals(t)) inv.setItem(i, null); }

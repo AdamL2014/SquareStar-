@@ -24,7 +24,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
     public static final Set<UUID> vanished = new HashSet<>();
     private final Map<UUID, Long> reportCd = new HashMap<>();
 
-    public Basic(SquareStar pl) { this.pl = pl; }
+    public Basic(SquareStar pl) { Bukkit.getScheduler().runTaskTimer(SquareStar.getPlugin(SquareStar.class), this::afkTick, 40, 20); this.pl = pl; }
 
     public static final String[] PLAYER_CMDS = {"msg", "r", "ping", "kino", "adrian", "odznak", "pravidla", "discord", "afk", "online", "report", "helpop", "stats", "kosmetika", "jazyk", "hry", "emoji"};
     public static final String[] STAFF_CMDS = {"sc", "vanish", "gm", "bc", "clearchat", "heal", "tphere", "sudo", "tp2", "feed", "god", "invsee", "ec", "freeze", "kick2", "speed", "admin"};
@@ -239,13 +239,31 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
         if (afk.contains(to.getUniqueId())) ChatFree.send(from, U.tc(from, "&7(" + to.getName() + " je AFK)"));
     }
 
+    /** AFK: hráč každých 20 vteřin sám popojde krok tam a příště zase zpátky a server mu vynuluje počítadlo nečinnosti, takže ho za stání nevyhodí */
+    private final Map<UUID, int[]> stride = new HashMap<>();   // {kdy další krok, směr, do kdy jde sám}
+    private void afkTick() {
+        int now = Bukkit.getCurrentTick(); stride.keySet().removeIf(u -> !afk.contains(u));
+        for (UUID u : afk) {
+            Player p = Bukkit.getPlayer(u); int[] s = stride.get(u); if (p == null || s == null) continue;
+            p.resetIdleDuration(); if (now < s[0]) continue; s[0] = now + 400;
+            if (!((org.bukkit.entity.Entity) p).isOnGround() || p.isInsideVehicle() || p.isSleeping() || p.isFlying() || p.isDead()) continue;
+            var d = p.getLocation().getDirection().setY(0); if (d.lengthSquared() < 0.01) d = new org.bukkit.util.Vector(0, 0, 1); d.normalize().multiply(s[1]);
+            if (!safe(p.getLocation().add(d.clone().multiply(0.7)))) { d.multiply(-1); s[1] = -s[1]; if (!safe(p.getLocation().add(d.clone().multiply(0.7)))) continue; }   // u kraje nebo u zdi radši na druhou stranu
+            s[1] = -s[1]; s[2] = now + 30; p.setVelocity(d.multiply(0.24).setY(p.getVelocity().getY()));
+        }
+    }
+    private static boolean safe(org.bukkit.Location l) {
+        var b = l.getBlock(); var f = b.getRelative(org.bukkit.block.BlockFace.DOWN);
+        return b.isPassable() && !b.isLiquid() && b.getType() != org.bukkit.Material.FIRE && b.getRelative(org.bukkit.block.BlockFace.UP).isPassable() && f.isSolid() && f.getType() != org.bukkit.Material.MAGMA_BLOCK && f.getType() != org.bukkit.Material.CACTUS && !f.getType().name().contains("CAMPFIRE");
+    }
     private void setAfk(Player p, boolean on) {
         if (on == afk.contains(p.getUniqueId())) return;
         if (on) afk.add(p.getUniqueId()); else afk.remove(p.getUniqueId());
+        if (on) stride.put(p.getUniqueId(), new int[]{Bukkit.getCurrentTick() + 200, 1, 0});
         U.all(on ? "&7" + p.getName() + " je teď &eAFK" : "&7" + p.getName() + " už není AFK");
     }
     @EventHandler public void move(PlayerMoveEvent e) {
-        if (afk.contains(e.getPlayer().getUniqueId()) && e.hasChangedBlock()) setAfk(e.getPlayer(), false);
+        if (afk.contains(e.getPlayer().getUniqueId()) && e.hasChangedBlock() && stride.getOrDefault(e.getPlayer().getUniqueId(), new int[3])[2] < Bukkit.getCurrentTick()) setAfk(e.getPlayer(), false);
     }
     @EventHandler public void quit(PlayerQuitEvent e) { afk.remove(e.getPlayer().getUniqueId()); vanished.remove(e.getPlayer().getUniqueId()); lastMsg.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void join(org.bukkit.event.player.PlayerJoinEvent e) {

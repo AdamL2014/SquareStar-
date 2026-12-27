@@ -70,6 +70,15 @@ wr(S+'models/item/batoh_zada.json',dict(textures=dict(t='squarestar:item/batoh_z
 im=Image.new('RGBA',(16,16)); G=['......oooo......','.....o....o.....','...oooooooooo...','..o..........o..','..o..........o..','..o.oooooooo.o..','..o.o......o.o..','..o.o..oo..o.o..','..o.oooooooo.o..','..o.o......o.o..','..o.o......o.o..','..o.o......o.o..','..o.oooooooo.o..','..o..........o..','...oooooooooo...','................']
 [im.putpixel((x,y),(96,78,72,210)) for y,r in enumerate(G) for x,c in enumerate(r) if c=='o']; im.save(S+'textures/item/slot_zada.png')
 wr(S+'models/item/slot_zada.json',dict(parent='minecraft:item/generated',textures=dict(layer0='squarestar:item/slot_zada'))); wr(S+'items/slot_zada.json',dict(model=dict(type='minecraft:model',model='squarestar:item/slot_zada')))
+SL=dict(helma=['................','................','....oooooooo....','...o........o...','..o..........o..','..o..........o..','..o..........o..','..o..oooooo..o..','..o..o....o..o..','..o..o....o..o..','..oooo....oooo..']+['................']*5,
+ hrud=['................','..ooo......ooo..','.o...o....o...o.','.o....oooo....o.','.o............o.','.ooo........ooo.','...o........o...','...o........o...','...o........o...','...o........o...','...o........o...','...o........o...','...oooooooooo...']+['................']*3,
+ kalhoty=['................','...oooooooooo...','...o........o...','...o........o...','...o........o...','...o..oooo..o...','...o..o..o..o...','...o..o..o..o...','...o..o..o..o...','...o..o..o..o...','...o..o..o..o...','...o..o..o..o...','...oooo..oooo...']+['................']*3,
+ boty=['................','................','................','..oooo....oooo..','..o..o....o..o..','..o..o....o..o..','..o..o....o..o..','..o..o....o..o..','.oo..o....o..oo.','o....o....o....o','oooooo....oooooo']+['................']*5,
+ stit=['................','...oooooooooo...','...o...oo...o...','...o...oo...o...','...o...oo...o...','...oooooooooo...','...oooooooooo...','...o...oo...o...','...o...oo...o...','....o..oo..o....','.....o.oo.o.....','......oooo......','.......oo.......']+['................']*3,
+ zamek=['................']*4+['......oooo......','.....o....o.....','.....o....o.....','....oooooooo....','....oooooooo....','....ooo..ooo....','....oooooooo....','....oooooooo....']+['................']*4)
+for n,g in SL.items():
+    im=Image.new('RGBA',(16,16)); [im.putpixel((x,y),(96,78,72,120 if n=='zamek' else 210)) for y,r in enumerate(g) for x,c in enumerate(r) if c=='o']; im.save(S+f'textures/item/slot_{n}.png')
+    wr(S+f'models/item/slot_{n}.json',dict(parent='minecraft:item/generated',textures=dict(layer0=f'squarestar:item/slot_{n}'))); wr(S+f'items/slot_{n}.json',dict(model=dict(type='minecraft:model',model=f'squarestar:item/slot_{n}')))
 # ---------- sklo bez rámečků: sousední skla splynou v jednu tabuli ----------
 B=P+'minecraft/textures/block/'; os.makedirs(B,exist_ok=True)
 g=Image.new('RGBA',(16,16))

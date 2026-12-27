@@ -16,11 +16,11 @@ import java.util.*;
 
 /**
  * Slot na záda navíc: nasazený batoh je uložený u hráče (ne v inventáři), takže hrudník zůstane volný pro brnění nebo elytru.
- * Slot je v inventáři (E) v okénku pro výsledek výroby, když se zrovna nic nevyrábí. Na zádech je vidět 3D batoh.
+ * Nový slot jde do obyčejného inventáře (E) přidat jen módem, proto má výstroj vlastní okno: Shift + F nebo /batoh. Na zádech je vidět 3D batoh.
  */
 public final class SvBack implements Listener {
     private static final NamespacedKey KEY = U.key("sv_back");
-    private final SquareStar pl; private final Map<UUID, ItemDisplay> shown = new HashMap<>();
+    private final SquareStar pl; private final Map<UUID, Shown> shown = new HashMap<>();
     SvBack(SquareStar pl) {
         this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl);
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("ss_back")) e.remove();
@@ -36,73 +36,134 @@ public final class SvBack implements Listener {
     /** nasadí batoh z ruky; co měl na zádech, dostane do ruky */
     void fromHand(Player p) {
         ItemStack it = p.getInventory().getItemInMainHand(); if (!SvItems.is(it, "backpack")) return;
-        ItemStack old = worn(p); wear(p, it); p.getInventory().setItemInMainHand(old); rustle(p, 1); U.bar(p, "&a🎒 Batoh máš na zádech &7(otevřeš ho &eShift + F&7)");
+        ItemStack old = worn(p); wear(p, it); p.getInventory().setItemInMainHand(old); rustle(p, 1); U.bar(p, "&a🎒 Batoh máš na zádech &7(otevřeš ho (otevřeš ho &eShift + F&7)eShift + F(otevřeš ho &eShift + F&7)7)");
     }
+    /** okno výbavy: brnění, druhá ruka, slot na záda navíc a pod tím rovnou obsah nasazeného batohu */
+    static final class Wear implements InventoryHolder { Inventory inv; boolean pack; @Override public Inventory getInventory() { return inv; } }
+    static final int BACK = 7, FROM = 18, SIZE = 45; private static final int[] GEAR = {0, 1, 2, 3, 5};
+    private static final EquipmentSlot[] EQ = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFF_HAND};
+    private static final String[] PIC = {"slot_helma", "slot_hrud", "slot_kalhoty", "slot_boty", "slot_stit"}, NAME = {"&fHelma", "&fHrudník &7nebo &felytra", "&fKalhoty", "&fBoty", "&fDruhá ruka"};
     public static void open(Player p) {
         SvExtras.flushPack(p); if (!SvSurvival.is(p.getWorld())) { U.bar(p, "&cBatoh jde otevřít jen v survivalu."); return; }
-        ItemStack it = worn(p);
-        if (it != null) { SvExtras.openPack(p, it, SvExtras.WORN); return; }
-        for (int i = 0; i < 36; i++) { ItemStack x = p.getInventory().getItem(i); if (SvItems.is(x, "backpack")) { SvExtras.openPack(p, x, i); return; } }
-        U.bar(p, "&cNemáš batoh.");
+        Wear h = new Wear(); h.inv = Bukkit.createInventory(h, SIZE, U.c(Lang.t(p, "&8🎒 Výbava a batoh"))); gear(p, h); contents(p, h);
+        p.openInventory(h.inv); rustle(p, 1);
+    }
+    private static ItemStack mark(Player p, String model, String name, String... lore) {
+        ItemStack it = U.item(Material.PAPER, 1, name, lore); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", model)); if (name.isBlank()) m.setHideTooltip(true); it.setItemMeta(m); return U.tag(Lang.item(p, it), "ss_back", "x");
+    }
+    /** horní řada ukazuje vždycky skutečnou výstroj hráče (klik ji mění přímo na něm) */
+    private static void gear(Player p, Wear h) {
+        for (int i = 0; i < 9; i++) h.inv.setItem(i, null);
+        for (int i = 0; i < GEAR.length; i++) { ItemStack it = p.getInventory().getItem(EQ[i]); set(h.inv, GEAR[i], it == null || it.getType().isAir() ? mark(p, PIC[i], NAME[i]) : it); }
+        ItemStack b = worn(p); set(h.inv, BACK, b != null ? b : mark(p, "slot_zada", "&f🎒 Slot na záda", "&7Polož sem batoh.", "&7Hrudník zůstane volný na &felytru"));
+        for (int i : new int[]{4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}) set(h.inv, i, mark(p, "tile_blank", " "));
+    }
+    private static void set(Inventory v, int i, ItemStack it) { if (!it.equals(v.getItem(i))) v.setItem(i, it); }
+    /** spodní tři řady = obsah nasazeného batohu; bez batohu jsou zamčené */
+    private static void contents(Player p, Wear h) {
+        ItemStack b = worn(p); h.pack = b != null; ItemStack[] c = new ItemStack[27];
+        if (b != null) { byte[] d = b.getItemMeta().getPersistentDataContainer().get(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY); if (d != null) try { ItemStack[] x = ItemStack.deserializeItemsFromBytes(d); System.arraycopy(x, 0, c, 0, Math.min(27, x.length)); } catch (Exception ignored) { } }
+        for (int i = 0; i < 27; i++) h.inv.setItem(FROM + i, b == null ? mark(p, "slot_zamek", "&8Nejdřív si nasaď batoh") : c[i]);
+    }
+    static void save(Player p, Wear h) {
+        ItemStack b = worn(p); if (!h.pack || b == null) return; ItemStack[] c = new ItemStack[27];
+        for (int i = 0; i < 27; i++) { ItemStack it = h.inv.getItem(FROM + i); c[i] = U.tagOf(it, "ss_back") != null ? null : it; }
+        var m = b.getItemMeta(); m.getPersistentDataContainer().set(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(c)); b.setItemMeta(m); wear(p, b);
     }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void key(PlayerSwapHandItemsEvent e) {
-        Player p = e.getPlayer(); if (!p.isSneaking() || !SvSurvival.is(p.getWorld()) || !has(p)) return;
+        Player p = e.getPlayer(); if (!p.isSneaking() || !SvSurvival.is(p.getWorld()) || p.getGameMode() == GameMode.SPECTATOR) return;
         e.setCancelled(true); open(p);
     }
+    private static boolean air(ItemStack it) { return it == null || it.getType().isAir(); }
+    private static boolean fits(ItemStack it, EquipmentSlot s) {
+        if (s == EquipmentSlot.OFF_HAND) return true; var q = it.getData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE); return q != null && q.slot() == s;
+    }
+    private static boolean bound(ItemStack it) { return !air(it) && it.containsEnchantment(org.bukkit.enchantments.Enchantment.BINDING_CURSE); }
 
-    // ---------- slot v inventáři ----------
-    private static boolean free(Player p) { return SvSurvival.is(p.getWorld()) && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE) && !Ranks.bedrock(p); }
-    private static ItemStack icon(Player p) {
-        boolean on = has(p); ItemStack it = on ? U.item(Material.PAPER, 1, "&6🎒 Batoh na zádech", "&eKlik &7= otevřít", "&eShift + klik &7= sundat", "&8Nebo Shift + F") : U.item(Material.PAPER, 1, "&f🎒 Slot na záda", "&7Polož sem batoh.", "&7Hrudník zůstane volný na &felytru");
-        var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", on ? "batoh_zada" : "slot_zada")); it.setItemMeta(m); return U.tag(it, "ss_back", on ? "on" : "off");
-    }
-    private static boolean empty(CraftingInventory c) { for (ItemStack it : c.getMatrix()) if (it != null && !it.getType().isAir()) return false; return true; }
-    private void icons() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getType() != InventoryType.CRAFTING || !(p.getOpenInventory().getTopInventory() instanceof CraftingInventory c)) continue;
-            String is = U.tagOf(c.getResult(), "ss_back");
-            if (!free(p)) { if (is != null) c.setResult(null); continue; }
-            if (empty(c) && !(has(p) ? "on" : "off").equals(is)) c.setResult(icon(p));
-        }
-    }
     @EventHandler(priority = EventPriority.LOWEST) public void click(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) return;
-        if (U.tagOf(e.getCursor(), "ss_back") != null) { e.setCancelled(true); e.getView().setCursor(null); return; }           // ikonka se nikdy nesmí dostat ven
-        if (e.getRawSlot() != 0 || e.getView().getType() != InventoryType.CRAFTING || U.tagOf(e.getCurrentItem(), "ss_back") == null) return;
-        e.setCancelled(true); if (!free(p)) return;
-        ItemStack cur = e.getCursor().clone(); boolean off = e.isShiftClick() || e.isRightClick();
-        Bukkit.getScheduler().runTask(pl, () -> {
-            if (!p.isOnline() || p.isDead() || !free(p)) return;
-            ItemStack now = p.getItemOnCursor();
-            if (SvItems.is(cur, "backpack") && now.isSimilar(cur)) {                                                                  // nasadit (nebo vyměnit)
-                ItemStack old = worn(p), one = now.asOne(); if (now.getAmount() > 1 && old != null) return;
-                ItemStack rest = now.getAmount() > 1 ? now.asQuantity(now.getAmount() - 1) : old; wear(p, one); p.setItemOnCursor(rest); rustle(p, 1);
-            } else if (!now.getType().isAir()) U.bar(p, "&cNa záda patří jen batoh.");
-            else if (has(p) && off) { if (p.getInventory().firstEmpty() < 0) { U.bar(p, "&cMáš plný inventář."); return; } p.getInventory().addItem(worn(p)); wear(p, null); rustle(p, 0.8f); }
-            else if (has(p)) { open(p); return; }
-            else U.bar(p, "&7Vezmi batoh a polož ho sem.");
-            if (p.getOpenInventory().getTopInventory() instanceof CraftingInventory c && empty(c)) c.setResult(icon(p));
-            p.updateInventory();
-        });
+        if (U.tagOf(e.getCursor(), "ss_back") != null) { e.setCancelled(true); e.getView().setCursor(null); return; }           // obrázek slotu se nikdy nesmí dostat ven
+        if (!(e.getView().getTopInventory().getHolder() instanceof Wear h)) return;
+        int s = e.getRawSlot(); boolean top = s >= 0 && s < SIZE;
+        if (e.getAction() == InventoryAction.COLLECT_TO_CURSOR) { e.setCancelled(true); return; }
+        if (top && s < FROM) { e.setCancelled(true); if (e.getClick() == ClickType.LEFT || e.getClick() == ClickType.RIGHT || e.isShiftClick()) { save(p, h); equip(p, h, s, e.isShiftClick()); } return; }
+        if (top && !h.pack) { e.setCancelled(true); return; }
+        if (!top && e.isShiftClick() && e.getClickedInventory() != null) {                                                        // Shift + klik dole: batoh na záda, brnění na sebe, ostatní do batohu
+            e.setCancelled(true); ItemStack it = e.getCurrentItem(); if (air(it)) return; int slot = e.getSlot(); save(p, h);
+            if (SvItems.is(it, "backpack")) { if (has(p)) return; wear(p, it.asOne()); take(p, slot, it, 1); rustle(p, 1); gear(p, h); contents(p, h); return; }
+            for (int i = 0; i < 4; i++) if (fits(it, EQ[i]) && air(p.getInventory().getItem(EQ[i]))) { p.getInventory().setItem(EQ[i], it.asOne()); take(p, slot, it, 1); gear(p, h); return; }
+            if (!h.pack || kit(it)) return; take(p, slot, it, store(h, it.clone())); save(p, h); return;
+        }
+        Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) save(p, h); });
     }
+    private static boolean kit(ItemStack it) { for (String id : new String[]{"home", "backpack", "recipes", "emotes", "music"}) if (SvItems.is(it, id)) return true; return false; }
+    private static void take(Player p, int slot, ItemStack it, int n) { p.getInventory().setItem(slot, it.getAmount() <= n ? null : it.asQuantity(it.getAmount() - n)); }
+    /** uloží do batohu a vrátí, kolik kusů se vešlo */
+    private static int store(Wear h, ItemStack it) {
+        int all = it.getAmount(), left = all;
+        for (int i = FROM; i < SIZE && left > 0; i++) { ItemStack x = h.inv.getItem(i); if (air(x) || !x.isSimilar(it)) continue; int n = Math.min(left, x.getMaxStackSize() - x.getAmount()); if (n > 0) { h.inv.setItem(i, x.asQuantity(x.getAmount() + n)); left -= n; } }
+        for (int i = FROM; i < SIZE && left > 0; i++) if (air(h.inv.getItem(i))) { int n = Math.min(left, it.getMaxStackSize()); h.inv.setItem(i, it.asQuantity(n)); left -= n; }
+        return all - left;
+    }
+    /** klik na slot výstroje: prohodí věc na kurzoru s tím, co má hráč opravdu na sobě */
+    private void equip(Player p, Wear h, int s, boolean shift) {
+        ItemStack cur = p.getItemOnCursor(); int g = -1; for (int i = 0; i < GEAR.length; i++) if (GEAR[i] == s) g = i;
+        if (s == BACK) {
+            ItemStack old = worn(p);
+            if (shift) { if (old == null) return; if (p.getInventory().firstEmpty() < 0) { U.bar(p, "&cMáš plný inventář."); return; } wear(p, null); p.getInventory().addItem(old); }
+            else if (air(cur)) { if (old == null) { U.bar(p, "&7Vezmi batoh a polož ho sem."); return; } wear(p, null); p.setItemOnCursor(old); }
+            else { if (!SvItems.is(cur, "backpack")) { U.bar(p, "&cNa záda patří jen batoh."); return; } if (cur.getAmount() > 1 && old != null) return; wear(p, cur.asOne()); p.setItemOnCursor(cur.getAmount() > 1 ? cur.asQuantity(cur.getAmount() - 1) : old); }
+            rustle(p, 1); contents(p, h);
+        } else if (g >= 0) {
+            ItemStack old = p.getInventory().getItem(EQ[g]); if (bound(old)) return;
+            if (shift) { if (air(old)) return; if (p.getInventory().firstEmpty() < 0) { U.bar(p, "&cMáš plný inventář."); return; } p.getInventory().setItem(EQ[g], null); p.getInventory().addItem(old); }
+            else if (air(cur)) { if (air(old)) return; p.getInventory().setItem(EQ[g], null); p.setItemOnCursor(old); }
+            else { if (!fits(cur, EQ[g])) return; boolean one = EQ[g] != EquipmentSlot.OFF_HAND; if (one && cur.getAmount() > 1 && !air(old)) return;
+                p.getInventory().setItem(EQ[g], one ? cur.asOne() : cur); p.setItemOnCursor(one && cur.getAmount() > 1 ? cur.asQuantity(cur.getAmount() - 1) : old); }
+        } else return;
+        gear(p, h); p.updateInventory();
+    }
+    @EventHandler(priority = EventPriority.LOWEST) public void drag(InventoryDragEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof Wear h) || !(e.getWhoClicked() instanceof Player p)) return;
+        for (int s : e.getRawSlots()) if (s < FROM || s < SIZE && !h.pack) { e.setCancelled(true); return; }
+        Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) save(p, h); });
+    }
+    @EventHandler public void close(InventoryCloseEvent e) { if (e.getInventory().getHolder() instanceof Wear h && e.getPlayer() instanceof Player p) save(p, h); }
+    /** opotřebení brnění a podobné změny se v okně ukážou samy */
+    private void icons() { for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Wear h) gear(p, h); }
 
     // ---------- 3D batoh na zádech ----------
+    /** batoh sedí přímo na hráči (jede s ním klient, takže se nikdy nezpozdí); jmenovka navíc, protože Minecraft ji hráči s „pasažérem“ schová */
+    private record Shown(ItemDisplay pack, TextDisplay name) { void remove() { pack.remove(); name.remove(); } boolean ok(Player p) { return pack.isValid() && name.isValid() && p.equals(pack.getVehicle()) && p.equals(name.getVehicle()); } }
     private static boolean visible(Player p) { return SvSurvival.is(p.getWorld()) && has(p) && p.getGameMode() != GameMode.SPECTATOR && !p.isInvisible() && !p.isDead() && !p.isGliding() && !p.isSwimming() && !p.isSleeping() && !p.isRiptiding(); }
+    private void drop(Player p) { Shown s = shown.remove(p.getUniqueId()); if (s != null) s.remove(); }
+    private static net.kyori.adventure.text.Component tag(Player p) { var t = p.getScoreboard().getEntryTeam(p.getName()); var n = net.kyori.adventure.text.Component.text(p.getName()); return t == null ? n : t.prefix().append(n.color(t.hasColor() ? t.color() : null)).append(t.suffix()); }
     private void follow() {
-        shown.entrySet().removeIf(e -> { Player p = Bukkit.getPlayer(e.getKey()); if (p != null && visible(p) && e.getValue().isValid() && e.getValue().getWorld() == p.getWorld()) return false; e.getValue().remove(); return true; });
+        shown.entrySet().removeIf(e -> { Player p = Bukkit.getPlayer(e.getKey()); if (p != null && visible(p) && e.getValue().ok(p)) return false; e.getValue().remove(); return true; });
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!SvSurvival.is(p.getWorld()) || !visible(p)) continue;
-            var sc = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); float s = sc == null ? 1 : (float) sc.getValue(); boolean sn = p.isSneaking();
-            ItemStack ch = p.getInventory().getChestplate(); boolean wings = ch != null && ch.getType() == Material.ELYTRA, arm = ch != null && !ch.getType().isAir();
-            Location l = p.getLocation(); l.setYaw(p.getBodyYaw()); l.setPitch(0); ItemDisplay d = shown.get(p.getUniqueId());
-            if (d == null) { ItemStack it = new ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "batoh_zada")); it.setItemMeta(m);
-                d = l.getWorld().spawn(l, ItemDisplay.class, x -> { x.setItemStack(it); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setTeleportDuration(1); x.setInterpolationDuration(2); x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); }); shown.put(p.getUniqueId(), d); }
-            // batoh leží na zádech; přes elytru nebo brnění kousek dál od těla
-            Vector3f at = new Vector3f(0, (sn ? 0.98f : 1.12f) * s, -(wings ? 0.42f : arm ? 0.33f : 0.28f) * s - (sn ? 0.02f * s : 0));
-            Transformation t = new Transformation(at, new Quaternionf().rotateX(sn ? 0.5f : 0).rotateY((float) Math.PI), new Vector3f(0.82f * s), new Quaternionf());
-            if (!t.equals(d.getTransformation())) { d.setInterpolationDelay(0); d.setTransformation(t); }
-            Location o = d.getLocation(); if (o.distanceSquared(l) > 1e-6 || Math.abs(o.getYaw() - l.getYaw()) > 0.5) d.teleport(l);
+            if (!SvSurvival.is(p.getWorld()) || !visible(p) || p.getTicksLived() < 20) continue;
+            Shown s = shown.get(p.getUniqueId()); if (s == null) { if (hold.getOrDefault(p.getUniqueId(), 0) > Bukkit.getCurrentTick()) continue; s = spawn(p); if (s == null) continue; }
+            var sc = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); float k = sc == null ? 1 : (float) sc.getValue(); boolean sn = p.isSneaking(); float top = (sn ? 1.5f : 1.8f) * k;   // výška, kde sedí pasažér
+            ItemStack ch = p.getInventory().getChestplate(); boolean wings = ch != null && ch.getType() == Material.ELYTRA, arm = !air(ch);
+            Vector3f at = new Vector3f(0, (sn ? 0.98f : 1.12f) * k - top, -(wings ? 0.42f : arm ? 0.33f : 0.28f) * k - (sn ? 0.02f * k : 0));   // přes elytru nebo brnění kousek dál od těla
+            Transformation t = new Transformation(at, new Quaternionf().rotateX(sn ? 0.5f : 0).rotateY((float) Math.PI), new Vector3f(0.82f * k), new Quaternionf());
+            if (!t.getTranslation().equals(s.pack.getTransformation().getTranslation(), 0.001f)) { s.pack.setInterpolationDelay(0); s.pack.setTransformation(t); }
+            float yaw = p.getBodyYaw(); if (Math.abs(s.pack.getLocation().getYaw() - Location.normalizeYaw(yaw)) > 0.4f) s.pack.setRotation(yaw, 0);
+            if (Bukkit.getCurrentTick() % 40 == 0) s.name.text(tag(p)); if (s.name.isSeeThrough() == sn) s.name.setSeeThrough(!sn);
         }
     }
-    @EventHandler public void quit(PlayerQuitEvent e) { ItemDisplay d = shown.remove(e.getPlayer().getUniqueId()); if (d != null) d.remove(); }
+    private Shown spawn(Player p) {
+        Location l = p.getLocation(); l.setPitch(0); l.setYaw(p.getBodyYaw()); ItemStack it = new ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "batoh_zada")); it.setItemMeta(m);
+        ItemDisplay d = l.getWorld().spawn(l, ItemDisplay.class, x -> { x.setItemStack(it); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setTeleportDuration(1); x.setInterpolationDuration(2); x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            x.setTransformation(new Transformation(new Vector3f(0, -0.68f, -0.28f), new Quaternionf().rotateY((float) Math.PI), new Vector3f(0.82f), new Quaternionf())); });
+        TextDisplay n = l.getWorld().spawn(l, TextDisplay.class, x -> { x.text(tag(p)); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setBillboard(Display.Billboard.CENTER); x.setSeeThrough(true); x.setShadowed(false);
+            x.setTransformation(new Transformation(new Vector3f(0, 0.28f, 0), new Quaternionf(), new Vector3f(1), new Quaternionf())); });
+        p.hideEntity(pl, n); Shown s = new Shown(d, n);                                                                            // vlastní jmenovku hráč nevidí
+        if (!p.addPassenger(d) || !p.addPassenger(n)) { s.remove(); return null; }
+        shown.put(p.getUniqueId(), s); return s;
+    }
+    /** před teleportem batoh na chvilku sundat, aby teleport nic nebrzdilo; po příchodu se hned vrátí */
+    private final Map<UUID, Integer> hold = new HashMap<>();
+    @EventHandler(priority = EventPriority.LOWEST) public void tp(PlayerTeleportEvent e) { drop(e.getPlayer()); hold.put(e.getPlayer().getUniqueId(), Bukkit.getCurrentTick() + 3); }
+    @EventHandler public void quit(PlayerQuitEvent e) { drop(e.getPlayer()); hold.remove(e.getPlayer().getUniqueId()); }
 }
