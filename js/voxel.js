@@ -70,12 +70,22 @@ vec3 l=mix(ground,sky,n.y*.5+.5)+sun*max(0.,dot(n,sunDir));
 for(int i=0;i<5;i++){vec3 d=lp[i].xyz-W;float k=length(d);l+=lc[i]*(.35+.65*max(0.,dot(n,d/k)))*pow(max(0.,1.-k/lp[i].w),2.);}
 vec3 o=mix(a*l,a*(1.05*glow+.12),N.w);float f=clamp((length(W-eye)-fog.x)/(fog.y-fog.x),0.,1.);o=mix(o,fogC,f*f);gl_FragColor=vec4(o*c.a,c.a);}`;
 
+/* verze se stíny od slunce, odleskem oblohy na hranách a jemným kontrastem (jen WebGL 2) */
+const FS2 = FS.replace("void main(){", `uniform sampler2D sm;uniform mat4 lvp;uniform vec3 rim;uniform float shine;
+float shade(vec3 n){vec4 s=lvp*vec4(W+n*.35,1.);vec3 c=s.xyz*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.)return 1.;float k=0.;
+for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)k+=step(c.z-.0012,texture2D(sm,c.xy+vec2(float(i),float(j))*.0006).r);return k/9.;}
+void main(){`).replace("sun*max(0.,dot(n,sunDir))", "sun*max(0.,dot(n,sunDir))*shade(n)")
+  .replace("vec3 o=mix(a*l,", "vec3 e=normalize(eye-W);float fr=pow(1.-max(0.,dot(n,e)),3.),sp=pow(max(0.,dot(n,normalize(e+sunDir))),18.);l+=rim*fr*(.35+shine);vec3 o=mix(a*l+sun*sp*shine*.45*(c.rgb+.3),").replace("float f=clamp", "o=mix(o,o*o*(3.-2.*min(o,1.)),.45);float f=clamp");
+const FSD = "precision mediump float;varying vec2 T;uniform sampler2D x;void main(){if(texture2D(x,T).a<.4)discard;gl_FragColor=vec4(1.);}";
+
 export function createView(canvas, opt = {}) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "low-power" }) || canvas.getContext("webgl", { antialias: true, alpha: true });
   if (!gl) return null;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); ["p", "t", "n"].forEach((a, i) => gl.bindAttribLocation(pr, i, a)); gl.linkProgram(pr); gl.useProgram(pr);
-  const U = {}; for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(pr, i).name; U[u.replace("[0]", "")] = gl.getUniformLocation(pr, u); }
+  const program = (fs) => { const pr = gl.createProgram(), U = {}; gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); ["p", "t", "n"].forEach((a, i) => gl.bindAttribLocation(pr, i, a)); gl.linkProgram(pr); for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(pr, i).name; U[u.replace("[0]", "")] = gl.getUniformLocation(pr, u); } return { pr, U }; };
+  const SZ = 2048, SH = opt.shadow && gl.texStorage2D ? { ...opt.shadow, q: [] } : null, main = program(SH ? FS2 : FS), dp = SH && program(FSD); let U = main.U; gl.useProgram(main.pr);
+  if (SH) { SH.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, SH.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SZ, SZ); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    SH.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, SH.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SH.tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   const big = 65536, ix = new Uint16Array(big / 4 * 6); for (let i = 0, k = 0; k < big; k += 4) ix.set([k, k + 1, k + 2, k, k + 2, k + 3], (i++) * 6);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); [0, 1, 2].forEach((i) => gl.enableVertexAttribArray(i));
@@ -94,17 +104,28 @@ export function createView(canvas, opt = {}) {
       const A = f / asp, C = (r + n) / (n - r), D = 2 * r * n / (n - r), tx = -dot(x, e), ty = -dot(y, e), tz = -dot(z, e);
       vp = new Float32Array([x[0] * A, y[0] * f, z[0] * C, -z[0], x[1] * A, y[1] * f, z[1] * C, -z[1], x[2] * A, y[2] * f, z[2] * C, -z[2], tx * A, ty * f, tz * C + D, -tz]);
     },
-    begin() {
+    shine: 0,
+    /** se stíny se kreslí až tady: nejdřív z pohledu slunce, potom doopravdy */
+    begin() { if (SH) SH.q = []; else V.start(); },
+    end() {
+      if (!SH) return; const z = norm(V.env.sunDir), x = norm(cross([0, 1, 0], z)), y = cross(z, x), r = SH.r, c = SH.c, k = 1 / r, d = .5 / r;
+      const M = new Float32Array([x[0] * k, y[0] * k, -z[0] * d, 0, x[1] * k, y[1] * k, -z[1] * d, 0, x[2] * k, y[2] * k, -z[2] * d, 0, -dot(x, c) * k, -dot(y, c) * k, dot(z, c) * d, 1]);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, SH.fb); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); U = dp.U; gl.useProgram(dp.pr); gl.uniformMatrix4fv(U.vp, false, M); for (const a of SH.q) V.put(...a);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); U = main.U; gl.useProgram(main.pr); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, SH.tex); gl.activeTexture(gl.TEXTURE0); V.start(); gl.uniform1i(U.sm, 1); gl.uniformMatrix4fv(U.lvp, false, M); gl.uniform3fv(U.rim, V.env.rim || [0, 0, 0]);
+      let s = -1; for (const a of SH.q) { if (a[6] !== s) gl.uniform1f(U.shine, s = a[6]); V.put(...a); }
+    },
+    start() {
       const E = V.env; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(U.vp, false, vp); gl.uniform3fv(U.eye, eye); for (const k of ["sunDir", "sun", "sky", "ground", "fogC"]) gl.uniform3fv(U[k], E[k]); gl.uniform2fv(U.fog, E.fog); gl.uniform1f(U.glow, E.glow); gl.uniform3f(U.tint, 1, 1, 1);
       const lp = new Float32Array(20).fill(1), lc = new Float32Array(15); E.lights.slice(0, 5).forEach((l, i) => { lp.set([...l.p, l.r], i * 4); lc.set(l.c, i * 3); }); gl.uniform4fv(U.lp, lp); gl.uniform3fv(U.lc, lc);
     },
-    draw(name, p = [0, 0, 0], q = Q0, s = 1, tint = null, tex = null) {
+    draw(name, p = [0, 0, 0], q = Q0, s = 1, tint = null, tex = null) { if (SH) SH.q.push([name, p, q, s, tint, tex, V.shine]); else V.put(name, p, q, s, tint, tex); },
+    put(name, p, q, s, tint, tex) {
       const tx = tex ? texs.get(tex) : texs.get(""); if (tx !== bound) { gl.bindTexture(gl.TEXTURE_2D, tx); bound = tx; }
       let m = meshes.get(name); if (!m) meshes.set(name, m = upload(quads(name)));
-      gl.uniform3fv(U.pos, p); gl.uniform4fv(U.q, q); if (Array.isArray(s)) gl.uniform3fv(U.scl, s); else gl.uniform3f(U.scl, s, s, s); if (tint) gl.uniform3fv(U.tint, tint);
+      gl.uniform3fv(U.pos, p); gl.uniform4fv(U.q, q); if (Array.isArray(s)) gl.uniform3fv(U.scl, s); else gl.uniform3f(U.scl, s, s, s); if (tint && U.tint) gl.uniform3fv(U.tint, tint);
       for (const [b, c] of m) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 36, 20); gl.drawElements(gl.TRIANGLES, c, gl.UNSIGNED_SHORT, 0); }
-      if (tint) gl.uniform3f(U.tint, 1, 1, 1);
+      if (tint && U.tint) gl.uniform3f(U.tint, 1, 1, 1);
     },
     /** celé NPC; yaw = otočení, glass = kreslí jen průhledné díly */
     npc(id, t, pos, yaw = 0, k = 1, tint = null) {
