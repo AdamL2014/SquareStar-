@@ -40,57 +40,10 @@ export const CATS = [
 ];
 const word = (n) => (n === 1 ? "hra" : n < 5 ? "hry" : "her");
 
+const HOST = ["pvp", "battle", "hide", "race", "fun"];
 export function renderCategories() {
-  $("gcat").innerHTML = CATS.map((k) => `<div class="gsec" style="--c1:${k.c[0]};--c2:${k.c[1]}"><h3><span class="dot"></span>${k.t}<small>${k.g.length} ${word(k.g.length)}</small></h3>
-    <div class="ggrid">${k.g.map(([n, i]) => `<div class="game"><div class="gi">${GICON[n] ? `<img class="pix" src="${ICON[GICON[n]]}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${GI[i]}</svg>`}</div><b>${n}</b><span>${k.t}</span></div>`).join("")}</div></div>`).join("");
-}
-
-export function startStars() {
-  const c = $("stars"), x = c.getContext("2d"); let s = [], m = [];
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const rs = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; s = Array.from({ length: 170 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.2 * dpr + .4, p: Math.random() * 6, z: Math.random() * .5 + .2 })); };
-  rs(); addEventListener("resize", rs);
-  if (matchMedia("(prefers-reduced-motion:reduce)").matches) { for (const a of s) { x.globalAlpha = .6; x.fillStyle = "#fff"; x.fillRect(a.x, a.y, a.r, a.r); } return; }
-  (function f(t) {
-    x.clearRect(0, 0, c.width, c.height);
-    const sy = scrollY * dpr;
-    for (const a of s) { x.globalAlpha = .25 + .75 * Math.abs(Math.sin(a.p + t / 1400)); x.fillStyle = "#fff"; const y = ((a.y - sy * a.z) % c.height + c.height) % c.height; x.fillRect(a.x, y, a.r * 1.4, a.r * 1.4); }
-    if (Math.random() < .012 && m.length < 3) m.push({ x: Math.random() * c.width * .9 + c.width * .2, y: -20, v: (6 + Math.random() * 5) * dpr, l: 1 });
-    for (const k of m) {
-      k.x -= k.v * .8; k.y += k.v * .55; k.l -= .009;
-      const g = x.createLinearGradient(k.x, k.y, k.x + 120 * dpr, k.y - 80 * dpr);
-      g.addColorStop(0, "#ffd84a"); g.addColorStop(.3, "#ff7a2a88"); g.addColorStop(1, "#ff3b2f00");
-      x.globalAlpha = Math.max(k.l, 0); x.strokeStyle = g; x.lineWidth = 3 * dpr; x.beginPath(); x.moveTo(k.x, k.y); x.lineTo(k.x + 120 * dpr, k.y - 80 * dpr); x.stroke();
-      x.fillStyle = "#fff5c0"; x.fillRect(k.x - 2 * dpr, k.y - 2 * dpr, 5 * dpr, 5 * dpr);
-    }
-    m = m.filter((k) => k.l > 0 && k.y < c.height + 50);
-    requestAnimationFrame(f);
-  })(0);
-}
-
-/* 3D náklon dlaždic + světlo za myší */
-export function startTilt(sel = ".tile,.gc") {
-  if (matchMedia("(hover:none),(prefers-reduced-motion:reduce)").matches) return;
-  document.querySelectorAll(sel).forEach((el) => {
-    el.addEventListener("pointermove", (e) => {
-      const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-      el.style.setProperty("--mx", px * 100 + "%"); el.style.setProperty("--my", py * 100 + "%");
-      el.style.transform = `perspective(900px) rotateX(${(.5 - py) * 7}deg) rotateY(${(px - .5) * 9}deg) translateY(-4px)`;
-    });
-    el.addEventListener("pointerleave", () => { el.style.transform = ""; });
-  });
-}
-
-/* běžící pruh s hráči online */
-export function renderTicker(d) {
-  const t = $("ticker");
-  const items = !d ? ["● Server je offline – přistaň, až bude zpátky!"] : !d.players.length ? ["● Zrovna nikdo nehraje – buď první na Marsu!"]
-    : d.players.map((p) => ({ h: pixelHead(p.name), t: `${p.name} · Lv ${p.level} · ${p.playing || "Lobby"}` }));
-  const e = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const html = items.map((s) => typeof s === "string" ? `<span>${e(s)}</span>` : `<span><img class="head" src="${s.h}" alt="">${e(s.t)}</span>`).join("");
-  if (t._h === html) return; t._h = html;
-  t.innerHTML = html + html;
-  t.style.animationDuration = Math.max(18, items.length * 7) + "s";
+  $("gcat").innerHTML = CATS.map((k, i) => `<div class="gsec" style="--c1:${k.c[0]};--c2:${k.c[1]}"><img class="host" src="img/npc-${HOST[i]}.webp" alt="" loading="lazy"><div class="gtx"><h3>${k.t}</h3>
+    <ul class="ggrid">${k.g.map(([n, g]) => `<li class="game">${GICON[n] ? `<img class="pix" src="${ICON[GICON[n]]}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${GI[g]}</svg>`}<b>${n}</b></li>`).join("")}</ul></div></div>`).join("");
 }
 
 export function startReveal() {
@@ -102,4 +55,4 @@ export function startReveal() {
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 }
 
-export function toast(t = "IP zkopírována ✓") { const x = $("toast"); x.textContent = t; clearTimeout(x._t); x.classList.add("on"); x._t = setTimeout(() => x.classList.remove("on"), 2000); }
+export function toast(t = "IP zkopírována") { const x = $("toast"); x.textContent = t; clearTimeout(x._t); x.classList.add("on"); x._t = setTimeout(() => x.classList.remove("on"), 2000); }

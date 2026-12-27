@@ -22,7 +22,7 @@ const cardHtml = (p) => `${face(p, 54)}<div style="flex:1;min-width:0"><div clas
 /* Živý seznam hráčů: porovnává se podle jména, takže přibyvší/odcházející hráči se animují a ostatní karty se nepřekreslují. */
 export function renderPlayers() {
   const box = $("players"), d = state.data;
-  if (!d) { box.innerHTML = '<div class="empty">Server je teď offline nebo web není napojený na plugin.</div>'; return; }
+  if (!d) { box.innerHTML = '<div class="empty">Server teď neodpovídá. Zkus to za chvíli, nebo se rovnou připoj do hry.</div>'; return; }
   if (!d.players.length) { box.innerHTML = '<div class="empty">Zrovna nikdo nehraje. Buď první, kdo přistane!</div>'; return; }
   box.querySelector(".empty")?.remove();
   const have = new Map([...box.querySelectorAll(".pl[data-name]")].map((el) => [el.dataset.name, el]));
@@ -91,13 +91,13 @@ function setStat(id, v) {
 }
 export function renderStats() {
   const d = state.data;
-  setStat("sOnline", d?.online); setStat("tOnline", d?.online); setStat("sGames", d?.games); setStat("sReg", d?.registered); setStat("sTps", d?.tps);
+  setStat("sOnline", d?.online); setStat("sGames", d?.games); setStat("sReg", d?.registered); setStat("sTps", d?.tps);
 }
 export function renderPill(mode) {
   const d = state.data, dot = $("dot"), t = $("livetxt"), u = $("upd");
   dot.classList.toggle("on", mode === "live");
   if (mode === "offline" || !d) t.textContent = "Server je offline";
-  else t.textContent = `Server online · ${d.online}/${d.max} hráčů`;
+  else t.textContent = d.max ? `Server online · ${d.online}/${d.max} hráčů` : "Server online";
   u.classList.toggle("stale", mode !== "live");
   u.textContent = mode === "live" ? "· živě" : mode === "stale" ? "· spojení se obnovuje…" : "";
   document.title = d && mode !== "offline" ? `(${d.online}) SquareStar – Minecraft minihry na Marsu` : "SquareStar – Minecraft minihry na Marsu";

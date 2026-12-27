@@ -25,31 +25,6 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:14px 1
 .pill .dot.on{background:var(--ok);box-shadow:0 0 0 0 #3ddc8488;animation:pulse 1.8s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
 
-/* banner s logem */
-.hero{padding:34px 18px 8px}
-.banner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;background:linear-gradient(90deg,#ffd84a1c,#ffffff08 40%,#ffffff08 60%,#5865f21c);border:1px solid var(--line);border-radius:var(--rad);padding:14px 18px;position:relative;overflow:visible}
-.banner:before{content:"";position:absolute;inset:0;border-radius:var(--rad);background:repeating-linear-gradient(135deg,#ffffff05 0 12px,transparent 12px 24px);pointer-events:none}
-.bside{display:flex;align-items:center;gap:14px;color:#fff;cursor:pointer;background:none;border:0;font-family:inherit;text-align:left;transition:transform .15s}
-.bside:hover{transform:translateY(-2px)}
-.rside{display:flex;flex-direction:column;gap:12px;align-items:flex-end}
-.bside.disc{justify-content:flex-end;text-align:right}
-.bside[hidden]{display:none}
-.bico{width:54px;height:54px;border-radius:12px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -5px 0 #0003,0 6px 0 #0004}
-.bico .ic{width:26px;height:26px;fill:currentColor;stroke:none}
-.play .bico{background:linear-gradient(180deg,#ffcf3a,#e9951b);color:#fff}
-.disc .bico{background:linear-gradient(180deg,#7c88ff,#4f5bd5);color:#fff}
-.disc .bico .ic{fill:none;stroke:currentColor}
-.btxt b{display:block;font:18px var(--px);text-transform:uppercase;color:#fff}
-.btxt small{font-size:14px;color:var(--gold)}
-.btxt.r small{color:#aab2ff}
-.logo3d{display:flex;flex-direction:column;align-items:center;margin-top:-58px;position:relative;z-index:2;padding:0 14px}
-.logo3d .mk{width:62px;height:62px;filter:drop-shadow(0 6px 0 #0006);animation:fl 4s ease-in-out infinite}
-@keyframes fl{50%{transform:translateY(-6px) rotate(6deg)}}
-.logo3d h1{font-family:var(--logo);font-weight:400;font-size:clamp(26px,5vw,44px);line-height:1;margin-top:2px;filter:drop-shadow(0 3px 0 #5a1a06) drop-shadow(0 6px 0 #0006);white-space:nowrap}
-.logo3d .lg1{background:linear-gradient(180deg,#fff2a8,#ffb92a 55%,#e8601c);-webkit-background-clip:text;background-clip:text;color:transparent;margin-right:.25em}
-.logo3d .lg2{background:linear-gradient(180deg,#ffd0c0,#ff5a3a 55%,#b3200e);-webkit-background-clip:text;background-clip:text;color:transparent;}
-.ipchip{margin-top:8px;font:14px var(--px);color:#fff;background:#0004;border:2px solid #8a8d9c;border-radius:6px;padding:6px 14px;letter-spacing:1px}
-
 /* barevné dlaždice */
 .tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:150px;gap:14px;margin-top:20px}
 .tile{position:relative;border-radius:var(--rad);overflow:hidden;display:flex;align-items:flex-end;padding:22px 26px;color:#fff;box-shadow:inset 0 1px 0 #fff3,inset 0 -6px 0 #14101e33,0 4px 0 #0003;transition:transform .18s,filter .18s;isolation:isolate}
@@ -176,26 +151,6 @@ nav.sc{background:#14162ee6;box-shadow:0 8px 30px -10px #0008}
 .burger i{display:block;width:18px;height:2px;background:#fff;transition:.2s}
 nav.open .burger i:nth-child(1){transform:translateY(6px) rotate(45deg)}nav.open .burger i:nth-child(2){opacity:0}nav.open .burger i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 
-/* pixelový Mars za logem */
-.hero{position:relative;padding-top:250px;overflow-x:clip}
-.mars{position:absolute;left:50%;top:-40px;width:520px;height:520px;transform:translateX(-50%);pointer-events:none;z-index:-1;opacity:.55;mask:linear-gradient(#000 40%,#0000 78%)}
-.planet{position:absolute;inset:60px;border-radius:50%;image-rendering:pixelated;
- background:radial-gradient(circle at 34% 30%,#ffb07a 0 8%,#0000 9%),radial-gradient(circle at 62% 58%,#7a2610 0 7%,#0000 8%),radial-gradient(circle at 40% 70%,#8d3015 0 5%,#0000 6%),radial-gradient(circle at 72% 32%,#93341a 0 4%,#0000 5%),radial-gradient(circle at 38% 34%,#f2783a,#c9461c 45%,#6e1f0c 78%,#2a0a04);
- box-shadow:0 0 120px 20px #ff5a2a33,inset -40px -30px 80px #0008;animation:spin 60s linear infinite}
-.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed #ffd84a22;animation:spin 90s linear infinite reverse}
-@keyframes spin{to{rotate:360deg}}
-.banner{backdrop-filter:blur(6px);background-color:#1c1e2dcc}
-.play .bico{animation:glow 2.4s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:inset 0 1px 0 #ffffff55,inset 0 -5px 0 #0003,0 6px 0 #0004,0 0 26px #ffcf3a88}}
-
-/* běžící pruh */
-.ticker{max-width:1100px;margin:14px auto 0;overflow:hidden;border-radius:10px;background:#ffffff08;border:1px solid var(--line);mask:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000)}
-.tk{display:flex;width:max-content;animation:tk 30s linear infinite}
-.tk span{font-size:14px;padding:10px 26px;white-space:nowrap;color:#fff}
-.tk span:nth-child(odd){color:var(--gold)}
-.ticker:hover .tk{animation-play-state:paused}
-@keyframes tk{to{transform:translateX(-50%)}}
-
 /* dlaždice: světlo za myší */
 .tile,.gc{transition:transform .2s ease-out,filter .2s;will-change:transform;position:relative}
 .tile:after,.gc:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff2e,#0000 60%);opacity:0;transition:opacity .2s;pointer-events:none}
@@ -273,27 +228,6 @@ input.code{font-size:26px;letter-spacing:8px;text-align:center}
 .tile.item{min-height:280px}
 .tile.item .art{width:72px;height:72px}
 .tile.item h2{font-size:24px;line-height:1.1}
-
-/* ===== Liquid Glass ===== */
-.orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.orbs i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.28;animation:orb 26s ease-in-out infinite alternate}
-.orbs i:nth-child(1){background:#ff6a2a;left:-12vmax;top:10vh}
-.orbs i:nth-child(2){background:#6a5cff;right:-14vmax;top:40vh;animation-duration:32s;animation-delay:-8s}
-.orbs i:nth-child(3){background:#22c0ff;left:30vw;bottom:-25vmax;opacity:.18;animation-duration:38s;animation-delay:-14s}
-@keyframes orb{50%{transform:translate(8vw,-6vh) scale(1.15)}100%{transform:translate(-6vw,8vh) scale(.92)}}
-.glass,nav,.stat,.pl,.list,.pod,.fc,.st,.fr,.locked,.tabs button:not(.act),.pill,.coins{
- position:relative;isolation:isolate;
- background:linear-gradient(135deg,#ffffff1c 0%,#ffffff08 45%,#ffffff12 100%) !important;
- backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
- border:1px solid #ffffff2e !important;
- box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1px 0 #ffffff12,inset 0 0 22px #ffffff0a,0 12px 34px -12px #000a !important}
-.glass:before,.stat:before,.pl:before,.fc:before,.st:before,.fr:before,.pod:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
- background:radial-gradient(120% 60% at 20% -10%,#ffffff2a,#0000 55%),linear-gradient(115deg,#0000 40%,#ffffff12 50%,#0000 60%);background-size:100% 100%,250% 100%;background-position:0 0,100% 0;transition:background-position .9s ease}
-.glass:hover:before,.stat:hover:before,.pl:hover:before,.fc:hover:before,.fr:hover:before,.pod:hover:before{background-position:0 0,-50% 0}
-nav{background:linear-gradient(180deg,#1c1e2dcc,#1c1e2d88) !important;border-width:0 0 1px !important;border-radius:0}
-.banner.glass{background-color:transparent}
-.mbox.glass{background:linear-gradient(135deg,#2a2e4ae6,#1c1e2dd9) !important}
-.list .row{background:transparent}
 
 /* ===== hlavy ===== */
 .head{image-rendering:pixelated;display:block;border-radius:4px}

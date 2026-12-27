@@ -5,6 +5,7 @@ import { startMap3D } from "./map3d.js";
 import { demo3d } from "./map3d_demo.js";
 import { startChat } from "./webchat.js";
 
+const MAP = "img/lobby.png";
 export function startLobbyMap(cfg) {
   const cv = document.getElementById("lobbyMap"), tip = document.getElementById("lmapTip"), cnt = document.getElementById("lmapCount");
   if (!cv) return { update() {} };
@@ -15,10 +16,10 @@ export function startLobbyMap(cfg) {
 
   // pozadí: skutečná mapa z pluginu, v náhledu (demo) vlastní vykreslená podle lobby
   function loadBg() {
-    if (cfg.demo) { bg = demoMap(); return; }
+    const own = new Image(); own.onload = () => { if (!bg) bg = own; }; own.src = MAP;   // lobby shora, uložená u webu (než odpoví server)
+    if (cfg.demo) return;
     const img = new Image(); img.crossOrigin = "anonymous";
     img.onload = () => { bg = img; };
-    img.onerror = () => { bg = demoMap(); };
     img.src = (cfg.apiBase || "") + "/api/lobbymap.png?t=" + Math.floor(Date.now() / 600000);
   }
   loadBg(); setInterval(loadBg, 600000);
@@ -97,7 +98,7 @@ export function startLobbyMap(cfg) {
     box.hidden = three; b3.hidden = !three;
     if (three && !b3.dataset.on) {
       b3.dataset.on = 1;
-      b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="top" class="on" title="Pohled shora">🛰 Shora</button><button data-m3d="walk" title="Procházka po lobby">🚶 Procházka</button><button data-m3d="chat" title="Chat">💬 Chat</button><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-chat" hidden></div><div class="m3d-help" data-top="Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit" data-walk="WASD / šipky = chůze · táhni myší = rozhlížení · mezerník = skok · Shift = běh">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit</div>`;
+      b3.innerHTML = `<div class="m3d-bar"><span class="m3d-logo">SQUARE<b>STAR</b></span><span class="m3d-sub">Živá 3D mapa lobby</span><span class="m3d-btns"><button data-m3d="top" class="on" title="Pohled shora">Shora</button><button data-m3d="walk" title="Procházka po lobby">Procházka</button><button data-m3d="chat" title="Chat">💬 Chat</button><button data-m3d="reset" title="Výchozí pohled">⟲</button><button data-m3d="full" title="Celá obrazovka">⛶</button></span></div><div class="m3d-host"><div class="m3d-load">Načítám 3D mapu…</div></div><div class="m3d-chat" hidden></div><div class="m3d-help" data-top="Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit" data-walk="WASD / šipky = chůze · táhni myší = rozhlížení · mezerník = skok · Shift = běh">Táhni = otáčení · kolečko / dva prsty = přiblížení · pravé tlačítko = posun · dvojklik = přiblížit</div>`;
       const host = b3.querySelector(".m3d-host");
       v3 = await startMap3D(host, { ...cfg, demo3d }, cfg.demo ? demo3d : null);
       host.querySelector(".m3d-load")?.remove();
@@ -117,25 +118,4 @@ export function startLobbyMap(cfg) {
   const upd2 = update;
   update = (d) => { upd2(d); lastPlayers = d?.players || []; v3?.setPlayers(lastPlayers); };
   return { update };
-}
-
-/** náhled bez serveru: kulaté marsovské náměstí s cestami a skleněnou kopulí (stejné rozvržení jako lobby) */
-function demoMap() {
-  const N = 161, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d");
-  const img = x.createImageData(N, N), r = (a) => { let s = Math.sin(a * 12.9898) * 43758.5453; return s - Math.floor(s); };
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const dx = i - 80, dz = j - 80, d = Math.hypot(dx, dz), o = (j * N + i) * 4;
-    let col = null;
-    if (d < 56) {
-      const n = r(i * 31 + j * 17);
-      col = n < .5 ? [216, 127, 51] : n < .8 ? [190, 105, 40] : [150, 80, 35];
-      if ((Math.abs(dx) < 2 || Math.abs(dz) < 2) && d > 16 && d < 46) col = Math.abs(dx) < 1 || Math.abs(dz) < 1 ? [235, 235, 235] : [25, 25, 25];
-      if (d < 16) { const t = d / 16; col = [Math.round(120 - 40 * t), Math.round(170 - 30 * t), 255]; if (d < 4.5) col = [245, 245, 245]; }
-      for (const [px, pz, cc] of [[-40, 30, [60, 40, 40]], [36, -30, [60, 40, 40]], [-28, -36, [240, 240, 245]], [30, 30, [180, 180, 185]], [-34, 8, [140, 110, 70]], [12, -40, [140, 70, 200]], [-22, 22, [140, 70, 200]]])
-        if (Math.hypot(dx - px, dz - pz) < 4.5) col = cc;
-    }
-    if (col) { img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255; }
-  }
-  x.putImageData(img, 0, 0);
-  return c;
 }

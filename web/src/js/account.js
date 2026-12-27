@@ -1,7 +1,7 @@
 // Účet (přihlášení kódem ze hry /web), obchod za Mars Coiny a přátelé.
 // V náhledu (cfg.demo) vše běží jen v prohlížeči. Napojení na server: viz komentáře "API:".
 import { $, esc, pixelHead } from "./util.js";
-import { startTilt, toast } from "./fx.js";
+import { toast } from "./fx.js";
 import { RANK_IMG } from "./ranks.js";
 import { modelThumb } from "./render3d.js";
 
@@ -45,7 +45,7 @@ function renderShop() {
   const sel = SHOP.filter((i) => S.cart.has(i.id)), total = sel.reduce((a, i) => a + i.price, 0);
   $("cartInfo").textContent = sel.length ? `Košík: ${sel.map((i) => i.name).join(", ")} · ${total} ${MC}` : "Košík je prázdný";
   $("checkoutBtn").innerHTML = `Koupit (${coin(total)})`;
-  startTilt("#shop .tile");
+  
 }
 
 function renderFriends() {
