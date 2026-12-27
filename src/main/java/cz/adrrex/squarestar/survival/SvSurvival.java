@@ -67,7 +67,7 @@ public final class SvSurvival implements Listener {
     private void logo3d(Location at) {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("sv_logo")) e.remove();
         logoAt = at; Location l = at.clone(); l.setDirection(new org.bukkit.util.Vector(0.5 - at.getX(), 0, 0.5 - at.getZ())); l.setPitch(0);   // čelem ke spawnu
-        var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "sv_logo")); it.setItemMeta(m);
+        var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "survive")); it.setItemMeta(m);
         logoD = pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.addScoreboardTag("sv_logo");
             e.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             e.setInterpolationDuration(10); e.setTransformation(tr(0, 0)); });
@@ -75,7 +75,7 @@ public final class SvSurvival implements Listener {
         logoTask = Bukkit.getScheduler().runTaskTimer(pl, this::logoTick, 10, 10);
     }
     private static org.bukkit.util.Transformation tr(float dy, float spin) {
-        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf().rotateY(spin), new org.joml.Vector3f(2.3f, 2.3f, 2.3f), new org.joml.Quaternionf());
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf().rotateY(spin), new org.joml.Vector3f(1.9f, 1.9f, 1.9f), new org.joml.Quaternionf());
     }
     private void logoTick() {
         if (logoD == null || !logoD.isValid()) return;
