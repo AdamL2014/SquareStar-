@@ -29,7 +29,7 @@ public final class Lang {
         String l = p.locale().getLanguage();
         return !l.equals("cs") && !l.equals("sk");
     }
-    public static void set(Player p, String lang) { p.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, lang); I18n.apply(p); }
+    public static void set(Player p, String lang) { p.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, lang); I18n.apply(p); if (SquareStar.I.ranks != null) SquareStar.I.ranks.apply(p); }
     /** jazyk hráče: cs / sk / en (volba přes /jazyk má přednost před jazykem hry) */
     public static String code(Player p) {
         if (p == null) return "cs";

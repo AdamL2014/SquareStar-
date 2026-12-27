@@ -68,7 +68,7 @@ final class LobbyDesign {
             else if (e < 12) m = n > 0 ? Material.TERRACOTTA : Material.ORANGE_TERRACOTTA;
             else if (e < 13.6) m = n > 0.1 ? Material.POLISHED_GRANITE : Material.GRANITE;
             else if (e < 15.4) m = n > 0.2 ? Material.STRIPPED_MANGROVE_WOOD : Material.MANGROVE_PLANKS;
-            else if (e < 17.2) m = n > 0.1 ? Material.BROWN_TERRACOTTA : Material.PACKED_MUD;
+            else if (e < 17.2) m = n > 0.1 ? Material.MUD_BRICKS : Material.PACKED_MUD;
             else if (e < 19) m = n > 0 ? Material.MUD_BRICKS : Material.PACKED_MUD;
             else if (e < 21) m = n > 0.1 ? Material.TERRACOTTA : Material.GRANITE;
             else m = n > 0.3 ? Material.TERRACOTTA : n > -0.1 ? Material.RED_SAND : Material.RED_SANDSTONE;
@@ -88,6 +88,17 @@ final class LobbyDesign {
         }
     }
 
+    /** oprava už postavené lobby: doplní chybějící bloky pódia a plošinek; hladká hnědá terakota vypadala v podlaze jako díra */
+    static int repair(org.bukkit.World w) {
+        int n = 0;
+        for (int x = -D; x <= D; x++) for (int z = -D; z <= D; z++) { if (Math.hypot(x, z) > D - 1) continue; var f = w.getBlockAt(x, Y, z);
+            if (f.getType() == Material.BROWN_TERRACOTTA || f.getType().isAir()) { f.setType(Material.MUD_BRICKS, false); n++; }
+            var t = w.getBlockAt(x, Y + 1, z); if (z < 4 || !t.getType().isAir()) continue; Material m = stage(x, z) ? Material.MANGROVE_PLANKS : null;
+            for (double d : FRONT) { int px = x - (int) Math.floor(Math.cos(Math.toRadians(d)) * RAD + .5), pz = z - (int) Math.floor(Math.sin(Math.toRadians(d)) * RAD + .5), k = Math.max(Math.abs(px), Math.abs(pz));
+                if (k <= 2) m = Math.abs(px) == 2 && Math.abs(pz) == 2 ? Material.CHISELED_POLISHED_BLACKSTONE : k == 2 ? Material.POLISHED_BLACKSTONE_BRICKS : k == 1 ? Material.SHROOMLIGHT : Material.POLISHED_BLACKSTONE; }
+            if (m != null) { t.setType(m, false); n++; } }
+        return n;
+    }
     // ---------------- svítící plošinky ----------------
     private void pad(double deg, int h) { pad((int) Math.floor(x(deg) + .5), (int) Math.floor(z(deg) + .5), h); }
     private void pad(int cx, int cz, int h) {

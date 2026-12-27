@@ -316,7 +316,7 @@ public final class Ranks implements Listener {
             boolean glyph = !(viewer instanceof Player v) || !declined.contains(v.getUniqueId());
             Component head = pl.skins.head(source);
             Component plat = U.c(bedrock(source) ? "&b☗" : "&a☕").hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c(bedrock(source) ? "&bHraje na Bedrocku" : "&aHraje na Javě")));
-            return badgeOf(source, r, glyph).append(plat).append(Component.text(" ")).append(head).append(Component.text(" ")).append(U.c(lvl + nameColor(r) + name + "&8: &f")).append(Emojis.apply(message, glyph && !(viewer instanceof Player vv && bedrock(vv))));
+            return Component.text().append(Country.flag(source, glyph)).append(badgeOf(source, r, glyph)).build().append(plat).append(Component.text(" ")).append(head).append(Component.text(" ")).append(U.c(lvl + nameColor(r) + name + "&8: &f")).append(Emojis.apply(message, glyph && !(viewer instanceof Player vv && bedrock(vv))));
         });
     }
 }

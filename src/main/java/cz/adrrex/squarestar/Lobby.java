@@ -1207,6 +1207,7 @@ public final class Lobby implements Listener {
     }
 
     public void spawnHolo() {
+        for (int d : new int[]{100, 1200}) Bukkit.getScheduler().runTaskLater(pl, () -> { int n = LobbyDesign.repair(pl.mars); if (n > 0) pl.getLogger().info("Lobby: opraveno " + n + " bloku podlahy a podia."); }, d);
         isleLabels();
         rocketNpc();
         if (pl.rpg != null) pl.rpg.spawnNpc(new Location(pl.mars, CSX - 21.5, Y + 1, 2.5));
