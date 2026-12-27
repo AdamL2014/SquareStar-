@@ -109,7 +109,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "rebuildlobby", "rebuild" -> {
                 if (!admin(s)) return true;
                 ChatFree.send(s, U.tc(s, "&ePřestavuji Mars lobby, nápis, raketu a NPC..."));
-                pl.lobby.build(() -> { pl.crates.placeBlocks(); pl.lobby.spawnHolo(); pl.fx.spawnAll(); ChatFree.send(s, U.tc(s, "&aLobby přestavěna.")); });
+                pl.lobby.build(() -> { pl.crates.placeBlocks(); pl.lobby.spawnHolo(); pl.fx.spawnAll(); if (pl.xmas != null) pl.xmas.refresh(); ChatFree.send(s, U.tc(s, "&aLobby přestavěna.")); });
             }
             case "fx" -> {
                 if (!admin(s)) return true;

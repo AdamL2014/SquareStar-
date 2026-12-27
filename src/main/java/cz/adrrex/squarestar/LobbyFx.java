@@ -77,6 +77,7 @@ public final class LobbyFx implements Listener {
     private final List<TextDisplay> logo = new ArrayList<>(); private float logoScale;
     private TextDisplay onlineTxt; private int shownOnline = -1;
     private void spawnTitle() {
+        if ("model".equalsIgnoreCase(pl.getConfig().getString("lobby.fx.title-style", "model"))) { spawnTitle3d(); return; }
         if (!"blocks".equalsIgnoreCase(pl.getConfig().getString("lobby.fx.title-style", "model"))) { spawnLogo(); return; }
         String text = pl.getConfig().getString("lobby.title", "SQUARESTAR").toUpperCase(Locale.ROOT);
         float s = (float) pl.getConfig().getDouble("lobby.fx.title-scale", 1.4);
@@ -94,6 +95,18 @@ public final class LobbyFx implements Listener {
                 add(li, new Vector3f(x - 0.12f * s, y - 0.18f * s, s * 0.6f), new Vector3f(s * 1.08f, s * 1.08f, s * 0.9f), Material.BLACK_CONCRETE.createBlockData());
             }
         }
+    }
+
+    /** nápis SQUARESTAR z bloků (jeden 3D model z resource packu) stojí na dřevěném krovu nad pódiem */
+    private void spawnTitle3d() {
+        titleCenter = new Location(pl.mars, 0.5, Lobby.Y + 12.9, 21.6, 180, 0);
+        var it = new ItemStack(Material.PAPER); var im = it.getItemMeta(); im.setItemModel(new org.bukkit.NamespacedKey("squarestar", "lobby_title")); it.setItemMeta(im);
+        pl.mars.spawn(titleCenter, ItemDisplay.class, e -> { e.setItemStack(it); e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new Display.Brightness(15, 15)); e.setViewRange(4f); e.setDisplayWidth(30); e.setDisplayHeight(8);
+            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(8.4f, 8.4f, 8.4f), new Quaternionf())); e.addScoreboardTag(TAG); e.setPersistent(false); });
+        shownOnline = -1;
+        onlineTxt = pl.mars.spawn(new Location(pl.mars, 0.5, Lobby.Y + 9.35, 19.9, 180, 0), TextDisplay.class, e -> { e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); e.setShadowed(true); e.setBrightness(new Display.Brightness(15, 15)); e.setViewRange(3f);
+            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(2.4f, 2.4f, 2.4f), new Quaternionf())); e.addScoreboardTag(TAG); e.setPersistent(false); });
+        updateOnline();
     }
 
     /** 3D nápis Minecraft fontem: každé písmeno zvlášť (vlní se), za ním tmavší vrstvy = hloubka */
@@ -389,10 +402,10 @@ public final class LobbyFx implements Listener {
         clearOldPedestals();
         for (int i = 0; i < n; i++) {
             // vepředu dva a dva kolem cesty (uprostřed je volný průchod), na levém konci herna
-            double[] deg = {132, 116, 100, 80, 64}; double a = Math.toRadians(deg[Math.min(i, deg.length - 1)]);
-            double r = 13;
+            double[] deg = LobbyDesign.FRONT; double a = Math.toRadians(deg[Math.min(i, deg.length - 1)]);
+            double r = LobbyDesign.RAD;
             double x = Math.cos(a) * r, z = Math.sin(a) * r;
-            Location l = new Location(pl.mars, x + 0.5, Lobby.Y + 1, z + 0.5);
+            Location l = new Location(pl.mars, Math.floor(x + 0.5) + 0.5, Lobby.Y + 2, Math.floor(z + 0.5) + 0.5);   // pódium je o blok výš
             l.setDirection(new Vector(-x, 0, -z));
             String key = keys.get(i);
             boolean pvp = key.equals("PVP");
@@ -409,13 +422,12 @@ public final class LobbyFx implements Listener {
         }
     }
 
-    // ---------------- nápisy stran: na bráně a na podlaze u spawnu ----------------
+    // ---------------- nápisy stran na bránách ----------------
     private void spawnZones() {
         for (Lobby.Zone q : Lobby.ZONES) {
             double ux = Math.round(Math.cos(Math.toRadians(q.deg()))), uz = Math.round(Math.sin(Math.toRadians(q.deg())));
             float yaw = (float) Math.toDegrees(Math.atan2(ux, -uz));   // čelem ke spawnu
-            if (!q.board()) sign(q.cs(), new Location(pl.mars, 0.5 + ux * 17.44, Lobby.Y + 7.25, 0.5 + uz * 17.44, yaw, 0), 5f, new AxisAngle4f());
-            sign((q.deg() == 0 ? "&0&l" : "&f&l") + q.cs().substring(4), new Location(pl.mars, 0.5 + ux * 6.6, Lobby.Y + 1.03, 0.5 + uz * 6.6, yaw, 0), 2.6f, new AxisAngle4f((float) -Math.PI / 2, 1, 0, 0));
+            if (!q.board()) sign(q.cs(), new Location(pl.mars, 0.5 + ux * (uz > 0 ? 21.44 : 23.44), Lobby.Y + 6.45, 0.5 + uz * (uz > 0 ? 21.44 : 23.44), yaw, 0), 5f, new AxisAngle4f());
         }
     }
     private void sign(String cs, Location l, float s, AxisAngle4f rot) {
@@ -541,7 +553,7 @@ public final class LobbyFx implements Listener {
         for (int i = 0; i < 4; i++) {
             double a = base + i * Math.PI / 2;
             Color c = Color.fromRGB(java.awt.Color.HSBtoRGB((float) ((tick * 0.004 + i * 0.25) % 1), 0.7f, 1f) & 0xFFFFFF);
-            w.spawnParticle(Particle.DUST, new Location(w, Math.cos(a) * 26, Lobby.Y + 24 + Math.sin(a * 3) * 1.5, Math.sin(a) * 26), 2, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(c, 2.2f));
+            w.spawnParticle(Particle.DUST, new Location(w, Math.cos(a) * 31, Lobby.Y + 27 + Math.sin(a * 3) * 1.5, Math.sin(a) * 31), 2, 0.3, 0.3, 0.3, 0, new Particle.DustOptions(c, 2.2f));
         }
         // světlušky uvnitř kopule
         if (tick % 2 == 0) w.spawnParticle(Particle.GLOW, new Location(w, fxr.nextGaussian() * 7, Lobby.Y + 1.5 + fxr.nextDouble() * 5, fxr.nextGaussian() * 7), 1, 0, 0, 0, 0);
@@ -564,8 +576,8 @@ public final class LobbyFx implements Listener {
     // ---------------- VidRift postava: „podívej se na film" ----------------
     private Mannequin vidrift;
     private void spawnVidrift() {
-        Location l = new Location(pl.mars, -12.3, Lobby.Y + 1, 2.8);   // strana OBJEVUJ (vpravo)
-        l.setDirection(new Vector(12.8, 0, -2.3));
+        Location l = new Location(pl.mars, -15.5, Lobby.Y + 1, 4.5);   // strana OBJEVUJ (vpravo)
+        l.setDirection(new Vector(16, 0, -4));
         vidrift = pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&b&lVid&d&lRift\n&fPodívej se na film! &8| &eKlikni");
             e.setImmovable(true);
@@ -591,8 +603,8 @@ public final class LobbyFx implements Listener {
     }
     // ---------------- Redstone týden NPC (vlevo vpředu, zrcadlově k VidRiftu) ----------------
     private void spawnRedstoneNpc() {
-        Location l = new Location(pl.mars, -11, Lobby.Y + 1, 6.6);
-        l.setDirection(new Vector(11.5, 0, -6.1));
+        Location l = new Location(pl.mars, -11.5, Lobby.Y + 1, -11.5);
+        l.setDirection(new Vector(12, 0, 12));
         pl.mars.spawn(l, Mannequin.class, e -> {
             label(e, "&c&l⚡ Redstone týden\n&7Téma: &e" + pl.redstone.theme() + " &8| &eKlikni");
             e.setImmovable(true);

@@ -51,7 +51,8 @@ public final class Crates implements Listener {
             List<Integer> xyz = c.getIntegerList("location");
             Location loc = xyz.size() == 3 ? new Location(pl.mars, xyz.get(0), xyz.get(1), xyz.get(2)) : null;
             // od 4.6.253 stojí bedny vlevo od spawnu; staré výchozí místo v configu (před/za spawnem) se přesune samo
-            if (loc != null && loc.getBlockY() == 100 && Math.abs(loc.getBlockZ()) == 9 && Math.abs(loc.getBlockX()) <= 4) { int o = loc.getBlockX(); loc.setX(o == 0 ? 13 : 12); loc.setZ(Integer.signum(o) * 5); }
+            if (loc != null && loc.getBlockY() == 100) { int o = Math.abs(loc.getBlockZ()) == 9 && Math.abs(loc.getBlockX()) <= 4 ? Integer.signum(loc.getBlockX()) : loc.getBlockX() == 13 && loc.getBlockZ() == 0 ? 0 : loc.getBlockX() == 12 && Math.abs(loc.getBlockZ()) == 5 ? Integer.signum(loc.getBlockZ()) : 9;
+                if (o != 9) { loc.setX(o == 0 ? 17 : 16); loc.setZ(o * 6); } }
             List<Reward> rw = new ArrayList<>();
             for (String line : c.getStringList("rewards")) {
                 String[] a = line.split(":");

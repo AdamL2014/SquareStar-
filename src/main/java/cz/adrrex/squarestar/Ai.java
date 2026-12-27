@@ -128,8 +128,8 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
     // ---------------- NPC v lobby ----------------
     private void spawnNpc() {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(NPC_TAG)) e.remove();
-        Location l = new Location(pl.mars, -12.3, Lobby.Y + 1, -1.8);   // strana OBJEVUJ (vpravo)
-        l.setDirection(new org.bukkit.util.Vector(12.8, 0, 2.3));
+        Location l = new Location(pl.mars, -15.5, Lobby.Y + 1, -3.5);   // strana OBJEVUJ (vpravo)
+        l.setDirection(new org.bukkit.util.Vector(16, 0, 4));
         npc = pl.mars.spawn(l, Mannequin.class, m -> {
             LobbyFx.npc(m, "\uE9A0 &b&lAdrrexAI", "&eMáš otázku nebo potřebuješ pomoct? Klikni!", "ai");
             m.addScoreboardTag(NPC_TAG);

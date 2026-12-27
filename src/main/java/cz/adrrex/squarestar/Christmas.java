@@ -36,6 +36,8 @@ public final class Christmas implements Listener, CommandExecutor {
     private static final String TAG = "ss_xmas";
     private final SquareStar pl;
     private boolean decorated;
+    /** lobby se právě přestavěla: strom postavit znovu */
+    public void refresh() { decorated = false; }
 
     public Christmas(SquareStar pl) {
         this.pl = pl;
@@ -73,14 +75,14 @@ public final class Christmas implements Listener, CommandExecutor {
         }
     }
 
-    private static final Location TREE = new Location(null, 12.5, Lobby.Y + 1, -11.5);   // volný roh kopule mezi bednami a survivalem
+    private static final Location TREE = new Location(null, 14.5, Lobby.Y + 1, -14.5);   // volný roh kopule mezi bednami a survivalem
     private void decorate() {
         decorated = true;
         pl.mars.getPersistentDataContainer().set(BUILT, PersistentDataType.BYTE, (byte) 1);
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains(TAG)) e.remove();
         TREE.setWorld(pl.mars);
         U.BlockQueue.Builder b = pl.queue.builder(pl.mars);
-        int x0 = 12, z0 = -12, y0 = Lobby.Y + 1;
+        int x0 = 14, z0 = -15, y0 = Lobby.Y + 1;
         clearTree(b);   // starý strom (z verze 4.4.1) i nový
         org.bukkit.block.data.type.Leaves leaves = (org.bukkit.block.data.type.Leaves) Material.SPRUCE_LEAVES.createBlockData();
         leaves.setPersistent(true);   // listí neopadává
@@ -134,7 +136,7 @@ public final class Christmas implements Listener, CommandExecutor {
         java.util.Set<Material> mine = java.util.EnumSet.of(Material.SPRUCE_LOG, Material.SPRUCE_LEAVES, Material.RED_CONCRETE, Material.GOLD_BLOCK, Material.SHROOMLIGHT, Material.LIGHT_BLUE_CONCRETE, Material.SEA_LANTERN);
         for (int x = -3; x <= 3; x++) for (int y = Lobby.Y + 1; y <= Lobby.Y + 12; y++) for (int z = 11; z <= 17; z++)
             if (mine.contains(pl.mars.getBlockAt(x, y, z).getType()) && !(y >= Lobby.Y + 1 + 25)) b.set(x, y, z, Material.AIR);
-        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (x * x + z * z <= 10) b.fill(12 + x, Lobby.Y + 1, -12 + z, 12 + x, Lobby.Y + 13, -12 + z, Material.AIR);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (x * x + z * z <= 10) b.fill(14 + x, Lobby.Y + 1, -15 + z, 14 + x, Lobby.Y + 13, -15 + z, Material.AIR);
     }
     private final Map<UUID, Long> giftCd = new HashMap<>();
     /** dárky pod stromem: zvuk + třpyt po kliknutí (pravé i levé tlačítko) */

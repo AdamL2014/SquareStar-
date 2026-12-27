@@ -71,7 +71,7 @@ win-reward:
 crates:
   common:
     name: "&a&lObyčejná bedna"
-    location: [12, 100, -5]
+    location: [16, 100, -6]
     rewards:
       - "space:space_ration:8:30"
       - "space:moon_rock:4:25"
@@ -81,7 +81,7 @@ crates:
       - "key:rare:1:2"
   rare:
     name: "&9&lVzácná bedna"
-    location: [13, 100, 0]
+    location: [17, 100, 0]
     rewards:
       - "space:jetpack:1:25"
       - "space:gravity_boots:1:20"
@@ -91,7 +91,7 @@ crates:
       - "key:legendary:1:5"
   legendary:
     name: "&6&l♂ Legendární bedna"
-    location: [12, 100, 5]
+    location: [16, 100, 6]
     rewards:
       - "space:laser_pistol:1:30"
       - "space:plasma_sword:1:30"

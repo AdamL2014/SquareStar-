@@ -48,12 +48,12 @@ public final class Intro implements Listener {
                 new double[][]{{-60, y + 6, -52}, {-32, y + 7, -40}, {-8, y + 6, -26}, {0, y + 6, -18}}, 55,
                 "Tady se nezávodí o čas. Závodí se o slávu.", "Here you don't race the clock. You race for glory.", "&e&lZÁVODY", "&7Rovery &8• &7Parkour &8• &7PvP"));
         // 4) průjezd vchodem do kopule
-        l.add(new Shot(new double[][]{{0.5, y + 2.4, -66}, {0.5, y + 2.4, -34}, {0.5, y + 2.6, -21}, {4.5, y + 4, -11}, {1, y + 5, -3}},
+        l.add(new Shot(new double[][]{{0.5, y + 2.4, -66}, {0.5, y + 2.4, -34}, {0.5, y + 2.6, -25}, {5, y + 4, -13}, {1, y + 5, -3}},
                 new double[][]{{0.5, y + 3, 10}, {0.5, y + 3, 10}, {0.5, y + 3.5, 10}, {0.5, y + 4, 13}, {0.5, y + 5, 14}}, 55,
                 "Vítej v kopuli SquareStar.", "Welcome to the SquareStar dome.", "&b&lKOPULE", "&718 miniher a herna"));
         // 5) jeřábový záběr okolo stromu a středu
         l.add(new Shot(new double[][]{{0.5, y + 4, -3}, {-12, y + 9, 6}, {-3, y + 14, 17}, {15, y + 11, 13}, {13, y + 4, 0}},
-                new double[][]{{12, y + 5, -12}, {8, y + 6, -8}, {4, y + 5, -4}, {0, y + 4, 0}, {0.5, y + 3, 0}}, 70,
+                new double[][]{{14, y + 5, -14}, {8, y + 6, -8}, {4, y + 5, -4}, {0, y + 4, 0}, {0.5, y + 3, 0}}, 70,
                 "Vyber si hru a ukaž, co v tobě je!", "Pick a game and show what you've got!", "&a&lZAČNI HRÁT", "&7Vyber si hru"));
         // 6) průlet prstencovou branou po cestě k hradu, 7) stoupák nad lobby
         l.add(new Shot(new double[][]{{22, y + 5, 0.5}, {36, y + 7, 0.5}, {48, y + 8.5, 0.5}, {61, y + 11, 0.5}},

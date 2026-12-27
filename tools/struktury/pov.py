@@ -12,11 +12,12 @@ for v,i in pal.items():
     n=v.split('[')[0]
     if n in('air','barrier','light','cave_air'): kind[i]=0; continue
     kind[i]=2 if 'glass' in n else 1
-    if n in('iron_bars','lantern','end_rod','short_grass') or n.endswith(('_wall','_carpet','_fence')): kind[i]=1
+    if n in('iron_bars','end_rod','short_grass') or n.endswith(('_wall','_carpet','_fence')): kind[i]=1
     for k in range(3):
         try: t=vox.tx(n,(0,1,1)[k]); im=t if isinstance(t,Image.Image) else Image.fromarray(np.asarray(t).astype('uint8')); T[i,k]=np.asarray(im.convert('RGB').resize((16,16)),np.float32)
         except Exception: T[i,k]=(150,90,60)
-    if n in('spruce_leaves',): T[i]*=np.array([.45,.65,.4])/.9
+    if n in('spruce_leaves','short_grass'): T[i]*=np.array([.45,.65,.4])/.9
+    if n in('short_grass','allium','pink_tulip','azure_bluet','orange_tulip','fern','iron_chain'): kind[i]=0
 def view(yaw,out,pitch=3,fov=80):
     eye=np.array([.5,101.62,.5]); a=math.radians(yaw); p=math.radians(-pitch if pitch<0 else -pitch)
     f=np.array([-math.sin(a)*math.cos(p),-math.sin(p),math.cos(a)*math.cos(p)]); r=np.array([-math.cos(a),0,-math.sin(a)]); u=np.cross(r,f); u=u if u[1]>0 else -u
@@ -44,27 +45,31 @@ def view(yaw,out,pitch=3,fov=80):
     done=set()
     for d,ty,x,y,z,tag,tx in sorted(L,reverse=True):
         x,y,z=float(x),float(y),float(z)
-        if d>30: continue
+        if d>32: continue
         if ty=='MANNEQUIN':
             nm=next((c for k,c in CZ if k in tag),''); b=pr((x,y,z)); t1=pr((x,y+1.9,z))
             if not b or not t1: continue
             hh=b[1]-t1[1]; w2=hh*.22; dr.rounded_rectangle((t1[0]-w2,t1[1]+hh*.27,t1[0]+w2,b[1]),4,fill=(60,130,220,255)); dr.rectangle((t1[0]-w2*.6,t1[1],t1[0]+w2*.6,t1[1]+hh*.26),fill=(240,196,160,255)); fo=FB(hh*.2); w3=dr.textlength(nm,font=fo); dr.rectangle((t1[0]-w3/2-4,t1[1]-hh*.32,t1[0]+w3/2+4,t1[1]-hh*.06),fill=(0,0,0,150)); dr.text((t1[0]-w3/2,t1[1]-hh*.32),nm,font=fo,fill='white')
         elif 'ss_holo_crate' in tag and (x,z) not in done:
             done.add((x,z)); q=pr((x,y,z)); 
-            if q: nm={5:'Legendární bedna',0:'Vzácná bedna',-5:'Obyčejná bedna'}[int(z-.5)]; fo=FB(W/2/h/q[2]*.3); w3=dr.textlength(nm,font=fo); dr.rectangle((q[0]-w3/2-4,q[1]-4,q[0]+w3/2+4,q[1]+fo.size+4),fill=(0,0,0,150)); dr.text((q[0]-w3/2,q[1]),nm,font=fo,fill=(255,220,90))
-    ZN=[('MINIHRY',0,1,(255,85,85)),('BEDNY',1,0,(255,255,85)),('OBJEVUJ',-1,0,(85,255,255)),('SURVIVAL',0,-1,(85,255,85))]
+            if q: nm={6:'Legendární bedna',0:'Vzácná bedna',-6:'Obyčejná bedna'}.get(int(z-.5)//5 if 0 else int(z-.5),'Bedna'); fo=FB(W/2/h/q[2]*.3); w3=dr.textlength(nm,font=fo); dr.rectangle((q[0]-w3/2-4,q[1]-4,q[0]+w3/2+4,q[1]+fo.size+4),fill=(0,0,0,150)); dr.text((q[0]-w3/2,q[1]),nm,font=fo,fill=(255,220,90))
+    ZN=[('MINIHRY',0,1,(255,170,0)),('BEDNY',1,0,(255,170,0)),('OBJEVUJ',-1,0,(255,170,0)),('SURVIVAL',0,-1,(85,255,85))]
     for nm,ux,uz,c in ZN:
-        for dist,yy,sc,flat in((17.44,107.0,1.3,0),(6.6,100.05,.68,1)):
+        for dist,yy,sc,flat in((21.44 if uz>0 else 23.44,106.4,1.25,0),):
             if nm=='SURVIVAL' and not flat: continue
             q=pr((.5+ux*dist,yy,.5+uz*dist))
             if q and abs(q[0]-W/2)<W: fo=FB(W/2/h/q[2]*sc*(.5 if flat else 1)); w3=dr.textlength(nm,font=fo); dr.text((q[0]-w3/2,q[1]-fo.size*.6),nm,font=fo,fill=(255,255,255) if flat else c)
     if yaw==0:
-        q=pr((.5,125,44.5)); fo=FB(W/2/h/q[2]*5); w3=dr.textlength('SQUARESTAR',font=fo); dr.text((q[0]-w3/2,q[1]-fo.size),'SQUARESTAR',font=fo,fill=(255,160,40))
+        import json
+        M=json.load(open('/tmp/rpnew/assets/squarestar/models/item/lobby_title.json')); cl={'#gold':(250,225,150),'#top':(228,132,32),'#mid':(162,84,38),'#low':(150,70,26),'#rim':(48,43,52)}; k=8.4/16
+        for e in sorted(M['elements'],key=lambda e:e['to'][2]):
+            z=21.6-(e['to'][2]-8)*k; A=[pr((.5-(X-8)*k,111.9+(Y_-8)*k,z)) for X,Y_ in((e['from'][0],e['from'][1]),(e['to'][0],e['from'][1]),(e['to'][0],e['to'][1]),(e['from'][0],e['to'][1]))]
+            if all(A): dr.polygon([a[:2] for a in A],fill=cl[e['faces']['south']['texture']],outline=None if e['faces']['south']['texture']=='#rim' else (0,0,0,40))
     if yaw==180:
-        q=pr((.5,103.2,-12.5)); fo=FB(W/2/h/q[2]*1.3); w3=dr.textlength('SURVIVAL',font=fo); dr.text((q[0]-w3/2,q[1]-fo.size/2),'SURVIVAL',font=fo,fill=(120,230,90),stroke_width=3,stroke_fill=(50,30,20))
-        q=pr((.5,109.6,-17.9)); g=W/2/h/q[2]; dr.rectangle((q[0]-4.1*g,q[1]-2.7*g,q[0]+4.1*g,q[1]+2.7*g),fill=(12,12,16,255)); fo=FB(.8*g); w3=dr.textlength('NEJVÍC VÝHER',font=fo); dr.text((q[0]-w3/2,q[1]-2.3*g),'NEJVÍC VÝHER',font=fo,fill=(255,170,0))
+        q=pr((.5,103.2,-16.5)); fo=FB(W/2/h/q[2]*1.3); w3=dr.textlength('SURVIVAL',font=fo); dr.text((q[0]-w3/2,q[1]-fo.size/2),'SURVIVAL',font=fo,fill=(120,230,90),stroke_width=3,stroke_fill=(50,30,20))
+        q=pr((.5,109,-22.9)); g=W/2/h/q[2]; dr.rectangle((q[0]-4.1*g,q[1]-2.7*g,q[0]+4.1*g,q[1]+2.7*g),fill=(12,12,16,255)); fo=FB(.8*g); w3=dr.textlength('NEJVÍC VÝHER',font=fo); dr.text((q[0]-w3/2,q[1]-2.3*g),'NEJVÍC VÝHER',font=fo,fill=(255,170,0))
     im.save(out)
-for y,o in((0,'vpredu'),(-90,'vlevo'),(90,'vpravo'),(180,'vzadu')): view(y,f'/tmp/maps/pov_{o}.png',pitch=8)
+for y,o in((0,'vpredu'),(-90,'vlevo'),(90,'vpravo'),(180,'vzadu')): view(y,f'/tmp/maps/pov_{o}.png',pitch=6,fov=96)
 im=Image.new('RGB',(2*W+10,2*H+10),(15,12,20)); F=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',34)
 for i,(o,t) in enumerate((('vpredu','VEPŘEDU: minihry'),('vzadu','VZADU: survival'),('vlevo','VLEVO: bedny'),('vpravo','VPRAVO: VidRift, AI, akce'))):
     p=Image.open(f'/tmp/maps/pov_{o}.png'); d=ImageDraw.Draw(p); l=d.textlength(t,font=F); d.rounded_rectangle((12,12,l+40,62),10,fill=(15,12,20)); d.text((26,16),t,font=F,fill='white'); im.paste(p,(i%2*(W+10),i//2*(H+10)))

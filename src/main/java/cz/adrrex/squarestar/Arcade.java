@@ -179,7 +179,7 @@ public final class Arcade implements Listener, CommandExecutor {
         npc(new Location(w, AX + 12.5, y + 2, 0.5), new Vector(-1, 0, 0), "&6&l★ Pokladna", "&7Vyměň lístky za mince", "ss_arc_shop", Material.GOLD_INGOT, Color.fromRGB(0xFFD60A));
         npc(new Location(w, AX - 12.5, y + 2, 0.5), new Vector(1, 0, 0), "&b&l⏏ Východ", "&7Zpět do lobby", "ss_arc_exit", Material.COMPASS, Color.fromRGB(0x3A86FF));
         // NPC v lobby
-        enterNpc = npc(new Location(w, 9.2, y + 1, 10.2), new Vector(-8.7, 0, -9.7), "&d&l🕹 Herna", "&7Arkádové automaty &8| &eKlikni", "ss_arc_enter", Material.NETHER_STAR, Color.fromRGB(0xFF006E));
+        enterNpc = npc(new Location(w, 13.5, y + 2, 11.5), new Vector(-13, 0, -11), "&d&l🕹 Herna", "&7Arkádové automaty &8| &eKlikni", "ss_arc_enter", Material.NETHER_STAR, Color.fromRGB(0xFF006E));
         look(enterNpc);
     }
 
