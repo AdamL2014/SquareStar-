@@ -15,7 +15,7 @@ import java.util.List;
  */
 public final class Holo {
     private Holo() {}
-    private record Pair(TextDisplay cs, TextDisplay en, Entity owner) {}
+    private record Pair(org.bukkit.entity.Display cs, TextDisplay en, Entity owner) {}
     private static final List<Pair> PAIRS = new ArrayList<>();
 
     public static void start(SquareStar pl) { Bukkit.getScheduler().runTaskTimer(pl, Holo::tick, 20, 10); }
@@ -42,6 +42,11 @@ public final class Holo {
         if (cs.getVehicle() != null) cs.getVehicle().addPassenger(en);
         cs.setVisibleByDefault(false);
         PAIRS.add(new Pair(cs, en, owner));
+        for (Player p : cs.getWorld().getPlayers()) show(p, PAIRS.get(PAIRS.size() - 1));
+    }
+    /** obrázkový nápis (česky) a k němu textový pro anglické hráče */
+    public static void picture(org.bukkit.entity.Display cs, TextDisplay en) {
+        cs.setVisibleByDefault(false); en.setVisibleByDefault(false); PAIRS.add(new Pair(cs, en, null));
         for (Player p : cs.getWorld().getPlayers()) show(p, PAIRS.get(PAIRS.size() - 1));
     }
     public static void dual(TextDisplay cs, String legacy) { dual(cs, legacy, null); }

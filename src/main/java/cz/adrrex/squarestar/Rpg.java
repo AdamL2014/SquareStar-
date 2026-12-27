@@ -20,7 +20,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
-/** RPG: Sir Adrian v trůnním sále hradu zadává opakovatelné úkoly na bosse a elitní moby ze survivalu. */
+/** RPG: Sir Adrian před hradní bránou zadává opakovatelné úkoly na bosse a elitní moby ze survivalu. */
 public final class Rpg implements Listener {
     record Q(String id, String name, String desc, int target, int coins, Material item, int amount) {}
     static final Q[] QS = {
@@ -35,9 +35,11 @@ public final class Rpg implements Listener {
     private void set(Player p, String s, int v) { p.getPersistentDataContainer().set(key(s), PersistentDataType.INTEGER, v); }
     private int progress(Player p, Q q) { return get(p, q.id) - get(p, "c_" + q.id) * q.target; }
 
+    /** /adrian: postaví hráče před něj */
+    public void go(Player p) { p.teleportAsync(new Location(pl.mars, Lobby.CSX - 25.5, Lobby.Y + 1, 2.5, -90, 0)); U.msg(p, "&6⚔ Sir Adrian &7stojí před tebou. Klikni na něj a vezmi si úkol."); }
     public void spawnNpc(Location l) {
         for (var e : l.getWorld().getEntities()) if (e.getScoreboardTags().contains("ss_kn")) e.remove();
-        l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
+        l.setDirection(new org.bukkit.util.Vector(-1, 0, 0));   // čelem k cestě od kopule
         l.getWorld().spawn(l, Mannequin.class, m -> { LobbyFx.npc(m, "&6&l⚔ Sir Adrian", "&7úkoly a odměny", "game");
             LobbyFx.suit(m, Color.fromRGB(0x9AA0A6), Material.IRON_SWORD); m.addScoreboardTag("ss_kn"); m.addScoreboardTag("ss_npc3d:knight"); m.addScoreboardTag("ss_model:knight"); });
     }

@@ -1209,7 +1209,7 @@ public final class Lobby implements Listener {
     public void spawnHolo() {
         isleLabels();
         rocketNpc();
-        if (pl.rpg != null) pl.rpg.spawnNpc(new Location(pl.mars, CSX + 1.5, Y + 1, -15 + 4.5));
+        if (pl.rpg != null) pl.rpg.spawnNpc(new Location(pl.mars, CSX - 21.5, Y + 1, 2.5));
         mineGuards(); miners(); labDeco();
         pebbles();
         if (golemTask != null) golemTask.cancel();

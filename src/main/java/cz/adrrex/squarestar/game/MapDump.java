@@ -21,6 +21,7 @@ public final class MapDump {
         try (PrintWriter o = new PrintWriter(file + ".ent", "UTF-8")) { for (var e : w.getEntities()) { var l = e.getLocation(); String t = e instanceof org.bukkit.entity.TextDisplay td && td.text() != null ? net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(td.text()).replace('\n', '|') : ""; o.printf(java.util.Locale.US, "%s %.1f %.1f %.1f %s %s%n", e.getType(), l.getX(), l.getY(), l.getZ(), e.getScoreboardTags(), t); } } catch (Exception ex) { ex.printStackTrace(); }
     }
     public static void run(SquareStar pl, GameManager gm, String dir) {
+        if (System.getProperty("sskino") != null) { pl.cinema.build(); world(pl, pl.mars, cz.adrrex.squarestar.Cinema.X, cz.adrrex.squarestar.Cinema.Z + 20, 24, 90, 125, dir + "/KINO_0.txt"); return; }
         if (System.getProperty("sslobby") != null) { world(pl, pl.mars, 125, 80, 190, dir + "/LOBBY_0.txt"); return; }
         String only = System.getProperty("ssdumponly", "");
         for (GameType t : GameType.values()) {
