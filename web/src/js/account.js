@@ -88,6 +88,8 @@ export const all = () => { note(); renderAcc(); renderFriends(); onAccount.forEa
 
 /* záložky: každá adresa (#minihry, #obchod…) = jedna stránka; některé části patří k sobě */
 const WITH = { let: "survival", funkce: "minihry", onas: "home", kategorie: "home", strojovna: "home" }, NAMES = { prihlaska: "Přihláška" };
+// hlavní záložka = první stránka skupiny, ostatní se přepínají nahoře na stránce
+const GROUPS = [[["minihry", "Minihry"], ["survival", "Survival"], ["kino", "Kino"]], [["obchod", "Obchod"], ["kosmetika", "Kosmetika"]], [["online", "Online"], ["zebricky", "Žebříčky"], ["pratele", "Přátelé"]], [["pripojit", "Jak hrát"], ["navody", "Návody"], ["nabor", "Nábor"], ["prihlaska", null]]];
 let ran = false;
 function route() {
   let p = decodeURIComponent(location.hash.slice(1)); const b = document.body, first = !ran; ran = true;
@@ -96,7 +98,10 @@ function route() {
   if (p && p !== "top" && !el) { showError(p.startsWith("chyba-") ? p.slice(6) : "404"); if (b.dataset.page) return; }
   const sec = el?.closest(".panel,.engine"), page = sec ? WITH[sec.id] || sec.id : "home"; b.dataset.page = page;
   document.querySelectorAll(".panel,.engine").forEach((s) => s.classList.toggle("show", (WITH[s.id] || s.id) === page));
-  let name = NAMES[page] || ""; document.querySelectorAll("#nlinks a").forEach((a) => { const on = a.getAttribute("href") === "#" + (page === "home" ? "top" : page); a.classList.toggle("act", on); if (on) { a.setAttribute("aria-current", "page"); name = a.textContent; } else a.removeAttribute("aria-current"); }); $("here").textContent = page === "home" ? "" : name;
+  const G = GROUPS.find((g) => g.some(([k]) => k === page)), tab = G ? G[0][0] : page === "home" ? "top" : page, sub = $("subnav"), cur = page === "prihlaska" ? "nabor" : page;
+  document.querySelectorAll("#nlinks a").forEach((a) => { const on = a.getAttribute("href") === "#" + tab; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  sub.hidden = !G; b.classList.toggle("hassub", !!G); if (G) sub.innerHTML = G.filter(([, n]) => n).map(([k, n]) => `<a href="#${k}"${k === cur ? ' class="on" aria-current="page"' : ""}>${n}</a>`).join("");
+  $("here").textContent = page === "home" ? "" : NAMES[page] || G?.find(([k]) => k === page)?.[1] || "Můj panel";
   scrollTo({ top: 0, behavior: "instant" }); if (el && el !== sec || el && WITH[sec?.id]) setTimeout(() => el.scrollIntoView({ behavior: "instant", block: "start" }), 60);
 }
 

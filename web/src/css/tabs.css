@@ -5,7 +5,7 @@ body main>.panel.show{display:block;margin:0;min-height:calc(100svh - 62px);anim
 @keyframes tabin{from{opacity:0;transform:translateY(18px)}}
 .nlinks a.act{color:#2a170a!important;background:#e0a845!important;box-shadow:inset 2px 2px 0 #ffe3a0,inset -2px -2px 0 #8d5a17!important;text-shadow:none!important}
 .here{display:none;font:17px var(--px);color:var(--gold);margin-right:auto;white-space:nowrap}
-@media(max-width:1380px){.here{display:block}body[data-page=home] .here{display:none}}@media(max-width:620px){.nlogo{display:none}body[data-page=home] .nlogo{display:block}.here{font-size:16px;padding-left:4px}}
+@media(max-width:1060px){.here{display:block}body[data-page=home] .here{display:none}}@media(max-width:620px){.nlogo{display:none}body[data-page=home] .nlogo{display:block}.here{font-size:16px;padding-left:4px}}
 /* nebe */
 #sky{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.sun,.earth{display:none!important}
 .hero:after{background:linear-gradient(#05040f66,transparent 26%,transparent 72%,#14060a8c),radial-gradient(120% 90% at 50% 46%,transparent 55%,#0c050a80 100%)}
@@ -48,3 +48,12 @@ body main>.panel.show{display:block;margin:0;min-height:calc(100svh - 62px);anim
 @media(prefers-reduced-motion:reduce){.ba{transition:none}}
 .a-pvp{background-image:url(../img/npc-pvp.webp)}.a-survival{background-image:url(../img/npc-survival.webp)}.a-beggar{background-image:url(../img/npc-beggar.webp)}.a-hide{background-image:url(../img/npc-hide.webp)}.a-vidrift{background-image:url(../img/npc-vidrift.webp)}.a-battle{background-image:url(../img/npc-battle.webp)}.a-arcade{background-image:url(../img/npc-arcade.webp)}.a-fun{background-image:url(../img/npc-fun.webp)}.a-knight{background-image:url(../img/npc-knight.webp)}.a-rocket{background-image:url(../img/npc-rocket.webp)}
 body[data-page=home] main>.panel,body[data-page=home] .engine{scroll-margin-top:0}#onas{padding-top:112px}#kategorie{padding-top:92px!important}@media(max-width:620px){.engine{padding-top:92px}}
+/* podzáložky: stránky, které patří k sobě */
+.subnav{display:flex;flex-wrap:wrap;gap:12px;padding:104px var(--side) 0;background:#1b1214;position:relative;z-index:3}.subnav[hidden]{display:none}
+.subnav a{font:400 18px/1 var(--px);color:var(--text);text-decoration:none;padding:13px 19px 14px;background:#3a2522;box-shadow:var(--cut)}.subnav a:hover{background:#4d342f}.subnav a.on{background:#e0a845;color:#2a170a;box-shadow:inset 3px 3px 0 #ffe3a0,inset -3px -3px 0 #8d5a17,0 0 0 3px #0e090a}
+body.hassub:not([data-page=home]) main>.panel.show:not(.launch):not(#funkce){padding-top:42px!important}
+@media(min-width:1000px){nav.lg .nlinks a{padding:9px 17px!important;font-size:17px!important}}
+@media(max-width:620px){.subnav{padding-top:88px;gap:10px;}.subnav a{font-size:15px;padding:12px 11px 13px}}
+#kategorie{padding-bottom:44px}
+main{overflow-x:clip}
+body.hassub main>.panel:not(.launch):not(#funkce){scroll-margin-top:240px}
