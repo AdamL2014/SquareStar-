@@ -74,7 +74,8 @@ public class SvLoot implements Listener {
         byte[] mine = pdc.get(of(p.getUniqueId()), PersistentDataType.BYTE_ARRAY);
         if (mine != null) { try { v.inv.setContents(ItemStack.deserializeItemsFromBytes(mine)); } catch (Exception ignored) { } }
         else {   // první otevření tímhle hráčem: vlastní loot
-            LootTable lt = Bukkit.getLootTable(NamespacedKey.fromString(table));
+            LootTable lt = table.startsWith("ss:") ? null : Bukkit.getLootTable(NamespacedKey.fromString(table));
+            if (table.startsWith("ss:")) SvStructures.fill(v.inv, table, rnd);
             if (lt != null) lt.fillInventory(v.inv, rnd, new LootContext.Builder(at).lootedEntity(p).killer(p).luck(0).build());
             p.playSound(at, Sound.BLOCK_CHEST_LOCKED, 0.5f, 1.6f);
         }

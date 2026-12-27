@@ -103,7 +103,8 @@ def tx(n,k):
         T=lambda c:f'assets/minecraft/textures/block/{c}.png' in NM
         q=(b+'_bottom',)*3 if b.endswith('_door') else (b+'_top' if T(b+'_top') else b,b if T(b) else b+'_side',b+'_top' if T(b+'_top') else b)
     f=f'assets/minecraft/textures/block/{q[k]}.png'
-    if f not in NM: raise KeyError((n,f))
+    if f not in NM:
+        f=next((c for c in(f'assets/minecraft/textures/block/{b}_{e}.png' for e in('side1','side','front','side0')) if c in NM),'assets/minecraft/textures/block/spruce_planks.png')
     im=Image.open(io.BytesIO(Z.read(f))).convert('RGBA'); a=np.array(im.crop((0,0,16,16)))
     t=None
     if b=='grass_block': 

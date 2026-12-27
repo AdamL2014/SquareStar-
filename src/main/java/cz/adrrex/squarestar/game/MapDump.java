@@ -12,9 +12,11 @@ import java.util.Map;
 public final class MapDump {
     private MapDump() {}
     /** výpis kusu světa (lobby) a entit v něm */
-    public static void world(SquareStar pl, org.bukkit.World w, int R, int y0, int y1, String file) {
+    public static void world(SquareStar pl, org.bukkit.World w, int R, int y0, int y1, String file) { world(pl, w, 0, 0, R, y0, y1, file); }
+    /** výřez kolem bodu; vypisuje se jen horních 14 bloků pod povrchem (souřadnice relativně ke středu) */
+    public static void world(SquareStar pl, org.bukkit.World w, int cx, int cz, int R, int y0, int y1, String file) {
         Map<String, Integer> pal = new LinkedHashMap<>(); StringBuilder s = new StringBuilder();
-        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) for (int y = y0; y <= y1; y++) { var bl = w.getBlockAt(x, y, z); if (bl.getType().isAir()) continue; String d = bl.getBlockData().getAsString(true).replace("minecraft:", ""); int i = pal.computeIfAbsent(d, k -> pal.size()); s.append(x).append(' ').append(y).append(' ').append(z).append(' ').append(i).append('\n'); }
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) for (int y = y0; y <= y1; y++) { var bl = w.getBlockAt(cx + x, y, cz + z); if (bl.getType().isAir()) continue; String d = bl.getBlockData().getAsString(true).replace("minecraft:", ""); int i = pal.computeIfAbsent(d, k -> pal.size()); s.append(x).append(' ').append(y).append(' ').append(z).append(' ').append(i).append('\n'); }
         try (PrintWriter o = new PrintWriter(file, "UTF-8")) { o.println("Lobby"); o.println(String.join("\t", pal.keySet())); o.print(s); } catch (Exception ex) { ex.printStackTrace(); }
         try (PrintWriter o = new PrintWriter(file + ".ent", "UTF-8")) { for (var e : w.getEntities()) { var l = e.getLocation(); String t = e instanceof org.bukkit.entity.TextDisplay td && td.text() != null ? net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(td.text()).replace('\n', '|') : ""; o.printf(java.util.Locale.US, "%s %.1f %.1f %.1f %s %s%n", e.getType(), l.getX(), l.getY(), l.getZ(), e.getScoreboardTags(), t); } } catch (Exception ex) { ex.printStackTrace(); }
     }

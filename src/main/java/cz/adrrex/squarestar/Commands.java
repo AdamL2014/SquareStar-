@@ -55,6 +55,8 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
             case "qc" -> { if (!admin(s) || !(s instanceof Player qp) || pl.survival == null) return true;
                 pl.survival.quests.spawn(qp.getLocation().add(qp.getLocation().getDirection().setY(0).normalize().multiply(3))); return true; }
+            case "struktura", "struktury" -> { if (!admin(s)) return true; if (!(s instanceof Player sp) || pl.survival == null || pl.survival.structures == null) return true;
+                for (String ln : pl.survival.structures.cmd(sp, a).split("\n")) ChatFree.send(s, U.tc(s, ln)); return true; }
             case "chram" -> { if (!admin(s)) return true; Player cp = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : (s instanceof Player sp ? sp : null); if (cp == null || pl.survival == null || pl.survival.temple == null) return true;
                 org.bukkit.Location tl = pl.survival.temple.build(cp.getWorld(), cp.getLocation().getBlockX() + 14, cp.getLocation().getBlockZ());
                 ChatFree.send(s, U.tc(s, "&aChrám postaven na " + tl.getBlockX() + " " + tl.getBlockY() + " " + tl.getBlockZ())); }
