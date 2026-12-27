@@ -20,7 +20,7 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Animace bloků v survivalu: položený blok „pruží“, rozbitý se zmenší a zmizí, pec nadskočí, když něco dopeče, písek se po dopadu rozplácne. */
+/** Animace bloků: položený blok se zmáčkne a vyskočí (všude, i v minihrách); v survivalu navíc rozbitý se zmenší a zmizí, pec nadskočí, když něco dopeče, písek se po dopadu rozplácne. */
 final class BlockFx implements Listener {
     private final SquareStar pl; private int tick, used;
     BlockFx(SquareStar pl) { this.pl = pl; if (pl.getConfig().getBoolean("animace.bloky", true)) Bukkit.getPluginManager().registerEvents(this, pl); }
@@ -52,9 +52,57 @@ final class BlockFx implements Listener {
         BlockDisplay x = show(b, d, tr(1.002f, 1.002f, 1.002f, 0, 0));
         to(x, 1, 2, tr(1 + side, 1 + up, 1 + side, 0, 0)); to(x, 3, 3, tr(1 + side * 0.25f, 1 + up * 1.2f, 1 + side * 0.25f, 0, 0)); to(x, 6, 2, tr(1.002f, 1.002f, 1.002f, 0, 0)); end(x, 9);
     }
+    // ---------- pokládání (všechny světy i minihry) ----------
+    /** pokládaný blok se zmáčkne, vyskočí a usadí; opravdový blok je zatím u hráčů s Javou schovaný, na serveru stojí pořád */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void placed(BlockPlaceEvent e) {
-        Block b = e.getBlockPlaced(); Bukkit.getScheduler().runTask(pl, () -> bounce(b, 0.10f, 0.03f));
+        Block b = e.getBlockPlaced(); float yaw = e.getPlayer().getLocation().getYaw();
+        Bukkit.getScheduler().runTask(pl, () -> pop(b, yaw));
     }
+    private static boolean poppable(Block b, BlockData d) {
+        Material m = d.getMaterial(); String n = m.name();
+        if (m.isAir() || b.isLiquid() || m == Material.BARRIER || m == Material.LIGHT || m == Material.STRUCTURE_VOID || m.hasGravity() && !b.getRelative(BlockFace.DOWN).isSolid()) return false;
+        // tyhle si klient pamatuje i s obsahem (text, vzor, hlava), schovat je nejde
+        var st = b.getState(false); if (st instanceof org.bukkit.block.TileState && !(st instanceof org.bukkit.block.Container && !(st instanceof org.bukkit.block.ShulkerBox) || st instanceof org.bukkit.block.EnderChest || n.equals("JUKEBOX") || n.equals("ENCHANTING_TABLE"))) return false;
+        // květiny a tráva stojí v Minecraftu náhodně posunuté, model by poskočil do strany
+        return !(Tag.FLOWERS.isTagged(m) || n.contains("GRASS") && !n.equals("GRASS_BLOCK") || n.contains("FERN") || n.contains("ROOTS") || n.contains("SPROUTS") || n.contains("BAMBOO") && !m.isOccluding() || n.contains("DRIPSTONE") || n.contains("PROPAGULE") || n.contains("FUNGUS") || n.contains("VINE") || n.contains("SEAGRASS") || n.contains("KELP") || n.contains("FIRE"));
+    }
+    /** k = kolikátý blok od země (horní půlka dveří), lean = náklon směrem od hráče */
+    private static Transformation pose(float side, float up, int k, float yaw, float lean) {
+        Quaternionf q = new Quaternionf().rotateAxis(lean, (float) Math.cos(Math.toRadians(yaw)), 0, (float) Math.sin(Math.toRadians(yaw)));
+        return new Transformation(q.transform(new Vector3f(-0.5f * side, k * up, -0.5f * side)), q, new Vector3f(side, up, side), new Quaternionf());
+    }
+    private void pop(Block b, float yaw) {
+        BlockData d = b.getBlockData(); if (!poppable(b, d) || !room()) return;
+        java.util.List<Block> bl = new java.util.ArrayList<>(java.util.List.of(b));
+        if (d instanceof org.bukkit.block.data.Bisected h && !(d instanceof org.bukkit.block.data.type.Stairs) && !(d instanceof org.bukkit.block.data.type.TrapDoor) && h.getHalf() == org.bukkit.block.data.Bisected.Half.BOTTOM && b.getRelative(BlockFace.UP).getType() == d.getMaterial()) bl.add(b.getRelative(BlockFace.UP));
+        boolean tall = bl.size() > 1, full = cube(b);
+        java.util.List<BlockData> was = bl.stream().map(Block::getBlockData).toList(); java.util.List<BlockDisplay> ds = new java.util.ArrayList<>();
+        for (int k = 0; k < bl.size(); k++) { int kk = k; Display.Brightness l = light(bl.get(k)); BlockData bd = was.get(k);
+            ds.add(b.getWorld().spawn(b.getLocation().add(0.5, 0, 0.5), BlockDisplay.class, x -> { x.setPersistent(false); x.addScoreboardTag("ss_blockfx"); x.setBlock(bd); x.setBrightness(l); x.setViewRange(0.5f); x.setTransformation(pose(1.002f, 1.002f, kk, yaw, 0)); })); }
+        java.util.List<org.bukkit.entity.Player> hid = new java.util.ArrayList<>();
+        // o tick později, až model u hráčů stojí, aby blok ani na chvilku nezmizel
+        Bukkit.getScheduler().runTaskLater(pl, () -> {
+            if (!same(bl, was)) { ds.forEach(BlockDisplay::remove); return; }
+            for (org.bukkit.entity.Player p : b.getWorld().getPlayers()) {
+                if (p.getLocation().distanceSquared(b.getLocation()) > 28 * 28 || cz.adrrex.squarestar.Ranks.bedrock(p)) continue;
+                // necelé bloky (schody, dveře) se schovají za vzduch – ne tomu, kdo na nich stojí nebo se jich dotýká
+                if (!full && !b.isPassable() && p.getBoundingBox().expand(0.6).overlaps(new org.bukkit.util.BoundingBox(b.getX(), b.getY(), b.getZ(), b.getX() + 1, b.getY() + 1.5, b.getZ() + 1))) continue;
+                hid.add(p); for (int k = 0; k < bl.size(); k++) p.sendBlockChange(bl.get(k).getLocation(), (full ? Material.BARRIER : was.get(k) instanceof org.bukkit.block.data.Waterlogged w && w.isWaterlogged() ? Material.WATER : Material.AIR).createBlockData());
+            }
+        }, 1);
+        float lean = tall ? 0.16f : 0.05f;
+        for (int k = 0; k < ds.size(); k++) { BlockDisplay x = ds.get(k);
+            to(x, 1, 2, pose(tall ? 1.06f : 1.15f, tall ? 0.86f : 0.70f, k, yaw, -lean)); to(x, 3, 2, pose(0.93f, tall ? 1.05f : 1.13f, k, yaw, lean * 0.5f)); to(x, 5, 2, pose(1.002f, 1.002f, k, yaw, 0)); }
+        b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.08, 0.5), 8, 0.42, 0.03, 0.42, 0.02, d);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { for (var p : hid) if (p.isOnline() && p.getWorld() == b.getWorld()) for (Block c : bl) p.sendBlockChange(c.getLocation(), c.getBlockData()); }, 8);
+        Bukkit.getScheduler().runTaskLater(pl, () -> ds.forEach(BlockDisplay::remove), 9);
+        // rozbitý dřív, než se usadil
+        for (int t = 2; t < 8; t += 2) Bukkit.getScheduler().runTaskLater(pl, () -> { if (!same(bl, was)) ds.forEach(BlockDisplay::remove); }, t);
+    }
+    /** plná krychle – může ji zastoupit neviditelná bariéra; schody a desky ne, ta by hráče odstrčila */
+    private static boolean cube(Block b) { var c = b.getCollisionShape().getBoundingBoxes(); return c.size() == 1 && c.iterator().next().getVolume() > 0.999; }
+    /** stejný druh bloku (napojení plotu nebo otevření dveří nevadí) */
+    private static boolean same(java.util.List<Block> bl, java.util.List<BlockData> was) { for (int i = 0; i < bl.size(); i++) if (bl.get(i).getType() != was.get(i).getMaterial()) return false; return true; }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void broken(BlockBreakEvent e) {
         Block b = e.getBlock(); BlockData d = b.getBlockData();
         if (!plain(b, d) || b.getState() instanceof org.bukkit.block.TileState || d instanceof org.bukkit.block.data.Bisected || !room()) return;

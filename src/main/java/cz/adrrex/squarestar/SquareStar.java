@@ -138,7 +138,6 @@ public final class SquareStar extends JavaPlugin {
         fly = new Fly(this);
         events = new EventManager(this); pm.registerEvents(events, this);
         beggar = new Beggar(this); pm.registerEvents(beggar, this);
-        new Hud(this);
         progress = new Progress(this); pm.registerEvents(progress, this); bind("profil", progress, null); bind("odmena", progress, null); bind("ukoly", progress, null); bind("uspechy", progress, null);
         pm.registerEvents(new ChatFree(), this); ChatFree.start(this);
         party = new Party(this); pm.registerEvents(party, this); bind("parta", party, party); bind("pc", party, null);
