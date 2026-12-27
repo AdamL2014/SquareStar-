@@ -601,6 +601,18 @@ const EN = [
   ["Dobyvatel", "Conqueror"],
   ["Zabij 40 nepřátel v survivalu.", "Kill 40 enemies in survival."],
   ["100 Mars Coinů a 10 železa", "100 Mars Coins and 10 iron"],
+  ["Přeskočit", "Skip"],
+  ["AdrrexStudio uvádí", "AdrrexStudio presents"],
+  ["pod povrchem", "below the surface"],
+  ["nad zemí", "above ground"],
+  ["Postav si raketu", "Build your rocket"],
+  ["V survivalu ji složíš z vlastních dílů. Potom už jen natankovat a letět.", "In survival you assemble it from custom parts. Then just fuel up and fly."],
+  ["Měsíc", "Moon"],
+  ["Není tu vzduch. Vezmi si kyslíkovou helmu, jinak se udusíš.", "There is no air here. Bring an oxygen helmet or you will suffocate."],
+  ["Vesmírná stanice", "Space station"],
+  ["Uvnitř se dá dýchat i bez helmy.", "You can breathe inside without a helmet."],
+  ["Venuše", "Venus"],
+  ["Těží se tu uran. Helmu nech na hlavě.", "Uranium is mined here. Keep your helmet on."],
 ];
 EN.sort((a, b) => b[0].length - a[0].length);
 const EXACT = new Map(EN);   // celý text má přednost před skládáním po kouskách (novější překlad vyhrává)

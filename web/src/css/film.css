@@ -1,0 +1,51 @@
+/* Film: úvodní záběry, ponor pod zem, čelovka, hloubkoměr a start rakety */
+.herowrap{position:relative;height:calc(min(100svh,1080px) + 95vh);background:#120b0d}
+.herowrap .hero{position:sticky;top:0}
+body:not([data-page=home]) .herowrap{display:none}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 46%,transparent 52%,#14080a8c 100%)}
+.hdive{position:absolute;inset:0;background:#120b0d;opacity:var(--dive,0);pointer-events:none;z-index:4}
+.hcopy{opacity:var(--ui,1);z-index:2}.herotip.on{opacity:var(--ui,1)}
+.bar{position:fixed;left:0;right:0;height:9.5vh;background:#000;z-index:30;pointer-events:none;transition:transform .8s cubic-bezier(.7,0,.2,1)}
+.bar.t{top:0;transform:translateY(-101%)}.bar.b{bottom:0;transform:translateY(101%)}
+.waitfilm .bar,.film .bar,.bars .bar{transform:none}
+.waitfilm .bar{height:51vh;transition:none}.film .bar{transition:height .9s cubic-bezier(.7,0,.2,1),transform .8s cubic-bezier(.7,0,.2,1)}
+.waitfilm nav,.film nav,.bars nav{opacity:0;pointer-events:none}nav{transition:background .25s,box-shadow .25s,opacity .5s}
+.waitfilm .hcopy,.film:not(.landed) .hcopy{visibility:hidden}.film .htag,.waitfilm .htag{opacity:0}.htag{transition:opacity .5s}
+.film .tomachine,.waitfilm .tomachine,.bars .tomachine{opacity:0;pointer-events:none}
+.credit{position:absolute;left:clamp(24px,7vw,110px);bottom:calc(9.5vh + 34px);z-index:3;color:#fff;font:400 clamp(17px,2vw,26px)/1.3 var(--px);text-shadow:0 3px 0 #0008;opacity:0;pointer-events:none}
+.film .credit{animation:cred 2.1s .15s both}.cut2 .credit{animation:none}
+@keyframes cred{0%,100%{opacity:0}22%,80%{opacity:1}}
+.cutf{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3}.cut2 .cutf{animation:cut .34s}.cut3 .cutf{animation:cut3 .34s}
+@keyframes cut{0%{opacity:1}100%{opacity:0}}@keyframes cut3{0%{opacity:1}100%{opacity:0}}
+.landed.film .hlogo{animation:slam .5s cubic-bezier(.3,0,.2,1) both}.landed.film .hlead,.landed.film .hcta{animation:rise .6s .55s both}
+@keyframes slam{0%{transform:scale(2.7);opacity:0}55%{opacity:1}72%{transform:scale(.965)}100%{transform:none}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.skip{position:fixed;right:24px;bottom:calc(9.5vh / 2 - 18px);z-index:31;font:16px var(--px);color:#fff;background:none;border:0;padding:8px 12px;cursor:pointer;visibility:hidden}.film .skip{visibility:visible}
+
+/* čelovka: světlo jde za myší, na mobilu se samo houpe */
+.lamp{position:fixed;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s}.lamp.on{opacity:1}
+.lamp:before{content:"";position:absolute;left:-150vmax;top:-150vmax;width:300vmax;height:300vmax;background:radial-gradient(circle,#ffce8a2e 0,#ffb46a12 170px,#0a050700 330px,#0a0507a6 620px,#0a0507d1 900px)}
+main>.panel:not(.page):not(.launch)>*:not(.scog){position:relative;z-index:2}
+body:not([data-page=home]) .lamp,body:not([data-page=home]) .depth{display:none}
+.depth{position:fixed;left:26px;bottom:24px;z-index:7;color:var(--text);opacity:0;transition:opacity .4s;pointer-events:none;padding-left:18px}.depth.on{opacity:1}
+.depth:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:8px;background:repeating-linear-gradient(#d9a441 0 3px,transparent 3px 9px)}.depth.up:before{background:repeating-linear-gradient(#7fe0ea 0 3px,transparent 3px 9px)}
+.depth b{display:block;font:400 24px/1 var(--px);text-shadow:0 3px 0 #0008}.depth span{font-size:14px;color:var(--muted)}
+@media(max-width:1320px){.depth{display:none}}
+
+/* minihry se otevřou jako opona, když k nim dojedeš */
+.gsec.wait .gtx{clip-path:inset(-6px 100% -10px -260px)}.gsec.wait .host{transform:translateX(-46px);opacity:0}
+.gsec .gtx{clip-path:inset(-6px -6px -10px -260px);transition:clip-path .75s cubic-bezier(.6,0,.15,1)}.gsec .host{transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .25s}
+
+/* start rakety */
+.launch{padding:0!important;height:520vh;z-index:3;background:#070610!important}.launch:before{display:none}
+.lstage{position:sticky;top:0;height:100svh;overflow:hidden;background:linear-gradient(#3f86c9,#9fd0ee 62%,#dcefF7)}
+.lstage:before{content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 78% 40%,#2a1a4a 0,#0d0a1c 55%,#070610 100%);opacity:var(--sp,0)}
+#let3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}#let3d.on{opacity:1}
+.lstop{position:absolute;left:max(28px,calc(var(--side) - 40px));top:50%;width:min(370px,30vw);color:#fff;transform:translateY(-50%) translateY(26px);opacity:0;visibility:hidden;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+.lstop.on{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.lstop h2,.lstop h3{font:700 clamp(32px,4.2vw,58px)/1.08 var(--head);color:#fff;text-shadow:0 5px 0 #0007;margin-bottom:16px}.lstop p{font-size:19px;color:#fff;text-shadow:0 2px 0 #0009}
+.lcount{position:absolute;left:4vw;width:44vw;top:50%;text-align:center;font:700 clamp(90px,24vh,240px)/1 var(--head);color:#fff;text-shadow:0 10px 0 #0006;transform:translateY(-50%);pointer-events:none}.lcount.go{font-size:clamp(54px,8.4vw,150px)}.lcount.hit{animation:hit .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes hit{from{transform:translateY(-50%) scale(1.7);opacity:0}}
+.launch.still{height:auto;padding:84px var(--side)!important}.still .lstage{position:static;height:auto;background:none;overflow:visible;display:grid;gap:34px}.still .lstage:before,.still canvas,.still .lcount{display:none}.still .lstop{position:static;opacity:1;visibility:visible;transform:none}
+#kino{--tex:url(../img/layer-d.png)}
+@media(max-width:860px){.launch{height:430vh}.lstop{top:auto;bottom:12vh;left:22px;right:22px;width:auto;transform:translateY(26px)}.lstop.on{transform:none}.lstop p{font-size:17px}.lcount{top:14%;left:0;width:100%;font-size:24vw}.lcount.go{font-size:17vw}.lamp:before{background:radial-gradient(circle,#ffce8a24 0,#0a050700 240px,#0a050780 520px,#0a0507a6 800px)}.bar{height:7vh}.credit{bottom:calc(7vh + 24px)}.skip{bottom:calc(3.5vh - 18px)}}
+@media(prefers-reduced-motion:reduce){.herowrap{height:auto}.lamp,.depth{display:none}}
