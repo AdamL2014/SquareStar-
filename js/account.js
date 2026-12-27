@@ -30,6 +30,8 @@ async function call(path, body) {
   if (r.status === 401 && token && path !== "/api/login") { setTimeout(() => showError("relace"), 0); token = null; store("ss_web_token", null); S.user = null; all(); }
   if (!r.ok) throw Object.assign(new Error(j.error || "Tohle se nepovedlo."), { status: r.status }); return j;
 }
+/** volání pluginu za přihlášeného hráče (další části webu, třeba nábor) */
+export const request = (path, body) => body ? call(path, { token, ...body }) : call(path + "?token=" + encodeURIComponent(token));
 function take(j) { S.user = j.name; S.coins = j.coins ?? 0; S.on = j.online; S.friends = j.friends || []; S.requests = j.requests || []; if (j.owned) S.owned = new Set(j.owned); if (j.wearing) S.wearing = j.wearing; all(); }
 /** pošle akci na server; vrátí true, když vyšla (chybu ukáže sama) */
 export async function act(op, id, it) {
@@ -84,7 +86,7 @@ export const onAccount = [];
 export const all = () => { note(); renderAcc(); renderFriends(); onAccount.forEach((f) => f()); };
 
 /* samostatné stránky: #obchod, #kosmetika a #pratele */
-const PAGES = ["obchod", "pratele", "kosmetika", "navody"];
+const PAGES = ["obchod", "pratele", "kosmetika", "navody", "prihlaska"];
 function route() {
   const p = location.hash.slice(1);
   if (p && !document.getElementById(p)) { showError(p.startsWith("chyba-") ? p.slice(6) : "404"); if (document.body.dataset.page) return; }

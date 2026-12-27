@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/mars.css">
 <link rel="stylesheet" href="css/pages.css">
 <link rel="stylesheet" href="css/wear.css">
+<link rel="stylesheet" href="css/nabor.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -128,12 +129,12 @@
  </section>
 
  <section id="nabor" class="panel reveal">
-  <div class="phd"><h2>Nábor</h2><p>Hledáme lidi, kteří chtějí se SquareStarem růst. Napiš adminovi <b>Adrrex</b> ve hře.</p></div>
+  <div class="phd"><h2>Nábor</h2><p>Hledáme lidi, kteří chtějí se SquareStarem růst. Vyber si a pošli přihlášku.</p></div>
   <ul class="posters">
-   <li style="--c:#8d3a22"><img src="img/npc-fun.webp" alt="" loading="lazy"><h3>Noví hráči</h3><p>Přijď hrát s kamarády. Čím víc hráčů, tím větší zábava.</p></li>
-   <li style="--c:#5a2f7c"><img src="img/npc-vidrift.webp" alt="" loading="lazy"><h3>YouTubeři a streameři</h3><p>Natoč SquareStar a získej na serveru rank s odznakem.</p></li>
-   <li style="--c:#26477f"><img src="img/npc-battle.webp" alt="" loading="lazy"><h3>Helpeři a moderátoři</h3><p>Pomáháš nováčkům a hlídáš pravidla? Přihlas se do týmu.</p></li>
-   <li style="--c:#7c5a1f"><img src="img/npc-survival.webp" alt="" loading="lazy"><h3>Stavitelé</h3><p>Stavíš hezké mapy? Můžou se dostat do lobby nebo do miniher.</p></li>
+   <li style="--c:#5a2f7c"><img src="img/npc-vidrift.webp" alt="" loading="lazy"><h3>Tvůrci</h3><p>YouTube od 250 odběratelů, Twitch od 50 sledujících a další.</p><a class="gbtn" href="#prihlaska" data-apply="tvurci">Podmínky</a></li>
+   <li style="--c:#26477f"><img src="img/npc-battle.webp" alt="" loading="lazy"><h3>Helpeři a moderátoři</h3><p>Pomáháš nováčkům a hlídáš pravidla? Přihlas se do týmu.</p><a class="gbtn" href="#prihlaska" data-apply="HELPER">Chci pomáhat</a></li>
+   <li style="--c:#7c5a1f"><img src="img/npc-survival.webp" alt="" loading="lazy"><h3>Stavitelé</h3><p>Stavíš hezké mapy? Můžou se dostat do lobby nebo do miniher.</p><a class="gbtn" href="#prihlaska" data-apply="BUILDER">Chci stavět</a></li>
+   <li style="--c:#8d3a22"><img src="img/npc-redstone.webp" alt="" loading="lazy"><h3>Vývojáři a partneři</h3><p>Programuješ pluginy, nebo vedeš vlastní projekt?</p><a class="gbtn" href="#prihlaska" data-apply="tym">Přidat se</a></li>
   </ul>
  </section>
 
@@ -187,6 +188,15 @@
   <div class="tulist" id="tuList" role="group" aria-label="Návody"></div>
   <div class="tu"><div class="tust stage" id="tuSt" data-bg="satna"><canvas id="tuCv" aria-hidden="true"></canvas><div class="tuhud" id="tuHud" aria-hidden="true"></div></div>
    <div class="tubox"><h3 id="tuTitle"></h3><ol id="tuSteps"></ol></div></div>
+ </section>
+
+ <section id="prihlaska" class="panel page">
+  <div class="phd"><h2>Přihláška na rank</h2><p>Zabere to asi pět minut. Rozepsaná se sama ukládá v tomhle prohlížeči.</p></div>
+  <ol class="nsteps lg" id="nSteps"></ol>
+  <div class="nwrap">
+   <form class="nform" onsubmit="return false" novalidate><div id="nBody"></div><div class="nnav" id="nNav"></div></form>
+   <aside class="npass" id="nPass" aria-label="Tvoje průkazka"><i class="nstrap" aria-hidden="true"></i><div class="ncard"><div class="nst stage" id="nSt" data-bg="satna"><canvas id="nCv" aria-hidden="true"></canvas><b class="nstamp" aria-hidden="true">Odesláno</b></div><div class="nci lg"><b id="nPassN"></b><div id="nPassR"></div><div class="nnums" id="nPassI"></div><div class="nbar" aria-hidden="true"><i></i></div></div></div></aside>
+  </div>
  </section>
 
  <section id="pratele" class="panel page">
