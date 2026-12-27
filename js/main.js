@@ -13,6 +13,8 @@ import { startGlass } from "./glass.js";
 import { startLang } from "./i18n.js";
 import { startHero } from "./hero.js";
 import { startDrive } from "./drive.js";
+import { startFilm } from "./film.js";
+import { startLaunch } from "./launch.js";
 import { setSkinSource } from "./player3d.js";
 import { startLobbyMap } from "./lobbymap.js";
 import { state, renderPlayers, renderTop, renderStats, renderPill, showModal, closeModal, watchTop } from "./render.js";
@@ -22,7 +24,7 @@ const cfg = await loadConfig();
 $("y").textContent = new Date().getFullYear();
 if (cfg.serverIp) $("ip").textContent = cfg.serverIp;
 if (cfg.discord) { const a = $("discord"); a.href = cfg.discord; a.hidden = false; }
-renderCategories(); startKino(); startReveal(); setSkinSource(cfg); watchTop(); startHero($("hero3d"), $("heroTip"));
+renderCategories(); startKino(); startReveal(); setSkinSource(cfg); watchTop(); startHero($("hero3d"), $("heroTip")); startLaunch();
 const drive = startDrive();
 
 let mode = "offline";
@@ -52,7 +54,7 @@ async function findTunnel() {
   } catch {}
 }
 if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
-startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startNabor(); startLang(); startGlass();
+startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startNabor(); startLang(); startGlass(); startFilm();
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-action]")?.dataset.action;
