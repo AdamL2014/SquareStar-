@@ -40,9 +40,12 @@ gem=['..............','...wbbbbbbb...','..wwbbbbbbBb..','.wwbbbbbbbBBb.','wwwwww
 emer=['..............','.....wggg.....','....wwgggg....','...wwggggGG...','...wgggggGG...','...wggwggGG...','...wggwggGG...','...gggwggGG...','...ggggggGG...','...ggggggGG...','....ggggGG....','.....gGGG.....','..............','..............'],
 link=['..............','..............','..............','..yyyyy.......','.yy...yywwww..','.y.....ww..ww.','.y...wwyy...w.','.y...w..y...w.','.yy..w.yy...w.','..yyyyyw....w.','.....ww...ww..','......wwwww...','..............','..............'],
 head=['..............','..hhhhhhhhhh..','..hhhhhhhhhh..','..hhhhhhhhhh..','..hssssssssh..','..ssssssssss..','..swBssssBws..','..swBssssBws..','..ssssSSssss..','..sshhhhhhss..','..sshSSSShss..','..sshhhhhhss..','..............','..............'])
+IC['headf']=['..............','..oooooooooo..','.oooooooooooo.','.oooooooooooo.','.ooosssssooos.'.replace('s.','o.'),'.oosssssssooo.','.ooswgssgwsoo.','.ooswgssgwsoo.','.oossssssssoo.','.oosssrrsssoo.','.ooossssssooo.','.ooo......ooo.','..oo......oo..','..............']
 R=dict(owner=('OWNER','#e8402c','#8a1414','crown'),coowner=('CO-OWNER','#e88a1c','#8f3f0c','crown2'),admin=('ADMIN','#e02f4e','#7c1230','shieldstar'),moderator=('MODERATOR','#e2a51e','#8a5206','shieldok'),helper=('HELPER','#3fb84a','#14612c','heart'),builder=('BUILDER','#ee7c22','#8a350c','hammer'),developer=('DEVELOPER','#1f9f74','#0a4a3c','code'),
  youtuber=('YOUTUBER','#ea2a2a','#8a0f1c','play'),streamer=('STREAMER','#b13ae0','#541a80','cam'),twitch=('TWITCH','#8b55f0','#432094','chat'),kick=('KICK','#2c7a2a','#10300f','kay'),tiktoker=('TIKTOKER','#38323f','#141118','note'),instagram=('INSTAGRAMER','#e8407e','#7a2ab0','photo'),instagramerka=('INSTAGRAMERKA','#ff79b4','#b83280','photoh'),whatsapper=('WHATSAPPER','#25b45a','#0c6034','phone'),
  vidrifter=('VIDRIFTER','#2a86e8','#4a22a8','drift'),legenda=('LEGENDA','#d8409c','#6a1a66','star'),mvp=('MVP','#2ba6d8','#124a88','gem'),vip=('VIP','#2fae5a','#0f5a38','emer'),partner=('PARTNER','#c9962a','#6d440c','link'),hrac=('HRÁČ','#8a8f9c','#4a4e5a','head'))
+FEM=dict(owner='OWNERKA',coowner='CO-OWNERKA',admin='ADMINKA',moderator='MODERÁTORKA',helper='HELPERKA',builder='BUILDERKA',developer='DEVELOPERKA',youtuber='YOUTUBERKA',streamer='STREAMERKA',twitch='TWITCHERKA',kick='KICKERKA',tiktoker='TIKTOKERKA',whatsapper='WHATSAPPERKA',vidrifter='VIDRIFTERKA',partner='PARTNERKA',hrac='HRÁČKA')
+ORD='owner admin moderator helper builder youtuber streamer vidrifter legenda mvp vip hrac tiktoker developer partner kick twitch instagram instagramerka whatsapper coowner'.split()   # pořadí enumu Ranks.Rank
 def badge(name,a,b,ic):
     a,b=hx(a),hx(b); gl=[G[c] for c in name]; tw=sum(len(x[0]) for x in gl)+len(gl)-1; w=20+5+tw+8; im=Image.new('RGBA',(w,20)); px=im.load()
     # štítek za ikonou (y 3–17), pravý konec zkosený
@@ -94,13 +97,16 @@ def tier(n):
     return im
 out={}
 for k,v in R.items(): im=badge(*v); im.save(f'{P}/textures/font/rank_{k}.png'); im.save(f'/tmp/rkout/{k}.png'); out[k]=im
+for k,n in FEM.items(): im=badge(n,*R[k][1:3],'headf' if k=='hrac' else R[k][3]); im.save(f'{P}/textures/font/rank_{k}_f.png'); out[k+'_f']=im
 for n in(2,3): im=tier(n); im.save(f'{P}/textures/font/rank_tier{n}.png'); out[f'tier{n}']=im
-fj=f'{P}/font/ranks.json'; j=json.load(open(fj)); j['providers']=[q for q in j['providers'] if 'rank_tier' not in q.get('file','')]
-used={c for q in j['providers'] for s in q.get('chars',[]) for c in s}; assert not {'\ue0f2','\ue0f3'}&used
+fj=f'{P}/font/ranks.json'; j=json.load(open(fj)); j['providers']=[q for q in j['providers'] if 'rank_tier' not in q.get('file','') and not q.get('file','').endswith('_f.png')]
+used={c for q in j['providers'] for s in q.get('chars',[]) for c in s}; assert not {'\ue0f2','\ue0f3',*(chr(0xe3a0+i) for i in range(len(ORD)))}&used
+assert all(any(q.get('file','').endswith(f'rank_{k}.png') and q.get('chars')==[chr(0xe000+i)] for q in j['providers']) for i,k in enumerate(ORD)),'pořadí ranků nesedí'
+for k in FEM: j['providers'].append(dict(type='bitmap',file=f'squarestar:font/rank_{k}_f.png',ascent=8,height=10,chars=[chr(0xe3a0+ORD.index(k))]))
 for n in(2,3): j['providers'].append(dict(type='bitmap',file=f'squarestar:font/rank_tier{n}.png',ascent=8,height=10,chars=[chr(0xe0f0+n)]))
 json.dump(j,open(fj,'w'))
 def uri(im): b=io.BytesIO(); im.save(b,'PNG',optimize=True); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 f=ROOT+'web/src/js/ranks.js'; s=open(f).read(); i=s.index('export const RANK_IMG = {'); e=s.index('};',i)+2; open(f,'w').write(s[:i]+'export const RANK_IMG = '+json.dumps({k:uri(v) for k,v in out.items()})+';'+s[e:])
-S=Image.new('RGB',(1180,11*50+10),(60,60,70))
+S=Image.new('RGB',(1570,11*50+10),(60,60,70))
 for i,(k,im) in enumerate(list(out.items())): m=im.resize((im.width*2,40),0); S.paste(m,(10+390*(i//11),5+50*(i%11)),m); S.paste(im,(300+390*(i//11),15+50*(i%11)),im)
 S.save('/tmp/rk.png')

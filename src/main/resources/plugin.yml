@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.265
+version: 4.6.266
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -110,6 +110,9 @@ commands:
     aliases: [graphics]
   noc:
     description: Hlasovani o preskoceni noci
+  odznak:
+    description: Tvar odznaku ranku (žena, muž)
+    aliases: [badge]
   adrian:
     description: Sir Adrian a jeho úkoly
   kino:

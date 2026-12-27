@@ -33,6 +33,15 @@ public final class Ranks implements Listener {
         public final String color; public final boolean admin; public final int sort;
         Rank(String c, boolean a, int s) { color = c; admin = a; sort = s; }
         public char glyph() { return (char) (0xE000 + ordinal()); }
+        /** ženský tvar; null = rank má jen jeden tvar (Legenda, MVP, VIP, Instagramerka) */
+        public String fem() { return switch (this) {
+            case OWNER -> "OWNERKA"; case COOWNER -> "CO-OWNERKA"; case ADMIN -> "ADMINKA"; case MODERATOR -> "MODERÁTORKA"; case HELPER -> "HELPERKA"; case BUILDER -> "BUILDERKA"; case DEVELOPER -> "DEVELOPERKA";
+            case YOUTUBER -> "YOUTUBERKA"; case STREAMER -> "STREAMERKA"; case TWITCH -> "TWITCHERKA"; case KICK -> "KICKERKA"; case TIKTOKER -> "TIKTOKERKA"; case INSTAGRAMER -> "INSTAGRAMERKA"; case WHATSAPPER -> "WHATSAPPERKA";
+            case VIDRIFTER -> "VIDRIFTERKA"; case PARTNER -> "PARTNERKA"; case HRAC -> "HRÁČKA"; default -> null; }; }
+        public char glyph(boolean f) { return this == INSTAGRAMER && f ? INSTAGRAMERKA.glyph() : f && fem() != null ? (char) (0xE3A0 + ordinal()) : glyph(); }
+        static String plain(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("[^A-Za-z]", "").toUpperCase(Locale.ROOT); }
+        /** rank podle ženského názvu (youtuberka, moderatorka…), nebo null */
+        public static Rank byFem(String n) { for (Rank r : values()) if (r.fem() != null && plain(r.fem()).equals(plain(n))) return r; return null; }
     }
 
     private static final Key FONT = Key.key("squarestar", "ranks");
@@ -75,6 +84,23 @@ public final class Ranks implements Listener {
     public void tier(Player p, int t) { data.set("tier." + p.getUniqueId(), t <= 1 ? null : t); try { data.save(file); } catch (IOException e) { pl.getLogger().warning("Nelze ulozit ranks.yml: " + e.getMessage()); } apply(p); }
     /** uložený rank i pro hráče, který zrovna není na serveru */
     public Rank saved(UUID id) { try { return Rank.valueOf(data.getString("players." + id, "HRAC")); } catch (IllegalArgumentException e) { return Rank.HRAC; } }
+    /** chce hráčka ženský tvar odznaku? */
+    public boolean fem(UUID id) { return data.getBoolean("fem." + id); }
+    public void fem(Player p, boolean f) {
+        if (!f && of(p) == Rank.INSTAGRAMERKA) { int t = tier(p.getUniqueId()); set(p, Rank.INSTAGRAMER); data.set("tier." + p.getUniqueId(), t > 1 ? t : null); }
+        data.set("fem." + p.getUniqueId(), f ? true : null); try { data.save(file); } catch (IOException e) { pl.getLogger().warning("Nelze ulozit ranks.yml: " + e.getMessage()); } apply(p);
+    }
+    /** název ranku hráče ve správném tvaru */
+    public String name(Player p) { Rank r = of(p); return fem(p.getUniqueId()) && r.fem() != null ? r.fem() : r.name(); }
+    /** /odznak [žena|muž]: tvar odznaku si vybírá každý sám */
+    public void choose(Player p, String[] a) {
+        Rank r = of(p); String w = a.length == 0 ? "" : Rank.plain(a[0]);
+        if (w.equals("ZENA") || w.equals("FEMALE") || w.equals("MUZ") || w.equals("MALE")) { fem(p, w.equals("ZENA") || w.equals("FEMALE")); U.msg(p, "&aNový tvar odznaku: &f" + name(p)); return; }
+        if (r.fem() == null && r != Rank.INSTAGRAMERKA) { U.msg(p, "&7Tvůj rank má jen jeden tvar odznaku."); return; }
+        ChatFree.send(p, U.tc(p, "&7Vyber si tvar odznaku:"));
+        for (boolean f : new boolean[]{false, true}) { Rank q = r == Rank.INSTAGRAMERKA ? Rank.INSTAGRAMER : r; Component c = declined.contains(p.getUniqueId()) ? U.c("&e[" + (f ? q.fem() : q.name()) + "]") : glyphBadge(q, 1, f);
+            ChatFree.send(p, Component.text(" ").append(c).append(U.tc(p, "&e&l◀ KLIKNI")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/odznak " + (f ? "zena" : "muz")))); }
+    }
     public void set(Player p, Rank r) {
         Rank before = of(p); if (before != r) data.set("tier." + p.getUniqueId(), null);
         // OWNER = operátor (všechna práva); kdo o OWNER přijde, přijde i o OP
@@ -88,9 +114,10 @@ public final class Ranks implements Listener {
         apply(p);
     }
 
-    private Component textBadge(Rank r) {
+    private Component textBadge(Rank r, boolean f) {
         if (r == Rank.HRAC) return Component.empty();
-        if (r == Rank.VIDRIFTER) return link(U.c("&8[&b&lVID&d&lRIFTER&8]")).append(Component.text(" "));
+        if (r == Rank.VIDRIFTER) return link(U.c("&8[&b&lVID&d&lRIFTER" + (f ? "KA" : "") + "&8]")).append(Component.text(" "));
+        if (f && r.fem() != null) return U.c("&8[" + r.color + r.fem() + "&8] ");
         if (r == Rank.TIKTOKER) return U.c("&8[&b&lTIK&d&lTOKER&8] ");
         if (r == Rank.INSTAGRAMER || r == Rank.INSTAGRAMERKA) return U.c("&8[&5&lINSTA&d&lGRAM" + (r == Rank.INSTAGRAMERKA ? "ERKA" : "ER") + "&8] ");
         if (r == Rank.COOWNER) return U.c("&8[&6&lCO-OWNER&8] ");
@@ -100,11 +127,12 @@ public final class Ranks implements Listener {
     public boolean hasPack(Player p) { return !declined.contains(p.getUniqueId()); }
     public Component badge(Player p) {
         Rank r = of(p);
-        return declined.contains(p.getUniqueId()) ? U.c(r.color + r.name() + (tier(p.getUniqueId()) > 1 ? " " + "I".repeat(tier(p.getUniqueId())) : "")) : glyphBadge(r, tier(p.getUniqueId()));
+        return declined.contains(p.getUniqueId()) ? U.c(r.color + name(p) + (tier(p.getUniqueId()) > 1 ? " " + "I".repeat(tier(p.getUniqueId())) : "")) : glyphBadge(r, tier(p.getUniqueId()), fem(p.getUniqueId()));
     }
-    private Component glyphBadge(Rank r) { return glyphBadge(r, 1); }
-    private Component glyphBadge(Rank r, int tier) {
-        Component g = Component.text(r.glyph() + (tier > 1 ? String.valueOf((char) (0xE0F0 + tier)) : "")).font(FONT).color(NamedTextColor.WHITE);
+    /** odznak hráče s úrovní a správným tvarem: obrázek (g), nebo text */
+    private Component badgeOf(Player p, Rank r, boolean g) { UUID id = p.getUniqueId(); return g ? glyphBadge(r, tier(id), fem(id)) : textBadge(r, fem(id)); }
+    private Component glyphBadge(Rank r, int tier, boolean f) {
+        Component g = Component.text(r.glyph(f) + (tier > 1 ? String.valueOf((char) (0xE0F0 + tier)) : "")).font(FONT).color(NamedTextColor.WHITE);
         // obal bez fontu: vše, co se připojí za odznak, musí mít normální písmo (jinak čtverečky)
         return Component.text().append(r == Rank.VIDRIFTER ? link(g) : g).append(Component.text(" ")).build();
     }
@@ -176,7 +204,7 @@ public final class Ranks implements Listener {
         Component header = Component.text("\n")
                 .append(!declined.contains(p.getUniqueId()) ? logo : wave("♂ SQUARESTAR ♂", tabTick, true))
                 .append(U.c("\n" + (en ? "&7Minigames on Mars &8• &blow gravity" : "&7Minihry na Marsu &8• &bnízká gravitace") + "\n" + line + "\n"))
-                .append(U.c("&7" + (en ? "Rank" : "Hodnost") + ": " + r.color + r.name() + "  &8│  &7" + (en ? "Level" : "Úroveň") + ": &e" + lvl + "  &8│  &6" + Coins.ICON + " &e" + pl.coins.get(p) + "\n"))
+                .append(U.c("&7" + (en ? "Rank" : "Hodnost") + ": " + r.color + name(p) + "  &8│  &7" + (en ? "Level" : "Úroveň") + ": &e" + lvl + "  &8│  &6" + Coins.ICON + " &e" + pl.coins.get(p) + "\n"))
                 .append(U.c("&7" + (en ? "Played" : "Odehráno") + ": &b" + playtime(p, false) + "\n"))
                 .append(U.c("&8[" + bar(cur, need, 20) + "&8] &7" + cur + "&8/&7" + need + " XP\n"));
         Component footer = U.c("\n" + line + "\n&7" + (en ? "Online" : "Online") + ": &a" + on + "&8/&7" + max
@@ -238,13 +266,13 @@ public final class Ranks implements Listener {
         if (bedrock(p)) declined.add(p.getUniqueId());
         Rank r = of(p);
         boolean g = glyphsEverywhere();
-        p.playerListName(Country.flag(p, g).append(g ? glyphBadge(r) : textBadge(r)).append(U.c(nameColor(r) + p.getName() + " " + pl.levels.tag(p).trim() + platform(p) + " &8⏱ &7" + playtime(p, true))));
+        p.playerListName(Country.flag(p, g).append(badgeOf(p, r, g)).append(U.c(nameColor(r) + p.getName() + " " + pl.levels.tag(p).trim() + platform(p) + " &8⏱ &7" + playtime(p, true))));
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
         String tn = String.format("ss_s%02d%s", r.sort, bedrock(p) ? "b" : "j");
         Team t = sb.getTeam(tn);
         if (t == null) t = sb.registerNewTeam(tn);
         // vždy přepsat (starý tým z dřívější verze by držel textový prefix)
-        t.prefix(g ? glyphBadge(r) : textBadge(r));
+        t.prefix(badgeOf(p, r, g));
         t.color(r == Rank.HRAC ? NamedTextColor.GRAY : NamedTextColor.WHITE);
         t.suffix(U.c(platform(p)));
         t.setCanSeeFriendlyInvisibles(false);   // neviditelný spoluhráč (emote) se nesmí zobrazit jako průhledný duch
@@ -254,7 +282,7 @@ public final class Ranks implements Listener {
     @EventHandler public void join(PlayerJoinEvent e) {
         apply(e.getPlayer());
         Rank r = of(e.getPlayer());
-        if (r != Rank.HRAC) e.joinMessage(U.c(r.color + r.name() + " " + nameColor(r) + e.getPlayer().getName() + " &7přiletěl na Mars!"));
+        if (r != Rank.HRAC) e.joinMessage(U.c(r.color + name(e.getPlayer()) + " " + nameColor(r) + e.getPlayer().getName() + " &7přiletěl na Mars!"));
     }
 
     @EventHandler public void quit(PlayerQuitEvent e) { packed.remove(e.getPlayer().getUniqueId()); declined.remove(e.getPlayer().getUniqueId()); perms.remove(e.getPlayer().getUniqueId()); }
@@ -288,7 +316,7 @@ public final class Ranks implements Listener {
             boolean glyph = !(viewer instanceof Player v) || !declined.contains(v.getUniqueId());
             Component head = pl.skins.head(source);
             Component plat = U.c(bedrock(source) ? "&b☗" : "&a☕").hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c(bedrock(source) ? "&bHraje na Bedrocku" : "&aHraje na Javě")));
-            return (glyph ? glyphBadge(r) : textBadge(r)).append(plat).append(Component.text(" ")).append(head).append(Component.text(" ")).append(U.c(lvl + nameColor(r) + name + "&8: &f")).append(Emojis.apply(message, glyph && !(viewer instanceof Player vv && bedrock(vv))));
+            return badgeOf(source, r, glyph).append(plat).append(Component.text(" ")).append(head).append(Component.text(" ")).append(U.c(lvl + nameColor(r) + name + "&8: &f")).append(Emojis.apply(message, glyph && !(viewer instanceof Player vv && bedrock(vv))));
         });
     }
 }

@@ -82,13 +82,13 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         for (JsonElement e : a) { String k = clean(e.getAsJsonObject().get("k"), 90), v = clean(e.getAsJsonObject().get("v"), 900); if (!k.isEmpty() && !v.isEmpty()) f.add(k + "¦¦" + v); }
         if (f.size() < (pl.ranks.saved(me).name().equals(rank) ? 2 : 3)) return "Přihláška není celá.";
         int n = 1; while (y.contains("p" + n)) n++; String id = "p" + n;
-        y.set(id + ".uuid", uuid); y.set(id + ".name", name); y.set(id + ".rank", rank); y.set(id + ".count", count); y.set(id + ".time", now); y.set(id + ".state", "new"); y.set(id + ".fields", f); save();
+        y.set(id + ".uuid", uuid); y.set(id + ".name", name); y.set(id + ".rank", rank); y.set(id + ".count", count); y.set(id + ".fem", b.has("fem") && b.get("fem").getAsBoolean()); y.set(id + ".time", now); y.set(id + ".state", "new"); y.set(id + ".fields", f); save();
         for (Player p : Bukkit.getOnlinePlayers()) if (lead(p)) { U.msg(p, "&6Nová přihláška: &f" + name + " &7na rank &e" + rank + "&7. Otevři ji: &e/nabor"); U.sound(p, org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.2f); }
         pl.getLogger().info("Nabor: nova prihlaska " + id + " od " + name + " na " + rank); return null;
     }
     private JsonObject mine(String uuid) {
         JsonArray a = new JsonArray(); for (String id : y.getKeys(false)) if (uuid.equals(y.getString(id + ".uuid"))) { JsonObject o = new JsonObject(); o.addProperty("rank", y.getString(id + ".rank")); o.addProperty("state", y.getString(id + ".state")); o.addProperty("time", y.getLong(id + ".time")); a.add(o); }
-        JsonObject o = new JsonObject(); o.add("apps", a); o.addProperty("rank", pl.ranks.saved(UUID.fromString(uuid)).name()); o.addProperty("tier", pl.ranks.tier(UUID.fromString(uuid))); o.addProperty("minutes", pl.stats == null ? 0 : pl.stats.raw().getLong(uuid + ".minutes")); return o;
+        JsonObject o = new JsonObject(); o.add("apps", a); o.addProperty("rank", pl.ranks.saved(UUID.fromString(uuid)).name()); o.addProperty("fem", pl.ranks.fem(UUID.fromString(uuid))); o.addProperty("tier", pl.ranks.tier(UUID.fromString(uuid))); o.addProperty("minutes", pl.stats == null ? 0 : pl.stats.raw().getLong(uuid + ".minutes")); return o;
     }
 
     // ---------------- hra ----------------
@@ -152,7 +152,7 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         for (String i : y.getKeys(false)) if (u.equals(y.getString(i + ".uuid")) && !"new".equals(y.getString(i + ".state")) && !y.getBoolean(i + ".told", true)) {
             y.set(i + ".told", true); save(); String rank = y.getString(i + ".rank", "");
             if ("ok".equals(y.getString(i + ".state"))) {
-                int t = tierOf(rank, y.getInt(i + ".count")); if (!admin(rank) && !pl.ranks.of(p).admin) { pl.ranks.set(p, Ranks.Rank.valueOf(rank)); pl.ranks.tier(p, t); }
+                int t = tierOf(rank, y.getInt(i + ".count")); if (!admin(rank) && !pl.ranks.of(p).admin) { pl.ranks.set(p, Ranks.Rank.valueOf(rank)); if (y.getBoolean(i + ".fem")) pl.ranks.fem(p, true); pl.ranks.tier(p, t); }
                 U.title(p, "&a&lPŘIJATO!", "&7Vítej mezi &6" + rank + (t > 1 ? " " + "I".repeat(t) : "")); U.sound(p, org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f); U.msg(p, "&aTvoje přihláška na rank &6" + rank + " &aprošla. Díky!");
             } else U.msg(p, "&7Tvoje přihláška na rank &6" + rank + " &7tentokrát neprošla. Znovu to můžeš zkusit za 14 dní.");
         }
