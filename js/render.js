@@ -13,7 +13,8 @@ export function face(p, size) {
 }
 export function rank(p) {
   const k = String(p.rank || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (RANK_IMG[k]) return `<img class="rkimg" src="${RANK_IMG[k]}" alt="${esc(p.rank)}">${p.rankTier > 1 ? `<img class="rkimg" src="${RANK_IMG["tier" + p.rankTier]}" alt="${"I".repeat(p.rankTier)}">` : ""}`;
+  const im = p.rankFem && (k === "instagramer" ? RANK_IMG.instagramerka : RANK_IMG[k + "_f"]) || RANK_IMG[k === "instagramer" ? "instagram" : k];
+  if (im) return `<img class="rkimg" src="${im}" alt="${esc(p.rank)}">${p.rankTier > 1 ? `<img class="rkimg" src="${RANK_IMG["tier" + p.rankTier]}" alt="${"I".repeat(p.rankTier)}">` : ""}`;
   const c = safeColor(p.rankColor); return `<span class="rk" style="color:${c};background:${c}1f">${esc(p.rank)}</span>`;
 }
 

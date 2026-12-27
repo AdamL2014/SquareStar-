@@ -28,7 +28,7 @@ export const RANKS = {
   STREAMER: { sk: "tvurci", n: "Streamer", c: "#8a3a9c", min: 50, unit: "sledujících", hint: "Pro toho, kdo streamuje na víc místech nebo jinde než na Twitchi a Kicku.", cond: ["Streamuju aspoň dvakrát za měsíc", "Na streamu hlídám chat, ať se tam nenadává", num, "Na SquareStaru budu streamovat aspoň jednou měsíčně", own], get: FAN, w: { emote: "clap", bg: "mars" },
     q: [U("kanal", "Odkaz na hlavní kanál", "", "https://…"), M("kde", "Kde všude streamuješ?", ["YouTube", "Twitch", "Kick", "TikTok", "VidRift", "Jinde"]), M("dny", "Kdy obvykle streamuješ?", WEEK), idea("vysílání")] },
   INSTAGRAMER: { sk: "tvurci", n: "Instagram", c: "#b83a7a", min: 300, unit: "sledujících", img: "instagram", cond: ["Profil je veřejný", "Aspoň 9 příspěvků a poslední není starší než měsíc", nice, num, own], get: FAN, w: { emote: "love", bg: "louka" },
-    q: [P("varianta", "Jaký odznak chceš?", ["Instagramer", "Instagramerka"]), U("kanal", "Odkaz na profil", "instagram\\.com", "https://instagram.com/tvujprofil"), ...about("přidáváš příspěvky"), idea("reels")] },
+    q: [U("kanal", "Odkaz na profil", "instagram\\.com", "https://instagram.com/tvujprofil"), ...about("přidáváš příspěvky"), idea("reels")] },
   WHATSAPPER: { sk: "tvurci", n: "WhatsApp", c: "#2c8a4e", min: 100, unit: "sledujících kanálu", cond: ["Mám veřejný kanál, ne soukromou skupinu", "Nikomu neposílám nevyžádané zprávy ani reklamu", nice, num, own], get: FAN, w: { emote: "hi", bg: "louka" },
     q: [U("kanal", "Odkaz na kanál", "whatsapp\\.com", "https://whatsapp.com/channel/…"), P("cetnost", "Jak často tam něco píšeš?", ["Skoro každý den", "Několikrát týdně", "Jednou týdně", "Méně často"]), A("napad", "Co bys o SquareStaru psal nebo psala?", 60)] },
   VIDRIFTER: { sk: "tvurci", n: "VidRifter", c: "#2473a8", min: 3, unit: "vlastních videí", cond: ["Videa jsou moje, ne stažená odjinud", nice, "Aspoň jedno video bude ze SquareStaru", own], get: [...FAN, "Tvoje video se může hrát v lobby kině"], w: { emote: "fly", bg: "mars" },
@@ -48,6 +48,10 @@ export const RANKS = {
 const UP = { YOUTUBER: [1000, 5000], TIKTOKER: [2000, 10000], TWITCH: [200, 1000], KICK: [200, 1000], STREAMER: [200, 1000], INSTAGRAMER: [1000, 5000], INSTAGRAMERKA: [1000, 5000], WHATSAPPER: [500, 2000], VIDRIFTER: [10, 25], PARTNER: [500, 2000] };
 const ROM = ["", "I", "II", "III"], tierOf = (k, n) => { const u = UP[k]; return u ? n >= u[1] ? 3 : n >= u[0] ? 2 : 1 : 1; }, base = (k) => k === "INSTAGRAMERKA" ? "INSTAGRAMER" : k, chip = (t) => t > 1 ? `<img src="${RANK_IMG["tier" + t]}" alt="${ROM[t]}">` : "";
 const NEW = A("novinky", "Co jsi od minula pro SquareStar udělal nebo udělala?", 40, "Videa, vysílání, akce, cokoliv.");
+/* tvar odznaku: mužský a ženský */
+const TVAR = { YOUTUBER: ["YouTuber", "YouTuberka"], TIKTOKER: ["TikToker", "TikTokerka"], TWITCH: ["Twitch", "Twitcherka"], KICK: ["Kick", "Kickerka"], STREAMER: ["Streamer", "Streamerka"], INSTAGRAMER: ["Instagramer", "Instagramerka"], WHATSAPPER: ["WhatsApper", "WhatsApperka"], VIDRIFTER: ["VidRifter", "VidRifterka"], PARTNER: ["Partner", "Partnerka"], HELPER: ["Helper", "Helperka"], MODERATOR: ["Moderátor", "Moderátorka"], BUILDER: ["Builder", "Builderka"], DEVELOPER: ["Developer", "Developerka"], ADMIN: ["Admin", "Adminka"] };
+for (const k in RANKS) if (TVAR[k]) RANKS[k].q.unshift(P("tvar", "Jaký odznak chceš?", TVAR[k]));
+const badgeImg = (k, f) => f && (k === "INSTAGRAMER" ? RANK_IMG.instagramerka : RANK_IMG[k.toLowerCase() + "_f"]) || RANK_IMG[k === "INSTAGRAMER" ? "instagram" : k.toLowerCase()];
 const GROUPS = [["tvurci", "Tvůrci", "Natáčíš nebo streamuješ? Ukaž SquareStar svým lidem."], ["tym", "Tým serveru", "Pomáháš, stavíš nebo programuješ."], ["partner", "Partneři", "Spojíme síly."]];
 const STEPS = ["Rank", "Podmínky", "O tobě", "Kontrola"], KEY = "ss_nabor";
 let D = { r: null, step: 0, ok: {}, n: {}, a: {}, nick: "", dc: "", swear: false }, mine = null, sent = false, busy = false, s = scene(), show = 0, asked = null;
@@ -56,6 +60,7 @@ const keep_ = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catc
 const code = () => { let h = 2166136261; for (const c of (nick() + D.r).toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return "SS-" + h.toString(36).toUpperCase().padStart(6, "0").slice(-5); };
 /** zlepšení: rank už mám, stačí odkaz a co je nového */
 const up = () => mine && base(mine.rank) === D.r, qs = () => up() ? [...R().q.filter((q) => q.t === "url").slice(0, 1), NEW] : R().q;
+const fem = () => !!TVAR[D.r] && ans().tvar === TVAR[D.r][1];
 const hasCh = () => R().sk === "tvurci";
 
 /* ---------- pole ---------- */
@@ -79,7 +84,7 @@ function me() {
   const st = can();
   if (st === "off") return `<div class="nme"><div><h3>Přihlášení teď nejde</h3><p>Web není spojený se serverem, takže neověří, kdo jsi. Podmínky si můžeš projít, přihláška se otevře, až se web spojí.</p></div></div>`;
   if (!S.user) return `<div class="nme"><div><h3>Nejdřív se přihlas</h3><p>Pak uvidíš svůj rank, co ti chybí na lepší, a můžeš poslat přihlášku.</p></div><button type="button" class="gbtn" data-n="login">Přihlásit se</button></div>`;
-  const k = mine?.rank || "HRAC", b = base(k), r = RANKS[b], t = mine?.tier || 1, wait = mine?.find((x) => x.state === "new"), u = UP[b], h = mine?.min ?? 0, badge = `<span class="nbadge"><img src="${RANK_IMG[{ INSTAGRAMER: "instagram" }[k] || k.toLowerCase()]}" alt="${k}">${chip(t)}</span>`;
+  const k = mine?.rank || "HRAC", b = base(k), r = RANKS[b], t = mine?.tier || 1, wait = mine?.find((x) => x.state === "new"), u = UP[b], h = mine?.min ?? 0, badge = `<span class="nbadge"><img src="${badgeImg(k, mine?.fem)}" alt="${k}">${chip(t)}</span>`;
   let g = "", txt = "", btn = "";
   if (wait) txt = "Přihlášku už posuzujeme. Výsledek ti napíše server, jakmile se připojíš.";
   else if (k === "HELPER") { txt = h >= 2400 ? "Máš odehráno dost na Moderátora." : `Na Moderátora ti chybí ${Math.ceil((2400 - h) / 60)} hodin hraní.`; g = Math.min(1, h / 2400); btn = `<button type="button" class="gbtn" data-rank="MODERATOR">Zlepšit na Moderátora</button>`; }
@@ -103,7 +108,7 @@ function form() {
    ${hasCh() ? `<div class="ncode"><div><b>Ověření, že je účet tvůj</b><p>Dej tenhle kód do popisu kanálu nebo profilu. Až přihlášku projdeme, můžeš ho smazat.</p></div><button type="button" data-n="code"><code id="nCode">${code()}</code><span>Kopírovat</span></button></div>` : ""}
    <p class="nsafe">Nepiš sem svoje skutečné jméno, adresu, telefon, školu ani heslo. Nepotřebujeme je.</p>`;
 }
-const rows = () => [["Rank", D.r === "INSTAGRAMER" ? ans().varianta || "Instagram" : R().n], ...(R().min ? [[`Kolik ${R().unit}`, String(count())]] : []), ...(D.dc.trim() ? [["Discord", D.dc.trim()]] : []), ...(up() ? [["Zlepšení", `z ${ROM[mine.tier]} na ${ROM[tierOf(D.r, count())]}`]] : []), ...qs().filter((q) => q.k !== "varianta").map((q) => [q.l, q.t === "multi" ? (ans()[q.k] || []).join(", ") : String(ans()[q.k] || "").trim()]), ...(hasCh() ? [["Ověřovací kód v popisu", code()]] : [])];
+const rows = () => [["Rank", ans().tvar || R().n], ...(R().min ? [[`Kolik ${R().unit}`, String(count())]] : []), ...(D.dc.trim() ? [["Discord", D.dc.trim()]] : []), ...(up() ? [["Zlepšení", `z ${ROM[mine.tier]} na ${ROM[tierOf(D.r, count())]}`]] : []), ...qs().filter((q) => q.k !== "tvar").map((q) => [q.l, q.t === "multi" ? (ans()[q.k] || []).join(", ") : String(ans()[q.k] || "").trim()]), ...(hasCh() ? [["Ověřovací kód v popisu", code()]] : [])];
 function check() {
   const st = can(), off = st === "off", log = st === "login";
   return `<dl class="nsum">${rows().slice(1).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><button type="button" class="nedit" data-n="go" data-v="2">Upravit odpovědi</button>
@@ -128,11 +133,11 @@ function meters() {
 /** průkazka vpravo */
 function pass() {
   const r = D.r && R(), tot = r ? r.cond.length + (r.min ? 1 : 0) + qs().length : 0, hit = r ? (D.ok[D.r] || []).filter(Boolean).length + (r.min && count() >= r.min ? 1 : 0) + qs().filter((q) => !bad(q)).length : 0;
-  $("nPassN").textContent = nick() || "Tvoje jméno"; $("nPassR").innerHTML = r ? `<img src="${ans().varianta === "Instagramerka" ? RANK_IMG.instagramerka : img(D.r)}" alt="${r.n}">${chip(tierOf(D.r, count()))}` : "<span>Vyber si rank</span>";
+  $("nPassN").textContent = nick() || "Tvoje jméno"; $("nPassR").innerHTML = r ? `<img src="${badgeImg(D.r, fem() || up() && mine.fem)}" alt="${r.n}">${chip(tierOf(D.r, count()))}` : "<span>Vyber si rank</span>";
   $("nPassI").innerHTML = r ? [r.min ? [r.unit, count() ? count().toLocaleString("cs-CZ") : "?"] : null, ["podmínky", `${(D.ok[D.r] || []).filter(Boolean).length} z ${r.cond.length}`], ["odpovědi", `${qs().filter((q) => !bad(q)).length} z ${qs().length}`]].filter(Boolean).map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("") : "";
   $("nPass").style.setProperty("--p", tot ? hit / tot : 0); $("nPass").classList.toggle("sent", sent); $("nSt").dataset.bg = r ? r.w.bg : "satna";
 }
-const keepMine = (j) => { mine = j.apps; mine.min = j.minutes; mine.rank = j.rank; mine.tier = j.tier || 1; };
+const keepMine = (j) => { mine = j.apps; mine.min = j.minutes; mine.rank = j.rank; mine.tier = j.tier || 1; mine.fem = !!j.fem; };
 const mine_min = () => S.user && asked === S.user ? mine?.min ?? null : null;
 async function load() { if (!S.user || can() === "off" || asked === S.user) return; if (S.demo) { asked = S.user; keepMine({ apps: [], minutes: 1980, rank: "YOUTUBER", tier: 1 }); draw(); return; } asked = S.user; try { const j = await request("/api/nabor"); keepMine(j); if (D.step < 2) draw(); } catch { asked = null; } }
 
@@ -152,7 +157,7 @@ async function send() {
   if (can() === "off") { showError("server"); return; }
   if (!D.swear) { const e = $("nSwear"); e.focus(); e.closest(".ncond").classList.add("miss"); toast("Potvrď, že je všechno pravda"); return; } if (busy) return; busy = true; draw();
   try {
-    if (!S.demo) { const j = await request("/api/nabor", { rank: D.r === "INSTAGRAMER" && ans().varianta === "Instagramerka" ? "INSTAGRAMERKA" : D.r, count: count(), fields: rows().slice(1).map(([k, v]) => ({ k, v })) }); keepMine(j); }
+    if (!S.demo) { const j = await request("/api/nabor", { rank: up() ? mine.rank : D.r, fem: fem() || !!(up() && mine.fem), count: count(), fields: rows().slice(1).map(([k, v]) => ({ k, v })) }); keepMine(j); }
     sent = true; busy = false; s.emote = null; s.play = true; try { localStorage.removeItem(KEY); } catch { /* nic */ } draw(true);
   } catch (e) { busy = false; draw(); if (e.status !== 401) showError("nabor", { msg: e.status ? e.message : null }); }
 }
