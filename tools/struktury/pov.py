@@ -17,7 +17,7 @@ for v,i in pal.items():
         try: t=vox.tx(n,(0,1,1)[k]); im=t if isinstance(t,Image.Image) else Image.fromarray(np.asarray(t).astype('uint8')); T[i,k]=np.asarray(im.convert('RGB').resize((16,16)),np.float32)
         except Exception: T[i,k]=(150,90,60)
     if n in('spruce_leaves','short_grass'): T[i]*=np.array([.45,.65,.4])/.9
-    if n in('short_grass','allium','pink_tulip','azure_bluet','orange_tulip','fern','iron_chain'): kind[i]=0
+    if n in('short_grass','allium','pink_tulip','azure_bluet','orange_tulip','fern','iron_chain','weeping_vines_plant','weeping_vines','crimson_roots','dead_bush','pointed_dripstone'): kind[i]=0
 def view(yaw,out,pitch=3,fov=80):
     eye=np.array([.5,101.62,.5]); a=math.radians(yaw); p=math.radians(-pitch if pitch<0 else -pitch)
     f=np.array([-math.sin(a)*math.cos(p),-math.sin(p),math.cos(a)*math.cos(p)]); r=np.array([-math.cos(a),0,-math.sin(a)]); u=np.cross(r,f); u=u if u[1]>0 else -u
@@ -59,12 +59,11 @@ def view(yaw,out,pitch=3,fov=80):
             if nm=='SURVIVAL' and not flat: continue
             q=pr((.5+ux*dist,yy,.5+uz*dist))
             if q and abs(q[0]-W/2)<W: fo=FB(W/2/h/q[2]*sc*(.5 if flat else 1)); w3=dr.textlength(nm,font=fo); dr.text((q[0]-w3/2,q[1]-fo.size*.6),nm,font=fo,fill=(255,255,255) if flat else c)
-    if yaw==0:
-        import json
-        M=json.load(open('/tmp/rpnew/assets/squarestar/models/item/lobby_title.json')); cl={'#gold':(250,225,150),'#top':(228,132,32),'#mid':(162,84,38),'#low':(150,70,26),'#rim':(48,43,52)}; k=8.4/16
-        for e in sorted(M['elements'],key=lambda e:e['to'][2]):
-            z=21.6-(e['to'][2]-8)*k; A=[pr((.5-(X-8)*k,111.9+(Y_-8)*k,z)) for X,Y_ in((e['from'][0],e['from'][1]),(e['to'][0],e['from'][1]),(e['to'][0],e['to'][1]),(e['from'][0],e['to'][1]))]
-            if all(A): dr.polygon([a[:2] for a in A],fill=cl[e['faces']['south']['texture']],outline=None if e['faces']['south']['texture']=='#rim' else (0,0,0,40))
+    if abs(yaw)<1 and eye[2]<45:
+        for k in(3,2,1,0):
+            q=pr((.5,130.2,44.5+k*.3)); fo=FB(W/2/h/q[2]*6.6); w3=dr.textlength('SQUARESTAR',font=fo); X=q[0]-w3/2
+            for i,ch in enumerate('SQUARESTAR'): dr.text((X,q[1]-fo.size/2+math.sin(i*.55)*fo.size*.16),ch,font=fo,fill=[(255,242-i*20,90-i*8),(138,42,16),(138,42,16),(58,10,6)][k]); X+=dr.textlength(ch,font=fo)
+        q=pr((.5,111.1,48.9)); fo=FB(W/2/h/q[2]*1.7); w3=dr.textlength('DOLY',font=fo); eye[2]>25 and dr.text((q[0]-w3/2,q[1]-fo.size*.6),'DOLY',font=fo,fill=(255,170,0))
     if yaw==180:
         q=pr((.5,103.2,-16.5)); fo=FB(W/2/h/q[2]*1.3); w3=dr.textlength('SURVIVAL',font=fo); dr.text((q[0]-w3/2,q[1]-fo.size/2),'SURVIVAL',font=fo,fill=(120,230,90),stroke_width=3,stroke_fill=(50,30,20))
         q=pr((.5,109,-22.9)); g=W/2/h/q[2]; dr.rectangle((q[0]-4.1*g,q[1]-2.7*g,q[0]+4.1*g,q[1]+2.7*g),fill=(12,12,16,255)); fo=FB(.8*g); w3=dr.textlength('NEJVÍC VÝHER',font=fo); dr.text((q[0]-w3/2,q[1]-2.3*g),'NEJVÍC VÝHER',font=fo,fill=(255,170,0))

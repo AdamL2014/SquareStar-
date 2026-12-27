@@ -6,7 +6,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Orientable;
-import org.bukkit.block.data.type.Leaves;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 
@@ -14,7 +13,7 @@ import java.util.Random;
 
 /**
  * Vnitřek kopule: marsovské náměstí podle Adamovy předlohy – kamenný medailon s hvězdou, vrstvená mozaika,
- * svítící plošinky pod postavami, vyvýšené pódium miniher, dřevěné brány s květy, ohniště, domky a skalní zahrady.
+ * svítící plošinky pod postavami, vyvýšené pódium miniher, dřevěné brány s rudými liánami, ohniště, domky a marsovské skály s krystaly (žádná tráva).
  */
 final class LobbyDesign {
     private static final int Y = Lobby.Y, D = Lobby.D, DH = Lobby.DH;
@@ -40,7 +39,6 @@ final class LobbyDesign {
     private static BlockData axis(Material m, Axis a) { Orientable o = (Orientable) m.createBlockData(); o.setAxis(a); return o; }
     private static BlockData stair(Material m, BlockFace f, boolean top) { Stairs s = (Stairs) m.createBlockData(); s.setFacing(f); s.setHalf(top ? Bisected.Half.TOP : Bisected.Half.BOTTOM); return s; }
     private static BlockData slabTop(Material m) { Slab s = (Slab) m.createBlockData(); s.setType(Slab.Type.TOP); return s; }
-    private static BlockData leaf(Material m) { Leaves l = (Leaves) m.createBlockData(); l.setPersistent(true); return l; }
     private static BlockData hang(Material m) { var l = (org.bukkit.block.data.type.Lantern) m.createBlockData(); l.setHanging(true); return l; }
     private Material mix(Material... m) { return m[r.nextInt(m.length)]; }
     private static double off(double a, double deg) { return Math.abs((a - deg + 540) % 360 - 180); }
@@ -73,7 +71,7 @@ final class LobbyDesign {
             else if (e < 17.2) m = n > 0.1 ? Material.BROWN_TERRACOTTA : Material.PACKED_MUD;
             else if (e < 19) m = n > 0 ? Material.MUD_BRICKS : Material.PACKED_MUD;
             else if (e < 21) m = n > 0.1 ? Material.TERRACOTTA : Material.GRANITE;
-            else m = n > 0.2 ? Material.COARSE_DIRT : n > -0.1 ? Material.RED_SAND : Material.RED_SANDSTONE;
+            else m = n > 0.3 ? Material.TERRACOTTA : n > -0.1 ? Material.RED_SAND : Material.RED_SANDSTONE;
             if (m == Material.RED_SAND) b.set(x, Y - 1, z, Material.RED_SANDSTONE);
             b.set(x, Y, z, m);
         }
@@ -117,12 +115,11 @@ final class LobbyDesign {
     }
     /** směr v souřadnicích brány -> světová strana */
     private BlockFace face(int dt, int dk) { int x = ux * dt + uz * dk, z = uz * dt + ux * dk; return x > 0 ? BlockFace.EAST : x < 0 ? BlockFace.WEST : z > 0 ? BlockFace.SOUTH : BlockFace.NORTH; }
-    /** květy a lucerny visící z trámu */
+    /** rudé marsovské liány a lucerny visící z trámu */
     private void flora(int t, int k0, int k1, int y) {
         for (int k = k0; k <= k1; k++) { double q = r.nextDouble();
-            if (q < 0.62) { int len = 1 + r.nextInt(3); for (int i = 0; i < len; i++) g(t, k, y - i, leaf(Material.CHERRY_LEAVES)); }
-            else if (q < 0.76) g(t, k, y, leaf(Material.FLOWERING_AZALEA_LEAVES));
-            else if (q < 0.86) { g(t, k, y, Material.IRON_CHAIN); g(t, k, y - 1, hang(Material.LANTERN)); } }
+            if (q < 0.5) { int len = 1 + r.nextInt(3); g(t, k, y, Material.NETHER_WART_BLOCK); for (int i = 1; i <= len; i++) g(t, k, y - i, i == len ? Material.WEEPING_VINES : Material.WEEPING_VINES_PLANT); }
+            else if (q < 0.68) { g(t, k, y, Material.IRON_CHAIN); g(t, k, y - 1, hang(Material.LANTERN)); } }
     }
     private void gates() {
         for (Lobby.Zone q : Lobby.ZONES) { ux = (int) Math.round(Math.cos(Math.toRadians(q.deg()))); uz = (int) Math.round(Math.sin(Math.toRadians(q.deg()))); if (uz == 1) continue;   // vepředu je velký krov
@@ -130,7 +127,7 @@ final class LobbyDesign {
             for (int s : new int[]{-6, 6}) pillar(t, s, top);
             for (int k = -8; k <= 8; k++) { g(t, k, top + 1, axis(Material.STRIPPED_MANGROVE_LOG, along())); if (Math.abs(k) < 6) g(t, k, top, k % 2 == 0 ? Material.MANGROVE_PLANKS : Material.STRIPPED_MANGROVE_WOOD); }
             for (int k = -7; k <= 7; k += 2) for (int dt = -3; dt <= 2; dt++) g(t + dt, k, top + 2, dt == -3 || dt == 2 ? stair(Material.MANGROVE_STAIRS, face(dt < 0 ? 1 : -1, 0), true) : axis(Material.STRIPPED_MANGROVE_LOG, across()));
-            for (int k = -8; k <= 8; k++) { g(t - 2, k, top + 3, Material.WAXED_CUT_COPPER_SLAB); if (r.nextInt(3) > 0) g(t, k, top + 3, leaf(r.nextInt(4) == 0 ? Material.FLOWERING_AZALEA_LEAVES : Material.CHERRY_LEAVES)); }
+            for (int k = -8; k <= 8; k++) { g(t - 2, k, top + 3, Material.WAXED_CUT_COPPER_SLAB); if (r.nextInt(5) == 0) g(t, k, top + 3, Material.NETHER_WART_BLOCK); }
             board(t, q.board() ? 6 : 6, q.board() ? 12 : 7, q.board() ? 13 : 9);
             flora(t - 1, -5, -5, top - 1); flora(t - 1, 5, 5, top - 1); flora(t, -8, -7, top); flora(t, 7, 8, top); flora(t + 1, -5, 5, top);
         }
@@ -178,24 +175,72 @@ final class LobbyDesign {
     }
 
     // ---------------- skalní zahrady u skla ----------------
-    private static int rock(int x, int z) { double d = Math.hypot(x, z); return Math.max(1, (int) Math.round((d - 20) / 2.9 + 1.1 * Math.sin(x / 2.7 + z / 4.1) + noise(x, z) * 0.7)); }
+    private static int rock(int x, int z) { double d = Math.hypot(x, z); return Math.max(1, (int) Math.round((d - 20.6) / 1.9 + 1.3 * Math.sin(x / 2.7 + z / 4.1) + noise(x, z) * 0.9)); }
     private void gardens() {
-        for (int x = -D; x <= D; x++) for (int z = -D; z <= D; z++) { if (!garden(x, z)) continue; int h = rock(x, z);
-            for (int y = 0; y <= h; y++) { double n = noise(x + y * 31, z - y * 17); put(x, y, z, y == h ? (n > -0.28 ? Material.MOSS_BLOCK : Material.ROOTED_DIRT) : n > 0.2 ? Material.RED_SANDSTONE : n > -0.2 ? Material.TERRACOTTA : Material.PACKED_MUD); }
-            int q = r.nextInt(20); if (q < 2) put(x, h + 1, z, leaf(Material.FLOWERING_AZALEA_LEAVES)); else if (q == 2) put(x, h + 1, z, leaf(Material.CHERRY_LEAVES)); else if (q < 7) put(x, h + 1, z, Material.SHORT_GRASS); else if (q == 7) put(x, h + 1, z, Material.ALLIUM); else if (q == 8) put(x, h + 1, z, Material.ORANGE_TULIP); else if (q == 9) put(x, h + 1, z, Material.PINK_TULIP); else if (q == 10) put(x, h + 1, z, Material.FERN); }
+        for (int x = -D; x <= D; x++) for (int z = -D; z <= D; z++) { if (!garden(x, z)) continue; int h = rock(x, z); boolean crack = Math.abs(Math.sin(x * 0.55 + z * 0.8)) < 0.13 && h <= 3;
+            for (int y = 0; y <= h; y++) put(x, y, z, y == h && crack ? (noise(x, z) > 0.2 ? Material.SHROOMLIGHT : Material.MAGMA_BLOCK) : y == h && noise(x, z) > 0.1 ? Material.SMOOTH_RED_SANDSTONE : strata(x, y, z));
+            if (crack) continue; int q = r.nextInt(40);
+            if (q < 2) put(x, h + 1, z, Material.DEAD_BUSH); else if (q < 5) put(x, h + 1, z, Material.POINTED_DRIPSTONE); else if (q < 7) put(x, h + 1, z, Material.AMETHYST_CLUSTER); else if (q == 7) put(x, h + 1, z, Material.CRIMSON_ROOTS); }
     }
     private void trees() {
-        tree(-19, -18, 8, 4.3); tree(25, 9, 5, 2.8); tree(-25, 10, 5, 2.8); tree(24, -11, 6, 3.0); tree(-25, -10, 5, 2.8); tree(11, -26, 5, 2.6); tree(-12, -25, 5, 2.6);
+        crystals(-19, -18, 9); crystals(12, -26, 5); crystals(-26, 7, 4); crystals(26, 7, 4);
+        spire(25, 11, 8, 2.2, 0.10, 0); spire(-25, 12, 8, 2.2, -0.10, 0); spire(24, -11, 9, 2.4, 0, 0.12); spire(-26, -9, 8, 2.2, 0.1, 0.1); spire(-10, -26, 7, 2.0, 0.12, 0); spire(8, -27, 5, 1.6, 0, 0.1);
     }
-    private void tree(int cx, int cz, int h, double rad) {
-        int g = garden(cx, cz) ? rock(cx, cz) : 0, R = (int) Math.ceil(rad);
-        for (int x = -R; x <= R; x++) for (int y = -2; y <= 3; y++) for (int z = -R; z <= R; z++) { double e = (x * x + z * z) / (rad * rad) + (y - .4) * (y - .4) / (rad * rad * .42); if (e <= 1 - r.nextDouble() * 0.25) put(cx + x, g + h + y, cz + z, leaf(r.nextInt(7) == 0 ? Material.FLOWERING_AZALEA_LEAVES : Material.CHERRY_LEAVES)); }
-        for (int y = 1; y <= h; y++) put(cx, g + y, cz, axis(Material.CHERRY_LOG, Axis.Y));
-        if (rad > 4) for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { for (int y = 0; y <= 2 + r.nextInt(2); y++) put(cx + o[0], g + y, cz + o[1], axis(Material.CHERRY_LOG, Axis.Y)); put(cx + o[0] * 3, g + h - 3, cz + o[1] * 3, hang(Material.LANTERN)); put(cx + o[0] * 3, g + h - 2, cz + o[1] * 3, leaf(Material.CHERRY_LEAVES)); }
+    /** trs krystalů: několik šikmých hranolů z jednoho místa, uvnitř světlo */
+    private void crystals(int cx, int cz, int len) {
+        int g0 = garden(cx, cz) ? rock(cx, cz) : 0;
+        double[][] dir = {{0.08, 1, 0.05, 1}, {0.8, 0.62, 0.15, 0.8}, {-0.72, 0.7, 0.3, 0.75}, {0.2, 0.6, -0.78, 0.7}, {-0.15, 0.55, 0.85, 0.7}, {0.7, 0.3, -0.65, 0.5}, {-0.75, 0.25, -0.6, 0.5}};
+        for (double[] v : dir) { double L = len * v[3], rad = Math.max(0.5, len * 0.105 * (0.6 + v[3] * 0.5));
+            for (double t = 0; t <= L; t += 0.4) { double k = rad * Math.min(1, (L - t) / (L * 0.55)); int R = (int) Math.ceil(k);
+                for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { double e = Math.hypot(x, z); if (e > k + 0.2) continue; int X = (int) Math.round(cx + v[0] * t + x), Q = (int) Math.round(g0 + v[1] * t), Z = (int) Math.round(cz + v[2] * t + z);
+                    put(X, Q, Z, L - t < 1.3 || noise(X * 3 + Q, Z * 5 - Q) > 0.25 ? Material.PURPLE_STAINED_GLASS : Material.AMETHYST_BLOCK); } } }
     }
+    private void spire(int cx, int cz, int h, double rad, double tx, double tz) { spire(cx, cz, h, rad, tx, tz, true); }
+    /** skalní jehla z vrstvené terakoty */
+    private void spire(int cx, int cz, int h, double rad, double tx, double tz, boolean dome) {
+        for (int y = dome ? 1 : -4; y <= h; y++) { double k = rad * Math.pow(1 - Math.max(0, y) / (h + 1.0), 0.75) + 0.35 * Math.sin(y * 1.1), ox = cx + tx * y * y / 6, oz = cz + tz * y * y / 6; int R = (int) Math.ceil(k + 1);
+            for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { int X = (int) Math.round(ox + x), Z = (int) Math.round(oz + z); if (Math.hypot(X - ox, Z - oz) > k + 0.45 * noise(X, Z) + 0.2) continue; if (dome) put(X, y, Z, strata(X, y, Z)); else b.set(X, Y + y, Z, strata(X, y, Z)); } }
+    }
+
+    // ---------------- marsovský kámen (sdílí ho i hory venku) ----------------
+    private static final Material[] BAND = {Material.RED_TERRACOTTA, Material.RED_TERRACOTTA, Material.TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.TERRACOTTA, Material.BROWN_TERRACOTTA, Material.TERRACOTTA, Material.GRANITE, Material.RED_TERRACOTTA, Material.PACKED_MUD, Material.TERRACOTTA, Material.WHITE_TERRACOTTA, Material.ORANGE_TERRACOTTA};
+    /** vodorovné, lehce zvlněné vrstvy jako v opravdovém kaňonu */
+    static Material strata(int x, int y, int z) { double v = y + 1.9 * Math.sin(x / 13.0 + z / 17.0) + 1.1 * Math.sin(x / 6.3 - z / 7.7) + noise(x, z) * 0.5; return BAND[Math.floorMod((int) Math.floor(v), BAND.length)]; }
+    /** výška svahu s terasami (stolové hory) */
+    static int mesa(double h, int x, int z) { double v = h * (1 + 0.10 * Math.sin(x / 3.1 + z / 4.7) + 0.08 * Math.sin(x / 5.3 - z / 2.9)); double st = Math.floor(v / 5) * 5 + Math.min(5, Math.pow((v / 5 - Math.floor(v / 5)) * 1.0, 2.4) * 5); return Math.max(0, (int) Math.round(v * 0.3 + st * 0.7)); }
+    static Material road(int x, int z) { double n = noise(x, z); return n > 0.2 ? Material.PACKED_MUD : n < -0.42 ? Material.POLISHED_GRANITE : Material.MUD_BRICKS; }
+    /** skalní jehly v krajině: jen mimo cesty, stanoviště a krystaly */
+    static void outside(U.BlockQueue.Builder b) {
+        LobbyDesign l = new LobbyDesign(b);
+        for (int[] c : new int[][]{{36, 40, 11}, {-37, 39, 9}, {42, 34, 7}, {40, -40, 10}, {-40, -42, 12}, {-34, -47, 7}, {33, -48, 8}, {-44, -30, 8}, {46, -31, 9}, {26, 35, 5}, {-27, -36, 6}, {27, -37, 5}, {70, 38, 12}, {72, -36, 11}, {-30, -72, 12}, {32, -76, 11}})
+            l.spire(c[0], c[1], c[2], 1.4 + c[2] * 0.2, noise(c[0], c[1]) * 0.3, noise(c[1], c[0]) * 0.3, false);
+    }
+    /** vchod do dolů: dřevěný portál s cedulí, těžní věž s kolem, hromady rudy a bedny */
+    static void mine(U.BlockQueue.Builder b, int hx, int gz) { new LobbyDesign(b).mineFront(hx, gz); }
+    private void s(int x, int y, int z, Material m) { b.set(x, Y + y, z, m); } private void s(int x, int y, int z, BlockData m) { b.set(x, Y + y, z, m); }
+    private void mineFront(int hx, int gz) {
+        BlockData post = axis(Material.STRIPPED_SPRUCE_LOG, Axis.Y), beam = axis(Material.STRIPPED_SPRUCE_LOG, Axis.X), deep = axis(Material.STRIPPED_SPRUCE_LOG, Axis.Z); int zf = gz - 2;
+        for (int k : new int[]{-8, -6, 6, 8}) { s(hx + k, 0, zf, Material.POLISHED_BLACKSTONE_BRICKS); s(hx + k, 1, zf, Material.POLISHED_BLACKSTONE_BRICKS); for (int y = 2; y <= 13; y++) s(hx + k, y, zf, post); for (int z = zf + 1; z <= zf + 4; z++) s(hx + k, 13, z, deep); }
+        for (int x = -10; x <= 10; x++) { s(hx + x, 14, zf, beam); s(hx + x, 14, zf + 2, beam); s(hx + x, 15, zf + 1, Material.SPRUCE_SLAB); s(hx + x, 15, zf, Material.WAXED_CUT_COPPER_SLAB); if (x % 2 == 0) s(hx + x, 14, zf + 1, deep); }
+        for (int k : new int[]{-7, 7}) { s(hx + k, 5, zf, beam); s(hx + k, 9, zf, beam); s(hx + k, 13, zf, Material.IRON_CHAIN); s(hx + k, 12, zf, hang(Material.LANTERN)); }
+        for (int x = -5; x <= 5; x++) for (int y = 11; y <= 13; y++) s(hx + x, y, zf, y == 13 || Math.abs(x) == 5 ? (y == 13 ? beam : post) : Material.POLISHED_BLACKSTONE.createBlockData());
+        // těžní věž vlevo
+        int tx = hx + 14, tz = gz - 7;
+        for (int y = 0; y <= 14; y++) { int q = 2; for (int a : new int[]{-q, q}) for (int c : new int[]{-q, q}) s(tx + a, y, tz + c, y == 0 ? Material.POLISHED_BLACKSTONE_BRICKS.createBlockData() : post);
+            if (y == 5 || y == 10 || y == 14) for (int i = -q + 1; i < q; i++) { s(tx + i, y, tz - q, beam); s(tx + i, y, tz + q, beam); s(tx - q, y, tz + i, deep); s(tx + q, y, tz + i, deep); } }
+        for (int x = -2; x <= 2; x++) for (int y = 0; y <= 4; y++) { double e = Math.hypot(x, y - 2); if (e > 2.3) continue; s(tx + x, 15 + y, tz, e > 1.5 ? Material.WAXED_CUT_COPPER : e < 0.5 ? Material.IRON_BLOCK : Material.IRON_BARS); }
+        for (int y = 4; y <= 14; y++) s(tx, y, tz, Material.IRON_CHAIN); s(tx, 3, tz, Material.RAW_COPPER_BLOCK); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) s(tx + x, 0, tz + z, Material.BLACK_CONCRETE);
+        // hromady rudy
+        heap(hx - 14, gz - 6, 3.6, Material.RAW_IRON_BLOCK, Material.RAW_COPPER_BLOCK, Material.COBBLED_DEEPSLATE); heap(hx - 10, gz - 11, 2.4, Material.RAW_GOLD_BLOCK, Material.TUFF, Material.RAW_COPPER_BLOCK); heap(hx + 9, gz - 12, 2.2, Material.COAL_BLOCK, Material.COBBLED_DEEPSLATE, Material.RAW_COPPER_BLOCK);
+        // bedny, sudy a lucerny u vchodu
+        for (int[] c : new int[][]{{-9, -4, 2}, {-10, -4, 1}, {9, -4, 1}, {10, -3, 2}, {10, -4, 1}}) for (int y = 1; y <= c[2]; y++) s(hx + c[0], y, gz + c[1], Material.BARREL); s(hx - 10, 2, gz - 4, Material.LANTERN); s(hx + 9, 2, gz - 4, Material.LANTERN);
+        // krystaly vyrůstající ze skály
+        for (int[] c : new int[][]{{-13, 1, 4}, {13, 2, 5}, {-17, 6, 3}}) for (int y = 0; y <= c[2]; y++) { int q = y < c[2] - 1 ? 1 : 0; for (int x = -q; x <= q; x++) for (int z = -q; z <= q; z++) if (Math.abs(x) + Math.abs(z) <= q) s(hx + c[0] + x, y, gz + c[1] + z, y % 2 == 0 ? Material.AMETHYST_BLOCK : Material.PURPLE_STAINED_GLASS); }
+    }
+    private void heap(int cx, int cz, double rad, Material... m) { int R = (int) Math.ceil(rad); for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { int h = (int) Math.round((rad - Math.hypot(x, z)) * 0.95 + noise(cx + x, cz + z)); for (int y = 1; y <= h; y++) s(cx + x, y, cz + z, m[Math.floorMod((int) ((noise(cx + x + y * 3, cz + z) + .5) * 9.9), m.length)]); } }
     /** lavičky a truhlíky u promenády */
     private void details() {
-        for (int[] c : new int[][]{{8, -14}, {-7, -15}}) { b.set(c[0], Y + 1, c[1], stair(Material.MANGROVE_STAIRS, BlockFace.NORTH, false)); b.set(c[0] + 1, Y + 1, c[1], stair(Material.MANGROVE_STAIRS, BlockFace.NORTH, false)); b.set(c[0] - 1, Y + 1, c[1], Material.POTTED_FLOWERING_AZALEA_BUSH); b.set(c[0] + 2, Y + 1, c[1], Material.LANTERN); }
+        for (int[] c : new int[][]{{8, -14}, {-7, -15}}) { b.set(c[0], Y + 1, c[1], stair(Material.MANGROVE_STAIRS, BlockFace.NORTH, false)); b.set(c[0] + 1, Y + 1, c[1], stair(Material.MANGROVE_STAIRS, BlockFace.NORTH, false)); b.set(c[0] - 1, Y + 1, c[1], Material.POTTED_CRIMSON_ROOTS); b.set(c[0] + 2, Y + 1, c[1], Material.LANTERN); }
         for (int s : new int[]{-3, 3}) { b.set(s, Y + 2, 15, Material.MANGROVE_FENCE); b.set(s, Y + 3, 15, Material.LANTERN); }
     }
 }

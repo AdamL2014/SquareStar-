@@ -77,7 +77,6 @@ public final class LobbyFx implements Listener {
     private final List<TextDisplay> logo = new ArrayList<>(); private float logoScale;
     private TextDisplay onlineTxt; private int shownOnline = -1;
     private void spawnTitle() {
-        if ("model".equalsIgnoreCase(pl.getConfig().getString("lobby.fx.title-style", "model"))) { spawnTitle3d(); return; }
         if (!"blocks".equalsIgnoreCase(pl.getConfig().getString("lobby.fx.title-style", "model"))) { spawnLogo(); return; }
         String text = pl.getConfig().getString("lobby.title", "SQUARESTAR").toUpperCase(Locale.ROOT);
         float s = (float) pl.getConfig().getDouble("lobby.fx.title-scale", 1.4);
@@ -97,18 +96,6 @@ public final class LobbyFx implements Listener {
         }
     }
 
-    /** nápis SQUARESTAR z bloků (jeden 3D model z resource packu) stojí na dřevěném krovu nad pódiem */
-    private void spawnTitle3d() {
-        titleCenter = new Location(pl.mars, 0.5, Lobby.Y + 12.9, 21.6, 180, 0);
-        var it = new ItemStack(Material.PAPER); var im = it.getItemMeta(); im.setItemModel(new org.bukkit.NamespacedKey("squarestar", "lobby_title")); it.setItemMeta(im);
-        pl.mars.spawn(titleCenter, ItemDisplay.class, e -> { e.setItemStack(it); e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new Display.Brightness(15, 15)); e.setViewRange(4f); e.setDisplayWidth(30); e.setDisplayHeight(8);
-            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(8.4f, 8.4f, 8.4f), new Quaternionf())); e.addScoreboardTag(TAG); e.setPersistent(false); });
-        shownOnline = -1;
-        onlineTxt = pl.mars.spawn(new Location(pl.mars, 0.5, Lobby.Y + 9.35, 19.9, 180, 0), TextDisplay.class, e -> { e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); e.setShadowed(true); e.setBrightness(new Display.Brightness(15, 15)); e.setViewRange(3f);
-            e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(2.4f, 2.4f, 2.4f), new Quaternionf())); e.addScoreboardTag(TAG); e.setPersistent(false); });
-        updateOnline();
-    }
-
     /** 3D nápis Minecraft fontem: každé písmeno zvlášť (vlní se), za ním tmavší vrstvy = hloubka */
     private static final int DEPTH = 5;
     private static final String[] GRAD = {"#FFF25A", "#FFD83A", "#FFBE2A", "#FFA020", "#FF8418", "#FF6814", "#FF4C12", "#F23410", "#E0200E", "#CC100C"};
@@ -116,7 +103,7 @@ public final class LobbyFx implements Listener {
         logo.clear();
         logoScale = (float) pl.getConfig().getDouble("lobby.fx.logo-size", 28);
         String text = pl.getConfig().getString("lobby.title", "SQUARESTAR").toUpperCase(Locale.ROOT);
-        titleCenter = new Location(pl.mars, 0.5, Lobby.Y + 24, 44.5, 180, 0);
+        titleCenter = new Location(pl.mars, 0.5, Lobby.Y + 27, 44.5, 180, 0);   // nad doly, vidět přes krov pódia
         for (int i = 0; i < text.length(); i++) {
             String ch = String.valueOf(text.charAt(i));
             for (int k = DEPTH; k >= 0; k--) {
@@ -427,8 +414,12 @@ public final class LobbyFx implements Listener {
         for (Lobby.Zone q : Lobby.ZONES) {
             double ux = Math.round(Math.cos(Math.toRadians(q.deg()))), uz = Math.round(Math.sin(Math.toRadians(q.deg())));
             float yaw = (float) Math.toDegrees(Math.atan2(ux, -uz));   // čelem ke spawnu
-            if (!q.board()) sign(q.cs(), new Location(pl.mars, 0.5 + ux * (uz > 0 ? 21.44 : 23.44), Lobby.Y + 6.45, 0.5 + uz * (uz > 0 ? 21.44 : 23.44), yaw, 0), 5f, new AxisAngle4f());
+            double t = uz > 0 ? 21.42 : 23.42;
+            if (!q.board()) sign(q.cs(), new Location(pl.mars, 0.5 + ux * t, Lobby.Y + 6.45, 0.5 + uz * t, yaw, 0), 5f, new AxisAngle4f());
+            sign(q.way(), new Location(pl.mars, 0.5 + ux * t, Lobby.Y + 5.5, 0.5 + uz * t, yaw, 0), 1.7f, new AxisAngle4f());
         }
+        sign("&6&lDOLY", new Location(pl.mars, 0.5, Lobby.Y + 11.3, Lobby.MINE_GATE[1] - 1.06, 180, 0), 6.5f, new AxisAngle4f());
+        sign("&fPřijď k bráně a otevře se", new Location(pl.mars, 0.5, Lobby.Y + 10.25, Lobby.MINE_GATE[1] - 1.06, 180, 0), 1.9f, new AxisAngle4f());
     }
     private void sign(String cs, Location l, float s, AxisAngle4f rot) {
         TextDisplay t = pl.mars.spawn(l, TextDisplay.class, d -> {

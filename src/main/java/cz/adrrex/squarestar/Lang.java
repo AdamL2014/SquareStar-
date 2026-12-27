@@ -164,6 +164,8 @@ public final class Lang {
         a("Letí nad tebou v lobby", "Floats above you in the lobby"); a("klíč!", "key!"); a("Klíče získáš za výhry v minihrách.", "You get keys by winning minigames.");
         a("Emoty jen v lobby a v čekárně.", "Emotes only in the lobby and waiting room."); a("REDSTONE TÝDEN", "REDSTONE WEEK"); a("V neděli se hlasuje!", "Voting on Sunday!");
         a("bodů)! Nové téma:", "points)! New theme:"); a("Téma:", "Theme:"); a("Redstone týden", "Redstone week"); a("Poslouchej tým serveru.", "Listen to the server staff.");
+        a("Rovně ven: Doly", "Straight ahead: Mines"); a("Rovně ven: Hrad", "Straight ahead: Castle"); a("Rovně ven: Laboratoř", "Straight ahead: Laboratory"); a("Rovně ven: Raketa", "Straight ahead: Rocket"); a("DOLY", "MINES");
+        a("Přijď k bráně a otevře se", "Come to the gate and it opens");
         a("MINIHRY", "MINIGAMES"); a("BEDNY", "CRATES"); a("OBJEVUJ", "DISCOVER");
         a("Levý klik = náhled", "Left click = preview"); a("Bedny", "Crates"); a("jsou přímo před tebou", "are right in front of you"); a("NPC za tebou", "NPCs behind you");
         a("Kompas", "Compass"); a("Nízká gravitace všude!", "Low gravity everywhere!"); a("Dvojskok:", "Double jump:"); a("skoč 2x", "jump 2x"); a("filmy", "movies"); a("kanály", "channels"); a("hry", "games");
