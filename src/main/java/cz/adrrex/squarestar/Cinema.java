@@ -240,7 +240,7 @@ public class Cinema implements Listener {
         if (in.isEmpty()) { pauseLeft = 0; if (frame != -1) { frame = -1; java.util.Arrays.fill(cur, (byte) 0); drawn++; } if (!lit) lights(true); curtain(false); return; }
         if (frame == -1 && pauseLeft == 0) pauseLeft = 12 * FPS;   // někdo přišel: má 12 s, aby si sedl
         if (pauseLeft > 0) {
-            if (pauseLeft % FPS == 0 && pauseLeft > FPS) for (Player p : in) p.sendActionBar(U.tc(p, "&7Film začne za &e" + pauseLeft / FPS + " s&7. Sedni si kliknutím na sedačku."));
+            if (pauseLeft % FPS == 0 && pauseLeft > FPS) for (Player p : in) Hud.send(p, U.tc(p, "&7Film začne za &e" + pauseLeft / FPS + " s&7. Sedni si kliknutím na sedačku."));
             if (pauseLeft == 3 * FPS) { lights(false); for (Player p : in) p.playSound(p, Sound.BLOCK_LEVER_CLICK, 1f, .6f); }
             if (pauseLeft == 2 * FPS) { curtain(true); for (Player p : in) p.playSound(new Location(pl.mars, X, y() + 5, Z + 3), Sound.BLOCK_WOOL_BREAK, 1.5f, .5f); }
             if (--pauseLeft == 0) {
@@ -269,10 +269,10 @@ public class Cinema implements Listener {
     }
     private void give(Player p, String model) {
         int have = 0; for (ItemStack i : p.getInventory().getContents()) if (i != null && i.hasItemMeta() && new NamespacedKey("squarestar", model).equals(i.getItemMeta().getItemModel())) have += i.getAmount();
-        if (have >= 3) { p.sendActionBar(U.c("&7Už toho máš dost 🙂")); return; }
+        if (have >= 3) { Hud.send(p, U.c("&7Už toho máš dost 🙂")); return; }
         p.getInventory().addItem(item(model));
         p.playSound(p, Sound.ENTITY_ITEM_PICKUP, 1f, 1.2f);
-        p.sendActionBar(U.c(model.equals("popcorn") ? "&6🍿 Dobrou chuť!" : "&b🥤 Na zdraví!"));
+        Hud.send(p, U.c(model.equals("popcorn") ? "&6🍿 Dobrou chuť!" : "&b🥤 Na zdraví!"));
     }
 
     // sedačky: pravé kliknutí na schod v sále = sedneš si

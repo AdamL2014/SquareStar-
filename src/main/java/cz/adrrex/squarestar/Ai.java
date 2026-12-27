@@ -373,7 +373,7 @@ public final class Ai implements CommandExecutor, TabCompleter, Listener {
         final String system = system(p);
         if (!sizeLogged) { sizeLogged = true; pl.getLogger().info("AdrrexAI: system prompt ~" + system.length() + " znaku (~" + system.length() / 4 + " tokenu)"); }
         final List<String[]> hist = new ArrayList<>(history.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>()));
-        p.sendActionBar(U.raw("\uE9A0 &b&lAdrrexAI &7" + (en ? "is thinking…" : "přemýšlí…")));
+        Hud.send(p, U.raw("\uE9A0 &b&lAdrrexAI &7" + (en ? "is thinking…" : "přemýšlí…")));
         if (dialogMode.contains(p.getUniqueId())) dialog(p, Component.text((en ? "You: " : "Ty: ") + question + "\n\n" + (en ? "AdrrexAI is thinking…" : "AdrrexAI přemýšlí…"), NamedTextColor.GRAY));
         p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.MASTER, 0.4f, 1.8f);
         inflight.incrementAndGet();

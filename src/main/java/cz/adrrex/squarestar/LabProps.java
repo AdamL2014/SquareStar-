@@ -183,7 +183,7 @@ public class LabProps {
             Double lz = lastZ.put(p.getUniqueId(), p.getLocation().getZ());
             if (lz != null && (lz - detz) * (p.getLocation().getZ() - detz) < 0 && Math.abs(p.getLocation().getY() - (y + 1)) < 3) {
                 p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 2f);
-                p.sendActionBar(U.c("&9[SECURITY] &aKontrola OK, můžete projít.")); if (System.getProperty("ssdebug") != null) pl.getLogger().info("LABDBG detektor " + p.getName());
+                Hud.send(p, U.c("&9[SECURITY] &aKontrola OK, můžete projít.")); if (System.getProperty("ssdebug") != null) pl.getLogger().info("LABDBG detektor " + p.getName());
                 w.spawnParticle(Particle.HAPPY_VILLAGER, new Location(w, cx + 0.5, y + 4.2, detz), 6, 0.6, 0.1, 0.1, 0); } }
     }
 }

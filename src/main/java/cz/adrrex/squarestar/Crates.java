@@ -117,6 +117,7 @@ public final class Crates implements Listener {
     /** pomalé otáčení + jiskry kolem beden (voláno každých 20 ticků) */
     public void idle() {
         yaw += 0.35f;
+        for (Player p : pl.mars.getPlayers()) payOut(p);
         for (Type t : types.values()) {
             if (t.loc() == null || opening.contains(t.id())) continue;
             pose(bodies.get(t.id()), 0, 0, 40); pose(lids.get(t.id()), 0, 0, 40);
@@ -130,45 +131,45 @@ public final class Crates implements Listener {
         d.setTransformation(new Transformation(new Vector3f(0, lift, 0), new Quaternionf().rotateY(yaw).rotateX(tilt), new Vector3f(S, S, S), new Quaternionf()));
     }
 
-    /** animace bedny ve světě: víko se zvedne, paprsek, výhra vyletí nahoru */
-    private void worldAnim(Type t, ItemStack prize) {
-        if (t.loc() == null) return;
-        opening.add(t.id());
-        Location c = t.loc().clone().add(0.5, 1.2, 0.5);
-        pose(lids.get(t.id()), 0.25f, 0, 6);
-        new BukkitRunnable() {
-            int i = 0;
-            @Override public void run() {
-                i++;
-                pl.mars.spawnParticle(Particle.END_ROD, c, 4, 0.15, 0.3, 0.15, 0.06);
-                if (i % 5 == 0) pl.mars.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.6f, 1.5f + i / 100f);
-                if (i == 50) {
-                    pose(lids.get(t.id()), 1.1f, -0.9f, 8);
-                    pl.mars.playSound(c, Sound.BLOCK_ENDER_CHEST_OPEN, 1, 0.8f);
-                    pl.mars.spawnParticle(Particle.FLASH, c, 1, 0, 0, 0, 0, Color.WHITE);
-                    pl.mars.spawnParticle(Particle.TOTEM_OF_UNDYING, c, 60, 0.3, 0.5, 0.3, 0.5);
-                    ItemDisplay show = pl.mars.spawn(c, ItemDisplay.class, d -> {
-                        d.setItemStack(prize); d.setBrightness(new Display.Brightness(15, 15));
-                        d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.2f, 0.2f, 0.2f), new Quaternionf()));
-                        d.addScoreboardTag("ss_holo_crate"); d.setPersistent(false);
-                    });
-                    Bukkit.getScheduler().runTaskLater(pl, () -> {
-                        show.setInterpolationDelay(0); show.setInterpolationDuration(25);
-                        show.setTransformation(new Transformation(new Vector3f(0, 1.6f, 0), new Quaternionf().rotateY(6.28f), new Vector3f(1.1f, 1.1f, 1.1f), new Quaternionf()));
-                    }, 2);
-                    if (tier(t).equals("legendary")) pl.mars.spawn(c.clone().add(0, 2, 0), org.bukkit.entity.Firework.class, f -> {
-                        var fm = f.getFireworkMeta();
-                        fm.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.STAR).withColor(Color.YELLOW, Color.ORANGE).withFade(Color.WHITE).trail(true).flicker(true).build());
-                        fm.setPower(0); f.setFireworkMeta(fm); f.detonate();
-                    });
-                    Bukkit.getScheduler().runTaskLater(pl, () -> {
-                        show.remove(); opening.remove(t.id()); pose(lids.get(t.id()), 0, 0, 10);
-                        pl.mars.playSound(c, Sound.BLOCK_ENDER_CHEST_CLOSE, 1, 0.8f);
-                    }, 70);
-                    cancel();
-                }
-            }
-        }.runTaskTimer(pl, 0, 1);
+    // ---------- otevření ve světě ----------
+    /** výhra se hned zapíše k hráči; kdyby odešel uprostřed animace nebo spadl server, dostane ji, až bude zase v lobby */
+    private static final NamespacedKey PENDING = new NamespacedKey("squarestar", "crate_pending");
+    private final Set<String> running = new HashSet<>();
+    private static List<String> pending(Player p) { String v = p.getPersistentDataContainer().get(PENDING, org.bukkit.persistence.PersistentDataType.STRING); return v == null || v.isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(v.split(";"))); }
+    private static void pending(Player p, List<String> l) { if (l.isEmpty()) p.getPersistentDataContainer().remove(PENDING); else p.getPersistentDataContainer().set(PENDING, org.bukkit.persistence.PersistentDataType.STRING, String.join(";", l)); }
+    /** vydá zapsané výhry, které už nemají běžící animaci */
+    private void payOut(Player p) {
+        if (!p.isOnline() || p.getWorld() != pl.mars || pl.games.of(p) != null) return;
+        List<String> l = pending(p); if (l.isEmpty()) return; boolean ch = false;
+        for (var it = l.iterator(); it.hasNext(); ) {
+            String[] a = it.next().split(":"); if (running.contains(a[0])) continue; it.remove(); ch = true;
+            ItemStack prize = rewardItem(new Reward(a[1], a[2], Integer.parseInt(a[3]), 1)); String n = plain(prize);
+            for (ItemStack left : p.getInventory().addItem(prize).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            if (a[4].equals("legendary")) U.all("&6&l♂ &e" + p.getName() + " &7vyhrál z " + types.get(a[4]).name() + "&7: &f" + n + " &6&l♂");
+        }
+        if (ch) pending(p, l);
+    }
+    /** věc do animace: klíč má vlastní 3D model */
+    private ItemStack shown(Reward r) {
+        ItemStack it = rewardItem(r); if (!r.kind().equals("key")) return it;
+        ItemMeta m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "crate_key_" + switch (r.id()) { case "rare", "legendary" -> r.id(); default -> "common"; })); m.setEnchantmentGlintOverride(false); it.setItemMeta(m); return it;
+    }
+    private void open3d(Player p, Type t) {
+        Reward win = roll(t); String id = Long.toString(System.nanoTime(), 36);
+        List<String> l = pending(p); l.add(id + ":" + win.kind() + ":" + win.id() + ":" + win.amount() + ":" + t.id()); pending(p, l); running.add(id); opening.add(t.id());
+        List<ItemStack> strip = new ArrayList<>(); for (Reward q : t.rewards()) strip.add(shown(q)); Collections.shuffle(strip, rnd);
+        ItemStack prize = rewardItem(win); boolean own = prize.hasItemMeta() && prize.getItemMeta().hasDisplayName();
+        holo(t, false);
+        ItemDisplay body = bodies.get(t.id()), lid = lids.get(t.id()); for (ItemDisplay d : new ItemDisplay[]{body, lid}) if (d != null) p.hideEntity(pl, d);   // hráč má bednu v okně
+        int[] left = {2}; Runnable done = () -> { if (--left[0] > 0) return; opening.remove(t.id()); holo(t, true); for (ItemDisplay d : new ItemDisplay[]{body, lid}) if (d != null && p.isOnline()) p.showEntity(pl, d); };
+        String n = own ? plain(prize) : null;
+        prize = shown(win);
+        new CrateAnim(true, t.name(), pl, p, tier(t), t.loc(), body, lid, yaw, prize, n, strip, () -> { running.remove(id); payOut(p); }, done).runTaskTimer(pl, 0, 1);
+        new CrateAnim(false, t.name(), pl, p, tier(t), t.loc(), body, lid, yaw, prize, n, strip, () -> { }, done).runTaskTimer(pl, 0, 1);
+    }
+    /** nápis nad bednou při otevírání zmizí, ať nepřekáží */
+    private void holo(Type t, boolean on) {
+        for (var e : pl.mars.getNearbyEntities(t.loc().clone().add(0.5, 3.3, 0.5), .3, .3, .3)) if (e instanceof TextDisplay d && e.getScoreboardTags().contains("ss_holo_crate") && !e.getScoreboardTags().contains("ss_crate_fx")) d.setViewRange(on ? 1 : 0);
     }
 
     private Type at(Block b) {
@@ -191,8 +192,9 @@ public final class Crates implements Listener {
             preview(p, t);
             return;
         }
+        if (opening.contains(t.id())) { U.bar(p, "&7Bednu teď někdo otevírá. Počkej chvilku."); return; }
         hand.setAmount(hand.getAmount() - 1);
-        open(p, t);
+        if (Ranks.bedrock(p)) open(p, t); else open3d(p, t);   // Bedrock 3D modely nevidí, tomu zůstává okno
     }
 
     private void preview(Player p, Type t) {
@@ -224,8 +226,6 @@ public final class Crates implements Listener {
         h.inv = Bukkit.createInventory(h, 27, Gui.crateOpen(Lang.t(p, t.name())));
         p.openInventory(h.inv);
         Reward win = roll(t);
-        ItemStack prizeShow = rewardItem(win);
-        worldAnim(t, prizeShow.clone());
         List<Reward> strip = new ArrayList<>();
         int steps = 38;
         for (int i = 0; i < steps + 9; i++) strip.add(roll(t));

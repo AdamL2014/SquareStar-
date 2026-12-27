@@ -152,6 +152,7 @@ public final class SquareStar extends JavaPlugin {
         new Announcer(this);
         getServer().getPluginManager().registerEvents(new Country(this), this);
         getServer().getPluginManager().registerEvents(new Pat(this), this);
+        new Hud(this);   // lišta nad sloty: coiny, level, online
         rpg = new Rpg(this); getServer().getPluginManager().registerEvents(rpg, this);
         discord = new Discord(this);
         survival = new cz.adrrex.squarestar.survival.SvSurvival(this);

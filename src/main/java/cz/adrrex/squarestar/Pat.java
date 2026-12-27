@@ -39,7 +39,7 @@ public final class Pat implements Listener {
         t.getWorld().spawnParticle(Particle.HEART, head, 2, 0.25, 0.1, 0.25, 0);
         t.getWorld().playSound(head, Sound.BLOCK_WOOL_HIT, 0.7f, 1.6f);
         t.getWorld().playSound(head, Sound.ENTITY_CAT_PURR, 0.5f, 1.4f);
-        t.sendActionBar(U.c("&d" + p.getName() + " &7tě pohladil &d♥"));
-        p.sendActionBar(U.c("&7Hladíš &d" + t.getName() + " &d♥"));
+        Hud.send(t, U.c("&d" + p.getName() + " &7tě pohladil &d♥"));
+        Hud.send(p, U.c("&7Hladíš &d" + t.getName() + " &d♥"));
     }
 }

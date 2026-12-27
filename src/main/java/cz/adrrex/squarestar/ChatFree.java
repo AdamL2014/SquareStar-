@@ -54,7 +54,7 @@ public final class ChatFree implements Listener {
                 var e = it.next();
                 Player p = Bukkit.getPlayer(e.getKey());
                 if (p == null || e.getValue().isEmpty()) { if (p == null) it.remove(); continue; }
-                p.sendActionBar(e.getValue().poll());
+                Hud.send(p, e.getValue().poll());
             }
         }, 40, 50);   // každé 2,5 s další zpráva
     }

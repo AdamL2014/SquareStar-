@@ -75,7 +75,7 @@ public final class Voice implements Listener {
         // ikonka nad hotbarem: kdo je připojený a jestli ho někdo slyší
         if (Bukkit.getCurrentTick() % 40 == 0) for (Client c : clients.values()) { Player p = Bukkit.getPlayer(c.id); if (p == null) continue;
             int near = near(c.id).size(); boolean en = Lang.en(p);
-            p.sendActionBar(U.c(c.muted ? (en ? "&c🎤 muted" : "&c🎤 ztlumeno") : "&a🎤 " + (en ? "voice on" : "hlas zapnutý") + " &8| &7" + near + (en ? " nearby" : " poblíž"))); }
+            Hud.send(p, U.c(c.muted ? (en ? "&c🎤 muted" : "&c🎤 ztlumeno") : "&a🎤 " + (en ? "voice on" : "hlas zapnutý") + " &8| &7" + near + (en ? " nearby" : " poblíž"))); }
     }
 
     /** připojení hráči v dosahu a hlasitost 0–1 */

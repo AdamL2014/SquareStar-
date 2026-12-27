@@ -30,7 +30,7 @@ public final class U {
     /** text pro příjemce příkazu – hráči se přeloží podle jeho jazyka */
     public static Component tc(org.bukkit.command.CommandSender to, String s) { return c(to instanceof Player p ? Lang.t(p, s) : s); }
     public static void msg(Player p, String s) { ChatFree.send(p, c(PREFIX + Lang.t(p, s))); }
-    public static void bar(Player p, String s) { p.sendActionBar(c(Lang.t(p, s))); }
+    public static void bar(Player p, String s) { Hud.send(p, c(Lang.t(p, s))); }
     public static void title(Player p, String t, String sub) {
         p.showTitle(Title.title(c(Lang.t(p, t)), c(Lang.t(p, sub)), Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
     }
