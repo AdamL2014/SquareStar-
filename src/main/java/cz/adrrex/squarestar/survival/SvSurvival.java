@@ -59,7 +59,7 @@ public final class SvSurvival implements Listener {
         Location l = new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 1, -16.5); l.setDirection(new org.bukkit.util.Vector(0, 0, 1));
         pl.mars.spawn(l, org.bukkit.entity.Mannequin.class, m -> { cz.adrrex.squarestar.LobbyFx.npc(m, null, null, "npc");
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.addScoreboardTag("ss_model:survival"); m.setPersistent(false); });
-        logo3d(new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 3.9, -16.5));
+        logo3d(new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 5.2, -16.5));
     }
     // ---------- 3D logo SURVIVE (Adamův model z Blockbenche): každé písmeno zvlášť, poskočí jedno po druhém ----------
     private final java.util.List<org.bukkit.entity.ItemDisplay> logo = new java.util.ArrayList<>(); private org.bukkit.scheduler.BukkitTask logoTask;
@@ -92,7 +92,7 @@ public final class SvSurvival implements Listener {
     private void hop() {
         logoWait = 14; logoIdle = 0;
         for (int i = 0; i < logo.size(); i++) { var d = logo.get(i); int t = i * 3;
-            step(d, t, 2, 0, .88f); step(d, t + 2, 5, .55f, 1.06f); step(d, t + 8, 4, 0, 1f); step(d, t + 12, 2, 0, .9f); step(d, t + 14, 3, 0, 1f); }   // přikrčí se, vyskočí, dopadne
+            step(d, t, 2, 0, .88f); step(d, t + 2, 5, .8f, 1.08f); step(d, t + 8, 4, 0, 1f); step(d, t + 12, 2, 0, .9f); step(d, t + 14, 3, 0, 1f); }   // přikrčí se, vyskočí, dopadne
     }
     private void step(org.bukkit.entity.ItemDisplay d, int delay, int len, float dy, float sy) {
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (!d.isValid()) return; d.setInterpolationDelay(0); d.setInterpolationDuration(len); d.setTransformation(tr(dy, sy)); }, delay + 1);
