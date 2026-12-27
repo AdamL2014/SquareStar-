@@ -296,7 +296,7 @@ public final class SvTemple implements Listener {
         Bukkit.getScheduler().runTaskTimer(pl, task -> {
             t[0] -= 10;
             if (t[0] > 0) { w.playSound(l, Sound.BLOCK_NOTE_BLOCK_PLING, 4f, t[0] % 20 == 0 ? 0.5f : 0.7f);
-                for (Player q : w.getPlayers()) if (q.getLocation().distance(l) < 120) q.sendActionBar(U.c("&4&l☢ ODPÁLENÍ ZA " + (t[0] / 20) + " s"));
+                for (Player q : w.getPlayers()) if (q.getLocation().distance(l) < 120) cz.adrrex.squarestar.Hud.send(q, U.c("&4&l☢ ODPÁLENÍ ZA " + (t[0] / 20) + " s"));
                 w.spawnParticle(Particle.DUST, l.clone().add(0, 1, 0), 20, .4, .4, .4, 0, new Particle.DustOptions(Color.RED, 2f)); return; }
             task.cancel();
             w.createExplosion(l, 24f, true, true, p);     // 6× TNT (síla 4)

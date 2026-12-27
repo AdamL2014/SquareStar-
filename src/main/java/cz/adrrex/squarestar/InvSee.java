@@ -12,7 +12,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.UUID;
+import java.util.*;
 
 /** /invsee: náhled na inventář, brnění, druhou ruku i obsah batohu. Úprava živého inventáře přes tlačítko. */
 public class InvSee implements Listener {
@@ -48,7 +48,8 @@ public class InvSee implements Listener {
         View h = new View(); h.target = t.getUniqueId(); h.pack = true;
         h.inv = Bukkit.createInventory(h, 36, U.c("&8Batoh: " + t.getName()));
         ItemStack[] items = null; boolean has = false;
-        for (ItemStack it : t.getInventory().getContents()) {
+        List<ItemStack> all = new ArrayList<>(); all.add(cz.adrrex.squarestar.survival.SvBack.worn(t)); all.addAll(Arrays.asList(t.getInventory().getContents()));   // nejdřív batoh na zádech
+        for (ItemStack it : all) {
             if (it == null || !it.hasItemMeta()) continue;
             var d = it.getItemMeta().getPersistentDataContainer().get(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY);
             if (d != null) { items = ItemStack.deserializeItemsFromBytes(d); has = true; break; }

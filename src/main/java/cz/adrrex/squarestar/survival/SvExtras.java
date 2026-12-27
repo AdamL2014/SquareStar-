@@ -57,7 +57,7 @@ public final class SvExtras implements Listener {
         loadRes();
         Bukkit.getPluginManager().registerEvents(this, pl);
         // nové předměty
-        SvItems.DEF.put("backpack", new String[]{"RABBIT_HIDE", "&6🎒 Batoh", "&7Pravý klik = otevřít (27 míst)"});
+        SvItems.DEF.put("backpack", new String[]{"RABBIT_HIDE", "&6🎒 Batoh", "&7Pravý klik = otevřít (27 míst)\n&7Shift + pravý klik = dát na záda"});
         SvItems.DEF.put("rope", new String[]{"TURTLE_SCUTE", "&e🪢 Lano", "&7Pravý klik na spodek bloku = spustí lano dolů", "&7Dá se po něm šplhat"});
         SvItems.DEF.put("globe", new String[]{"HEART_OF_THE_SEA", "&b🌍 Glóbus", "&7Pravý klik = kde jsi, biom a cesta na spawn"});
         SvItems.DEF.put("signpost", new String[]{"PAPER", "&6🪧 Rozcestník", "&7Pravý klik = ukáže směr ke spawnu, domovu a rezidencím"});
@@ -308,16 +308,20 @@ public final class SvExtras implements Listener {
     }
 
     // ================= batoh =================
+    static final int WORN = -500;   // batoh na zádech (není v inventáři)
+    SvBack back;
+    static void openPack(Player p, ItemStack it, int slot) {
+        Pack h = new Pack(); h.slot = slot; h.inv = Bukkit.createInventory(h, 27, U.c("&8🎒 Batoh"));
+        byte[] data = it.getItemMeta().getPersistentDataContainer().get(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY);
+        if (data != null) try { h.inv.setContents(ItemStack.deserializeItemsFromBytes(data)); } catch (Exception ignored) { }
+        p.openInventory(h.inv); p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 1, 1);
+    }
     static final class Pack implements InventoryHolder { Inventory inv; int slot; @Override public @NotNull Inventory getInventory() { return inv; } }
     @EventHandler(priority = EventPriority.HIGH) public void use(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND || (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
         Player p = e.getPlayer(); ItemStack it = p.getInventory().getItemInMainHand(); String id = SvItems.id(it); if (id == null) return;
         switch (id) {
-            case "backpack" -> { e.setCancelled(true);
-                Pack h = new Pack(); h.slot = p.getInventory().getHeldItemSlot(); h.inv = Bukkit.createInventory(h, 27, U.c("&8🎒 Batoh"));
-                byte[] data = it.getItemMeta().getPersistentDataContainer().get(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY);
-                if (data != null) try { h.inv.setContents(ItemStack.deserializeItemsFromBytes(data)); } catch (Exception ignored) { }
-                p.openInventory(h.inv); p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 1, 1); }
+            case "backpack" -> { e.setCancelled(true); if (p.isSneaking() && back != null) back.fromHand(p); else openPack(p, it, p.getInventory().getHeldItemSlot()); }
             case "home" -> { e.setCancelled(true); spawn(p); }
             case "emotes" -> { e.setCancelled(true); p.performCommand("emote"); }
             case "music" -> { e.setCancelled(true); p.performCommand("hudba"); }
@@ -358,10 +362,11 @@ public final class SvExtras implements Listener {
     }
     /** zapíše obsah otevřeného batohu do předmětu (volá se při každé změně, ne až při zavření) */
     static void savePack(Player p, Pack h) {
-        ItemStack it = p.getInventory().getItem(h.slot);
-        if (!SvItems.is(it, "backpack")) { for (int i = 0; i < p.getInventory().getSize(); i++) if (SvItems.is(p.getInventory().getItem(i), "backpack")) { h.slot = i; it = p.getInventory().getItem(i); break; } }
+        ItemStack it = h.slot == WORN ? SvBack.worn(p) : p.getInventory().getItem(h.slot);
+        if (h.slot != WORN && !SvItems.is(it, "backpack")) { for (int i = 0; i < p.getInventory().getSize(); i++) if (SvItems.is(p.getInventory().getItem(i), "backpack")) { h.slot = i; it = p.getInventory().getItem(i); break; } }
         if (!SvItems.is(it, "backpack")) return;
         var m = it.getItemMeta(); m.getPersistentDataContainer().set(U.key("sv_pack"), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(h.inv.getContents())); it.setItemMeta(m);
+        if (h.slot == WORN) SvBack.wear(p, it);
     }
     /** pokud má hráč otevřený batoh, hned ho uložit (před zálohou inventáře, odpojením, aktualizací) */
     public static void flushPack(Player p) { if (p.getOpenInventory().getTopInventory().getHolder() instanceof Pack h) savePack(p, h); }
@@ -394,7 +399,7 @@ public final class SvExtras implements Listener {
         String[] ids = {"home", "backpack", "recipes", "emotes", "music"};
         for (String id : ids) { boolean has = false; for (ItemStack it : p.getInventory().getContents()) if (SvItems.is(it, id)) has = true;
             if (has) continue;
-            if (id.equals("backpack")) { for (ItemStack it : p.getEnderChest().getContents()) if (SvItems.is(it, id)) has = true; if (has) continue; }
+            if (id.equals("backpack")) { if (SvBack.has(p)) continue; for (ItemStack it : p.getEnderChest().getContents()) if (SvItems.is(it, id)) has = true; if (has) continue; }
             p.getInventory().addItem(SvItems.item(id, 1)); }
     }
     /** při odchodu ze survivalu normální velikost */

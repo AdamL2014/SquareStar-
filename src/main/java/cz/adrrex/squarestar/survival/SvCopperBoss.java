@@ -196,7 +196,7 @@ public final class SvCopperBoss implements Listener {
     private void minis(Room m, Player tg) {
         int n = (int) Math.round(tg.getHealth() / 4.0);   // srdíčka / 2
         if (n <= 0) return; World w = m.c.getWorld(); pl.getLogger().info("Titán: " + n + " golemíků");
-        for (Player p : players(m)) p.sendActionBar(U.c("&6⚙ Přicupitalo &f" + n + " &6naštvaných golemíků!"));
+        for (Player p : players(m)) cz.adrrex.squarestar.Hud.send(p, U.c("&6⚙ Přicupitalo &f" + n + " &6naštvaných golemíků!"));
         for (int i = 0; i < n; i++) {
             Location l = m.boss.getLocation().add(r.nextGaussian() * 2, 0.2, r.nextGaussian() * 2);
             if (!l.getBlock().getType().isAir()) l = m.boss.getLocation().add(0, 0.2, 0);

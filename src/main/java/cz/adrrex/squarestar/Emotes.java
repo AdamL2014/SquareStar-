@@ -22,24 +22,19 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
     public Emotes(SquareStar pl) {
         this.pl = pl;
         this.waveKey = new org.bukkit.NamespacedKey(pl, "emote_wave");
+        rig = new EmoteRig(pl);
         Bukkit.getPluginManager().registerEvents(this, pl);
     }
 
-    // ---------------- opravdové animace těla (BetterModel, jen Java s resource packem) ----------------
-    private static final Map<String, Double> BM_LEN = Map.ofEntries(
-        Map.entry("hi", 2.6), Map.entry("bow", 2.2), Map.entry("dance", 4.0), Map.entry("twerk", 3.0), Map.entry("spin", 1.6), Map.entry("sleep", 4.4),
-        Map.entry("gg", 2.2), Map.entry("love", 3.2), Map.entry("clap", 2.6), Map.entry("rage", 2.4), Map.entry("rocket", 2.4), Map.entry("cheer", 2.4));
-
-    private boolean bmAvailable(Player p) {
-        return pl.getConfig().getBoolean("emotes.bettermodel", true) && Bukkit.getPluginManager().isPluginEnabled("BetterModel") && !Ranks.bedrock(p);
-    }
-
-    /** spustí animaci z plugins/BetterModel/players/emotes.bbmodel na hráči; vrací true, když příkaz proběhl */
-    private boolean bmPlay(Player p, String id) {
-        var at = p.addAttachment(pl, "bettermodel.play", true);
-        try { return Bukkit.dispatchCommand(p, "bm play emotes " + id + " play_once true"); }
-        catch (Throwable t) { pl.getLogger().warning("BetterModel emote selhal: " + t.getMessage()); return false; }
-        finally { p.removeAttachment(at); }
+    // ---------------- opravdové animace těla (vlastní postava z dílů, jen Java) ----------------
+    private EmoteRig rig; private final Map<UUID, EmoteRig.Run> runs = new HashMap<>();
+    @org.bukkit.event.EventHandler public void warm(org.bukkit.event.player.PlayerJoinEvent e) { for (int t : new int[]{60, 300}) Bukkit.getScheduler().runTaskLater(pl, () -> { if (e.getPlayer().isOnline()) rig.warm(e.getPlayer()); }, t); }
+    /** výstroj je vidět i na neviditelném hráči, tak ji na dobu emotu schováme (jen obraz, věci zůstanou v inventáři) */
+    private static final org.bukkit.inventory.EquipmentSlot[] GEAR = {org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET, org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND};
+    private void gear(Player p, boolean hide) {
+        Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> m = new EnumMap<>(org.bukkit.inventory.EquipmentSlot.class);
+        for (var s : GEAR) { var it = p.getInventory().getItem(s); m.put(s, hide || it == null ? new org.bukkit.inventory.ItemStack(Material.AIR) : it); }
+        for (Player o : p.getWorld().getPlayers()) if (o != p && o.canSee(p)) o.sendEquipmentChange(p, m);
     }
 
     /** do ruky dá dočasně trojzubec – klient s ním zvedne ruku nad hlavu (mávání) */
@@ -140,6 +135,7 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
         if (g != null && g.state == cz.adrrex.squarestar.game.Game.State.RUNNING) { U.bar(p, "&cEmoty jen v lobby a v čekárně."); return true; }
         long now = System.currentTimeMillis();
         if (now - cd.getOrDefault(p.getUniqueId(), 0L) < 3000) { U.bar(p, "&cPočkej chvilku…"); return true; }
+        if (runs.containsKey(p.getUniqueId())) { U.bar(p, "&cPočkej chvilku…"); return true; }
         cd.put(p.getUniqueId(), now);
         play(p, id);
         return true;
@@ -168,23 +164,16 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
         boolean quiet = id.equals("sleep") || id.equals("dead");
         if (quiet) bubble.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
         Holo.dual(bubble, quiet ? "&r " : e[0]);
-        boolean bmOk = BM_LEN.containsKey(id) && bmAvailable(p);
-        final boolean bm = bmOk && bmPlay(p, id);
-        if (bm) { p.setInvisible(true); invis.add(p.getUniqueId()); }      // původní tělo schovat (jinak jsou vidět dvě postavy přes sebe); model BetterModelu zůstává (follow-mob-invisibility: false)
-        else if (bmOk) pl.getLogger().warning("Emote " + id + ": /bm play selhal pro " + p.getName());
-        if (!bm && BM_LEN.containsKey(id) && !Ranks.bedrock(p)) {
-            // Java hráč dostal jen základní verzi – řekni proč (aby šlo opravit instalaci)
-            String why = !Bukkit.getPluginManager().isPluginEnabled("BetterModel")
-                    ? (Bukkit.getPluginManager().getPlugin("BetterModel") == null ? "plugin BetterModel není nainstalovaný (plugins/BetterModel-2.2.0.jar)" : "BetterModel se nespustil (koukni do konzole)")
-                    : bmOk ? "příkaz /bm play selhal" : "vypnuto v config.yml (emotes.bettermodel)";
-            U.msg(p, "&7Základní emote: &c" + why + "&7.");
-        }
-        final int dur = bm ? (int) (BM_LEN.get(id) * 20) + 6 : switch (id) { case "sleep", "sit" -> 100; case "dance", "twerk", "swim", "fly" -> 70; case "spin" -> 50; case "dead" -> 60; default -> 45; };
+        final boolean bm = rig.has(id) && !Ranks.bedrock(p) && !p.isInsideVehicle() && !p.isGliding();
+        final EmoteRig.Run run = bm ? rig.start(p, id) : null;
+        if (bm) { rig.warm(p); runs.put(p.getUniqueId(), run); p.setInvisible(true); invis.add(p.getUniqueId()); gear(p, true); U.bar(p, "&7Zmáčkni &eF5&7, ať se vidíš"); }   // původní tělo schovat, jinak jsou vidět dvě postavy přes sebe
+        final int dur = bm ? rig.ticks(id) : switch (id) { case "sleep", "sit" -> 100; case "dance", "twerk", "swim", "fly" -> 70; case "spin" -> 50; case "dead" -> 60; default -> 45; };
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
-                if (!p.isOnline() || t > dur) {
+                if (!p.isOnline() || t > dur || bm && (p.isSneaking() || !run.tick(t))) {
                     if (bubble.isValid()) { bubble.setInterpolationDelay(0); bubble.setInterpolationDuration(7); bubble.setTransformation(new Transformation(new Vector3f(0, 0.9f, 0), new AxisAngle4f(), new Vector3f(0.01f, 0.01f, 0.01f), new AxisAngle4f())); Bukkit.getScheduler().runTaskLater(pl, bubble::remove, 8); }
+                    if (bm) { run.end(); runs.remove(p.getUniqueId()); }
                     stand(p); cancel(); return;
                 }
                 Location head = p.getLocation().add(0, 2, 0);
@@ -292,7 +281,7 @@ public final class Emotes implements CommandExecutor, TabCompleter, org.bukkit.e
     private final java.util.Set<UUID> invis = new java.util.HashSet<>();
     private void stand(Player p) {
         waveRestore(p);
-        if (invis.remove(p.getUniqueId())) p.setInvisible(false);
+        if (invis.remove(p.getUniqueId())) { p.setInvisible(false); if (p.isOnline()) gear(p, false); }
         if (!p.isOnline()) return;
         if (p.hasFixedPose() || p.getPose() != org.bukkit.entity.Pose.STANDING) p.setPose(org.bukkit.entity.Pose.STANDING, false);
         p.setSneaking(false);

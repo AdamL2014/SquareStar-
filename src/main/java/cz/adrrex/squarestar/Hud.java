@@ -10,31 +10,81 @@ import org.bukkit.entity.Player;
 
 import java.util.*;
 
-/** Informační lišta nad sloty v lobby: Mars Coiny, level v planetě, postup levelu a hráči online. Kreslí se písmem hud.json v akčním řádku. */
+/** Informační lišta nad sloty. Survival: rám kolem srdíček, jídla a XP. Lobby: Mars Coiny, level v planetě, postup levelu a hráči online. Kreslí se písmem hud.json v akčním řádku. */
 public final class Hud {
     private static final int W = 214;   // šířka obrázku lista.png
     private static final Map<UUID, Long> busy = new HashMap<>();
     private final SquareStar pl; private final Set<UUID> on = new HashSet<>();
     public Hud(SquareStar pl) { this.pl = pl; Bukkit.getScheduler().runTaskTimer(pl, this::tick, 40, 10); }
 
-    /** jiná zpráva v akčním řádku má přednost; lišta se vrátí, až si ji hráč přečte */
-    public static void send(Player p, Component c) { busy.put(p.getUniqueId(), System.currentTimeMillis() + 2200); p.sendActionBar(c); }
+    /** zpráva v akčním řádku; v lobby a survivalu se vytiskne nad lištu, aby lišta (a rám kolem srdíček) nezmizela */
+    public static void send(Player p, Component c) {
+        UUID id = p.getUniqueId(); busy.put(id, System.currentTimeMillis() + 2200); msg.put(id, c); p.sendActionBar(all(p, line(p), true));
+    }
+    /** obrázky po stranách lišty (zpívající ghasti u písničky Tears); lišta i zprávy zůstávají vidět */
+    public static void sides(Player p, Component c, int width) {
+        UUID id = p.getUniqueId(); side.put(id, new Side(c, width, System.currentTimeMillis() + 900)); p.sendActionBar(all(p, line(p), busy.getOrDefault(id, 0L) > System.currentTimeMillis()));
+    }
+    private record Side(Component c, int w, long until) { }
+    private static final Map<UUID, Side> side = new HashMap<>();
+    /** všechno na jeden řádek: lišta, strany a zpráva */
+    private static Component all(Player p, Component bar, boolean say) {
+        UUID id = p.getUniqueId(); Side sd = side.get(id); Component m = say ? msg.get(id) : null;
+        if (sd != null && sd.until < System.currentTimeMillis()) { side.remove(id); sd = null; }
+        if (sd != null) bar = bar == null ? m == null ? sd.c : null : over(bar, sd.c, sd.w);
+        return bar == null ? m == null ? Component.empty() : m : m == null ? bar : over(bar, m, width(m, false));
+    }
+    private static final Map<UUID, Component> msg = new HashMap<>();
 
+    /** lišta pro místo, kde hráč zrovna je (null = žádná) */
+    private static Component line(Player p) {
+        SquareStar pl = SquareStar.getPlugin(SquareStar.class); GameMode g = p.getGameMode();
+        if (g == GameMode.SPECTATOR || g == GameMode.CREATIVE || Ranks.bedrock(p)) return null;
+        if (p.getWorld() == pl.mars) return pl.games.of(p) != null ? null : bar(pl.coins == null ? 0 : pl.coins.get(p), p.getLevel(), p.getExp(), Bukkit.getOnlinePlayers().size());
+        return cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld()) ? surv(p.getLevel()) : null;
+    }
     private void tick() {
         long now = System.currentTimeMillis();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            UUID id = p.getUniqueId();
-            boolean show = p.getWorld() == pl.mars && pl.games.of(p) == null && !Ranks.bedrock(p) && p.getGameMode() != GameMode.SPECTATOR && p.getGameMode() != GameMode.CREATIVE;
-            if (!show) { if (on.remove(id) && busy.getOrDefault(id, 0L) < now) p.sendActionBar(Component.empty()); continue; }
-            if (busy.getOrDefault(id, 0L) > now) continue;
-            on.add(id); p.sendActionBar(bar(pl.coins == null ? 0 : pl.coins.get(p), p.getLevel(), p.getExp(), Bukkit.getOnlinePlayers().size()));
+            UUID id = p.getUniqueId(); Component l = line(p); boolean b = busy.getOrDefault(id, 0L) > now;
+            if (l == null) { if (on.remove(id) && !b) p.sendActionBar(Component.empty()); continue; }
+            on.add(id); p.sendActionBar(all(p, l, b));
         }
-        busy.keySet().removeIf(u -> Bukkit.getPlayer(u) == null); on.removeIf(u -> Bukkit.getPlayer(u) == null);
+        busy.keySet().removeIf(u -> Bukkit.getPlayer(u) == null); msg.keySet().removeIf(u -> !busy.containsKey(u)); side.keySet().removeIf(u -> Bukkit.getPlayer(u) == null); on.removeIf(u -> Bukkit.getPlayer(u) == null);
+    }
+
+    // ---------- zpráva nad lištou ----------
+    private static final Map<Integer, Integer> SIZE = new HashMap<>();
+    static {
+        try (var in = Hud.class.getResourceAsStream("/sirky.txt")) {
+            for (String r : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { int t = r.indexOf('\t'); int w = Integer.parseInt(r.substring(0, t)); r.substring(t + 1).codePoints().forEach(c -> SIZE.put(c, w)); }
+        } catch (Exception ignored) { }
+    }
+    /** šířka textu v pixelech, -1 = nejde spočítat (vlastní písmo, překlady) */
+    private static int width(Component c, boolean bold) {
+        if (c.font() != null || !(c instanceof net.kyori.adventure.text.TextComponent t)) return -1;
+        var d = c.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD); boolean b = d == net.kyori.adventure.text.format.TextDecoration.State.NOT_SET ? bold : d == net.kyori.adventure.text.format.TextDecoration.State.TRUE;
+        int w = 0; for (int ch : t.content().codePoints().toArray()) w += SIZE.getOrDefault(ch, 8) + (b ? 1 : 0);   // neznámé symboly (⚡, 🎵) jsou široké kolem 8
+        for (Component k : c.children()) { int x = width(k, b); if (x < 0) return -1; w += x; }
+        return w;
+    }
+    private static Component shift(int n) { StringBuilder b = new StringBuilder(); move(b, n); return Component.text(b.toString()).font(Key.key("squarestar", "hud")); }
+    /** lišta + zpráva na jednom řádku: kurzor se vrátí doprostřed, vytiskne text a skončí zase na konci lišty */
+    static Component over(Component bar, Component m, int w) {
+        if (w < 0) return m;
+        int back = (W + w) / 2; return Component.text().append(bar).append(shift(-back)).append(m).append(shift(back - w)).build();
     }
 
     // ---------- skládání ----------
     /** posun o n pixelů (mocniny dvou: E000+ doleva, E010+ doprava) */
     private static void move(StringBuilder b, int n) { int a = Math.abs(n), base = n < 0 ? 0xE000 : 0xE010; for (int i = 8; i >= 0; i--) while (a >= 1 << i) { b.append((char) (base + i)); a -= 1 << i; } }
+    /** rám do survivalu; srdíčka, jídlo a XP kreslí pod ním sám Minecraft, takže ukazují vždycky pravdu */
+    static Component surv(int level) {
+        StringBuilder b = new StringBuilder(); int x = 0; b.append('\uE104'); x += W + 1;
+        String l = String.valueOf(level); StringBuilder g = new StringBuilder(); for (char c : l.toCharArray()) g.append((char) (0xE110 + c - '0'));
+        x = put(b, x, 107 - l.length() * 3, g.toString(), 7); move(b, W - x);
+        return Component.text(b.toString(), NamedTextColor.WHITE).font(Key.key("squarestar", "hud")).shadowColor(ShadowColor.none());
+    }
     static Component bar(int coins, int level, float xp, int online) {
         StringBuilder b = new StringBuilder(); int x = 0;
         b.append('\uE100'); x += W + 1;

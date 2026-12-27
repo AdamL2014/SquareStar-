@@ -18,10 +18,7 @@ import java.util.UUID;
  */
 public final class Pack implements Listener {
     private final SquareStar pl;
-    private volatile byte[] hash, hudHash;
-    private final java.util.Set<UUID> hudOn = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final UUID HUD_ID = UUID.fromString("5a1b2c3d-0000-4000-8000-5157a25a7a2b");
-    private static final String HUD_DEFAULT = "https://raw.githubusercontent.com/AdamL2014/SquareStar-/main/download/SquareStar-LobbyHud.zip";
+    private volatile byte[] hash;
     public static final UUID ID = UUID.fromString("5a1b2c3d-0000-4000-8000-5157a25a7a2a");
     public Pack(SquareStar pl) { this.pl = pl; refresh(); }
 
@@ -46,35 +43,6 @@ public final class Pack implements Listener {
         } catch (Exception e) { return null; }
     }
 
-    /** druhý, malý pack: schová vanilla srdíčka a hlad. Hráč ho má jen v lobby (v minihrách se odebere a srdíčka se vrátí). */
-    public String hudUrl() {
-        String u = pl.getConfig().getString("resource-pack.lobby-hud-url", HUD_DEFAULT);
-        if (!u.equals(HUD_DEFAULT)) return u;
-        String c = commit; return c != null ? pinned(c, "SquareStar-LobbyHud.zip") : u + "?v=" + pl.getPluginMeta().getVersion();
-    }
-
-    private final java.util.Map<UUID, Integer> differ = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.Map<UUID, Long> joined = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public void lobbyHud(Player p, boolean lobby) {
-        if (!pl.getConfig().getBoolean("resource-pack.enabled", true) || Ranks.bedrock(p)) return;
-        if (System.currentTimeMillis() - joined.getOrDefault(p.getUniqueId(), 0L) < 20_000) return;   // po připojení nic nepřepínat (pack se teprve načítá)
-        boolean on = hudOn.contains(p.getUniqueId());
-        // přepnout až když stav vydrží 3 s – krátké teleporty (lobby -> čekárna -> ...) nespustí zbytečné načítání
-        if (lobby == on) { differ.remove(p.getUniqueId()); return; }
-        if (differ.merge(p.getUniqueId(), 1, Integer::sum) < 3) return;
-        differ.remove(p.getUniqueId());
-        if (lobby && !on) {
-            hudOn.add(p.getUniqueId());
-            p.addResourcePack(HUD_ID, hudUrl(), hudHash, null, false);
-        } else if (!lobby && on) {
-            hudOn.remove(p.getUniqueId());
-            p.removeResourcePack(HUD_ID);
-        }
-    }
-
-    @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent e) { hudOn.remove(e.getPlayer().getUniqueId()); differ.remove(e.getPlayer().getUniqueId()); joined.remove(e.getPlayer().getUniqueId()); }
-
     /** stáhne pack a spočítá SHA-1 (na pozadí, neblokuje server) */
     public void refresh() {
         Bukkit.getScheduler().runTaskAsynchronously(pl, () -> {
@@ -82,8 +50,6 @@ public final class Pack implements Listener {
             pl.getLogger().info("Resource pack z commitu " + (commit == null ? "? (GitHub API nedostupne, pouzivam ?v=verze)" : commit.substring(0, 7)));
             try { hash = sha1(url()); pl.getLogger().info("Resource pack nacten, sha1=" + hex(hash)); }
             catch (Exception e) { pl.getLogger().warning("Resource pack se nepodarilo stahnout (" + e.getMessage() + ") - posilam bez kontroly sha1."); }
-            try { hudHash = sha1(hudUrl()); pl.getLogger().info("Lobby HUD pack nacten, sha1=" + hex(hudHash)); }
-            catch (Exception e) { pl.getLogger().warning("Lobby HUD pack se nepodarilo stahnout (" + e.getMessage() + ")."); }
         });
     }
 
@@ -99,16 +65,13 @@ public final class Pack implements Listener {
 
     public void send(Player p) {
         if (!pl.getConfig().getBoolean("resource-pack.enabled", true) || Ranks.bedrock(p)) return;
-        joined.put(p.getUniqueId(), System.currentTimeMillis());
-        // hlavní pack + lobby HUD pack NAJEDNOU = jen jedno načítací okno při připojení
+        // replace(true) odebere i starý balíček, který schovával srdíčka
         try {
             var main = net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(ID, URI.create(url()), hash == null ? "" : hex(hash));
-            var hud = net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(HUD_ID, URI.create(hudUrl()), hudHash == null ? "" : hex(hudHash));
             p.sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
-                    .packs(main, hud).replace(true)
+                    .packs(main).replace(true)
                     .required(pl.getConfig().getBoolean("resource-pack.required", true))
                     .prompt(Component.text("SquareStar potřebuje resource pack (ranky, 3D modely, Země)")).build());
-            hudOn.add(p.getUniqueId());
         } catch (Exception ex) {
             pl.getLogger().warning("Resource packy nejdou poslat spolu (" + ex.getMessage() + "), posilam jen hlavni.");
             p.setResourcePack(ID, url(), hash, Component.text("SquareStar potřebuje resource pack (ranky, 3D modely, Země)"), pl.getConfig().getBoolean("resource-pack.required", true));

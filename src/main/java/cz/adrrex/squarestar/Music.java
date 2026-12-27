@@ -111,7 +111,7 @@ public final class Music implements CommandExecutor, Listener {
     private void ghastChoir() {
         ghastFrame++;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (tearsPlaying(p) && !Ranks.bedrock(p)) Hud.send(p, ghastHud(ghastFrame));
+            if (tearsPlaying(p) && !Ranks.bedrock(p)) Hud.sides(p, ghastHud(ghastFrame), 27 + 380 + 27);
             if (!(p.getOpenInventory().getTopInventory().getHolder() instanceof Holder)) continue;
             var inv = p.getOpenInventory().getTopInventory();
             boolean on = tearsPlaying(p);

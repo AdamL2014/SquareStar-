@@ -28,7 +28,7 @@ public final class SvStaff implements Listener {
         if (!(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof LivingEntity v) || v instanceof Player) return;
         if (!SvItems.is(p.getInventory().getItemInMainHand(), "lightning_staff")) return;
         long now = System.currentTimeMillis(), t = last.getOrDefault(p.getUniqueId(), 0L);
-        if (now - t < CD) { p.sendActionBar(U.c("&7⚡ Nabíjí se… &f" + String.format("%.1f", (CD - (now - t)) / 1000.0) + " s"));
+        if (now - t < CD) { cz.adrrex.squarestar.Hud.send(p, U.c("&7⚡ Nabíjí se… &f" + String.format("%.1f", (CD - (now - t)) / 1000.0) + " s"));
             p.playSound(p.getLocation(), Sound.BLOCK_COPPER_BULB_TURN_OFF, 0.6f, 1.6f); return; }
         last.put(p.getUniqueId(), now);
         p.setCooldown(p.getInventory().getItemInMainHand(), 60);
@@ -40,7 +40,7 @@ public final class SvStaff implements Listener {
         w.spawnParticle(Particle.FLASH, l.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(120, 220, 255));
         w.playSound(l, Sound.ITEM_TRIDENT_THUNDER, 1f, 1.3f);
         Bukkit.getScheduler().runTask(pl, () -> { if (!v.isDead()) { v.setNoDamageTicks(0); v.damage(8, p); v.setVelocity(v.getVelocity().setY(0.35)); } });
-        p.sendActionBar(U.c("&b⚡ Blesk!"));
+        cz.adrrex.squarestar.Hud.send(p, U.c("&b⚡ Blesk!"));
     }
 
     /** jiskry kolem hůlky v ruce */

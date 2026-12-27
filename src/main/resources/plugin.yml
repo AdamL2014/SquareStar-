@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.273
+version: 4.6.274
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -14,6 +14,8 @@ commands:
   survival:
     description: Survival s raketami a stroji
     aliases: [sv, surv]
+  batoh:
+    description: Otevre batoh (i ten na zadech)
   tpsurvive:
     description: Zadost o teleport k hraci v survivalu
     aliases: [tps]
