@@ -15,7 +15,7 @@ export function startDrive() {
   };
   const toggle = () => { power.on = !power.on; text(); };
   btn.addEventListener("click", toggle);
-  corner.addEventListener("click", (e) => { if (!power.on) { e.preventDefault(); toggle(); return; } if (document.body.dataset.page === "home") { e.preventDefault(); $("strojovna").scrollIntoView({ behavior: calm ? "instant" : "smooth", block: "end" }); } });
+  corner.addEventListener("click", (e) => { if (!power.on) { e.preventDefault(); toggle(); return; } });
   // 3D strojovna se připraví, až když se k ní člověk blíží
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting && !seen) { seen = true; o.disconnect(); startMachine($("machine3d"), { toggle }); } }, { rootMargin: "900px" }).observe($("strojovna"));
   new IntersectionObserver((e) => corner.classList.toggle("here", e[0].isIntersecting && power.on), { threshold: .35 }).observe($("machine3d"));

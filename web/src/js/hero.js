@@ -1,6 +1,6 @@
 // Úvodní scéna: povrch Marsu, raketa, kopule a všechny postavy z lobby v pózách. Klik na postavu = sekce webu.
 import { createView, loop, merge, qAxis } from "./voxel.js";
-import { film, shot, clamp, ease } from "./film.js";
+import { film, shot, flyTo, clamp, ease } from "./film.js";
 
 const B = 16;
 // přední řada a zadní řada na skalním stupni; x roste na obrazovce doprava
@@ -13,7 +13,7 @@ const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i,
 function height(x, z) {
   if (z < 2) return 0; if (z < 5) return Math.abs(x) < 9 ? 2 : Math.abs(x) < 12 ? 1 : 0;
   const far = Math.max(0, (z - 9) / 16), side = Math.max(0, (Math.abs(x) - 9) / 12);
-  let h = noise(x * .16 + 7, z * .16) * 2.2; if (Math.abs(-x * B - 168) < 45 && Math.abs(z * B - 250) < 45) return 2; if (Math.hypot(-x * B + 205, z * B - 250) < 92) return 1; const m = noise(x * .085 + 31, z * .1 + 5); if (m > .5) h += Math.min(1, (m - .5) * 9) * (4 + noise(x * .21 + 3, z * .21) * 7) * Math.min(1, far + side * .8);
+  let h = noise(x * .16 + 7, z * .16) * 2.2; if (Math.abs(-x * B - 168) < 45 && Math.abs(z * B - 250) < 45) return 2; if (Math.hypot(-x * B + 205, z * B - 250) < 92) return 1; const m = noise(x * .085 + 31, z * .1 + 5); if (m > .5) h += Math.min(1, (m - .5) * 9) * (3 + noise(x * .21 + 3, z * .21) * 6) * (Math.abs(x) < 13 ? .55 : 1) * Math.min(1, far + side * .8);
   return Math.max(0, Math.round(h));
 }
 const LAYERS = ["b_terra", "b_rock", "b_terra", "b_sand", "b_rock", "b_rock", "b_terra", "b_sand", "b_rock"];
@@ -32,16 +32,27 @@ function terrain() {
   }
   for (const e of [0, .5, 1]) { const n = 24, r = R * Math.cos(e), y = R * Math.sin(e); for (let i = 0; i < n; i++) { const a = (i + .5) / n * Math.PI * 2; L.push({ m: e ? "b_white" : "b_plate", p: [cx + Math.cos(a) * r, cy + y, cz + Math.sin(a) * r], q: qAxis(0, 1, 0, -a), s: [e ? .14 : .5, e ? .14 : .7, r * Math.PI * 2 / n / 16 * 1.04] }); } }
   L.push({ m: "g_cyan", p: [cx, cy + 6, cz], s: [3.2, .6, 3.2] }, { m: "g_lamp", p: [cx, cy + 16, cz], s: [.8, 1.6, .8] });
-  // raketa na odpalovací rampě
-  L.push({ m: "launchpadx", p: [0, 0, 0] });
-  return L.filter((l) => l.m !== "launchpadx");
+  const add = (m, x, y, z, sx = 1, sy = sx, sz = sx, q = null) => L.push({ m, p: [-x, y, z], s: [sx, sy, sz], q });
+  // jeviště pro postavy: ocelová hrana se světly, dole dlažba
+  for (let x = -8; x <= 8; x++) { add("b_plate", x * B, 1.5 * B - .4, 2 * B - 8.6, 1, 1, .12); add(x % 4 === 0 ? "g_lamp" : "b_brass", x * B, 2 * B - 1, 2 * B - 9, x % 4 === 0 ? .6 : 1, .2, .2); add("b_deep", x * B, .5 * B - .4, 2 * B - 8.5, 1, 1, .1); for (let z = 2; z < 5; z++) add((x + z) % 2 ? "b_plate" : "b_iron", x * B, B + 8.3, z * B, 1, .06, 1); }
+  for (let x = -9; x <= 9; x++) for (let z = -2; z <= 1; z++) if (hash(x + 40, z) > .12) add(hash(x, z + 9) > .7 ? "b_basalt" : "b_plate", x * B, .3, z * B, .97, .05, .97);
+  // stožáry s lampami, krystaly, solární pole, obytné moduly, anténa a rover
+  for (const x of [-150, 150]) { for (let y = 0; y < 5; y++) add("b_iron", x, 8 + y * 14, 26, .22, .9, .22); add("b_iron", x * .93, 74, 26, 1.4, .18, .18); add("g_lamp", x * .87, 70, 26, .7, .3, .5); }
+  for (const [x, z, k, c] of [[-222, 40, 1.4, "g_cyan"], [-238, 56, 1, "g_cyan"], [206, 36, 1.2, "g_red"], [224, 52, 1.7, "g_red"], [-128, 118, 1, "g_cyan"], [60, 150, 1.3, "g_red"]]) for (let i = 0; i < 4; i++) add(c, x + (hash(x, i) - .5) * 16 * k, height(x / B, z / B) * B + 10 * k - 4, z + (hash(z, i) - .5) * 14 * k, .28 * k, (1 + hash(i, x) * .9) * k, .28 * k, mulq(qAxis(0, 0, 1, (hash(x + i, z) - .5) * 1.1), qAxis(1, 0, 0, (hash(i, z) - .5) * .9)));
+  for (let i = 0; i < 4; i++) { const x = -330 + i * 30, z = 170 - i * 6, g = height(x / B, z / B) * B; add("b_iron", x, g + 4, z, .2, 1.4, .2); add("b_blue", x, g + 18, z, 1.6, .12, 1.3, qAxis(1, 0, 0, -.6)); add("b_white", x, g + 17.3, z, 1.7, .06, 1.4, qAxis(1, 0, 0, -.6)); }
+  for (const [x, z, r] of [[78, 236, 0], [112, 262, 1]]) { const g = height(x / B, z / B) * B - 8; add("b_white", x, g + 16, z, 2.6, 2, 2); add("b_red", x, g + 27, z, 2.7, .3, 2.1); add("b_iron", x, g + 2, z, 2.8, .4, 2.2); for (const k of [-1, 0, 1]) add("g_lamp", x + k * 11, g + 17, z - 16.4, .36, .5, .1); add("b_plate", x + (r ? -26 : 26), g + 10, z + 4, 1.2, 1, 1); }
+  { const x = 150, z = 262, g = height(x / B, z / B) * B; for (let y = 0; y < 5; y++) add("b_iron", x, g + y * 14, z, .3, .9, .3); for (const y of [30, 46, 60]) add("b_white", x, g + y, z, 1.3 - y * .012, .16, .16); add("g_red", x, g + 76, z, .34); }
+  { const x = -236, z = 92, g = height(x / B, z / B) * B - 8; add("b_white", x, g + 15, z, 2.6, .7, 1.5); add("b_copper", x - 6, g + 23, z, 1.1, .6, 1.2); add("g_cyan", x + 8, g + 23, z - 5, .7, .5, .2); add("g_lamp", x + 20, g + 15, z - 9, .15, .3, .3); for (const a of [-15, 0, 15]) for (const c of [-13, 13]) L.push({ m: "wheel", p: [-(x + a), g + 6, z + c], s: .8 }); }
+  // vzdálené stolové hory ve třech vrstvách mizí v prachu
+  for (let k = 0; k < 3; k++) for (let i = -11; i <= 11; i++) { const h = 24 + hash(i, k + 3) * 74 + k * 30, w = 3 + hash(k, i) * 4, x = i * 74 + hash(i, k) * 40, z = 560 + k * 150; add("b_rock", x, h / 2 - 20, z, w * 1.5, h / 16, 3); if (hash(i, k + 8) > .4) add("b_terra", x + 18, h * .42, z - 20, w, h / 20, 2); }
+  return L;
 }
 const mulq = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 
 export function startHero(canvas, tip) {
   /* stíny jen na počítači, telefon šetříme */
   const pc = innerWidth > 900 && !matchMedia("(pointer:coarse)").matches, light = pc ? { shadow: { r: 330, c: [0, 40, 90] } } : {};
-  let V; try { V = createView(canvas, { ...light, env: { sunDir: [-.72, .46, -.42], sun: [.98, .60, .32], sky: [.60, .48, .62], ground: [.44, .27, .27], rim: [.85, .42, .24], fogC: [.93, .60, .38], fog: [300, 900] }, onReady: () => canvas.classList.add("on") }); } catch (e) { console.warn("3D scéna:", e); }
+  let V; try { V = createView(canvas, { ...light, env: { sunDir: [-.72, .46, -.42], sun: [.98, .58, .34], sky: [.54, .45, .66], ground: [.42, .26, .30], rim: [.95, .46, .28], fogC: [.93, .52, .33], fog: [280, 1150] }, onReady: () => canvas.classList.add("on") }); } catch (e) { console.warn("3D scéna:", e); }
   if (!V) return;
   V.add("land", merge(terrain()));
   const S = 33, S2 = 34, NP = [];
@@ -55,23 +66,24 @@ export function startHero(canvas, tip) {
   canvas.addEventListener("pointermove", (e) => { const [x, y] = at(e); if (drag) { const d = x - drag[0]; moved = Math.max(moved, Math.abs(d)); pan = drag[1] - d * drag[2]; } else if (e.pointerType === "mouse") { mx = x / canvas.clientWidth * 2 - 1; my = y / canvas.clientHeight * 2 - 1; hover = pick(x, y); canvas.style.cursor = hover ? "pointer" : ""; } });
   canvas.addEventListener("pointerdown", (e) => { const [x, y] = at(e); moved = 0; const a = V.project([0, 0, 0]), b = V.project([-100, 0, 0]); drag = [x, pan, 100 / Math.max(1, Math.abs(b[0] - a[0]))]; if (e.pointerType !== "mouse") hover = pick(x, y); });
   addEventListener("pointerup", () => { drag = null; }); canvas.addEventListener("pointercancel", () => { drag = null; }); canvas.addEventListener("pointerleave", () => { hover = null; });
-  canvas.addEventListener("click", (e) => { const n = pick(...at(e)); if (n && moved < 8) location.hash = n.href; });
+  canvas.addEventListener("click", (e) => { const n = pick(...at(e)); if (n && moved < 8) flyTo([-n.x, n.y, n.z], n.href); });
   /* občas spadne meteorit: ohnivá stopa, záblesk za skálou */
+  const LAMPS = [{ p: [130, 66, 16], r: 150, c: [1.1, .72, .36] }, { p: [-130, 66, 16], r: 150, c: [1.1, .72, .36] }, { p: [-205, 30, 230], r: 130, c: [.2, .9, 1.1] }, { p: [0, 30, 20], r: 130, c: [.34, .22, .12] }];
+  const MOTES = Array.from({ length: 34 }, (_, i) => ({ x: hash(i, 1) * 620, y: 6 + hash(i, 2) * 120, z: -60 + hash(i, 3) * 190, v: 6 + hash(i, 4) * 16, s: .03 + hash(i, 5) * .06, k: i % 5 ? "b_sand" : "g_lamp" }));
   let met = null, next = 9; const meteor = (t) => {
     if (!met && t > next && !film.on) { const x = (Math.random() - .5) * 420, z = 300 + Math.random() * 120; met = { t0: t, a: [x + 190, 420, z], b: [x, 46, z] }; }
     if (!met) return; const k = (t - met.t0) / 1.15, pos = (q) => met.a.map((v, i) => v + (met.b[i] - v) * q);
     if (k < 1) for (let i = 0; i < 9; i++) { const q = k - i * .028; if (q > 0) V.draw(i < 2 ? "b_rock" : i < 5 ? "g_fire" : "g_lamp", pos(q), qAxis(.6, .7, .4, t * 6 + i), (i ? .9 - i * .085 : 1.05)); }
-    else { const f = 1 - (k - 1) / .7; V.env.lights = [{ p: [met.b[0], met.b[1] + 30, met.b[2] - 40], r: 260, c: [2.2 * f, 1.1 * f, .4 * f] }]; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, d = (1 - f) * 70; V.draw("b_terra", [met.b[0] + Math.cos(a) * d, met.b[1] + Math.sin((1 - f) * 3.14) * 44 * (.6 + i % 3 * .3), met.b[2] + Math.sin(a) * d], qAxis(1, .4, 0, t * 4 + i), .4 * f); } if (f <= 0) { met = null; next = t + 5 + Math.random() * 7; } }
+    else { const f = 1 - (k - 1) / .7; V.env.lights = [...LAMPS, { p: [met.b[0], met.b[1] + 30, met.b[2] - 40], r: 260, c: [2.2 * f, 1.1 * f, .4 * f] }]; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, d = (1 - f) * 70; V.draw("b_terra", [met.b[0] + Math.cos(a) * d, met.b[1] + Math.sin((1 - f) * 3.14) * 44 * (.6 + i % 3 * .3), met.b[2] + Math.sin(a) * d], qAxis(1, .4, 0, t * 4 + i), .4 * f); } if (f <= 0) { met = null; next = t + 5 + Math.random() * 7; } }
   };
   loop(canvas, V, (t) => {
     const asp = V.size(), wide = Math.min(1, asp / 1.75), maxPan = Math.max(0, (1 - wide) * 112), auto = maxPan && !drag ? Math.sin(t * .13) * .0 : 0; pan = Math.max(-maxPan, Math.min(maxPan, pan)) + auto;
     cam[0] += ((drag ? 0 : mx) * 9 - cam[0]) * .05; cam[1] += (my * 3 - cam[1]) * .05;
     const fov = asp > 1.75 ? .60 * Math.max(.62, 1.75 / asp) : .60 * Math.min(1.2, 1 + (1.75 - asp) * .1), px = -(pan + cam[0]);
-    const end = [[px, 60 - cam[1], -270], [-pan, 60 + Math.tan(fov / 2 - .305) * 300, 30], fov], cut = shot(t, end), dive = film.p; let [eye, at, fv] = cut || end;
-    if (!cut && dive > 0) { // scroll: kamera projede mezi postavami a zanoří se pod zem
-      const k = ease(clamp(dive / .72)), d = ease(clamp((dive - .5) / .5)), m = (u, v, q) => u + (v - u) * q; eye = [m(eye[0], 16, k), m(m(eye[1], 27, k), 5, d), m(-270, -46, k)]; at = [m(at[0], 14, k), m(m(at[1], 25, k), -40, d), m(30, 40, k)]; fv = m(fv, .74, k); }
+    const end = [[px, 60 - cam[1], -270], [-pan, 60 + Math.tan(fov / 2 - .305) * 300, 30], fov], cut = shot(t, end); let [eye, at, fv] = cut || end;
+    if (!cut && film.zoom) { const k = ease(clamp((performance.now() / 1000 - film.zoom.t0) / .78)), q = film.zoom.pos, m = (u, v) => u.map((c, i) => c + (v[i] - c) * k); eye = m(eye, [q[0] + 5, q[1] + 27, q[2] - 46]); at = m(at, [q[0], q[1] + 25, q[2]]); fv += (.66 - fv) * k; }
     if (cut?.[3]) { eye = [eye[0] + Math.sin(t * 71) * cut[3], eye[1] + Math.sin(t * 83) * cut[3], eye[2]]; }
-    V.env.lights = []; V.camera(eye, at, fv); V.begin(); V.draw("land");
+    V.env.lights = LAMPS; V.camera(eye, at, fv); V.begin(); V.draw("land");
     V.draw("rocket_big", [168, 80, 250], qAxis(0, 1, 0, .6), 2.9); meteor(t);
     const T = t / 18; for (const n of NP) V.npc(n.id, T + n.ph, [-n.x, n.y, n.z], -n.yaw * 1.4 + (hover === n ? 0 : 0), hover === n ? 1.07 : 1, hover === n ? [1.16, 1.14, 1.1] : null);
     V.draw("b_glass", [-205, 30, 250], qAxis(0, 1, 0, .4), [7, 5, 7]);

@@ -15,6 +15,8 @@ import { startHero } from "./hero.js";
 import { startDrive } from "./drive.js";
 import { startFilm } from "./film.js";
 import { startLaunch } from "./launch.js";
+import { startSky } from "./sky.js";
+import { startPanel } from "./panel.js";
 import { setSkinSource } from "./player3d.js";
 import { startLobbyMap } from "./lobbymap.js";
 import { state, renderPlayers, renderTop, renderStats, renderPill, showModal, closeModal, watchTop } from "./render.js";
@@ -54,7 +56,7 @@ async function findTunnel() {
   } catch {}
 }
 if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
-startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startNabor(); startLang(); startGlass(); startFilm();
+startErrors(open); startAccount(cfg); startSky($("sky")); startPanel(); startWardrobe(); startShop(); startTutor(); startNabor(); startLang(); startGlass(); startFilm();
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-action]")?.dataset.action;

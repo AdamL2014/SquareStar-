@@ -1,6 +1,5 @@
 /* Film: úvodní záběry, ponor pod zem, čelovka, hloubkoměr a start rakety */
-.herowrap{position:relative;height:calc(min(100svh,1080px) + 95vh);background:#120b0d}
-.herowrap .hero{position:sticky;top:0}
+.herowrap{position:relative;background:#120b0d}
 body:not([data-page=home]) .herowrap{display:none}
 .hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 46%,transparent 52%,#14080a8c 100%)}
 .hdive{position:absolute;inset:0;background:#120b0d;opacity:var(--dive,0);pointer-events:none;z-index:4}
@@ -10,7 +9,7 @@ body:not([data-page=home]) .herowrap{display:none}
 .waitfilm .bar,.film .bar,.bars .bar{transform:none}
 .waitfilm .bar{height:51vh;transition:none}.film .bar{transition:height .9s cubic-bezier(.7,0,.2,1),transform .8s cubic-bezier(.7,0,.2,1)}
 .waitfilm nav,.film nav,.bars nav{opacity:0;pointer-events:none}nav{transition:background .25s,box-shadow .25s,opacity .5s}
-.waitfilm .hcopy,.film:not(.landed) .hcopy{visibility:hidden}.film .htag,.waitfilm .htag{opacity:0}.htag{transition:opacity .5s}
+.waitfilm .hcopy,.film:not(.landed) .hcopy{visibility:hidden}.film .htag,.waitfilm .htag,.zoom .htag{opacity:0}.zoom .hcopy{opacity:0;transition:opacity .25s}.htag{transition:opacity .5s}
 .film .tomachine,.waitfilm .tomachine,.bars .tomachine{opacity:0;pointer-events:none}
 .credit{position:absolute;left:clamp(24px,7vw,110px);bottom:calc(9.5vh + 34px);z-index:3;color:#fff;font:400 clamp(17px,2vw,26px)/1.3 var(--px);text-shadow:0 3px 0 #0008;opacity:0;pointer-events:none}
 .film .credit{animation:cred 2.1s .15s both}.cut2 .credit{animation:none}
@@ -25,7 +24,6 @@ body:not([data-page=home]) .herowrap{display:none}
 .lamp{position:fixed;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s}.lamp.on{opacity:1}
 .lamp:before{content:"";position:absolute;left:-150vmax;top:-150vmax;width:300vmax;height:300vmax;background:radial-gradient(circle,#ffce8a2e 0,#ffb46a12 170px,#0a050700 330px,#0a0507a6 620px,#0a0507d1 900px)}
 main>.panel:not(.page):not(.launch)>*:not(.scog){position:relative;z-index:2}
-body:not([data-page=home]) .lamp,body:not([data-page=home]) .depth{display:none}
 .depth{position:fixed;left:26px;bottom:24px;z-index:7;color:var(--text);opacity:0;transition:opacity .4s;pointer-events:none;padding-left:18px}.depth.on{opacity:1}
 .depth:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:8px;background:repeating-linear-gradient(#d9a441 0 3px,transparent 3px 9px)}.depth.up:before{background:repeating-linear-gradient(#7fe0ea 0 3px,transparent 3px 9px)}
 .depth b{display:block;font:400 24px/1 var(--px);text-shadow:0 3px 0 #0008}.depth span{font-size:14px;color:var(--muted)}

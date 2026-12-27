@@ -1,0 +1,34 @@
+/* Záložky: každá část webu je vlastní stránka, úvod jsou jen postavy na Marsu */
+main>.panel:not(.show),body>.engine:not(.show),body[data-page=home] footer,body:not([data-page=home]) .hero,.driveshaft,main .scog{display:none!important}
+.herowrap{height:auto}.herowrap .hero{position:relative;height:100svh;max-height:none}
+body main>.panel.show{display:block;margin:0;min-height:calc(100svh - 62px);animation:tabin .42s cubic-bezier(.2,.8,.2,1)}main>.panel.show:not(.page):not(.launch){padding-top:138px}main>.panel.show:before{display:none!important}#funkce.show,#survival.show{min-height:0!important}#funkce.show{padding-top:40px!important}
+body>.engine.show{padding-top:138px}
+@keyframes tabin{from{opacity:0;transform:translateY(18px)}}
+.nlinks a.act{color:#2a170a!important;background:#e0a845!important;box-shadow:inset 2px 2px 0 #ffe3a0,inset -2px -2px 0 #8d5a17!important;text-shadow:none!important}
+.here{display:none;font:17px var(--px);color:var(--gold);margin-right:auto;white-space:nowrap}
+@media(max-width:1380px){.here{display:block}body[data-page=home] .here{display:none}}@media(max-width:620px){.nlogo{display:none}body[data-page=home] .nlogo{display:block}.here{font-size:16px;padding-left:4px}}
+/* nebe */
+#sky{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}.sun,.earth{display:none!important}
+.hero:after{background:linear-gradient(#05040f66,transparent 26%,transparent 72%,#14060a8c),radial-gradient(120% 90% at 50% 46%,transparent 55%,#0c050a80 100%)}
+.hdive{transition:none}
+/* raketa přistává na Marsu */
+.lstage:after{content:"";position:absolute;inset:0;background:linear-gradient(#2a1238,#8a3347 42%,#ee8b4a 70%,#ffc47c);opacity:var(--mars,0);z-index:0}#let3d,.lstop,.lcount{z-index:1}
+/* panel hráče */
+#panel{background:linear-gradient(#1b1214e0,#1b1214 78%),url(../img/bg-mars.webp) center top/cover no-repeat,#1b1214}
+.phead{display:grid;grid-template-columns:minmax(250px,340px) 1fr;gap:clamp(20px,4vw,56px);align-items:end;border-bottom:3px solid #0e090a;box-shadow:0 6px 0 -3px #ffffff17;padding-bottom:0}
+.pfig{height:380px;position:relative}.pfig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.pid{padding-bottom:34px;min-width:0}.pid h2{font:700 clamp(32px,5.4vw,66px)/1.05 var(--head);color:#fff;text-shadow:0 5px 0 #0007;overflow-wrap:anywhere}.phi{font-size:17px;color:#fff;margin-bottom:8px}.prk{margin:12px 0 22px;min-height:22px}.prk .rkimg{height:22px}
+.plv{display:grid;grid-template-columns:1fr auto;gap:8px 16px;max-width:560px}.plv b{font:400 20px var(--px);color:var(--text)}.plv span{font-size:15px;align-self:end}.plv i,.pq i{grid-column:1/-1;display:block;height:16px;background:#0e090a;box-shadow:inset 2px 2px 0 #0008,0 0 0 3px #0e090a}.plv u,.pq u{display:block;height:100%;background:linear-gradient(#b6f29a,#5fc04a 45%,#3b8a2c);transition:width .6s}
+.pmoney{display:flex;flex-wrap:wrap;align-items:center;gap:15px;margin-top:26px}.pmoney>span{font:400 26px var(--px);color:var(--gold);margin-right:6px}.pmoney .gbtn,.pday .gbtn,.pcols .gbtn{padding:11px 17px;text-decoration:none;display:inline-block}
+.pstat{margin:34px 0 46px}.pstat dd{font-size:32px}
+.pcols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,5vw,70px);align-items:start}.psub{font:700 22px/1.2 var(--px);color:var(--text);margin-bottom:16px}
+.pday{display:flex;align-items:center;gap:18px;background:#3a2522;box-shadow:var(--cut);padding:14px 20px;margin-bottom:34px}.pday.ready{background:linear-gradient(90deg,#8a5a17,#4a2d18)}.pday img{width:76px;height:76px;object-fit:contain;margin:-22px 0 0}.pday div{flex:1;min-width:0}.pday h3{font:700 19px/1.2 var(--px);color:#fff}.pday p{color:var(--text)}
+.pq{list-style:none;display:grid;gap:20px}.pq li{display:grid;grid-template-columns:1fr auto;gap:8px 14px}.pq b{color:var(--text);font-weight:600}.pq em{font-style:normal;color:var(--gold)}.pq .ok b,.pq .ok em{color:var(--ok)}.pq i{height:10px}
+.pfr{list-style:none;display:grid;gap:14px;margin-bottom:22px}.pfr li{display:grid;grid-template-columns:40px 1fr;column-gap:13px;align-items:center}.pfr img{grid-row:span 2;width:40px;height:40px;image-rendering:pixelated}.pfr b{color:var(--text);line-height:1.2}.pfr span{font-size:15px;line-height:1.2}.pcols section>p{margin-bottom:20px}.pbadge{font:500 14px var(--body);background:#c8321f;color:#fff;padding:4px 9px;margin-left:8px}
+.pgo{position:static!important;display:grid!important;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:92px;padding:0!important;background:none!important;box-shadow:none!important;opacity:1!important}.pgo a{display:flex;align-items:flex-end;gap:10px;background:#4a322d;box-shadow:inset 3px 3px 0 #7a5a50,inset -3px -3px 0 #271918,0 0 0 3px #0e090a;color:var(--text);text-decoration:none;padding:0 14px;height:84px}.pgo a:hover{background:#5b4039}.pgo img{height:126px;width:auto;margin-bottom:3px;margin-left:-8px;flex:none}.pgo b{font:400 17px/1.25 var(--px);align-self:center}
+.pgate{display:flex;align-items:flex-end;gap:34px;max-width:860px;margin:40px 0}.pgate[hidden]{display:none}.pgate img{height:300px;width:auto}.pgate>div{padding-bottom:26px}.pgate h2{font:700 clamp(28px,4vw,46px)/1.1 var(--head);color:#fff;text-shadow:0 4px 0 #0006;margin-bottom:14px}.pgate p{font-size:18px;margin-bottom:22px;color:var(--text)}
+@media(max-width:860px){.phead{grid-template-columns:1fr;gap:6px}.pfig{height:290px}.pcols{grid-template-columns:1fr}.pgo{grid-template-columns:1fr 1fr;row-gap:62px}.pgo a{height:76px;padding:0 8px}.pgo img{height:104px}.pgo b{font-size:15px}.pday{flex-wrap:wrap}.pday .gbtn{width:100%}.pgate{flex-direction:column;align-items:center;text-align:center;gap:0}.pgate img{height:220px}}
+@media(prefers-reduced-motion:reduce){body main>.panel.show{animation:none}}
+@media(max-width:1720px){.coins{display:none!important}nav .acc span{display:none}nav .acc img{margin:0!important}}
+@media(max-width:1500px){nav.lg .nlinks a{padding:7px 7px;font-size:14.5px}}
+.herotip{z-index:1}.hero:after{z-index:0}@media(max-width:620px){.shopst .bal:not([hidden]){left:auto}.shopst:has(.bal:not([hidden])) h2{display:none}}
