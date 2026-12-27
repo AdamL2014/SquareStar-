@@ -1,9 +1,10 @@
 // Šatník / kosmetika: kategorie, mřížka věcí, 3D postava s nasazenými věcmi, mince.
 // V náhledu vše jen v prohlížeči. API: GET /api/cosmetics, POST /api/cosmetics/buy {id}, POST /api/cosmetics/equip {slot,id,color}
 import { $, esc, pixelHead } from "./util.js";
-import { S, needLogin, onAccount, all, coin } from "./account.js";
+import { S, act, can, onAccount, coin } from "./account.js";
 import { toast } from "./fx.js";
-import { startStage, modelThumb, bannerPixels } from "./render3d.js";
+import { startStage, modelThumb, modelSpin, emoteThumb, bannerPixels } from "./render3d.js";
+import { skinOf, skinPixels } from "./player3d.js";
 
 /* ---------- pixel sprity 12×12 (písmena = barvy z palety, "a" = barva varianty) ---------- */
 const SP = {
@@ -89,121 +90,94 @@ ITEMS.forEach((i) => { i.price = price(i.id); i.r = i.price < 0 ? "a" : i.price 
 const EMO_SYM = { cheer: "★", hi: "HI", dance: "♪", twerk: "♫", spin: "↻", sleep: "z", swim: "≈", fly: "➶", sit: "⌐", dead: "☠", bow: "✦", gg: "GG", love: "❤", clap: "✦✦", rage: "⚡", rocket: "▲" };
 const EMOTES = [["Jásání", "cheer"], ["Mávání", "hi"], ["Tanec", "dance"], ["Twerk", "twerk"], ["Tornádo", "spin"], ["Spaní", "sleep"], ["Plavání vzduchem", "swim"], ["Letadlo", "fly"], ["Sednout", "sit"], ["Mrtvý (naoko)", "dead"], ["Poklona", "bow"], ["GG", "gg"], ["Láska", "love"], ["Tleskání", "clap"], ["Vztek", "rage"], ["Odlet na Mars", "rocket"]];
 
-const RAR = { b: ["Běžné", "#9aa3b5"], v: ["Vzácné", "#3ddc84"], e: ["Epické", "#b06bff"], l: ["Legendární", "#ffc83d"], a: ["Advent", "#5ee7ff"] };
-const TABS = [["hlava", "Čepice a pety", "rocket"], ["balonek", "Balónky", "balloon"], ["stopa", "Stopy", "flames"], ["aura", "Aury", "ring"], ["emoty", "Emoty", null]];
-const SLOTS = [["hlava", "Hlava"], ["balonek", "Balónek"], ["stopa", "Stopa"], ["aura", "Aura"]];
-const W = { tab: "hlava", q: "", sel: "hat:HELMET", owned: new Set(["hat:HELMET"]), color: {}, outfits: [{ name: "Můj vzhled", eq: { hlava: "hat:HELMET" } }], oi: 0, angle: 20, ownEm: new Set(EMOTES.map(([n]) => n)) };
-const eq = () => W.outfits[W.oi].eq;
-const item = (id) => ITEMS.find((i) => i.id === id);
-const colOf = (it) => W.color[it.id] || (it.colors ? it.colors[0] : "#3a8bff");
+const RAR = { b: ["Běžné", "#8d8178"], v: ["Vzácné", "#3f9a4a"], e: ["Epické", "#8a4fd0"], l: ["Legendární", "#d3941f"], a: ["Adventní", "#2c93ad"] };
+const TABS = [["hlava", "Čepice a pety"], ["balonek", "Balónky"], ["stopa", "Stopy"], ["aura", "Aury"], ["emoty", "Emoty"]];
+const SLOTS = [["hlava", "Hlava", "hat"], ["balonek", "Balónek", "balloon"], ["stopa", "Stopa", "trail"], ["aura", "Aura", "aura"]];
+const TYPE = Object.fromEntries(SLOTS.map(([s, , t]) => [s, t]));
+/* eq = co má postava v náhledu, S.wearing = co má hráč opravdu na sobě */
+const W = { tab: "hlava", q: "", rar: "", sel: "hat:HELMET", color: {}, eq: { hlava: "hat:HELMET" }, angle: 20, emo: null };
+const eq = () => W.eq, item = (id) => ITEMS.find((i) => i.id === id), colOf = (it) => W.color[it.id] || (it.colors ? it.colors[0] : "#3a8bff");
+const owns = (it) => it.price === 0 || S.owned.has(it.id), worn = (it) => S.wearing[TYPE[it.slot]] === it.id;
 
 /* ---------- UI ---------- */
+const tabImg = (id) => id === "emoty" ? emoteThumb("dance") : id === "stopa" ? TRAIL_ICON.FLAME : id === "aura" ? AURA_ICON.ORBIT : modelThumb(id === "hlava" ? "hat_crown" : "balloon_red");
+const pic = (it) => it.icon ? `<img class="px" src="${it.icon}" alt="">` : `<img src="${modelThumb(it.model, 190)}" alt="">`;
 function renderSide() {
-  $("wdSide").innerHTML = TABS.map(([id, n, sp]) => `<button class="wt${W.tab === id ? " on" : ""}" data-wd="tab" data-v="${id}">${sp ? sprite(sp, "#ff8a1f") : id === "emoty" ? `<img class="head" src="${pixelHead("Steve")}" alt="">` : '<svg viewBox="0 0 24 24" class="ic"><use href="#i-users"/></svg>'}<span>${n}</span></button>`).join("");
+  $("wdSide").innerHTML = TABS.map(([id, n]) => `<button class="wt${W.tab === id ? " on" : ""}" data-wd="tab" data-v="${id}"><img class="${id === "stopa" || id === "aura" ? "px" : ""}" src="${tabImg(id)}" alt=""><span>${n}</span></button>`).join("");
+  const have = new Set(ITEMS.filter((i) => i.slot === W.tab).map((i) => i.r));
+  $("wdRar").innerHTML = W.tab === "emoty" ? "" : [["", "Vše", ""], ...(S.user ? [["m", "Moje", "#e0a845"]] : []), ...Object.entries(RAR).filter(([k]) => have.has(k)).map(([k, [n, c]]) => [k, n, c])].map(([k, n, c]) => `<button class="${W.rar === k ? "on" : ""}" data-wd="rar" data-v="${k}">${c ? `<i style="background:${c}"></i>` : ""}${n}</button>`).join("");
 }
 function card(it) {
-  const own = W.owned.has(it.id), on = eq()[it.slot] === it.id, sel = W.sel === it.id, [rn, rc] = RAR[it.r || "b"];
-  return `<button class="wc${sel ? " sel" : ""}${on ? " on" : ""}" style="--rc:${rc}" data-wd="item" data-v="${it.id}" aria-label="${esc(it.n)}">
-    <span class="wc-r">${rn}</span>${it.isNew && !own ? '<span class="wc-new">Novinka</span>' : ""}
-    <div class="wc-art"><i class="wc-glow"></i>${it.icon ? `<img class="mdl pix" style="image-rendering:pixelated;width:auto;height:62%;aspect-ratio:1;object-fit:contain" src="${it.icon}" alt="">` : it.model ? `<img class="mdl" src="${modelThumb(it.model)}" alt="">` : it.banner ? bannerSvg(it.banner) : sprite(it.sp, colOf(it))}</div>
-    ${it.colors && it.colors.length > 1 ? `<div class="wc-dots">${it.colors.map((c) => `<i style="background:${c}"></i>`).join("")}</div>` : ""}
-    <b>${esc(it.n)}</b>
-    <span class="wc-foot">${own ? (on ? '<em class="ok">Nasazeno</em>' : '<em>Vlastníš</em>') : `${it.price < 0 ? '<em class="adv">Adventní kalendář</em>' : `<span class="price">${it.price ? coin(it.price) : "Zdarma"}</span>`}`}</span></button>`;
+  const own = owns(it), sel = W.sel === it.id, [rn, rc] = RAR[it.r];
+  const foot = worn(it) ? "<em class=\"ok\">Máš na sobě</em>" : own ? "<em>Tvoje</em>" : it.id === "hat:PET_PIGEON" ? "<em>Od bezdomovce</em>" : it.price < 0 ? "<em>Z adventního kalendáře</em>" : coin(it.price);
+  return `<button class="wc${sel ? " sel" : ""}${own ? " own" : ""}" style="--rc:${rc}" data-wd="item" data-v="${it.id}"${it.model ? ` data-m="${it.model}"` : ""}><span class="wc-r">${rn}</span><span class="wc-art">${pic(it)}</span><b>${esc(it.n)}</b><span class="wc-foot">${foot}</span></button>`;
 }
 function renderGrid() {
-  const q = W.q.toLowerCase();
-  let html = "", n = 0;
-  if (W.tab === "emoty") {
-    const l = EMOTES.filter(([x]) => !q || x.toLowerCase().includes(q)); n = l.length;
-    html = l.map(([x, p]) => { const own = W.ownEm.has(x); return `<button class="wc emote" style="--rc:#ff8a1f" data-wd="emote" data-v="${esc(x)}"><span class="wc-r">Emote</span><div class="wc-art"><i class="wc-glow"></i><span class="emo">${EMO_SYM[p] || "✦"}</span></div><b>${esc(x)}</b><span class="wc-foot"><em>Zahrát · /emote ${esc(p)}</em></span></button>`; }).join("");
-  } else if (W.tab === "outfity") {
-    n = W.outfits.length;
-    html = W.outfits.map((o, i) => `<button class="wc outfit${i === W.oi ? " sel" : ""}" style="--rc:#5ee7ff" data-wd="outfit" data-v="${i}"><span class="wc-r">Outfit</span><div class="wc-art mini"><i class="wc-glow"></i>${Object.values(o.eq).slice(0, 4).map((id) => sprite(item(id).sp, colOf(item(id)))).join("") || "<em>prázdný</em>"}</div><b>${esc(o.name)}</b><span class="wc-foot"><em>${Object.keys(o.eq).length} věci</em></span></button>`).join("");
-  } else {
-    const l = ITEMS.filter((i) => (q ? i.n.toLowerCase().includes(q) : i.slot === W.tab)); n = l.length; html = l.map(card).join("");
-  }
-  $("wdGrid").innerHTML = html || '<div class="empty">Nic jsme nenašli.</div>';
-  $("wdTitle").textContent = n + (n === 1 ? " věc" : n < 5 ? " věci" : " věcí");
-  $("wdCoins").innerHTML = S.user ? coin(S.coins) : "Přihlas se";
+  const q = W.q.toLowerCase(); let html;
+  if (W.tab === "emoty") html = EMOTES.filter(([x]) => !q || x.toLowerCase().includes(q)).map(([x, p]) => `<button class="wc emote${W.emo === p ? " sel" : ""}" style="--rc:#9c4a2c" data-wd="emote" data-v="${esc(p)}"><span class="wc-art"><img src="${emoteThumb(p)}" alt=""></span><b>${esc(x)}</b><span class="wc-foot"><code>/emote ${esc(p)}</code></span></button>`).join("");
+  else html = ITEMS.filter((i) => (q ? i.n.toLowerCase().includes(q) : i.slot === W.tab) && (!W.rar || (W.rar === "m" ? owns(i) : i.r === W.rar))).sort((a, b) => (a.price < 0) - (b.price < 0) || a.price - b.price).map(card).join("");
+  $("wdGrid").innerHTML = html || `<div class="empty">${W.rar === "m" ? "V téhle kategorii zatím nic nemáš." : "Tohle v šatníku není. Zkus jiné slovo."}</div>`;
+  const n = ITEMS.filter(owns).length; $("wdOwn").textContent = S.user ? `Máš ${n} z ${ITEMS.length} věcí` : `${ITEMS.length} věcí a ${EMOTES.length} emotů`; $("wdOwnBar").style.width = (S.user ? n / ITEMS.length * 100 : 0) + "%"; $("wdOwnBar").parentElement.hidden = !S.user;
 }
 function renderPanel() {
-  const it = item(W.sel);
-  $("wdOutfit").textContent = S.user || "Nepřihlášen";
-  $("wdColors").innerHTML = it && it.colors && it.colors.length > 1 ? it.colors.map((c) => `<button class="sw${colOf(it) === c ? " on" : ""}" style="background:${c}" data-wd="color" data-v="${c}" aria-label="Barva ${c}"></button>`).join("") : "";
-  let act = "";
-  if (it && W.tab !== "emoty" && W.tab !== "outfity") {
-    const own = W.owned.has(it.id), on = eq()[it.slot] === it.id;
-    act = own ? `<button class="gbtn ${on ? "ghost" : "green"} sm" data-wd="equip">${on ? "Sundat" : "Nasadit"}</button>`
-      : on && it.price >= 0 ? `<span class="try">Zkoušíš</span><button class="gbtn sm" data-wd="buy">Koupit za ${coin(it.price)}</button>`
-      : it.price < 0 ? `<span class="gbtn ghost sm">Jen z adventního kalendáře</span>` : `<button class="gbtn sm" data-wd="buy">Koupit za ${coin(it.price)}</button>`;
-    act = `<span class="wd-sel" style="--rc:${RAR[it.r || "b"][1]}">${esc(it.n)}<small>${RAR[it.r || "b"][0]}</small></span>` + act;
+  const it = item(W.sel), st = can(); $("wdOutfit").textContent = S.user || "Zkoušíš na Steveovi"; let a = "";
+  if (W.tab === "emoty") a = `<div class="wd-sel"><b>Emoty jsou zdarma</b><small>Klikni na emote a postava ho předvede.</small></div>`;
+  else if (it) {
+    const own = owns(it), on = worn(it), r = RAR[it.r];
+    a = `<div class="wd-sel"><b>${esc(it.n)}</b><small style="--rc:${r[1]}">${r[0]}</small></div>` + (own && st === "ok" ? `<button class="gbtn${on ? " ghost" : ""}" data-wd="wear">${on ? "Sundat ve hře" : "Nasadit ve hře"}</button>` : own ? "<small>Tuhle věc má každý zdarma.</small>"
+      : it.price < 0 ? `<small>${it.id === "hat:PET_PIGEON" ? "Dá ti ho bezdomovec v lobby za 5 mincí." : "Jen z adventního kalendáře."}</small>` : `<button class="gbtn${W.sure === it.id ? " sure" : ""}" data-wd="buy">${W.sure === it.id ? "Opravdu koupit?" : `Koupit za ${coin(it.price)}`}</button>`);
   }
-  $("wdAct").innerHTML = act;
-  const e = eq();
-  $("wdEq").innerHTML = SLOTS.map(([slot, n]) => { const id = e[slot]; return `<button class="slot${id ? " full" : ""}" data-wd="${id ? "unequip" : "tab"}" data-v="${slot}" title="${id ? "Sundat: " + esc(item(id).n) : n}">${id ? (item(id).model ? `<img class="mdl" src="${modelThumb(item(id).model, 96)}" alt="">` : item(id).banner ? bannerSvg(item(id).banner) : sprite(item(id).sp, colOf(item(id)))) : ""}<span>${n}</span></button>`; }).join("");
+  $("wdAct").innerHTML = a;
+  $("wdEq").innerHTML = SLOTS.map(([slot, n]) => { const x = eq()[slot] && item(eq()[slot]); return `<button class="slot${x ? " full" : ""}" data-wd="${x ? "off" : "tab"}" data-v="${slot}" title="${x ? "Sundat z náhledu" : "Vybrat"}">${x ? pic(x) : ""}<span>${n}</span></button>`; }).join("");
   renderRig();
 }
 
 /* ---------- 3D postava (canvas renderer, modely ze serveru, animace emotů z BetterModel) ---------- */
-let stage = null;
-const SHAPE = { flames: "●", hearts: "❤", notes: "♪", sparkle: "✦", snow: "❄" };
-const spriteImg = new Map();
-function petImg(it) {
-  const k = it.id; if (spriteImg.has(k)) return spriteImg.get(k);
-  const im = new Image(); im.src = "data:image/svg+xml;utf8," + encodeURIComponent(sprite(it.sp, colOf(it)).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
-  spriteImg.set(k, im); return im;
-}
+let stage = null, skin = null, skinName = null;
 function renderRig() {
   if (!stage) return;
+  if (skinName !== S.user) { skinName = S.user; skin = null; if (S.user) { const n = S.user; skinOf(n, (c) => { if (n === S.user) { skin = skinPixels(c); renderRig(); } }); } }
   const e = eq(), hat = e.hlava && item(e.hlava), tr = e.stopa && item(e.stopa);
-  stage.set({
-    nick: S.user || "Steve",
-    hat: hat ? { model: hat.model } : null,
-    
-    balloon: e.balonek ? item(e.balonek).model : null,
-    trail: tr ? { id: tr.id.slice(6), shape: SHAPE[tr.sp] || "✦", color: colOf(tr) } : null,
-    aura: e.aura ? { id: e.aura.split(":")[1], color: colOf(item(e.aura)) } : null,
-  });
+  stage.set({ nick: S.user || "Steve", skin, hat: hat ? { model: hat.model } : null, balloon: e.balonek ? item(e.balonek).model : null, trail: tr ? { id: tr.id.slice(6), color: colOf(tr) } : null, aura: e.aura ? { id: e.aura.split(":")[1], color: colOf(item(e.aura)) } : null });
 }
-function turnTo(target) { const s = W.angle, t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 500), e = 1 - (1 - k) ** 3; setAngle(s + (target - s) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const setAngle = (a) => { W.angle = a; if (stage) stage.yaw = -a * Math.PI / 180; };
-
+function turnTo(target, ms = 500) { const s = W.angle, t0 = performance.now(), f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - k) ** 3; setAngle(s + (target - s) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const renderAll = () => { renderSide(); renderGrid(); renderPanel(); };
 
+/* karta pod myší se otáčí */
+function spinCards() {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 190; cv.className = "spin"; let cur = null, a = 0;
+  const go = () => { if (!cur || !cur.isConnected) { cv.remove(); cur = null; return; } a += 2.4; modelSpin(cv, cur.dataset.m, a); requestAnimationFrame(go); };
+  $("wdGrid").addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const c = e.target.closest(".wc[data-m]"); if (c === cur) return; const was = cur; cur = c; cv.remove(); if (!c) return; a = -35; modelSpin(cv, c.dataset.m, a); c.querySelector(".wc-art").append(cv); if (!was) requestAnimationFrame(go); });
+  $("wdGrid").addEventListener("pointerleave", () => { cur = null; });
+}
+
 export function startWardrobe() {
-  onAccount.push(() => { renderGrid(); renderPanel(); });
-  stage = startStage($("stageCv")); setAngle(W.angle);
-  renderAll();
-  $("wdSearch").addEventListener("input", (e) => { W.q = e.target.value.trim(); renderGrid(); });
-  // otáčení tažením
+  let sent = "";
+  onAccount.push(() => { const k = JSON.stringify([S.user, S.wearing]); if (k !== sent) { sent = k; if (S.user && !S.demo) W.eq = Object.fromEntries(SLOTS.filter(([, , t]) => S.wearing[t] && item(S.wearing[t])).map(([s, , t]) => [s, S.wearing[t]])); } if (stage) renderAll(); });
+  stage = startStage($("stageCv")); setAngle(W.angle); renderAll(); spinCards();
+  $("wdSearch").addEventListener("input", (e) => { W.q = e.target.value.trim(); if (W.tab === "emoty" && W.q) { W.tab = "hlava"; renderSide(); } renderGrid(); });
   const st = $("stage"); let drag = null;
-  st.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, a: W.angle, p: stage ? stage.pitch : 0 }; st.setPointerCapture(e.pointerId); st.classList.add("drag"); });
-  st.addEventListener("pointermove", (e) => { if (drag) { setAngle(drag.a + (e.clientX - drag.x) * .8); if (stage) stage.pitch = drag.p + (e.clientY - drag.y) * .01; } });
-  const end = () => { drag = null; st.classList.remove("drag"); };
-  st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
-  $("kosmetika").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-wd]"); if (!b) return;
-    const a = b.dataset.wd, v = b.dataset.v, it = item(W.sel);
-    if (a === "tab") { W.tab = v; W.q = ""; $("wdSearch").value = ""; const cur = eq()[v], first = ITEMS.find((i) => i.slot === v); if (cur || first) W.sel = cur || first.id; renderAll(); }
-    else if (a === "item") { const x = item(v), s = eq(); if (W.sel === v && s[x.slot] === v) delete s[x.slot]; else s[x.slot] = v; W.sel = v; renderGrid(); renderPanel(); }
-    else if (a === "color") { W.color[it.id] = v; renderGrid(); renderPanel(); }
-    else if (a === "equip") { const s = eq(); if (s[it.slot] === it.id) delete s[it.slot]; else s[it.slot] = it.id; renderGrid(); renderPanel(); }
-    else if (a === "unequip") { delete eq()[v]; renderGrid(); renderPanel(); }
+  st.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, a: W.angle, p: stage.pitch }; st.setPointerCapture(e.pointerId); st.classList.add("drag"); });
+  st.addEventListener("pointermove", (e) => { if (drag) { setAngle(drag.a + (e.clientX - drag.x) * .8); stage.pitch = drag.p - (e.clientY - drag.y) * .01; } });
+  const end = () => { drag = null; st.classList.remove("drag"); }; st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+  let sureT = 0;
+  $("kosmetika").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-wd]"); if (!b) return; const a = b.dataset.wd, v = b.dataset.v, it = item(W.sel);
+    if (a === "tab") { W.tab = v; W.q = ""; W.rar = ""; $("wdSearch").value = ""; const f = ITEMS.find((i) => i.slot === v); if (f) W.sel = eq()[v] || f.id; renderAll(); }
+    else if (a === "rar") { W.rar = v; renderSide(); renderGrid(); }
+    else if (a === "item") { const x = item(v); if (W.sel === v && eq()[x.slot] === v) delete eq()[x.slot]; else eq()[x.slot] = v; W.sel = v; W.sure = null; document.querySelectorAll("#wdGrid .wc").forEach((c) => c.classList.toggle("sel", c.dataset.v === v)); renderPanel(); }
+    else if (a === "off") { delete eq()[v]; renderPanel(); }
+    else if (a === "wear") { if (await act("wear", it.id)) toast(worn(it) ? "Máš to na sobě i ve hře" : "Sundáno"); if (S.demo) { const t = TYPE[it.slot]; if (S.wearing[t] === it.id) delete S.wearing[t]; else S.wearing[t] = it.id; renderAll(); } }
     else if (a === "buy") {
-      if (needLogin()) return;
-      if (S.coins < it.price) return toast("Nemáš dost Mars Coinů");
-      S.coins -= it.price; W.owned.add(it.id); eq()[it.slot] = it.id; all(); renderPanel(); toast(`Koupeno: ${it.n}`);
+      if (can() !== "ok") { act("buy", it.id); return; }
+      clearTimeout(sureT); if (W.sure !== it.id) { W.sure = it.id; renderPanel(); sureT = setTimeout(() => { W.sure = null; renderPanel(); }, 3500); return; }
+      W.sure = null; if (S.demo && S.coins < it.price) { toast("Nemáš dost Mars Coinů"); renderPanel(); return; }
+      if (await act("buy", it.id)) { if (S.demo) { S.coins -= it.price; S.owned.add(it.id); S.wearing[TYPE[it.slot]] = it.id; $("coins").innerHTML = coin(S.coins); renderAll(); } toast("Koupeno: " + it.n); } else renderPanel();
     }
-    else if (a === "emote") {
-      const p = EMOTES.find(([n]) => n === v)[1];
-      if (!W.ownEm.has(v)) { if (needLogin()) return; if (S.coins < p) return toast("Nemáš dost Mars Coinů"); S.coins -= p; W.ownEm.add(v); all(); toast(`Emote ${v} je tvůj!`); }
-      const id = EMOTES.find(([n]) => n === v)[1]; if (stage) stage.play(id);
-    }
-    else if (a === "outfit") { W.oi = +v; renderAll(); }
-    else if (a === "prev" || a === "next") { W.oi = (W.oi + (a === "next" ? 1 : -1) + W.outfits.length) % W.outfits.length; renderAll(); }
-    else if (a === "new") { W.outfits.push({ name: `Outfit ${W.outfits.length + 1}`, eq: {} }); W.oi = W.outfits.length - 1; renderAll(); toast("Nový outfit vytvořen"); }
+    else if (a === "emote") { W.emo = v; document.querySelectorAll("#wdGrid .wc").forEach((c) => c.classList.toggle("sel", c === b)); stage.play(v); if (innerWidth < 900) st.scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (a === "front" || a === "back") { document.querySelectorAll(".wd-rot button").forEach((x) => x.classList.toggle("on", x === b)); turnTo(a === "front" ? 20 : 200); }
-    else if (a === "bg") { const s = $("stage"), ow = s.classList.toggle("ow"); b.textContent = ow ? "🔴" : "🌍"; toast(ow ? "Pozadí: Overworld" : "Pozadí: Mars"); }
-    else if (a === "spin") { let t0 = null; const s = W.angle; const f = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / 1200); setAngle(s + 360 * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    else if (a === "spin") turnTo(W.angle + 360, 1300);
+    else if (a === "bg") { st.dataset.bg = v; document.querySelectorAll(".wd-bgs button").forEach((x) => x.classList.toggle("on", x === b)); }
   });
 }

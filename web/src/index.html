@@ -10,6 +10,7 @@
 <link rel="preload" href="fonts/mcx.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/mars.css">
+<link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -105,8 +106,12 @@
    <button data-k="minutes"><svg class="ic"><use href="#i-clock"/></svg>Čas</button>
    <button data-k="gamesPlayed"><svg class="ic"><use href="#i-game"/></svg>Hry</button>
   </div>
+  <div class="podium3" id="podium">
+   <canvas id="podium3d" aria-label="Stupně vítězů: tři nejlepší hráči ve 3D"></canvas><div id="podLabels"></div>
+   <div class="podempty" id="podEmpty" hidden><b>Žebříček čeká na server</b><p>Výsledky se ukážou, jakmile se web spojí se serverem.</p><button class="ipbtn" data-action="copy-ip"><span>Kopírovat IP</span></button></div>
+  </div>
   <div class="lbhead"><span class="lbcount" id="lbCount"></span></div>
-  <div class="lbcols" aria-hidden="true"><span>#</span><span>Hráč</span><span>Body</span><span>Rank</span><span class="tcol">Minihry</span></div>
+  <div class="lbcols" id="lbCols" aria-hidden="true"><span>#</span><span>Hráč</span><span>Body</span><span>Rank</span><span class="tcol">Minihry</span></div>
   <div class="lbt" id="lb"><div class="empty">Načítám…</div></div>
  </section>
 
@@ -142,40 +147,46 @@
  </section>
 
  <section id="obchod" class="panel page">
-  <a class="back" href="#top">← Zpět na hlavní stránku</a>
-  <div class="shophero glass"><div><h2>Obchod</h2><p>Kupuj za Mars Coiny ze hry. Věc se ti hned objeví na serveru.</p></div>
-   <div class="bal"><span>Tvoje Mars Coiny</span><b id="balance">Přihlas se</b></div></div>
-  <div class="tabs" id="shopTabs"><button data-cat="" class="act">Vše</button><button data-cat="Rank">Ranky</button><button data-cat="Klíč">Klíče</button><button data-cat="Kosmetika">Kosmetika</button></div>
-  <div class="shop" id="shop"></div>
-  <div class="glass cartbar"><span id="cartInfo">Košík je prázdný</span><span class="msg" id="buyMsg"></span><button class="gbtn" data-action="checkout" id="checkoutBtn">Koupit</button></div>
+  <div class="shoptop">
+   <img class="keeper" src="img/npc-beggar.webp" alt="" width="305" height="413">
+   <div class="say"><h2>Obchod</h2><p>Platí se Mars Coiny. Dostaneš je za odehrané hry, výhry a nové levely.</p></div>
+   <div class="bal" id="shopBal" hidden><span>Tvoje Mars Coiny</span><b id="balance"></b></div>
+  </div>
+  <div class="note" data-note="/obchod" hidden></div>
+  <h3 class="sh">Klíče k bednám</h3><p class="shp">Bedny stojí v lobby vlevo od spawnu. U každé vidíš, co v ní je a s jakou šancí.</p>
+  <div class="chests" id="shopKeys"></div>
+  <h3 class="sh">Kosmetika</h3>
+  <a class="wdlink" href="#kosmetika"><div><b>Šatník</b><p>Čepice, pety, balónky, stopy a aury. Všechno si můžeš nejdřív vyzkoušet na postavě.</p><span class="gbtn">Otevřít šatník</span></div></a>
+  <h3 class="sh">Ranky</h3><p class="shp">Za Mars Coiny se nekupují. Zeptej se adminů ve hře.</p>
+  <div class="rankps" id="shopRanks"></div>
  </section>
 
  <section id="kosmetika" class="panel page">
-  <a class="back" href="#top">← Zpět na hlavní stránku</a>
   <div class="wd" id="wd">
-   <div class="wd-left glass">
-    <div class="wd-top"><div class="wd-on"><small>Tvůj vzhled</small><b id="wdOutfit">Steve</b></div></div>
-    <div class="stage" id="stage"><div class="orbit" aria-hidden="true"></div><div class="plat" aria-hidden="true"></div><canvas id="stageCv" aria-label="3D náhled postavy"></canvas>
-     <div class="wd-rot"><button data-wd="front" class="on" aria-label="Zepředu">◐</button><button data-wd="spin" aria-label="Otočka">⟳</button><button data-wd="back" aria-label="Zezadu">◑</button><button data-wd="bg" aria-label="Pozadí: Mars / Overworld" class="bgb">🌍</button></div></div>
+   <div class="wd-left">
+    <div class="stage" id="stage" data-bg="satna"><canvas id="stageCv" aria-label="3D náhled postavy"></canvas>
+     <div class="wd-on"><b id="wdOutfit">Steve</b><span id="wdHint">Tažením ho otočíš</span></div>
+     <div class="wd-rot"><button data-wd="front" class="on" aria-label="Zepředu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg></button><button data-wd="spin" aria-label="Otočit dokola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button><button data-wd="back" aria-label="Zezadu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>
+     <div class="wd-bgs" role="group" aria-label="Pozadí"><button data-wd="bg" data-v="satna" class="on" aria-label="Šatna"></button><button data-wd="bg" data-v="mars" aria-label="Mars"></button><button data-wd="bg" data-v="louka" aria-label="Louka"></button></div></div>
     <div class="slots" id="wdEq"></div>
-    <div class="wd-colors" id="wdColors"></div>
     <div class="wd-act" id="wdAct"></div>
    </div>
    <div class="wd-right">
-    <div class="wd-head"><div><h2>Šatník</h2><p>Vyber si vzhled. Uvidíš ho hned na postavě i ve hře.</p></div><div class="bal sm"><span>Tvoje Mars Coiny</span><b id="wdCoins">—</b></div></div>
+    <div class="wd-head"><h2>Šatník</h2><div class="wd-own"><span id="wdOwn"></span><div><i id="wdOwnBar"></i></div></div></div>
+    <div class="note" data-note="/kosmetika" hidden></div>
     <div class="wd-tabs" id="wdSide"></div>
-    <div class="wd-search"><label class="sr" for="wdSearch">Hledat</label><input id="wdSearch" placeholder="Hledat věc…" autocomplete="off"><span id="wdTitle" class="wd-count"></span></div>
+    <div class="wd-search"><label class="sr" for="wdSearch">Hledat</label><input id="wdSearch" placeholder="Hledat věc…" autocomplete="off"><div class="wd-rar" id="wdRar"></div></div>
     <div class="wd-grid" id="wdGrid"></div>
    </div>
   </div>
  </section>
 
  <section id="pratele" class="panel page">
-  <a class="back" href="#top">← Zpět na hlavní stránku</a>
-  <div class="phd"><h2>Přátelé</h2><p>Přidávej kamarády a hned uvidíš, kdo je online a co hraje.</p></div>
-  <div id="frLocked" class="locked"><p>Pro přátele se nejdřív přihlas přes svůj Minecraft účet.</p><button class="gbtn green" data-action="account">Přihlásit se</button></div>
+  <div class="phd"><h2>Přátelé</h2><p>Uvidíš, kdo je zrovna na serveru a co hraje.</p></div>
+  <div class="note" data-note="/pritel" hidden></div>
+  <div id="frLocked" class="frgate"><img src="img/npc-race.webp" alt=""><img src="img/npc-fun.webp" alt=""><img src="img/npc-pvp.webp" alt=""><div><h3>Hraj s kamarády</h3><p>Po přihlášení tu máš celý seznam přátel ze hry. Můžeš přijímat žádosti a posílat nové.</p><button class="gbtn" data-action="account">Přihlásit se</button></div></div>
   <div id="frBox" hidden>
-   <form class="addfr" id="addFr"><label for="frName" class="sr">Jméno hráče</label><input id="frName" maxlength="16" placeholder="Napiš jméno hráče…" autocomplete="off"><button class="gbtn indigo" type="submit">Poslat žádost</button></form>
+   <form class="addfr" id="addFr"><label for="frName" class="sr">Jméno hráče</label><input id="frName" maxlength="16" placeholder="Jméno hráče, který je na serveru" autocomplete="off"><button class="gbtn" type="submit">Poslat žádost</button></form>
    <div id="frReq"></div>
    <div class="frlist" id="frList"></div>
   </div>
@@ -198,15 +209,15 @@
 <a class="tomachine" id="toMachine" href="#strojovna" aria-label="Do strojovny"><img src="img/gear_l.webp" alt="" width="60" height="60"><span>Strojovna</span></a>
 <div class="dark" id="dark" aria-hidden="true"></div>
 <div class="toast" id="toast">IP zkopírována</div>
-<div class="modal" id="login"><div class="glass mbox login">
+<div class="modal" id="login"><div class="mbox login">
  <button class="x" data-action="close-login" aria-label="Zavřít">×</button>
- <h3>PŘIHLÁŠENÍ</h3>
- <div id="lgStep1"><p>Napiš svoje jméno z Minecraftu. <b>Heslo nikdy nezadáváš.</b></p>
-  <form id="lgNick"><label for="lgN">Minecraft jméno</label><input id="lgN" maxlength="16" placeholder="např. Adrrex" autocomplete="off"><button class="gbtn green" type="submit">Pokračovat</button></form></div>
- <div id="lgStep2" hidden><p>Připoj se na server a napiš do hry:</p><div class="cmd">/web</div>
-  <p>Ve hře ti vyskočí 6místný kód (funguje i se skrytým chatem). Opiš ho sem:</p>
-  <form id="lgCode"><label for="lgC">Kód ze hry</label><input id="lgC" inputmode="numeric" maxlength="6" placeholder="123456" class="code" autocomplete="one-time-code"><button class="gbtn green" type="submit">Přihlásit</button></form>
-  <p class="hint" id="lgHint"></p></div>
+ <img class="lgnpc" src="img/npc-ai.webp" alt="">
+ <h3>Přihlášení</h3>
+ <div id="lgOff" hidden><p>Web teď není spojený se serverem, takže přihlášení nejde ověřit. Ve hře všechno funguje dál.</p><button class="gbtn" data-action="copy-ip">Kopírovat IP</button></div>
+ <form id="lgForm"><div id="lgOn"><p>Připoj se na server a napiš tam <code>/web</code>. Hra ti ukáže šestimístný kód. Heslo nikdy nezadáváš.</p>
+  <label for="lgN">Jméno v Minecraftu</label><input id="lgN" maxlength="16" placeholder="Třeba Adrrex" autocomplete="off">
+  <label for="lgC">Kód ze hry</label><input id="lgC" inputmode="numeric" maxlength="6" placeholder="123456" class="code" autocomplete="one-time-code">
+  <button class="gbtn" type="submit">Přihlásit se</button><p class="hint" id="lgHint" role="alert"></p></div></form>
 </div></div>
 <div class="modal" id="modal"><div class="glass mbox" id="mbox"></div></div>
 <noscript><p style="text-align:center;padding:20px">Pro živé zobrazení hráčů zapni JavaScript.</p></noscript>

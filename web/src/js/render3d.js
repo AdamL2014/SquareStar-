@@ -66,7 +66,7 @@ function addSkinBox(out, m, f, t, P0, skin) {
   if (r0 === 0) face(u + d, v, w, d, (a, b) => [X(1 - a), Y(1), Z(1 - b)]);           // vršek
   if (r1 === h) face(u + d + w, v, w, d, (a, b) => [X(1 - a), Y(0), Z(b)]);           // spodek
 }
-const SKINMAP = {
+export const SKINMAP = {
   h_ph_head: [0, 0, 8, 8, 8, 0, 8], pc_chest: [16, 16, 8, 12, 4, 0, 4], pw_waist: [16, 16, 8, 12, 4, 4, 8], phip_hip: [16, 16, 8, 12, 4, 8, 12],
   pra_right_arm: [40, 16, 4, 12, 4, 0, 6], prfa_right_forearm: [40, 16, 4, 12, 4, 6, 12], pla_left_arm: [32, 48, 4, 12, 4, 0, 6], plfa_left_forearm: [32, 48, 4, 12, 4, 6, 12],
   prl_right_leg: [0, 16, 4, 12, 4, 0, 6], prfl_right_foreleg: [0, 16, 4, 12, 4, 6, 12], pll_left_leg: [16, 48, 4, 12, 4, 0, 6], plfl_left_foreleg: [16, 48, 4, 12, 4, 6, 12],
@@ -234,19 +234,37 @@ function draw(ctx, quads, cam, extra) {
 
 /* ---------- náhled jednoho modelu (karty v šatníku, obchod) ---------- */
 const THUMBS = new Map();
+const string = (name, q, i) => { if (!name.startsWith("balloon")) return false; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let k = 0; k < 4; k++) { a = Math.min(a, q[i + k * 3]); b = Math.max(b, q[i + k * 3]); c = Math.min(c, q[i + k * 3 + 2]); d = Math.max(d, q[i + k * 3 + 2]); } return b - a < 1.3 && d - c < 1.3; };   // provázek balónku se do velikosti nepočítá
 export function modelThumb(name, size = 160) {
   const key = name + size; if (THUMBS.has(key)) return THUMBS.get(key);
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
   const q = MODELS[name].q; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-  for (let i = 0; i < q.length; i += 13) for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) { const v = q[i + k * 3 + a]; mn[a] = Math.min(mn[a], v); mx[a] = Math.max(mx[a], v); }
+  for (let i = 0; i < q.length; i += 13) if (!string(name, q, i)) for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) { const v = q[i + k * 3 + a]; mn[a] = Math.min(mn[a], v); mx[a] = Math.max(mx[a], v); }
   const ctr = mn.map((v, i) => (v + mx[i]) / 2), ext = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
   const out = []; addModel(out, name, T(-ctr[0], -ctr[1], -ctr[2]));
-  draw(x, out, { w: size, h: size, cy: size / 2, yaw: -35 * D, pitch: 22 * D, scale: size * .62 / ext });
+  draw(x, out, { w: size, h: size, cy: size / 2, yaw: -35 * D, pitch: -24 * D, scale: size * .62 / ext });
+  const u = c.toDataURL(); THUMBS.set(key, u); return u;
+}
+/** otáčení modelu na kartě: kreslí do plátna c pod úhlem yaw (stupně) */
+export function modelSpin(c, name, yaw) {
+  const q = MODELS[name].q, x = c.getContext("2d"), size = c.width; let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < q.length; i += 13) if (!string(name, q, i)) for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) { const v = q[i + k * 3 + a]; mn[a] = Math.min(mn[a], v); mx[a] = Math.max(mx[a], v); }
+  const ctr = mn.map((v, i) => (v + mx[i]) / 2), ext = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]), out = []; addModel(out, name, T(-ctr[0], -ctr[1], -ctr[2]));
+  x.clearRect(0, 0, size, size); draw(x, out, { w: size, h: size, cy: size / 2, yaw: yaw * D, pitch: -24 * D, scale: size * .62 / ext });
+}
+/** obrázek postavy uprostřed emotu */
+export function emoteThumb(id, size = 190) {
+  const key = "emo:" + id; if (THUMBS.has(key)) return THUMBS.get(key);
+  const c = document.createElement("canvas"); c.width = c.height = size; const an = RIG.anims[id], P = { dead: .75, sleep: .6, sit: .6, bow: .5, spin: .3 }, m = boneMats(an ? id : null, an ? an.len * (P[id] || .42) : 0), q = [];
+  for (const [n, b] of Object.entries(BONES)) if (SKINMAP[n]) for (const [f, to] of b.b) addSkinBox(q, m[n], f, to, SKINMAP[n], SKIN);
+  let y0 = 1e9, y1 = -1e9; for (const s of q) for (const p of s.p) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } const h = Math.max(26, y1 - y0);
+  draw(c.getContext("2d"), q, { w: size, h: size, cy: size * .5, oy: (y0 + y1) / 2, yaw: -28 * D, pitch: -10 * D, scale: size * .84 / h });
   const u = c.toDataURL(); THUMBS.set(key, u); return u;
 }
 
 /* ---------- postava ---------- */
 const BONE = RIG.bones;
+export const BONES = RIG.bones;
 function sample(keys, t) {
   if (!keys || !keys.length) return null;
   if (t <= keys[0][0]) return keys[0].slice(1);
@@ -256,7 +274,7 @@ function sample(keys, t) {
   }
   return keys[keys.length - 1].slice(1);
 }
-function boneMats(anim, t, extra = {}, wgt = 1) {
+export function boneMats(anim, t, extra = {}, wgt = 1) {
   const tr = anim ? RIG.anims[anim]?.t || {} : {}, mats = {};
   const get = (n) => {
     if (mats[n]) return mats[n];
@@ -278,9 +296,9 @@ export const EMOTE_LEN = Object.fromEntries(Object.entries(RIG.anims).map(([k, v
  */
 export function startStage(canvas) {
   const ctx = canvas.getContext("2d");
-  let pitch = 14 * D, walkW = 0, st = {}, emote = null, t0 = 0, yaw = -20 * D, run = true, parts = [], syms = [], aps = [], auraT = 0, auraId = null;
+  let pitch = -9 * D, walkW = 0, st = {}, emote = null, t0 = 0, yaw = -20 * D, run = true, parts = [], syms = [], aps = [], auraT = 0, auraId = null;
   const api = {
-    set(s) { st = s; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, get pitch() { return pitch; }, set pitch(v) { pitch = Math.max(-35 * D, Math.min(60 * D, v)); },
+    set(s) { st = s; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, get pitch() { return pitch; }, set pitch(v) { pitch = Math.max(-60 * D, Math.min(35 * D, v)); },
     play(id) { emote = RIG.anims[id] ? id : null; t0 = performance.now(); api.emoteId = id; },
     stop() { run = false; }, resume() { if (!run) { run = true; requestAnimationFrame(frame); } },
   };
@@ -306,7 +324,7 @@ export function startStage(canvas) {
     const Wm = mul(T(P[0], bob, P[2]), RY(head));
     const mats0 = boneMats(emote, t, extra, ew || 1), mats = {};
     for (const k in mats0) mats[k] = mul(Wm, mats0[k]);
-    const q = [], SK = SKIN;
+    const q = [], SK = st.skin || SKIN;
     for (const [n, b] of Object.entries(BONE)) if (SKINMAP[n]) for (const [f, to] of b.b) addSkinBox(q, mats[n], f, to, SKINMAP[n], SK);
     // čepice: model z resource packu na hlavě
     if (st.hat?.model) {
@@ -364,7 +382,7 @@ export function startStage(canvas) {
         ex.push({ p: p.p, draw: ((pp) => (cx, x, y, sc) => drawAuraParticle(cx, x, y, sc, pp))(p) });
       }
     } else parts = [];
-    const proj = draw(ctx, q, { w: W, h: H, cy: H * .86 - 16 * H / (st.trail ? 64 : 52), oy: 16, yaw, pitch, scale: H / (st.trail ? 64 : 52) }, ex);
+    const proj = draw(ctx, q, { w: W, h: H, cy: H * .86 - 16 * H / (st.trail ? 64 : st.balloon ? 60 : 52), oy: 16, yaw, pitch, scale: H / (st.trail ? 64 : st.balloon ? 60 : 52) }, ex);
     // provázek balónku
     for (const e of ex) if (e.line) { const a = proj(e.line.slice(0, 3)), b = proj(e.line.slice(3)); ctx.strokeStyle = "#ddd9"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2 + 6, (a[1] + b[1]) / 2, b[0], b[1]); ctx.stroke(); }
     // symboly emotu nad hlavou (jako ve hře)

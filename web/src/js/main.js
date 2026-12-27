@@ -2,30 +2,31 @@ import { $ } from "./util.js";
 import { loadConfig } from "./config.js";
 import { startLive } from "./live.js";
 import { startDemo } from "./demo.js";
-import { startAccount } from "./account.js";
+import { startAccount, setLink } from "./account.js";
 import { startWardrobe } from "./wardrobe.js";
 import { startLang } from "./i18n.js";
 import { startHero } from "./hero.js";
 import { startDrive } from "./drive.js";
+import { setSkinSource } from "./player3d.js";
 import { startLobbyMap } from "./lobbymap.js";
-import { state, renderPlayers, renderTop, renderStats, renderPill, showModal, closeModal } from "./render.js";
+import { state, renderPlayers, renderTop, renderStats, renderPill, showModal, closeModal, watchTop } from "./render.js";
 import { renderCategories, startReveal, toast } from "./fx.js";
 
 const cfg = await loadConfig();
 $("y").textContent = new Date().getFullYear();
 if (cfg.serverIp) $("ip").textContent = cfg.serverIp;
 if (cfg.discord) { const a = $("discord"); a.href = cfg.discord; a.hidden = false; }
-renderCategories(); startReveal(); startHero($("hero3d"), $("heroTip"));
+renderCategories(); startReveal(); setSkinSource(cfg); watchTop(); startHero($("hero3d"), $("heroTip"));
 const drive = startDrive();
 
 let mode = "offline";
 const lmap = startLobbyMap(cfg);
 const live = {
-  onData(d) { lmap.update(d); drive.tps(d?.tps); state.data = d; renderStats(); renderPlayers(); renderTop(); renderPill(mode); },
+  onData(d) { setLink(!cfg.demo && !d.basic && !!d.players); lmap.update(d); drive.tps(d?.tps); state.data = d; renderStats(); renderPlayers(); renderTop(); renderPill(mode); },
   onState(m) {
     if (m === "offline") state.data = null;
     const changed = m !== mode; mode = m;
-    if (changed || !state.data) { renderPill(m); if (m === "offline") drive.tps(null); if (!state.data) { renderStats(); renderPlayers(); renderTop(); } }
+    if (changed || !state.data) { renderPill(m); if (m === "offline") { drive.tps(null); setLink(false); } if (!state.data) { renderStats(); renderPlayers(); renderTop(); } }
   },
 };
 // web na GitHubu: adresu serveru (Cloudflare tunel …trycloudflare.com) zveřejňuje plugin přes ntfy.sh
