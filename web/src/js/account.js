@@ -6,9 +6,9 @@ import { showError } from "./errors.js";
 
 // Stejné jako na serveru: klíče z /obchod (Coins.java), obsah beden a šance z config.yml, ranky se za Mars Coiny nekupují.
 export const KEYS = [
-  { id: "common", name: "Obyčejná bedna", price: 60, c: "#2b93a8", loot: [["space_ration", "8× Vesmírná porce", 30], ["moon_rock", "4× Měsíční kámen", 25], ["meteor_grenade", "3× Meteoritový granát", 20], ["", "16× Lahvička zkušeností", 15], ["star_shard", "Hvězdný úlomek", 8], ["", "Klíč ke vzácné bedně", 2]] },
-  { id: "rare", name: "Vzácná bedna", price: 150, c: "#8a3fc4", loot: [["jetpack", "Jetpack", 25], ["gravity_boots", "Gravitační boty", 20], ["oxygen_helmet", "Kyslíková helma", 20], ["star_shard", "3× Hvězdný úlomek", 20], ["", "3× Diamant", 10], ["", "Klíč k legendární bedně", 5]] },
-  { id: "legendary", name: "Legendární bedna", price: 400, c: "#c98a1e", loot: [["laser_pistol", "Laserová pistole", 30], ["plasma_sword", "Plazmový meč", 30], ["star_shard", "10× Hvězdný úlomek", 25], ["", "Netheritový ingot", 10], ["", "Elytra", 5]] },
+  { id: "common", name: "Obyčejná bedna", price: 300, c: "#2b93a8", loot: [["space_ration", "8× Vesmírná porce", 30], ["moon_rock", "4× Měsíční kámen", 25], ["meteor_grenade", "3× Meteoritový granát", 20], ["", "16× Lahvička zkušeností", 15], ["star_shard", "Hvězdný úlomek", 8], ["", "Klíč ke vzácné bedně", 2]] },
+  { id: "rare", name: "Vzácná bedna", price: 800, c: "#8a3fc4", loot: [["jetpack", "Jetpack", 25], ["gravity_boots", "Gravitační boty", 20], ["oxygen_helmet", "Kyslíková helma", 20], ["star_shard", "3× Hvězdný úlomek", 20], ["", "3× Diamant", 10], ["", "Klíč k legendární bedně", 5]] },
+  { id: "legendary", name: "Legendární bedna", price: 2000, c: "#c98a1e", loot: [["laser_pistol", "Laserová pistole", 30], ["plasma_sword", "Plazmový meč", 30], ["star_shard", "10× Hvězdný úlomek", 25], ["", "Netheritový ingot", 10], ["", "Elytra", 5]] },
 ];
 const RANKS = [
   { id: "vip", c: "#2f8a45", npc: "rocket", t: ["Zelený odznak VIP u jména", "Létání v lobby přes /fly", "10 zpráv pro AdrrexAI týdně místo 3"] },
