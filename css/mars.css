@@ -90,7 +90,7 @@ main{position:relative}
 .game:hover{transform:none;box-shadow:inset 2px 2px 0 #ffffff1c,inset -2px -2px 0 #0007}.game .pix{width:34px;height:34px;image-rendering:pixelated}.game svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:1.8}.game b{font:500 16px var(--body)}
 
 /* survival a funkce */
-.sv-logo{justify-content:flex-start}.sv-logo img{animation:none;filter:drop-shadow(0 6px 0 #0006)}
+.sv-logo{justify-content:flex-start}.sv-logo img{animation:none;image-rendering:auto;filter:drop-shadow(0 6px 0 #0006)}
 .svlead{font-size:19px;max-width:660px;margin:18px 0 38px;color:var(--text)}
 .things{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:38px 54px;max-width:1010px}
 .things li{display:grid;grid-template-columns:96px 1fr;gap:22px;align-items:center}.things img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 5px 0 #0005)}
