@@ -1,1 +1,13 @@
-<!DOCTYPE html><meta charset="utf-8"><title>SquareStar</title><meta http-equiv="refresh" content="0;url=/SquareStar-/"><a href="/SquareStar-/">SquareStar</a>
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 | SquareStar</title><meta name="robots" content="noindex">
+<script>
+  // GitHub ukáže tuhle stránku pro každou adresu, která neexistuje; soubory se berou vždycky z kořene webu
+  document.write('<base href="' + (/^\/SquareStar-\//i.test(location.pathname) ? location.pathname.match(/^\/[^/]+\//)[0] : "/") + '">');
+</script>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/mars.css"><link rel="stylesheet" href="css/pages.css"><link rel="stylesheet" href="css/wear.css"></head>
+<body><div class="err on"><div class="ebox lg" role="main"><canvas id="errCv" aria-hidden="true"></canvas><div id="errIn"><b class="ecode">404</b><h1 style="font:700 clamp(30px,4.4vw,46px)/1.05 var(--px);margin:16px 0 14px;color:#fff;text-shadow:0 3px 0 #0005">Tady nic není</h1><p>Tahle stránka neexistuje, nebo ji odnesl meteorit.</p><div class="ebtn"><a class="gbtn" href="index.html">Na hlavní stránku</a><a class="gbtn ghost" href="index.html#obchod">Do obchodu</a></div></div></div></div>
+<script type="module">
+  const base = document.baseURI, { scene, drawScene, fitCanvas, onFrame } = await import(new URL("js/wear3d.js", base)), { startGlass } = await import(new URL("js/glass.js", base));
+  const cv = document.getElementById("errCv"), s = scene(); startGlass();
+  onFrame(cv, (now) => { const z = fitCanvas(cv, 2); if (z && drawScene(cv.getContext("2d"), z[0], z[1], z[2], { hat: "hat_ufo", emote: "spin", loop: true, yaw: 24 + Math.sin(now * .5) * 14, pitch: 10, fit: 56, base: .84 }, s, now)) cv.classList.add("on"); });
+</script></body></html>

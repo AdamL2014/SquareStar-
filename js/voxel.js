@@ -93,16 +93,18 @@ export function createView(canvas, opt = {}) {
   const upload = (a) => { const parts = []; for (let i = 0; i < a.length; i += big * 9) { const s = a.subarray(i, i + big * 9), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, s, gl.STATIC_DRAW); parts.push([b, s.length / 9 / 4 * 6]); } return parts; };
   const params = () => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
   const V = {
+    /** kreslení jen do rohu plátna (víc obrázků přes jedno WebGL) */ rect: null,
     gl, get ready() { return ready; }, get vp() { return vp; },
     env: { sunDir: norm([-.4, .8, -.6]), sun: [.5, .45, .4], sky: [.6, .55, .55], ground: [.4, .3, .28], fogC: [0, 0, 0], fog: [1e5, 2e5], lights: [], glow: 1, ...opt.env },
     add(name, arr) { meshes.set(name, upload(arr)); }, has(name) { return meshes.has(name); },
     /** vlastní textura (skin hráče): kreslí se s ní modely, kterým se předá její jméno */
     texture(name, src) { const t = texs.get(name) || gl.createTexture(); texs.set(name, t); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); params(); bound = t; },
     size(maxDpr = 2) { const d = Math.min(maxDpr, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * d), h = Math.round(canvas.clientHeight * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } return w / Math.max(1, h); },
-    camera(e, at, fovY) {
-      eye = e; const asp = canvas.width / Math.max(1, canvas.height), f = 1 / Math.tan(fovY / 2), z = norm(sub(e, at)), x = norm(cross([0, 1, 0], z)), y = cross(z, x), n = 4, r = 4000;
+    camera(e, at, fovY, sx = 0) {
+      eye = e; const asp = V.rect ? V.rect[0] / V.rect[1] : canvas.width / Math.max(1, canvas.height), f = 1 / Math.tan(fovY / 2), z = norm(sub(e, at)), x = norm(cross([0, 1, 0], z)), y = cross(z, x), n = 4, r = 4000;
       const A = f / asp, C = (r + n) / (n - r), D = 2 * r * n / (n - r), tx = -dot(x, e), ty = -dot(y, e), tz = -dot(z, e);
       vp = new Float32Array([x[0] * A, y[0] * f, z[0] * C, -z[0], x[1] * A, y[1] * f, z[1] * C, -z[1], x[2] * A, y[2] * f, z[2] * C, -z[2], tx * A, ty * f, tz * C + D, -tz]);
+      if (sx) for (let i = 0; i < 16; i += 4) vp[i] += vp[i + 3] * sx;   // posun obrazu do strany
     },
     shine: 0,
     /** se stíny se kreslí až tady: nejdřív z pohledu slunce, potom doopravdy */
@@ -115,7 +117,7 @@ export function createView(canvas, opt = {}) {
       let s = -1; for (const a of SH.q) { if (a[6] !== s) gl.uniform1f(U.shine, s = a[6]); V.put(...a); }
     },
     start() {
-      const E = V.env; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const E = V.env; const w = V.rect ? V.rect[0] : canvas.width, h = V.rect ? V.rect[1] : canvas.height; gl.viewport(0, 0, w, h); if (V.rect) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); } gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(U.vp, false, vp); gl.uniform3fv(U.eye, eye); for (const k of ["sunDir", "sun", "sky", "ground", "fogC"]) gl.uniform3fv(U[k], E[k]); gl.uniform2fv(U.fog, E.fog); gl.uniform1f(U.glow, E.glow); gl.uniform3f(U.tint, 1, 1, 1);
       const lp = new Float32Array(20).fill(1), lc = new Float32Array(15); E.lights.slice(0, 5).forEach((l, i) => { lp.set([...l.p, l.r], i * 4); lc.set(l.c, i * 3); }); gl.uniform4fv(U.lp, lp); gl.uniform3fv(U.lc, lc);
     },
@@ -136,7 +138,7 @@ export function createView(canvas, opt = {}) {
       }
     },
     /** svět -> pixely v plátně (CSS) */
-    project(p) { const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]; return [(1 + (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w) / 2 * canvas.clientWidth, (1 - (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w) / 2 * canvas.clientHeight]; },
+    project(p) { const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]; return [(1 + (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w) / 2 * (V.rect ? V.rect[0] : canvas.clientWidth), (1 - (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w) / 2 * (V.rect ? V.rect[1] : canvas.clientHeight), w]; },
   };
   const im = new Image(); im.onload = () => { V.texture("", im); ready = true; opt.onReady?.(); }; im.src = VOX.atlas;
   return V;

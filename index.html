@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/mars.css">
 <link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/wear.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,9 +43,9 @@
  <radialGradient id="pg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ff9a4a"/><stop offset=".45" stop-color="#d4501c"/><stop offset=".8" stop-color="#7a220c"/><stop offset="1" stop-color="#3a0f06"/></radialGradient>
 </svg>
 
-<nav id="nav">
+<nav id="nav" class="lg">
  <a class="nlogo" href="#top" aria-label="SquareStar, nahoru"><img src="img/squarestar-logo.png" alt="SquareStar" width="720" height="117"></a>
- <div class="nlinks" id="nlinks"><a href="#online">Online</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#pratele">Přátelé</a><a href="#zebricky">Žebříčky</a><a href="#survival">Survival</a><a href="#minihry">Minihry</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
+ <div class="nlinks" id="nlinks"><a href="#online">Online</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#navody">Návody</a><a href="#pratele">Přátelé</a><a href="#zebricky">Žebříčky</a><a href="#survival">Survival</a><a href="#minihry">Minihry</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
  <div class="nright"><span class="coins" id="coins" hidden></span><button class="acc" id="accBtn" data-action="account">Přihlásit</button><span class="pill"><span class="dot" id="dot"></span><span id="livetxt">Načítám…</span></span><button class="burger" data-action="menu" aria-label="Menu"><i></i><i></i><i></i></button></div>
 </nav>
 
@@ -147,16 +148,15 @@
  </section>
 
  <section id="obchod" class="panel page">
-  <div class="shoptop">
-   <img class="keeper" src="img/npc-beggar.webp" alt="" width="305" height="413">
-   <div class="say"><h2>Obchod</h2><p>Platí se Mars Coiny. Dostaneš je za odehrané hry, výhry a nové levely.</p></div>
-   <div class="bal" id="shopBal" hidden><span>Tvoje Mars Coiny</span><b id="balance"></b></div>
+  <div class="shopst" id="shopSt"><canvas id="shopCv" aria-label="Tři bedny ve 3D"></canvas>
+   <h2>Obchod</h2>
+   <div class="bal lg" id="shopBal" hidden><span>Tvoje Mars Coiny</span><b id="balance"></b></div>
+   <div class="shinfo lg" id="shInfo"></div>
+   <div class="shtabs lg" id="shTabs" role="group" aria-label="Která bedna"></div>
   </div>
   <div class="note" data-note="/obchod" hidden></div>
-  <h3 class="sh">Klíče k bednám</h3><p class="shp">Bedny stojí v lobby vlevo od spawnu. U každé vidíš, co v ní je a s jakou šancí.</p>
-  <div class="chests" id="shopKeys"></div>
-  <h3 class="sh">Kosmetika</h3>
-  <a class="wdlink" href="#kosmetika"><div><b>Šatník</b><p>Čepice, pety, balónky, stopy a aury. Všechno si můžeš nejdřív vyzkoušet na postavě.</p><span class="gbtn">Otevřít šatník</span></div></a>
+  <div class="shead"><h3 class="sh">Vezmi si na sebe</h3><a class="gbtn" href="#kosmetika">Celý šatník</a></div>
+  <div class="shcos" id="shopCos"></div>
   <h3 class="sh">Ranky</h3><p class="shp">Za Mars Coiny se nekupují. Zeptej se adminů ve hře.</p>
   <div class="rankps" id="shopRanks"></div>
  </section>
@@ -166,19 +166,27 @@
    <div class="wd-left">
     <div class="stage" id="stage" data-bg="satna"><canvas id="stageCv" aria-label="3D náhled postavy"></canvas>
      <div class="wd-on"><b id="wdOutfit">Steve</b><span id="wdHint">Tažením ho otočíš</span></div>
-     <div class="wd-rot"><button data-wd="front" class="on" aria-label="Zepředu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg></button><button data-wd="spin" aria-label="Otočit dokola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button><button data-wd="back" aria-label="Zezadu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>
-     <div class="wd-bgs" role="group" aria-label="Pozadí"><button data-wd="bg" data-v="satna" class="on" aria-label="Šatna"></button><button data-wd="bg" data-v="mars" aria-label="Mars"></button><button data-wd="bg" data-v="louka" aria-label="Louka"></button></div></div>
+     <div class="wd-rot lg"><button data-wd="front" aria-label="Zepředu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg></button><button data-wd="spin" aria-label="Otočit dokola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button><button data-wd="back" aria-label="Zezadu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div>
+     <div class="wd-bgs" role="group" aria-label="Pozadí"><button data-wd="bg" data-v="satna" aria-label="Šatna"></button><button data-wd="bg" data-v="mars" aria-label="Mars"></button><button data-wd="bg" data-v="louka" aria-label="Louka"></button></div></div>
     <div class="slots" id="wdEq"></div>
     <div class="wd-act" id="wdAct"></div>
    </div>
    <div class="wd-right">
     <div class="wd-head"><h2>Šatník</h2><div class="wd-own"><span id="wdOwn"></span><div><i id="wdOwnBar"></i></div></div></div>
     <div class="note" data-note="/kosmetika" hidden></div>
-    <div class="wd-tabs" id="wdSide"></div>
     <div class="wd-search"><label class="sr" for="wdSearch">Hledat</label><input id="wdSearch" placeholder="Hledat věc…" autocomplete="off"><div class="wd-rar" id="wdRar"></div></div>
-    <div class="wd-grid" id="wdGrid"></div>
+    <div class="wd-tabs lg" id="wdSide" role="group" aria-label="Druh kosmetiky"></div>
+    <div id="wdGrid"></div>
+    <section class="wsec wtut"><header><h3>Návody</h3><p>Ukážeme ti to krok za krokem.</p></header><div class="tcards" id="wdTut"></div></section>
    </div>
   </div>
+ </section>
+
+ <section id="navody" class="panel page">
+  <div class="phd"><h2>Návody</h2><p>Vyber si a dívej se, co dělá Steve.</p></div>
+  <div class="tulist" id="tuList" role="group" aria-label="Návody"></div>
+  <div class="tu"><div class="tust stage" id="tuSt" data-bg="satna"><canvas id="tuCv" aria-hidden="true"></canvas><div class="tuhud" id="tuHud" aria-hidden="true"></div></div>
+   <div class="tubox"><h3 id="tuTitle"></h3><ol id="tuSteps"></ol></div></div>
  </section>
 
  <section id="pratele" class="panel page">
@@ -208,7 +216,7 @@
 
 <a class="tomachine" id="toMachine" href="#strojovna" aria-label="Do strojovny"><img src="img/gear_l.webp" alt="" width="60" height="60"><span>Strojovna</span></a>
 <div class="dark" id="dark" aria-hidden="true"></div>
-<div class="toast" id="toast">IP zkopírována</div>
+<div class="toast lg" id="toast">IP zkopírována</div>
 <div class="modal" id="login"><div class="mbox login">
  <button class="x" data-action="close-login" aria-label="Zavřít">×</button>
  <img class="lgnpc" src="img/npc-ai.webp" alt="">
@@ -219,6 +227,7 @@
   <label for="lgC">Kód ze hry</label><input id="lgC" inputmode="numeric" maxlength="6" placeholder="123456" class="code" autocomplete="one-time-code">
   <button class="gbtn" type="submit">Přihlásit se</button><p class="hint" id="lgHint" role="alert"></p></div></form>
 </div></div>
+<div class="err" id="err" role="alertdialog" aria-modal="true" aria-labelledby="errT"><div class="ebox lg"><canvas id="errCv" aria-hidden="true"></canvas><div id="errIn"></div></div></div>
 <div class="modal" id="modal"><div class="glass mbox" id="mbox"></div></div>
 <noscript><p style="text-align:center;padding:20px">Pro živé zobrazení hráčů zapni JavaScript.</p></noscript>
 <script type="module" src="js/main.js"></script>

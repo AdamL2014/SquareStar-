@@ -2,8 +2,12 @@ import { $ } from "./util.js";
 import { loadConfig } from "./config.js";
 import { startLive } from "./live.js";
 import { startDemo } from "./demo.js";
-import { startAccount, setLink } from "./account.js";
+import { startAccount, setLink, open } from "./account.js";
 import { startWardrobe } from "./wardrobe.js";
+import { startShop } from "./shop.js";
+import { startTutor } from "./tutor.js";
+import { startErrors } from "./errors.js";
+import { startGlass } from "./glass.js";
 import { startLang } from "./i18n.js";
 import { startHero } from "./hero.js";
 import { startDrive } from "./drive.js";
@@ -46,7 +50,7 @@ async function findTunnel() {
   } catch {}
 }
 if (cfg.demo) { mode = "live"; startDemo((d) => live.onData(d)); } else findTunnel().then(() => startLive(cfg, live));
-startAccount(cfg); startWardrobe(); startLang();
+startErrors(open); startAccount(cfg); startWardrobe(); startShop(); startTutor(); startLang(); startGlass();
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-action]")?.dataset.action;
