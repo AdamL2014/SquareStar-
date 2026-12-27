@@ -99,6 +99,26 @@ public final class Friends implements CommandExecutor, TabCompleter, Listener {
         return true;
     }
 
+    // ---------------- web ----------------
+    /** přátelé a žádosti hráče pro web */
+    void web(UUID u, com.google.gson.JsonArray friends, com.google.gson.JsonArray reqs) {
+        for (String f : list(u)) { Player o = Bukkit.getPlayer(UUID.fromString(f)); if (o != null && Basic.vanished.contains(o.getUniqueId())) o = null; Game g = o == null ? null : pl.games.of(o);
+            var j = new com.google.gson.JsonObject(); j.addProperty("name", name(f)); j.addProperty("on", o != null); j.addProperty("play", o == null ? "" : g != null ? g.type.display : o.getWorld() == pl.mars ? "Lobby" : "Jinde na serveru"); friends.add(j); }
+        for (UUID r : requests.getOrDefault(u, Set.of())) { Player o = Bukkit.getPlayer(r); if (o != null) reqs.add(o.getName()); }
+    }
+    /** akce z webu; vrací chybu, nebo null */
+    String web(Player p, String op, String n) {
+        Player t = Bukkit.getPlayerExact(n); if (t != null && Basic.vanished.contains(t.getUniqueId())) t = null;
+        switch (op) {
+            case "add" -> { if (t == null) return n + " teď není na serveru. Žádost jde poslat jen připojenému hráči."; if (t == p) return "Sám sebe přidat nemůžeš."; if (are(p, t)) return "Tohohle hráče už v přátelích máš."; onCommand(p, null, "pritel", new String[]{"pridat", n}); }
+            case "accept" -> { if (t == null || !requests.getOrDefault(p.getUniqueId(), Set.of()).contains(t.getUniqueId())) return "Tahle žádost už neplatí."; accept(p, t); }
+            case "deny" -> { if (t != null) requests.getOrDefault(p.getUniqueId(), new HashSet<>()).remove(t.getUniqueId()); }
+            case "remove" -> onCommand(p, null, "pritel", new String[]{"odebrat", n});
+            default -> { return "Neznámá akce."; }
+        }
+        return null;
+    }
+
     /** přijme všechny čekající žádosti (tlačítko v menu, pro hráče bez chatu) */
     public void acceptAll(Player p) {
         Set<UUID> rq = new HashSet<>(requests.getOrDefault(p.getUniqueId(), Set.of()));

@@ -1,0 +1,22 @@
+<meta charset=utf-8><body style="margin:0;background:#8cc4f0"><canvas id=c style="width:900px;height:1040px;display:block"></canvas><script type=module>
+import {createView,merge,qAxis,qMul} from "./js/voxel.js";
+const kind=location.hash.slice(1),W=(x,y,z)=>[-x,y,z],n=(x,y)=>Math.abs(Math.sin(x*12.9+y*78.2)*43758.5)%1,L=[];
+const E={satna:{sunDir:[-.4,.6,-.7],sun:[.42,.34,.28],sky:[.42,.36,.36],ground:[.3,.22,.2]},mars:{sunDir:[-.5,.5,-.7],sun:[.6,.42,.3],sky:[.6,.5,.55],ground:[.45,.28,.25],fogC:[.93,.6,.38],fog:[200,620]},louka:{sunDir:[-.4,.75,-.5],sun:[.5,.48,.4],sky:[.62,.68,.74],ground:[.45,.46,.4],fogC:[.72,.86,.98],fog:[220,700]}}[kind];
+document.body.style.background={satna:"#1b1214",mars:"linear-gradient(#2b1636,#9c3f3a 45%,#f2ad6b 72%)",louka:"linear-gradient(#5fa8ee,#a9d6fb 60%,#dff1ff 75%)"}[kind];
+if(kind==="satna"){
+ for(let x=-9;x<=9;x++){for(let z=-9;z<=3;z++)L.push({m:Math.hypot(x,z+1)<4.4?"b_red":"b_plank",p:W(x*16,-8,z*16),f:16});for(let y=0;y<11;y++)L.push({m:y===0||y===7?"b_wood":Math.abs(x)===5?"b_wood":"b_brick",p:W(x*16,y*16+8,64),f:13});}
+ for(const [x,y,w] of [[-52,34,3],[-52,66,3],[52,34,3],[52,66,3]])L.push({m:"b_wood",p:W(x,y,46),s:[w,.18,1.1]});
+ for(const [m,x,y,s,r] of [["crate_common",-60,43,.9,.4],["battery",-42,42,.8,.2],["crate",52,43,.95,-.3],["hat_crown",-60,76,.95,.3],["uran_cell",-42,75,.9,0],["rocket_big",44,86,.62,.5],["titan_ingot",62,73,.8,.6]])L.push({m,p:W(x,y,44),s,q:qAxis(0,1,0,r)});
+ L.push({m:"b_brass",p:W(0,66,57),s:[4.1,6.2,.4]},{m:"b_blue",p:W(0,66,55),s:[3.6,5.7,.3]},{m:"b_glass",p:W(0,66,53),s:[3.6,5.7,.1]});
+ L.push({m:"crate",p:W(-78,12,8),s:1.5,q:qAxis(0,1,0,.4)},{m:"solar",p:W(80,12,4),s:1.5,q:qAxis(0,1,0,-.5)});
+}else{
+ const M=kind==="mars",h=(x,z)=>{if(z<(M?11:8)+Math.abs(Math.sin(x*.5))*2)return 0;let q=Math.sin(x*.55+z*.3)*.9+Math.sin(z*.42-x*.2)*1.1;if(M&&n(Math.floor(x/4),Math.floor(z/4))>.55&&z>15)q+=4+n(x>>1,z>>1)*2;if(!M)q+=Math.max(0,(z-8)*.22);return Math.max(0,Math.round(q));};
+ for(let z=-8;z<=40;z++)for(let x=-32;x<=32;x++){const y=h(x,z);L.push({m:M?(n(x,z)>.86?"b_terra":"b_sand"):"b_grass",p:W(x*16,y*16-8,z*16),f:16});const lo=Math.min(h(x,z-1),h(x-1,z),h(x+1,z));for(let k=y;k>lo;k--)L.push({m:M?["b_terra","b_rock","b_sand"][k%3]:"b_dirt",p:W(x*16,k*16-8,z*16),f:13});}
+ if(!M)for(const [x,z] of [[-6,9],[7,11],[-12,14],[3,19],[12,15],[-4,24]]){const g=h(x,z)*16;for(let k=0;k<4;k++)L.push({m:"b_log",p:W(x*16,g+k*16+8,z*16),s:[.8,1,.8]});for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let k=0;k<3;k++)if(Math.abs(a)+Math.abs(b)+k<5)L.push({m:"b_leaf",p:W((x+a)*16,g+(k+3)*16+8,(z+b)*16)});}
+ if(M)L.push({m:"rocket_big",p:W(-96,h(-6,13)*16+34*1.0+16,210),s:3.4,q:qAxis(0,1,0,.5)});
+}
+for(const l of L){const k=.62,o=l.s??1;l.p=[l.p[0]*k,l.p[1]*k,l.p[2]*k];l.s=Array.isArray(o)?o.map(v=>v*k):o*k;}
+L.push({m:kind==="louka"?"b_plate":"b_iron",p:W(0,-2.6,0),s:[1.7,.2,1.7]},{m:"b_brass",p:W(0,-1.5,0),s:[1.45,.2,1.45]});
+const V=createView(c,{env:E});V.add("r",merge(L));if(kind==="satna")V.env.lights=[{p:W(0,80,-30),r:140,c:[1.5,1.05,.6]},{p:W(-46,40,0),r:70,c:[1,.6,.3]},{p:W(46,40,0),r:70,c:[1,.6,.3]}];
+(function f(){if(!V.ready)return requestAnimationFrame(f);V.size(1);V.camera([0,46,-158],[0,20.5,0],.385);V.begin();V.draw("r");if(kind==="satna")for(const x of [-34,34])V.draw("lamp",W(x*.75,50,8),undefined,.8);document.title="ok"})();
+</script>

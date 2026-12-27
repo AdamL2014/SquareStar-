@@ -39,7 +39,7 @@ def tiles(i,base,dots=None,edge=None,n=16):
         if edge:
             for x in range(w): t[0,x,:3]=r[5]; t[h-1,x,:3]=r[1]; t[x%h,0,:3]=r[4]; t[x%h,w-1,:3]=r[1]
     return Mat(base,'plain',deco=d)
-for i,b,dt,e in (('b_sand','#c0673a','#d98a55',0),('b_terra','#9a4d31','#7d3a26',0),('b_rock','#6b3427','#532720',0),('b_deep','#43262a','#553038',0),('b_basalt','#2a2027','#382b34',0),('b_plate','#7d827f',None,1),('b_brick','#5a3a31',None,1),('b_white','#e6e9ee',None,1),('b_brass','#d9a441',None,1),('b_copper','#c26a41',None,1),('b_iron','#767c86',None,1),('b_wood','#7a4f2c',None,1),('b_belt','#25262e','#33353f',0)):
+for i,b,dt,e in (('b_sand','#c0673a','#d98a55',0),('b_terra','#9a4d31','#7d3a26',0),('b_rock','#6b3427','#532720',0),('b_deep','#43262a','#553038',0),('b_basalt','#2a2027','#382b34',0),('b_plate','#7d827f',None,1),('b_brick','#5a3a31',None,1),('b_white','#e6e9ee',None,1),('b_brass','#d9a441',None,1),('b_copper','#c26a41',None,1),('b_iron','#767c86',None,1),('b_wood','#7a4f2c',None,1),('b_belt','#25262e','#33353f',0),('b_grass','#5f9a3c','#74b04a',0),('b_dirt','#7a5236','#8d6242',0),('b_leaf','#3f7a34','#2f5f28',0),('b_log','#5d4128','#4a321e',0),('b_plank','#8a5c36',None,1),('b_red','#a3302a','#8a2420',0),('b_blue','#2f5f9c','#284f84',0)):
     c=new(i); c.box('b',-8,-8,-8,16,16,16,tiles(i,b,dt,e))
 def grid(t,w,h,s):
     for y in range(h):
@@ -68,7 +68,7 @@ for c in C: c.build()
 # ---------- sběr modelů ----------
 I=lambda n:(PACK,'item/i3d/'+n)
 M={n:I(n) for n in 'assembler battery boiler burner conveyor crusher drill_top drill_base mixer motor press solar wheel coupler rocket_engine titan_raw titan_dust titan_plate titan_ingot meteorit_raw uran_cell hammer wrench'.split()}
-M['rocket_big']=(PACK,'item/rocket_big'); M['crate']=(PACK,'item/crate_legendary'); M['crate_lid']=(PACK,'item/crate_lid_legendary')
+M['rocket_big']=(PACK,'item/rocket_big'); M['hat_crown']=(PACK,'item/hat_crown'); M['crate_common']=(PACK,'item/crate_common'); M['crate_rare']=(PACK,'item/crate_rare'); M['crate']=(PACK,'item/crate_legendary'); M['crate_lid']=(PACK,'item/crate_lid_legendary')
 for c in C: M[c.id]=(TMP,f'item/npc3d/{c.id}_b')
 import chars as CHM
 NPC='pvp battle hide race fun arcade survival redstone vidrift ai rocket knight beggar'.split()

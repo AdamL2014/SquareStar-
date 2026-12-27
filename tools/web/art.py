@@ -20,6 +20,8 @@ def item(m,H=150):
     print(m,cut(v,m.split('/')[-1],H))
 for a in (('pvp',60,24),('battle',200,20),('hide',60,18),('race',290,-22),('fun',170,20),('survival',60,24),('redstone',300,20),('vidrift',290,-20),('ai',200,18),('rocket',200,22),('knight',60,16),('arcade',60,-20),('beggar',30,12)): npc(*a)
 for m in ('i3d/meteorit_raw','i3d/motor','i3d/rocket','i3d/home','i3d/backpack','crate_legendary','i3d/launchpad','i3d/hammer','i3d/recipes','i3d/globe','i3d/music'): item(m)
+for m in ('space_ration','moon_rock','meteor_grenade','star_shard','jetpack','gravity_boots','oxygen_helmet','laser_pistol','plasma_sword'):
+    item(m,64); os.rename(OUT+m+'.webp',OUT+'loot-'+m+'.webp')
 # ---------- vrstvy Marsu ----------
 def tile(seed,base,spread,spots,n=32):
     r=random.Random(seed); b=np.array(hx(base)); t=np.zeros((n,n,3))

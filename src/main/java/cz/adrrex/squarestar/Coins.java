@@ -77,14 +77,21 @@ public final class Coins implements CommandExecutor, Listener {
         if (t.equals("cos")) { pl.cosmetics.open(p); return; }
         if (t.equals("advent")) { pl.xmas.openCalendar(p); return; }
         if (t.startsWith("key:")) {
-            for (Object[] k : KEYS) if (k[0].equals(t.substring(4))) {
-                if (!pay(p, (int) k[2])) return;
-                ItemStack key = pl.crates.key((String) k[0], 1);
-                if (key != null) for (ItemStack left : p.getInventory().addItem(key).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
-                U.msg(p, "&aKoupil sis " + k[1] + "&a! &7Otevři ho u beden na spawnu.");
-            }
+            if (!buyKey(p, t.substring(4))) return;
             open(p);
         }
+    }
+
+    /** koupí klíč k bedně (menu ve hře i web); false = neznámý klíč nebo málo mincí */
+    public boolean buyKey(Player p, String id) {
+        for (Object[] k : KEYS) if (k[0].equals(id)) {
+            ItemStack key = pl.crates.key(id, 1);
+            if (key == null || !pay(p, (int) k[2])) return false;
+            for (ItemStack left : p.getInventory().addItem(key).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            U.msg(p, "&aKoupil sis " + k[1] + "&a! &7Otevři ho u beden na spawnu.");
+            return true;
+        }
+        return false;
     }
 
     @Override public boolean onCommand(@NotNull CommandSender s, @NotNull Command c, @NotNull String l, String @NotNull [] a) {

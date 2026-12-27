@@ -421,6 +421,39 @@ public final class Cosmetics implements Listener {
         if (c == null || t.equals("off")) open(p); else open(p, c);
     }
 
+    // ---------------- šatník na webu ----------------
+    private static final Map<String, String> SLOT = Map.of("hat", "cos_hat", "balloon", "cos_balloon", "trail", "cos_trail", "aura", "cos_aura");
+    private static Enum<?> find(String id) {
+        int i = id.indexOf(':'); if (i < 0) return null; String n = id.substring(i + 1);
+        try { return switch (id.substring(0, i)) { case "hat" -> Hat.valueOf(n); case "balloon" -> Balloon.valueOf(n); case "trail" -> Trail.valueOf(n); case "aura" -> Aura.valueOf(n); default -> null; }; }
+        catch (IllegalArgumentException e) { return null; }
+    }
+    /** nasadí / sundá věc, případně ji nejdřív koupí; vrací chybu pro web, nebo null */
+    String web(Player p, String id, boolean buy) {
+        Enum<?> v = find(id); if (v == null) return "Takovou věc neznáme.";
+        if (!owns(p, id)) {
+            if (price(id) < 0) return id.equals("hat:PET_PIGEON") ? "Holuba ti dá vesmírný bezdomovec v lobby." : "Tuhle věc dostaneš jen z adventního kalendáře.";
+            if (!buy) return "Tuhle věc ještě nemáš.";
+            if (pl.coins.get(p) < price(id)) return "Nemáš dost Mars Coinů.";
+            if (!pl.coins.pay(p, price(id))) return "Nemáš dost Mars Coinů.";
+            grant(p, id);
+        } else if (buy) return "Tuhle věc už máš.";
+        String key = SLOT.get(id.substring(0, id.indexOf(':'))), now = p.getPersistentDataContainer().get(U.key(key), PersistentDataType.STRING);
+        set(p, key, !buy && v.name().equals(now) ? null : v);
+        if (pl.games.of(p) == null && p.getWorld() == pl.mars) apply(p);
+        return null;
+    }
+    /** co hráč vlastní a co má na sobě */
+    void web(Player p, com.google.gson.JsonObject o) {
+        var own = new com.google.gson.JsonArray(); var eq = new com.google.gson.JsonObject();
+        for (Hat h : Hat.values()) if (owns(p, "hat:" + h.name())) own.add("hat:" + h.name());
+        for (Balloon b : Balloon.values()) if (owns(p, "balloon:" + b.name())) own.add("balloon:" + b.name());
+        for (Trail t : Trail.values()) if (owns(p, "trail:" + t.name())) own.add("trail:" + t.name());
+        for (Aura a : Aura.values()) if (owns(p, "aura:" + a.name())) own.add("aura:" + a.name());
+        SLOT.forEach((t, key) -> { String v = p.getPersistentDataContainer().get(U.key(key), PersistentDataType.STRING); if (v != null && find(t + ":" + v) != null) eq.addProperty(t, t + ":" + v); });
+        o.add("owned", own); o.add("wearing", eq);
+    }
+
     private void tickTrails() {
         hue = (hue + 7) % 360;
         for (Player p : pl.mars.getPlayers()) {

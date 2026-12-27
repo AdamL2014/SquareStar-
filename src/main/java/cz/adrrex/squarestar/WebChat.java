@@ -121,7 +121,7 @@ public final class WebChat implements Listener {
         if (p != null) { o.addProperty("coins", pl.coins.get(p)); o.addProperty("rank", pl.ranks.of(p).name()); }
         return o;
     }
-    private String[] auth(String q) {
+    String[] auth(String q) {
         if (q == null) return null;
         for (String part : q.split("&")) if (part.startsWith("token=")) {
             String[] u = tokens.get(part.substring(6));
@@ -142,15 +142,15 @@ public final class WebChat implements Listener {
         add(e.getPlayer().getName(), PlainTextComponentSerializer.plainText().serialize(e.message()), false);
     }
 
-    private static JsonObject err(String m) { JsonObject o = new JsonObject(); o.addProperty("error", m); return o; }
+    static JsonObject err(String m) { JsonObject o = new JsonObject(); o.addProperty("error", m); return o; }
     /** CORS: web může běžet na jiné adrese (GitHub Pages) */
-    private static boolean pre(HttpExchange ex) throws java.io.IOException {
+    static boolean pre(HttpExchange ex) throws java.io.IOException {
         var h = ex.getResponseHeaders();
         h.set("Access-Control-Allow-Origin", "*"); h.set("Access-Control-Allow-Headers", "Content-Type"); h.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
         if (ex.getRequestMethod().equals("OPTIONS")) { ex.sendResponseHeaders(204, -1); ex.close(); return true; }
         return false;
     }
-    private static void json(HttpExchange ex, int code, JsonObject o) throws java.io.IOException {
+    static void json(HttpExchange ex, int code, JsonObject o) throws java.io.IOException {
         byte[] b = o.toString().getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         ex.sendResponseHeaders(code, b.length);
