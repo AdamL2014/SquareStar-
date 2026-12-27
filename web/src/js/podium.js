@@ -9,11 +9,11 @@ const RH = [5.6, 11.6, -.4], LH = [-5.6, 11.4, -2.2], tilt = (x, y, z) => qMul(q
 /* místo, výstroj a postoj: [x, y, z] ve stupních pro každou kost */
 const SPOT = [
   { x: 0, y: 42, z: -4, yaw: 0, gear: [...armor(1), ["prfa_right_forearm", "w_mace", RH, tilt(-14, 0, -30), 1], ["plfa_left_forearm", "cup1", LH, tilt(-4, 0, 8), .9]],
-    pose: { pra_right_arm: [-6, 0, 52], prfa_right_forearm: [-58, 0, 22], pla_left_arm: [-4, 0, -46], plfa_left_forearm: [-62, 0, -10], h_ph_head: [9, 0, 0], prl_right_leg: [0, 0, 4], pll_left_leg: [0, 0, -4] } },
+    pose: { pra_right_arm: [6, 0, 52], prfa_right_forearm: [58, 0, 22], pla_left_arm: [4, 0, -46], plfa_left_forearm: [62, 0, -10], h_ph_head: [-9, 0, 0], prl_right_leg: [0, 0, 4], pll_left_leg: [0, 0, -4] } },
   { x: -38, y: 23, z: -14, yaw: -22, gear: [...armor(2), ["prfa_right_forearm", "w_plasma", RH, tilt(-16, 30, -26), 1], ["plfa_left_forearm", "cup2", LH, tilt(-4, 10, 8), .85]],
-    pose: { pra_right_arm: [-4, 0, 42], prfa_right_forearm: [-62, 0, 14], pla_left_arm: [6, 0, -34], plfa_left_forearm: [-66, 0, -6], h_ph_head: [4, -10, 0], prl_right_leg: [7, 0, 2], pll_left_leg: [-7, 0, -2] } },
+    pose: { pra_right_arm: [4, 0, 42], prfa_right_forearm: [62, 0, 14], pla_left_arm: [-6, 0, -34], plfa_left_forearm: [66, 0, -6], h_ph_head: [-4, -10, 0], prl_right_leg: [-7, 0, 2], pll_left_leg: [7, 0, -2] } },
   { x: 38, y: 15, z: -14, yaw: 22, gear: [...armor(3), ["prfa_right_forearm", "w_sword", RH, tilt(-16, -20, -24), 1.05], ["plfa_left_forearm", "cup3", LH, tilt(-4, -10, 8), .85]],
-    pose: { pra_right_arm: [-2, 0, 48], prfa_right_forearm: [-58, 0, 18], pla_left_arm: [6, 0, -38], plfa_left_forearm: [-64, 0, -6], h_ph_head: [4, 12, 0], prl_right_leg: [-7, 0, 2], pll_left_leg: [7, 0, -2] } },
+    pose: { pra_right_arm: [2, 0, 48], prfa_right_forearm: [58, 0, 18], pla_left_arm: [-6, 0, -38], plfa_left_forearm: [64, 0, -6], h_ph_head: [-4, 12, 0], prl_right_leg: [7, 0, 2], pll_left_leg: [-7, 0, -2] } },
 ];
 /* zeď a tři sloupy z tmavých cihel */
 const rnd = (x, y) => Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1, cube = (x, y, z, m) => ({ m: m || (rnd(x + z, y) > .6 ? "d_brick2" : "d_brick"), p: W(x, y, z), s: B / 16 });
@@ -37,7 +37,7 @@ export function startPodium(open) {
     SPOT.forEach((s, i) => {
       const p = list[i]; if (!p && list.length) return; const st = .25 + (2 - i) * .3, f = Math.max(0, 1 - Math.max(0, T - st) / .38), land = Math.max(0, 1 - Math.abs(T - st - .5) / .16) * (calm ? 0 : 1);
       lift[i] += ((hover === i ? 1 : 0) - lift[i]) * Math.min(1, dt * 7); const k = lift[i], br = Math.sin(now * 1.7 + i * 1.4), o = {};
-      for (const b in s.pose) o[b] = [...s.pose[b]]; o.pra_right_arm[0] -= br * 1.6 + k * 26; o.prfa_right_forearm[0] += k * 14 - br * 1.2; o.pla_left_arm[0] += br * 1.4 - k * 12; o.h_ph_head[1] += Math.sin(now * .6 + i * 2) * 4; o.pc_chest = [br * .8 - land * 10, 0, 0]; o.prl_right_leg[0] += land * -14; o.pll_left_leg[0] += land * 14;
+      for (const b in s.pose) o[b] = [...s.pose[b]]; o.pra_right_arm[0] += br * 1.6 + k * 26; o.prfa_right_forearm[0] += br * 1.2 - k * 14; o.pla_left_arm[0] += k * 12 - br * 1.4; o.h_ph_head[1] += Math.sin(now * .6 + i * 2) * 4; o.pc_chest = [br * -.8 - land * 10, 0, 0]; o.prl_right_leg[0] += land * 14; o.pll_left_leg[0] += land * 14;
       V.shine = .9; if (T > st || calm) drawPlayer(V, p ? "p" + i : "steve", W(s.x * sx, s.y + f * f * 70 - land * 1.2, s.z), -s.yaw * D, null, 0, null, { pose: o, gear: s.gear });
     });
     V.end();

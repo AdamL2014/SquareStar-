@@ -50,10 +50,10 @@ const m2q = (m) => { const t = m[0] + m[5] + m[10]; let s; if (t > 0) { s = Math
   s = Math.sqrt(1 + m[10] - m[0] - m[5]) * 2; return [(m[8] + m[2]) / s, (m[6] + m[9]) / s, s / 4, (m[1] - m[4]) / s]; };
 /** postava: tex = jméno textury ve V, emote + čas v sekundách, vrací místo a natočení hlavy (kvůli čepici) */
 export function drawPlayer(V, tex, pos, yaw, emote, t, tint = null, opt = null) {
-  const M = meshes(), br = Math.sin(t * 2.2), len = EMOTE_LEN[emote] || 1, tt = emote ? t % (len + 1.1) : 0, w = emote ? Math.max(0, Math.min(1, tt / .22, (len - tt) / .22)) : 0;
+  const M = meshes(), br = Math.sin(t * 2.2), len = EMOTE_LEN[emote] || 1, tt = emote ? opt?.at ?? t % (len + 1.1) : 0, w = emote ? Math.max(0, Math.min(1, tt / .22, (len - tt) / .22)) : 0;
   const idle = { pra_right_arm: [0, 0, 3 + br * 2], pla_left_arm: [0, 0, -3 - br * 2], h_ph_head: [br * 2, Math.sin(t * .7) * 7, 0], pc_chest: [br * 1.2, 0, 0], ...opt?.pose }, ex = {}; for (const k in idle) ex[k] = idle[k].map((v) => v * (1 - w));
   const mats = boneMats(emote || null, Math.min(tt, len), ex, emote ? w : 1), R = qAxis(0, 1, 0, yaw); let head = null;
-  for (const n in M) { if (!V.has("pl." + n)) V.add("pl." + n, M[n]); const m = mats[n], q = qMul(R, m2q(m)), o = qRot(R, [m[12], m[13], m[14]]), p = [pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]]; V.draw("pl." + n, p, q, 1, tint, tex); if (n === "h_ph_head") head = { p, q }; }
+  for (const n in M) { if (!V.has("pl." + n)) V.add("pl." + n, M[n]); const m = mats[n], q = qMul(R, m2q(m)), o = qRot(R, [m[12], m[13], m[14]]), p = [pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]]; V.draw("pl." + n, p, q, 1, tint, tex); if (n === "h_ph_head") head = { p, q }; opt?.on?.(n, p, q); }
   if (opt?.gear) for (const [bone, model, at, tilt, s] of opt.gear) {   // výstroj přidělaná ke kostem; tilt = vlastní natočení vůči postavě (zbraň v ruce)
     const m = mats[bone], q0 = qMul(R, m2q(m)), a = at || [0, 0, 0], l = [m[0] * a[0] + m[4] * a[1] + m[8] * a[2] + m[12], m[1] * a[0] + m[5] * a[1] + m[9] * a[2] + m[13], m[2] * a[0] + m[6] * a[1] + m[10] * a[2] + m[14]], o = qRot(R, l);
     V.draw(model, [pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]], tilt ? qMul(R, tilt) : q0, s || 1, tint);
