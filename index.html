@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/pages.css">
 <link rel="stylesheet" href="css/wear.css">
 <link rel="stylesheet" href="css/nabor.css">
+<link rel="stylesheet" href="css/kino.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -46,7 +47,7 @@
 
 <nav id="nav" class="lg">
  <a class="nlogo" href="#top" aria-label="SquareStar, nahoru"><img src="img/squarestar-logo.png" alt="SquareStar" width="720" height="117"></a>
- <div class="nlinks" id="nlinks"><a href="#online">Online</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#navody">Návody</a><a href="#pratele">Přátelé</a><a href="#zebricky">Žebříčky</a><a href="#survival">Survival</a><a href="#minihry">Minihry</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
+ <div class="nlinks" id="nlinks"><a href="#online">Online</a><a href="#obchod">Obchod</a><a href="#kosmetika">Kosmetika</a><a href="#navody">Návody</a><a href="#pratele">Přátelé</a><a href="#zebricky">Žebříčky</a><a href="#survival">Survival</a><a href="#minihry">Minihry</a><a href="#kino">Kino</a><a href="#nabor">Nábor</a><a href="#pripojit">Jak hrát</a></div>
  <div class="nright"><span class="coins" id="coins" hidden></span><button class="acc" id="accBtn" data-action="account">Přihlásit</button><span class="pill"><span class="dot" id="dot"></span><span id="livetxt">Načítám…</span></span><button class="burger" data-action="menu" aria-label="Menu"><i></i><i></i><i></i></button></div>
 </nav>
 
@@ -97,6 +98,24 @@
    <li><img src="img/backpack.webp" alt="" loading="lazy" width="96" height="96"><div><h3>Batoh a výbava</h3><p>Batoh, lano, glóbus a rozcestník na dlouhé cesty.</p></div></li>
    <li><img src="img/hammer.webp" alt="" loading="lazy" width="96" height="96"><div><h3>Dungeony a bossové</h3><p>V podzemí čekají truhly a nepřátelé, na povrchu deset našich staveb.</p></div></li>
   </ul>
+  <div class="adrian" id="adrian"><img src="img/npc-knight.webp" alt="Sir Adrian, rytíř" loading="lazy" width="405" height="420"><div><h3>Sir Adrian</h3><p>Rytíř, který rozdává úkoly do survivalu. Stojí před bránou hradu, od středu lobby pořád rovně kolem beden. Rychlejší je napsat <b>/adrian</b>.</p>
+   <ul class="aq"><li><b>Čistič hrobek</b><span>Poraz Strážce hrobky v dungeonu.</span><em>300 Mars Coinů a 2 diamanty</em></li><li><b>Lovec elit</b><span>Zabij 10 elitních mobů.</span><em>200 Mars Coinů a 8 zlata</em></li><li><b>Dobyvatel</b><span>Zabij 40 nepřátel v survivalu.</span><em>100 Mars Coinů a 10 železa</em></li></ul></div></div>
+ </section>
+
+ <section id="kino" class="panel reveal">
+  <div class="phd"><h2>VidRift kino</h2><p>Opravdové kino uvnitř Minecraftu. Sedneš si, zhasne se a na plátně běží film.</p></div>
+  <div class="kino" id="kinoBox">
+   <div class="kin"><img src="img/kino-svetlo.webp" alt="Sál kina VidRift na serveru SquareStar" width="1600" height="900" loading="lazy"><img class="kdark" src="img/kino-film.webp" alt="" width="1600" height="900" loading="lazy">
+    <div class="kscr"><video id="kinoV" playsinline preload="none" aria-label="Trailer Pět nocí v Dřevěnce"></video></div><div class="kcur" id="kinoL"></div><div class="kcur" id="kinoR"></div><img class="kval" src="img/kino-svetlo.webp" alt="" loading="lazy"></div>
+   <button type="button" class="gbtn kplay" id="kinoPlay">Pustit trailer</button>
+   <div class="kbar"><button type="button" id="kinoFull">Celá obrazovka</button><button type="button" id="kinoStop">Zavřít oponu</button></div>
+  </div>
+  <p id="kinoErr" hidden>Trailer se nepodařilo načíst. Zkus to za chvíli znovu.</p>
+  <div class="kunder">
+   <div class="kpost"><img src="img/plakat-drevenka.webp" alt="Plakát: Pět nocí v Dřevěnce" loading="lazy" width="256" height="384"><img src="img/plakat-vidrift.webp" alt="Plakát VidRift s QR kódem" loading="lazy" width="256" height="384"><img src="img/plakat-squarestar.webp" alt="Plakát SquareStar" loading="lazy" width="256" height="384"></div>
+   <div><ul><li><b>Napiš /kino</b>Ocitneš se rovnou ve foyer. Pustí tě tam i postava VidRift v lobby.</li><li><b>Vezmi si popcorn a kolu</b>Na baru jsou zadarmo a dají se opravdu sníst a vypít.</li><li><b>Klikni na sedačku</b>Film začne sám za pár vteřin. Další videa najdeš na VidRiftu.</li></ul>
+    <div class="kact"><a class="gbtn" href="https://vidriftvideo.netlify.app" target="_blank" rel="noopener">Otevřít VidRift</a></div></div>
+  </div>
  </section>
 
  <section id="zebricky" class="panel reveal">

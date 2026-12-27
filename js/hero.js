@@ -4,7 +4,7 @@ import { createView, loop, merge, qAxis } from "./voxel.js";
 const B = 16;
 // přední řada a zadní řada na skalním stupni; x roste na obrazovce doprava
 const FRONT = [["survival", "#survival", "Survival"], ["race", "#minihry", "Závodní minihry"], ["pvp", "#minihry", "PvP"], ["battle", "#minihry", "Bojové minihry"], ["fun", "#minihry", "Zábavné minihry"], ["hide", "#minihry", "Schovávací minihry"], ["beggar", "#obchod", "Obchod"]];
-const BACK = [["redstone", "#strojovna", "Strojovna"], ["rocket", "#pripojit", "Jak hrát"], ["knight", "#zebricky", "Žebříčky"], ["ai", "#funkce", "Funkce"], ["arcade", "#online", "Kdo právě hraje"], ["vidrift", "#nabor", "Nábor"]];
+const BACK = [["redstone", "#strojovna", "Strojovna"], ["rocket", "#pripojit", "Jak hrát"], ["knight", "#adrian", "Sir Adrian"], ["ai", "#funkce", "Funkce"], ["arcade", "#online", "Kdo právě hraje"], ["vidrift", "#kino", "Kino"]];
 
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
@@ -44,8 +44,10 @@ export function startHero(canvas, tip) {
   const S = 33, S2 = 34, NP = [];
   FRONT.forEach(([id, href, name], i) => { const x = (i - (FRONT.length - 1) / 2) * S; NP.push({ id, href, name, x, y: 0, z: 2 + Math.abs(i - 3) * -2.2, yaw: x * .0016, ph: i * .37 }); });
   BACK.forEach(([id, href, name], i) => { const x = (i - (BACK.length - 1) / 2) * S2; NP.push({ id, href, name, x, y: B * 2, z: 46, yaw: x * .0012, ph: i * .23 + .5 }); });
+  /* jmenovky jsou vidět pořád (na mobilu se nedá najet myší), pod nohama, ať je nic nezakryje */
+  const tags = NP.map((n) => { const e = document.createElement("span"); e.className = "htag" + (n.y ? " back" : ""); e.textContent = n.name; tip.append(e); return e; });
   let hover = null, pan = 0, drag = null, moved = 0, mx = 0, my = 0, cam = [0, 0];
-  const pick = (px, py) => { let best = null, bd = 1e9; for (const n of NP) { const a = V.project([-n.x, n.y + 2, n.z]), b = V.project([-n.x, n.y + 38, n.z]), h = a[1] - b[1]; if (py < b[1] - 4 || py > a[1] + 6 || Math.abs(px - (a[0] + b[0]) / 2) > h * .42) continue; const d = Math.abs(px - a[0]) + (n.y ? 12 : 0); if (d < bd) { bd = d; best = n; } } return best; };
+  const pick = (px, py) => { if (!V.vp) return null; let best = null, bd = 1e9; for (const n of NP) { const a = V.project([-n.x, n.y + 2, n.z]), b = V.project([-n.x, n.y + 38, n.z]), h = a[1] - b[1]; if (py < b[1] - 4 || py > a[1] + 6 || Math.abs(px - (a[0] + b[0]) / 2) > h * .42) continue; const d = Math.abs(px - a[0]) + (n.y ? 12 : 0); if (d < bd) { bd = d; best = n; } } return best; };
   const at = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   canvas.addEventListener("pointermove", (e) => { const [x, y] = at(e); if (drag) { const d = x - drag[0]; moved = Math.max(moved, Math.abs(d)); pan = drag[1] - d * drag[2]; } else if (e.pointerType === "mouse") { mx = x / canvas.clientWidth * 2 - 1; my = y / canvas.clientHeight * 2 - 1; hover = pick(x, y); canvas.style.cursor = hover ? "pointer" : ""; } });
   canvas.addEventListener("pointerdown", (e) => { const [x, y] = at(e); moved = 0; const a = V.project([0, 0, 0]), b = V.project([-100, 0, 0]); drag = [x, pan, 100 / Math.max(1, Math.abs(b[0] - a[0]))]; if (e.pointerType !== "mouse") hover = pick(x, y); });
@@ -59,6 +61,6 @@ export function startHero(canvas, tip) {
     V.draw("rocket_big", [168, 80, 250], qAxis(0, 1, 0, .6), 2.9);
     const T = t / 18; for (const n of NP) V.npc(n.id, T + n.ph, [-n.x, n.y, n.z], -n.yaw * 1.4 + (hover === n ? 0 : 0), hover === n ? 1.07 : 1, hover === n ? [1.16, 1.14, 1.1] : null);
     V.draw("b_glass", [-205, 30, 250], qAxis(0, 1, 0, .4), [7, 5, 7]);
-    if (hover) { const p = V.project([-hover.x, hover.y + 44, hover.z]); tip.textContent = hover.name; tip.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`; } tip.classList.toggle("on", !!hover);
+    NP.forEach((n, i) => { const p = V.project([-n.x, n.y ? n.y + 2.5 : -3, n.z - 15]); tags[i].style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,0)`; tags[i].classList.toggle("on", hover === n); }); tip.classList.add("on");
   });
 }

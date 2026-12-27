@@ -42,7 +42,7 @@ nav.sc .nlogo img,body:not([data-page=home]) .nlogo img,nav.open .nlogo img{opac
 .ipbtn{display:inline-flex;align-items:center;gap:14px;padding:12px 18px}.ipbtn code{font:15px var(--px);background:#2a170a;color:#ffe3a0;padding:5px 9px}
 .hbtn{display:inline-flex;align-items:center;padding:12px 20px}.hbtn[hidden]{display:none}
 .hlive{margin-top:16px;color:#fff;font-weight:500;text-shadow:0 2px 0 #3b1620b3}.hlive b{font:400 20px var(--px);color:#ffe08a}
-.herotip{position:absolute;left:0;top:0;font:15px var(--px);color:var(--text);background:#241617;box-shadow:var(--cut);padding:7px 13px;opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .12s}.herotip.on{opacity:1}
+.herotip{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .4s}.herotip.on{opacity:1}.htag{position:absolute;left:0;top:0;font:600 14px/1.15 var(--body);text-align:center;color:#fff;background:#241617e0;box-shadow:0 0 0 2px #0e090a;padding:4px 8px 5px;max-width:112px;width:max-content}.htag.back{font-size:13px;padding:2px 7px 3px;max-width:none;white-space:nowrap}.htag.on{background:#e0a845;color:#2a170a;z-index:2}
 
 /* vrstvy pod povrchem */
 .panel,.engine{position:relative;margin:0;padding:84px var(--side) 96px;scroll-margin-top:0}
@@ -157,3 +157,6 @@ input{border-radius:0;background:#160e10;border:3px solid #0e090a;box-shadow:ins
 }
 .langsw{border-radius:0!important;background:#241617cc!important;border:0!important;box-shadow:var(--cut)!important}
 @media(prefers-reduced-motion:reduce){.blackout .dark{animation:none;opacity:1}}
+
+/* nízké okno: menší logo a tlačítka, ať nezakrývají postavy */
+@media(min-width:861px) and (max-height:760px){.hcopy{top:70px}.hlogo img{width:min(460px,60vw)}.hlead{font-size:15px;margin-top:8px;max-width:none}.hcta{margin-top:10px}.ipbtn,.hcta .hbtn{padding:7px 12px;font-size:15px}}
