@@ -34,8 +34,12 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
     static final Map<String, Integer> MIN = new LinkedHashMap<>();
     static {
         MIN.put("YOUTUBER", 250); MIN.put("TIKTOKER", 500); MIN.put("TWITCH", 50); MIN.put("KICK", 50); MIN.put("STREAMER", 50); MIN.put("INSTAGRAMER", 300); MIN.put("INSTAGRAMERKA", 300);
-        MIN.put("WHATSAPPER", 100); MIN.put("VIDRIFTER", 0); MIN.put("HELPER", 0); MIN.put("MODERATOR", 0); MIN.put("BUILDER", 0); MIN.put("DEVELOPER", 0); MIN.put("PARTNER", 100);
+        MIN.put("WHATSAPPER", 100); MIN.put("VIDRIFTER", 3); MIN.put("HELPER", 0); MIN.put("MODERATOR", 0); MIN.put("BUILDER", 0); MIN.put("DEVELOPER", 0); MIN.put("PARTNER", 100);
     }
+    /** od kolika je úroveň II a III (stejná čísla má web/src/js/nabor.js) */
+    static final Map<String, int[]> UP = Map.ofEntries(Map.entry("YOUTUBER", new int[]{1000, 5000}), Map.entry("TIKTOKER", new int[]{2000, 10000}), Map.entry("TWITCH", new int[]{200, 1000}), Map.entry("KICK", new int[]{200, 1000}), Map.entry("STREAMER", new int[]{200, 1000}),
+        Map.entry("INSTAGRAMER", new int[]{1000, 5000}), Map.entry("INSTAGRAMERKA", new int[]{1000, 5000}), Map.entry("WHATSAPPER", new int[]{500, 2000}), Map.entry("VIDRIFTER", new int[]{10, 25}), Map.entry("PARTNER", new int[]{500, 2000}));
+    static int tierOf(String rank, int count) { int[] u = UP.get(rank); return u == null ? 1 : count >= u[1] ? 3 : count >= u[0] ? 2 : 1; }
     private static final long WAIT = 14L * 24 * 3600_000;                      // po odmítnutí se dá na stejný rank hlásit za 14 dní
     private final SquareStar pl; private final File file; private final YamlConfiguration y;
     private final Map<String, Long> last = new java.util.concurrent.ConcurrentHashMap<>();
@@ -67,6 +71,7 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         String rank = clean(b.get("rank"), 20); Integer min = MIN.get(rank); if (min == null) return "Na tenhle rank se hlásit nedá.";
         int count = 0; try { count = b.has("count") ? b.get("count").getAsInt() : 0; } catch (Exception ignored) { }
         if (count < min) return "Na tenhle rank potřebuješ aspoň " + min + ".";
+        UUID me = UUID.fromString(uuid); if (pl.ranks.saved(me).name().equals(rank) && tierOf(rank, count) <= pl.ranks.tier(me)) return "Tenhle rank už máš. Zlepšit ho můžeš, až dosáhneš na další úroveň.";
         long now = System.currentTimeMillis();
         for (String id : y.getKeys(false)) if (uuid.equals(y.getString(id + ".uuid"))) {
             String st = y.getString(id + ".state", "");
@@ -75,7 +80,7 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         }
         List<String> f = new ArrayList<>(); JsonArray a = b.getAsJsonArray("fields"); if (a == null || a.isEmpty() || a.size() > 20) return "Přihláška není celá.";
         for (JsonElement e : a) { String k = clean(e.getAsJsonObject().get("k"), 90), v = clean(e.getAsJsonObject().get("v"), 900); if (!k.isEmpty() && !v.isEmpty()) f.add(k + "¦¦" + v); }
-        if (f.size() < 3) return "Přihláška není celá.";
+        if (f.size() < (pl.ranks.saved(me).name().equals(rank) ? 2 : 3)) return "Přihláška není celá.";
         int n = 1; while (y.contains("p" + n)) n++; String id = "p" + n;
         y.set(id + ".uuid", uuid); y.set(id + ".name", name); y.set(id + ".rank", rank); y.set(id + ".count", count); y.set(id + ".time", now); y.set(id + ".state", "new"); y.set(id + ".fields", f); save();
         for (Player p : Bukkit.getOnlinePlayers()) if (lead(p)) { U.msg(p, "&6Nová přihláška: &f" + name + " &7na rank &e" + rank + "&7. Otevři ji: &e/nabor"); U.sound(p, org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.2f); }
@@ -83,7 +88,7 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
     }
     private JsonObject mine(String uuid) {
         JsonArray a = new JsonArray(); for (String id : y.getKeys(false)) if (uuid.equals(y.getString(id + ".uuid"))) { JsonObject o = new JsonObject(); o.addProperty("rank", y.getString(id + ".rank")); o.addProperty("state", y.getString(id + ".state")); o.addProperty("time", y.getLong(id + ".time")); a.add(o); }
-        JsonObject o = new JsonObject(); o.add("apps", a); o.addProperty("minutes", pl.stats == null ? 0 : pl.stats.raw().getLong(uuid + ".minutes")); return o;
+        JsonObject o = new JsonObject(); o.add("apps", a); o.addProperty("rank", pl.ranks.saved(UUID.fromString(uuid)).name()); o.addProperty("tier", pl.ranks.tier(UUID.fromString(uuid))); o.addProperty("minutes", pl.stats == null ? 0 : pl.stats.raw().getLong(uuid + ".minutes")); return o;
     }
 
     // ---------------- hra ----------------
@@ -115,7 +120,7 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         List<String> L = y.getKeys(false).stream().filter(i -> "new".equals(y.getString(i + ".state"))).toList();
         if (L.isEmpty()) { U.msg(p, "&7Žádná přihláška nečeká."); return; }
         U.msg(p, "&6&lPřihlášky &7(" + L.size() + ")");
-        for (String i : L) ChatFree.send(p, U.c("&e▸ &f" + y.getString(i + ".name") + " &7→ &6" + y.getString(i + ".rank") + (y.getInt(i + ".count") > 0 ? " &8(" + y.getInt(i + ".count") + ")" : "") + " &b" + Lang.t(p, "[Přečíst]")).clickEvent(ClickEvent.runCommand("/nabor cist " + i)));
+        for (String i : L) ChatFree.send(p, U.c("&e▸ &f" + y.getString(i + ".name") + " &7→ &6" + y.getString(i + ".rank") + (y.getInt(i + ".count") > 0 ? " &8(" + y.getInt(i + ".count") + ", " + "I".repeat(tierOf(y.getString(i + ".rank"), y.getInt(i + ".count"))) + ")" : "") + " &b" + Lang.t(p, "[Přečíst]")).clickEvent(ClickEvent.runCommand("/nabor cist " + i)));
     }
     private void mineChat(Player p) {
         String u = p.getUniqueId().toString(); boolean any = false;
@@ -147,8 +152,8 @@ public final class Nabor implements CommandExecutor, TabCompleter, Listener {
         for (String i : y.getKeys(false)) if (u.equals(y.getString(i + ".uuid")) && !"new".equals(y.getString(i + ".state")) && !y.getBoolean(i + ".told", true)) {
             y.set(i + ".told", true); save(); String rank = y.getString(i + ".rank", "");
             if ("ok".equals(y.getString(i + ".state"))) {
-                if (!admin(rank) && !pl.ranks.of(p).admin) pl.ranks.set(p, Ranks.Rank.valueOf(rank));
-                U.title(p, "&a&lPŘIJATO!", "&7Vítej mezi &6" + rank); U.sound(p, org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f); U.msg(p, "&aTvoje přihláška na rank &6" + rank + " &aprošla. Díky!");
+                int t = tierOf(rank, y.getInt(i + ".count")); if (!admin(rank) && !pl.ranks.of(p).admin) { pl.ranks.set(p, Ranks.Rank.valueOf(rank)); pl.ranks.tier(p, t); }
+                U.title(p, "&a&lPŘIJATO!", "&7Vítej mezi &6" + rank + (t > 1 ? " " + "I".repeat(t) : "")); U.sound(p, org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f); U.msg(p, "&aTvoje přihláška na rank &6" + rank + " &aprošla. Díky!");
             } else U.msg(p, "&7Tvoje přihláška na rank &6" + rank + " &7tentokrát neprošla. Znovu to můžeš zkusit za 14 dní.");
         }
     }

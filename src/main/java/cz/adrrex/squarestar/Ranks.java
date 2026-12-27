@@ -70,8 +70,13 @@ public final class Ranks implements Listener {
         for (String k : sec.getKeys(false)) if ("OWNER".equals(sec.getString(k)) && !k.equals(String.valueOf(except))) return true;
         return false;
     }
+    /** úroveň ranku I–III (tvůrci a partneři, podle počtu sledujících); 1 = bez značky */
+    public int tier(UUID id) { return Math.max(1, Math.min(3, data.getInt("tier." + id, 1))); }
+    public void tier(Player p, int t) { data.set("tier." + p.getUniqueId(), t <= 1 ? null : t); try { data.save(file); } catch (IOException e) { pl.getLogger().warning("Nelze ulozit ranks.yml: " + e.getMessage()); } apply(p); }
+    /** uložený rank i pro hráče, který zrovna není na serveru */
+    public Rank saved(UUID id) { try { return Rank.valueOf(data.getString("players." + id, "HRAC")); } catch (IllegalArgumentException e) { return Rank.HRAC; } }
     public void set(Player p, Rank r) {
-        Rank before = of(p);
+        Rank before = of(p); if (before != r) data.set("tier." + p.getUniqueId(), null);
         // OWNER = operátor (všechna práva); kdo o OWNER přijde, přijde i o OP
         if (r == Rank.OWNER) p.setOp(true);
         else if (before == Rank.OWNER) p.setOp(false);
@@ -95,10 +100,11 @@ public final class Ranks implements Listener {
     public boolean hasPack(Player p) { return !declined.contains(p.getUniqueId()); }
     public Component badge(Player p) {
         Rank r = of(p);
-        return declined.contains(p.getUniqueId()) ? U.c(r.color + r.name()) : glyphBadge(r);
+        return declined.contains(p.getUniqueId()) ? U.c(r.color + r.name() + (tier(p.getUniqueId()) > 1 ? " " + "I".repeat(tier(p.getUniqueId())) : "")) : glyphBadge(r, tier(p.getUniqueId()));
     }
-    private Component glyphBadge(Rank r) {
-        Component g = Component.text(String.valueOf(r.glyph())).font(FONT).color(NamedTextColor.WHITE);
+    private Component glyphBadge(Rank r) { return glyphBadge(r, 1); }
+    private Component glyphBadge(Rank r, int tier) {
+        Component g = Component.text(r.glyph() + (tier > 1 ? String.valueOf((char) (0xE0F0 + tier)) : "")).font(FONT).color(NamedTextColor.WHITE);
         // obal bez fontu: vše, co se připojí za odznak, musí mít normální písmo (jinak čtverečky)
         return Component.text().append(r == Rank.VIDRIFTER ? link(g) : g).append(Component.text(" ")).build();
     }

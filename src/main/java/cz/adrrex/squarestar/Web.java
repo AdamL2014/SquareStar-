@@ -121,7 +121,7 @@ public final class Web {
         o.addProperty("level", level);
         o.addProperty("xp", xpRest);
         o.addProperty("xpNeed", xpNeed);
-        o.addProperty("minutes", minutes);
+        o.addProperty("minutes", minutes); Player rp = Bukkit.getPlayerExact(name); o.addProperty("rankTier", rp == null ? 1 : pl.ranks.tier(rp.getUniqueId()));
         String skin = pl.skins == null ? null : pl.skins.skinUrl(name);
         if (skin != null) o.addProperty("skin", skin);
         return o;
