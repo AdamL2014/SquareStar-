@@ -61,40 +61,42 @@ public final class SvSurvival implements Listener {
             cz.adrrex.squarestar.LobbyFx.suit(m, Color.fromRGB(0xc0392b), Material.IRON_PICKAXE); m.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.GOLDEN_HELMET)); m.addScoreboardTag(NPC); m.addScoreboardTag("ss_model:survival"); m.setPersistent(false); });
         logo3d(new Location(pl.mars, 0.5, cz.adrrex.squarestar.Lobby.Y + 3.9, -16.5));
     }
-    // ---------- 3D logo SURVIVAL z bloků: když se na něj hráč podívá, písmena se rozvlní ----------
-    /** logo z Adamova obrázku (3D model v resource packu), plynule se vznáší; když se na něj podíváš, poskočí a zatočí se */
-    private org.bukkit.entity.ItemDisplay logoD; private org.bukkit.scheduler.BukkitTask logoTask;
+    // ---------- 3D logo SURVIVE (Adamův model z Blockbenche): každé písmeno zvlášť, poskočí jedno po druhém ----------
+    private final java.util.List<org.bukkit.entity.ItemDisplay> logo = new java.util.ArrayList<>(); private org.bukkit.scheduler.BukkitTask logoTask;
+    private Location logoAt; private int logoWait, logoIdle;
     private void logo3d(Location at) {
         for (var e : pl.mars.getEntities()) if (e.getScoreboardTags().contains("sv_logo")) e.remove();
-        logoAt = at; Location l = at.clone(); l.setDirection(new org.bukkit.util.Vector(0.5 - at.getX(), 0, 0.5 - at.getZ())); l.setPitch(0);   // čelem ke spawnu
-        var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "survive")); it.setItemMeta(m);
-        logoD = pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.addScoreboardTag("sv_logo");
-            e.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
-            e.setInterpolationDuration(10); e.setTransformation(tr(0, 0)); });
-        if (logoTask != null) logoTask.cancel();
-        logoTask = Bukkit.getScheduler().runTaskTimer(pl, this::logoTick, 10, 10);
-    }
-    private static org.bukkit.util.Transformation tr(float dy, float spin) {
-        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf().rotateY(spin), new org.joml.Vector3f(1.9f, 1.9f, 1.9f), new org.joml.Quaternionf());
-    }
-    private void logoTick() {
-        if (logoD == null || !logoD.isValid()) return;
-        logoT++;
-        if (logoAnim < 0) for (Player p : pl.mars.getPlayers()) {
-            var eye = p.getEyeLocation(); var to = logoAt.toVector().subtract(eye.toVector());
-            if (to.length() > 25 || to.length() < 1) continue;
-            if (eye.getDirection().angle(to) < Math.toRadians(9)) { logoAnim = 0; p.playSound(p, Sound.BLOCK_GRASS_PLACE, 1, 1.4f); p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.4f, 1.8f); break; }
+        logo.clear(); logoAt = at; Location l = at.clone(); l.setDirection(new org.bukkit.util.Vector(0.5 - at.getX(), 0, 0.5 - at.getZ())); l.setPitch(0);   // čelem ke spawnu
+        for (int i = 0; i < 7; i++) {   // modely písmen mají společný střed, takže stačí stejné místo
+            var it = new org.bukkit.inventory.ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new org.bukkit.NamespacedKey("squarestar", "survive_" + i)); it.setItemMeta(m);
+            logo.add(pl.mars.spawn(l, org.bukkit.entity.ItemDisplay.class, e -> { e.setItemStack(it); e.setPersistent(false); e.addScoreboardTag("sv_logo");
+                e.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE); e.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15)); e.setTransformation(tr(0, 1)); }));
         }
-        // každých 10 ticků nový cíl, klient mezi nimi plynule interpoluje (žádné trhání)
-        float dy, spin = 0;
-        if (logoAnim >= 0) { logoAnim++; dy = logoAnim == 1 ? 0.6f : 0; spin = logoAnim == 2 ? (float) Math.PI : logoAnim == 3 ? (float) (Math.PI * 2) : 0;
-            if (logoAnim == 2) pl.mars.spawnParticle(Particle.HAPPY_VILLAGER, logoAt, 25, 2.5, 0.6, 0.3);
-            if (logoAnim > 5) logoAnim = -1; }
-        else dy = (logoT & 1) == 0 ? 0.12f : -0.12f;
-        if (logoAnim == 3) { logoD.setInterpolationDuration(0); logoD.setInterpolationDelay(0); logoD.setTransformation(tr(0, 0)); return; }
-        logoD.setInterpolationDuration(10); logoD.setInterpolationDelay(0); logoD.setTransformation(tr(dy, spin));
+        if (logoTask != null) logoTask.cancel();
+        logoTask = Bukkit.getScheduler().runTaskTimer(pl, this::logoTick, 10, 5);
     }
-    private Location logoAt; private int logoAnim = -1, logoT;
+    private static org.bukkit.util.Transformation tr(float dy, float sy) {
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f(0, dy, 0), new org.joml.Quaternionf(), new org.joml.Vector3f(1.9f, 1.9f * sy, 1.9f), new org.joml.Quaternionf());
+    }
+    /** poskočí, když se na logo někdo podívá, a jinak samo každých 10 s */
+    private void logoTick() {
+        if (logo.isEmpty() || !logo.get(0).isValid()) return;
+        logoIdle++; if (logoWait > 0) { logoWait--; return; }
+        if (logoIdle >= 40) { hop(); return; }
+        for (Player p : pl.mars.getPlayers()) {
+            var eye = p.getEyeLocation(); var to = logoAt.toVector().subtract(eye.toVector());
+            if (to.length() > 25 || to.length() < 1 || eye.getDirection().angle(to) >= Math.toRadians(9)) continue;
+            hop(); p.playSound(p, Sound.BLOCK_GRASS_PLACE, 1, 1.4f); return;
+        }
+    }
+    private void hop() {
+        logoWait = 14; logoIdle = 0;
+        for (int i = 0; i < logo.size(); i++) { var d = logo.get(i); int t = i * 3;
+            step(d, t, 2, 0, .88f); step(d, t + 2, 5, .55f, 1.06f); step(d, t + 8, 4, 0, 1f); step(d, t + 12, 2, 0, .9f); step(d, t + 14, 3, 0, 1f); }   // přikrčí se, vyskočí, dopadne
+    }
+    private void step(org.bukkit.entity.ItemDisplay d, int delay, int len, float dy, float sy) {
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (!d.isValid()) return; d.setInterpolationDelay(0); d.setInterpolationDuration(len); d.setTransformation(tr(dy, sy)); }, delay + 1);
+    }
     @EventHandler public void npcClick(org.bukkit.event.player.PlayerInteractEntityEvent e) {
         if (e.getRightClicked().getScoreboardTags().contains(NPC)) { e.setCancelled(true); enter(e.getPlayer()); }
     }

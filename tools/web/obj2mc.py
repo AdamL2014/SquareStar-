@@ -3,14 +3,15 @@ Spuštění: python3 tools/web/obj2mc.py model.obj textura.png jmeno"""
 import json,sys
 from PIL import Image
 P='/tmp/rpnew/assets/squarestar'; f,t,name=sys.argv[1:4]; T=Image.open(t).convert('RGBA'); T=T.resize((T.width//2,T.height//2),0) if T.width>2048 else T; W,H=T.size; print('textura',W,H)
-V=[];VT=[];VN=[];Q=[]
+V=[];VT=[];VN=[];Q=[]; ob=-1; OX={}
 for l in open(f):
     a=l.split()
     if not a: continue
-    if a[0]=='v': V.append(tuple(map(float,a[1:4])))
+    if a[0]=='o': ob+=1
+    if a[0]=='v': V.append(tuple(map(float,a[1:4]))); OX.setdefault(ob,[]).append(V[-1][0])
     if a[0]=='vt': VT.append((float(a[1])*W,(1-float(a[2]))*H))
     if a[0]=='vn': VN.append(tuple(map(float,a[1:4])))
-    if a[0]=='f': q=[tuple(int(i)-1 for i in p.split('/')) for p in a[1:]]; Q.append(([V[i[0]] for i in q],[VT[i[1]] for i in q],VN[q[0][2]]))
+    if a[0]=='f': q=[tuple(int(i)-1 for i in p.split('/')) for p in a[1:]]; Q.append(([V[i[0]] for i in q],[VT[i[1]] for i in q],VN[q[0][2]],ob))
 lo=[min(v[i] for v in V) for i in range(3)]; hi=[max(v[i] for v in V) for i in range(3)]; k=47/max(hi[i]-lo[i] for i in range(3)); mid=[(a+b)/2 for a,b in zip(lo,hi)]; c=lambda v:[round((v[i]-mid[i])*k+8,4) for i in range(3)]
 F={(0,0,-1):'north',(0,0,1):'south',(1,0,0):'east',(-1,0,0):'west',(0,1,0):'up',(0,-1,0):'down'}
 # levý horní roh textury na stěně při pohledu zvenku
@@ -22,7 +23,9 @@ def place(r):
     if cur[0]+w>S: cur[0]=0; cur[1]+=cur[2]+2; cur[2]=0
     assert cur[1]+h<=S,'textura se nevejde'; sheet.paste(im,(cur[0],cur[1])); reg[r]=(cur[0],cur[1]); cur[0]+=w+2; cur[2]=max(cur[2],h); return reg[r]
 E=[]; odd=0
-for p,uv,n in Q:
+OW=[]
+for p,uv,n,o_ in Q:
+    OW.append((min(OX[o_])+max(OX[o_]))/2)
     face=F[tuple(int(round(x)) for x in n)]; p=[c(v) for v in p]; fu,fv=UV[face]
     us=[u for u,_ in uv]; vs=[v for _,v in uv]; r=(int(min(us)+.01),int(min(vs)+.01),max(int(min(us)+.01)+1,round(max(us)-.01)),max(int(min(vs)+.01)+1,round(max(vs)-.01))); ox,oy=place(r)
     kx=lambda i:fu(p[i]); ky=lambda i:fv(p[i]); L,R_=min(map(kx,range(4))),max(map(kx,range(4))); U,D=min(map(ky,range(4))),max(map(ky,range(4)))
@@ -33,6 +36,12 @@ for p,uv,n in Q:
     E.append({"from":lo_,"to":hi_,"shade":face not in('north','south'),"faces":{face:{"uv":[round(x/S*16,4) for x in q],"texture":"#0"}}})
 sheet.save(f'{P}/textures/item/{name}.png'); json.dump({"textures":{"0":f"squarestar:item/{name}","particle":f"squarestar:item/{name}"},"elements":E},open(f'{P}/models/item/{name}.json','w'),separators=(',',':'))
 json.dump({"model":{"type":"minecraft:model","model":f"squarestar:item/{name}"}},open(f'{P}/items/{name}.json','w'))
+if len(sys.argv)>4:   # hranice písmen v ose x (zleva doprava při pohledu zepředu) -> model pro každé písmeno, společný střed
+    B=[float(x) for x in sys.argv[4].split(',')]; tot=0
+    for i,(a,b) in enumerate(zip(B,B[1:])):
+        L_=[e for e,m_ in zip(E,OW) if b<m_<a]; tot+=len(L_)
+        json.dump({"textures":{"0":f"squarestar:item/{name}","particle":f"squarestar:item/{name}"},"elements":L_},open(f'{P}/models/item/{name}_{i}.json','w'),separators=(',',':')); json.dump({"model":{"type":"minecraft:model","model":f"squarestar:item/{name}_{i}"}},open(f'{P}/items/{name}_{i}.json','w')); print('písmeno',i,'ploch',len(L_))
+    print('rozdělené plochy',tot,'z',len(E))
 print('ploch',len(E),'otočených',odd,'rozsah',[min(e['from'][i] for e in E) for i in range(3)],[max(e['to'][i] for e in E) for i in range(3)])
 # náhled: jednoduchý render se zahozením odvrácených stran
 import numpy as np,math

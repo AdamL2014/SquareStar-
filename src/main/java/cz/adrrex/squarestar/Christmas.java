@@ -83,7 +83,7 @@ public final class Christmas implements Listener, CommandExecutor {
         TREE.setWorld(pl.mars);
         U.BlockQueue.Builder b = pl.queue.builder(pl.mars);
         int x0 = 14, z0 = -15, y0 = Lobby.Y + 1;
-        clearTree(b);   // starý strom (z verze 4.4.1) i nový
+        clearTree(b);
         org.bukkit.block.data.type.Leaves leaves = (org.bukkit.block.data.type.Leaves) Material.SPRUCE_LEAVES.createBlockData();
         leaves.setPersistent(true);   // listí neopadává
         b.fill(x0, y0, z0, x0, y0 + 2, z0, Material.SPRUCE_LOG);
@@ -130,12 +130,8 @@ public final class Christmas implements Listener, CommandExecutor {
             d.addScoreboardTag(TAG); d.setPersistent(false);
         });
     }
-    /** smaže starý (x0=0,z0=14) i nový strom */
+    /** smaže strom. Úklid stromu z verze 4.4.1 (x=0, z=14) je pryč: mazal svítící bloky dnešního pódia miniher. */
     private void clearTree(U.BlockQueue.Builder b) {
-        // starý strom (4.4.1, x0=0,z0=14): mazat jen jeho bloky – sklo kopule se nesmí dotknout (dělalo díru)
-        java.util.Set<Material> mine = java.util.EnumSet.of(Material.SPRUCE_LOG, Material.SPRUCE_LEAVES, Material.RED_CONCRETE, Material.GOLD_BLOCK, Material.SHROOMLIGHT, Material.LIGHT_BLUE_CONCRETE, Material.SEA_LANTERN);
-        for (int x = -3; x <= 3; x++) for (int y = Lobby.Y + 1; y <= Lobby.Y + 12; y++) for (int z = 11; z <= 17; z++)
-            if (mine.contains(pl.mars.getBlockAt(x, y, z).getType()) && !(y >= Lobby.Y + 1 + 25)) b.set(x, y, z, Material.AIR);
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (x * x + z * z <= 10) b.fill(14 + x, Lobby.Y + 1, -15 + z, 14 + x, Lobby.Y + 13, -15 + z, Material.AIR);
     }
     private final Map<UUID, Long> giftCd = new HashMap<>();
