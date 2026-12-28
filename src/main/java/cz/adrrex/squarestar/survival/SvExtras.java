@@ -65,7 +65,7 @@ public final class SvExtras implements Listener {
         SvItems.DEF.put("emotes", new String[]{"AMETHYST_SHARD", "&d💃 Emoty", "&7Pravý klik = menu emotů"});
         SvItems.DEF.put("music", new String[]{"NOTE_BLOCK_X", "&e🎵 Hudba", "&7Pravý klik = vyber si hudbu"});
         SvItems.DEF.put("recipes", new String[]{"BOOK", "&6📖 Kniha receptů", "&7Pravý klik = jak se co vyrábí"});
-        SvItems.DEF.put("bracelet_small", new String[]{"IRON_NUGGET", "&b💠 Náramek zmenšení", "&7Pravý klik = zmenšíš se (a zase zpátky)", "&7Vlezeš do malých děr!"});
+        SvItems.DEF.put("bracelet_small", new String[]{"IRON_NUGGET", "&b💠 Náramek zmenšení", "&7Pravý klik = zmenšíš se (a zase zpátky)", "&7Vlezeš do malých děr a těžíš po kouskách"});
         SvItems.DEF.put("bracelet_big", new String[]{"GOLD_NUGGET", "&6💠 Náramek obra", "&7Pravý klik = zvětšíš se (a zase zpátky)", "&7Dosáhneš dál a skočíš výš"});
         SvItems.DEF.get("music")[0] = "MUSIC_DISC_CAT";
         for (String id : new String[]{"bracelet_small", "bracelet_big"}) { String[] d = SvItems.DEF.get(id); SvItems.DEF.put(id, new String[]{d[0], d[1], d[2] + "\n" + d[3]}); }
@@ -329,8 +329,14 @@ public final class SvExtras implements Listener {
             case "bracelet_small", "bracelet_big" -> { e.setCancelled(true);
                 var at = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); if (at == null) return;
                 double want = id.equals("bracelet_small") ? 0.35 : 1.8;
-                boolean on = Math.abs(at.getBaseValue() - want) > 0.01;
-                at.setBaseValue(on ? want : 1.0);
+                if (!SvTiny.ready(p)) return;
+                boolean on = Math.abs(at.getBaseValue() - want) > 0.01; double to = on ? want : 1.0;
+                if (to > at.getBaseValue() && !p.isInsideVehicle()) {                       // růst jen tam, kde se vejde – jinak by se udusil ve zdi
+                    Location ok = SvTiny.fit(p, to);
+                    if (ok == null) { U.bar(p, "&c💠 Tady se nezvětšíš – není místo. Popojdi jinam."); p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1, 0.7f); return; }
+                    if (ok.distanceSquared(p.getLocation()) > 1e-6) p.teleport(ok, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+                }
+                at.setBaseValue(to);
                 var reach = p.getAttribute(org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE); if (reach != null) reach.setBaseValue(on && want > 1 ? 7 : 4.5);
                 p.playSound(p, on ? Sound.BLOCK_AMETHYST_BLOCK_RESONATE : Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1, on && want < 1 ? 1.8f : 0.6f);
                 p.getWorld().spawnParticle(Particle.WITCH, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.05);
@@ -445,7 +451,7 @@ public final class SvExtras implements Listener {
         for (Res r : res.values()) if (r.world.equals(l.getWorld().getName()) && Math.abs(l.getBlockX() - r.x) <= r.r && Math.abs(l.getBlockZ() - r.z) <= r.r) return r;
         return null;
     }
-    private boolean denied(Player p, Location l) {
+    boolean denied(Player p, Location l) {
         return SvSurvival.SURV.equals(l.getWorld().getName()) && !p.isOp() && sv.life.denied(p, l);   // rezidence řeší SvLife
     }
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void protBreak(BlockBreakEvent e) { if (denied(e.getPlayer(), e.getBlock().getLocation())) { e.setCancelled(true); U.bar(e.getPlayer(), "&c🏡 Tohle je cizí pozemek."); } }
