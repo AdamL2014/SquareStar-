@@ -137,7 +137,7 @@ public final class SvBack implements Listener {
     private record Shown(ItemDisplay pack, TextDisplay name) { void remove() { pack.remove(); name.remove(); } boolean ok(Player p) { return pack.isValid() && name.isValid() && p.equals(pack.getVehicle()) && p.equals(name.getVehicle()); } }
     private static boolean visible(Player p) { return SvSurvival.is(p.getWorld()) && has(p) && p.getGameMode() != GameMode.SPECTATOR && !p.isInvisible() && !p.isDead() && !p.isGliding() && !p.isSwimming() && !p.isSleeping() && !p.isRiptiding(); }
     private void drop(Player p) { Shown s = shown.remove(p.getUniqueId()); if (s != null) s.remove(); }
-    private static net.kyori.adventure.text.Component tag(Player p) { var t = p.getScoreboard().getEntryTeam(p.getName()); var n = net.kyori.adventure.text.Component.text(p.getName()); return t == null ? n : t.prefix().append(n.color(t.hasColor() ? t.color() : null)).append(t.suffix()); }
+    public static net.kyori.adventure.text.Component tag(Player p) { var t = p.getScoreboard().getEntryTeam(p.getName()); var n = net.kyori.adventure.text.Component.text(p.getName()); return t == null ? n : t.prefix().append(n.color(t.hasColor() ? t.color() : null)).append(t.suffix()); }
     private void follow() {
         shown.entrySet().removeIf(e -> { Player p = Bukkit.getPlayer(e.getKey()); if (p != null && visible(p) && e.getValue().ok(p)) return false; e.getValue().remove(); return true; });
         for (Player p : Bukkit.getOnlinePlayers()) {

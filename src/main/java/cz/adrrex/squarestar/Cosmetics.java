@@ -77,7 +77,14 @@ public final class Cosmetics implements Listener {
         final String name; final Material icon;
         Aura(String n, Material i) { name = n; icon = i; }
     }
-        private final Map<UUID, String> openCat = new HashMap<>();
+    /** velikost postavy – jen v lobby, ve hrách má každý normální */
+    public enum Size {
+        MINI("Mrňous", Material.SWEET_BERRIES, 0.4, "&7Sotva po kolena"), SMALL("Malý", Material.RABBIT_FOOT, 0.7, "&7O hlavu menší"),
+        BIG("Velký", Material.IRON_BOOTS, 1.35, "&7O hlavu větší"), GIANT("Obr", Material.GOLDEN_BOOTS, 1.8, "&7Skoro dvakrát větší");
+        final String name, info; final Material icon; final double scale;
+        Size(String n, Material i, double s, String d) { name = n; icon = i; scale = s; info = d; }
+    }
+    private final Map<UUID, String> openCat = new HashMap<>();
     private final Map<UUID, org.bukkit.entity.ItemDisplay> balloons = new HashMap<>();
 
     // ---------------- ceny a vlastnictví (od v4.4 je zdarma jen kyslíková helma) ----------------
@@ -89,6 +96,9 @@ public final class Cosmetics implements Listener {
             case "hat:CROWN", "hat:HALO" -> 300;
             case "hat:EARTH", "hat:SATURN", "hat:MARS" -> 200;
             case "hat:PET_SPIDER", "hat:PET_CHICKEN", "hat:PET_SLIME", "hat:PET_FOX", "hat:PET_ENDY", "hat:PET_CAT", "hat:PET_RACCOON", "hat:PET_CTHULHU" -> 300;   // pety: 2× víc než běžná čepice
+            case "size:MINI", "size:GIANT" -> 300;
+            case "size:SMALL", "size:BIG" -> 180;
+            case "flip:DINNERBONE" -> 250;
             case "trail:RAINBOW", "trail:TOTEM", "trail:COSMIC" -> 150;
             default -> id.startsWith("hat:") ? 150 : id.startsWith("balloon:") ? 100 : id.startsWith("cape:") ? 120 : id.startsWith("aura:") ? 150 : 80;
         };
@@ -127,6 +137,7 @@ public final class Cosmetics implements Listener {
 
     public Cosmetics(SquareStar pl) {
         this.pl = pl;
+        Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) size(p); }, 40, 5);
         Bukkit.getScheduler().runTaskTimer(pl, this::tickTrails, 40, 2);
         Bukkit.getScheduler().runTaskTimer(pl, this::tickBalloons, 40, 2);
         Bukkit.getScheduler().runTaskTimer(pl, this::tickAuras, 40, 2);
@@ -167,8 +178,8 @@ public final class Cosmetics implements Listener {
 
     private static final String[][] TABS = {
         {"trail", "&6&lStopy", "BLAZE_POWDER"}, {"hat", "&b&l3D čepice", "LEATHER_HELMET"}, {"balloon", "&d&lBalónky", "LEAD"},
-        {"aura", "&5&lAury", "ENDER_EYE"}};
-    private static final int[] TAB_SLOTS = {0, 9, 18, 27};
+        {"aura", "&5&lAury", "ENDER_EYE"}, {"size", "&a&lVelikost", "RABBIT_FOOT"}};
+    private static final int[] TAB_SLOTS = {0, 9, 18, 27, 36};
     private static final int[] GRID = new int[25];
     static { int k = 0; for (int r = 0; r < 5; r++) for (int c = 2; c < 7; c++) GRID[k++] = r * 9 + c; }
 
@@ -184,7 +195,7 @@ public final class Cosmetics implements Listener {
         openCat.put(p.getUniqueId(), cat);
         openCatLast.put(p.getUniqueId(), cat);
         Holder h = new Holder();
-        String tn = switch (cat) { case "trail" -> "Stopy"; case "hat" -> "3D čepice"; case "balloon" -> "Balónky"; default -> "Aury"; };
+        String tn = switch (cat) { case "trail" -> "Stopy"; case "hat" -> "3D čepice"; case "balloon" -> "Balónky"; case "size" -> "Velikost a otočení"; default -> "Aury"; };
         h.inv = Bukkit.createInventory(h, 54, cz.adrrex.squarestar.Gui.wardrobe(cz.adrrex.squarestar.Lang.t(p, "&f&lKosmetika &8» &b" + tn)));
         // pozadí: Java s packem má vlastní panel (jako Essential), Bedrock dostane skleněné panely
         if (Ranks.bedrock(p)) for (int i = 0; i < 54; i++) h.inv.setItem(i, pane(i % 9 == 1 ? Material.BLACK_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE));
@@ -211,6 +222,14 @@ public final class Cosmetics implements Listener {
                 for (Balloon t : Balloon.values()) { if (i >= GRID.length) break; String id = "balloon:" + t.name();
                     ItemStack it = cz.adrrex.squarestar.Gui.skin(p, U.item(Material.LEAD, 1, (t == c ? "&a✔ " : owns(p, id) ? "&e" : "&7") + t.name, priceLore(p, id, t == c).toArray(new String[0])), t.model);
                     if (t == c) glint(it); h.inv.setItem(GRID[i++], U.tag(it, "ss_cos", id)); } }
+            case "size" -> { Size c = get(p, "cos_size", Size.class);
+                for (Size t : Size.values()) { String id = "size:" + t.name(); List<String> lore = new ArrayList<>(List.of(t.info, "&8Platí jen v lobby")); lore.addAll(priceLore(p, id, t == c));
+                    ItemStack it = U.item(t.icon, 1, (t == c ? "&a✔ " : owns(p, id) ? "&e" : "&7") + t.name, lore.toArray(new String[0]));
+                    ItemMeta im = it.getItemMeta(); im.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES); it.setItemMeta(im);
+                    if (t == c) glint(it); h.inv.setItem(GRID[i++], U.tag(it, "ss_cos", id)); }
+                boolean f = flipped(p); String id = "flip:DINNERBONE"; List<String> lore = new ArrayList<>(List.of("&7Chodíš vzhůru nohama!", "&7Vidí to ostatní hráči", "&8V lobby i v survivalu, vypneš přes /otocit")); lore.addAll(priceLore(p, id, f));
+                ItemStack it = U.item(Material.POINTED_DRIPSTONE, 1, (f ? "&a✔ " : owns(p, id) ? "&e" : "&7") + "Dinnerbone 🙃", lore.toArray(new String[0])); if (f) glint(it);
+                h.inv.setItem(GRID[7], U.tag(it, "ss_cos", id)); }
             default -> { Aura c = get(p, "cos_aura", Aura.class);
                 for (Aura t : Aura.values()) { if (i >= GRID.length) break; String id = "aura:" + t.name();
                     ItemStack it = U.item(t.icon, 1, (t == c ? "&a✔ " : owns(p, id) ? "&e" : "&7") + t.name, priceLore(p, id, t == c).toArray(new String[0]));
@@ -221,7 +240,7 @@ public final class Cosmetics implements Listener {
         Trail ct = get(p, "cos_trail", Trail.class); Hat chat = get(p, "cos_hat", Hat.class); Balloon cb = get(p, "cos_balloon", Balloon.class); Aura ca = get(p, "cos_aura", Aura.class);
         h.inv.setItem(48, U.item(Material.ARMOR_STAND, 1, "&f&lNasazeno",
                 "&6Stopa: &f" + (ct == null ? "–" : ct.name), "&bČepice: &f" + (chat == null ? "–" : chat.name), "&dBalónek: &f" + (cb == null ? "–" : cb.name),
-                "&5Aura: &f" + (ca == null ? "–" : ca.name)));
+                "&5Aura: &f" + (ca == null ? "–" : ca.name), "&aVelikost: &f" + (get(p, "cos_size", Size.class) instanceof Size z ? z.name : "normální")));
         h.inv.setItem(50, U.tag(U.item(Material.BARRIER, 1, "&c&lSundat vše"), "ss_cos", "off"));
         h.inv.setItem(53, cz.adrrex.squarestar.Gui.closeButton());
         preview(p, h.inv, ct, chat, cb, ca);
@@ -258,7 +277,7 @@ public final class Cosmetics implements Listener {
             double yaw = Math.toRadians(l.getYaw());
             // vpravo za ramenem, lehce se houpe
             double bob = Math.sin(Bukkit.getCurrentTick() / 12.0 + p.getEntityId()) * 0.12;
-            Location at = l.clone().add(-Math.cos(yaw) * 0.9 + Math.sin(yaw) * 0.5, 2.2 + bob, -Math.sin(yaw) * 0.9 - Math.cos(yaw) * 0.5);
+            Location at = ad(l, scale(p), -Math.cos(yaw) * 0.9 + Math.sin(yaw) * 0.5, 2.2 + bob, -Math.sin(yaw) * 0.9 - Math.cos(yaw) * 0.5);
             at.setYaw(l.getYaw()); at.setPitch(0);
             var d = balloons.get(p.getUniqueId());
             String model = "squarestar:" + b.model;
@@ -285,22 +304,22 @@ public final class Cosmetics implements Listener {
             Aura a = get(p, "cos_aura", Aura.class);
             if (a == null) continue;
             World w = p.getWorld(); Location c = p.getLocation();
-            double t = tk * 0.18;
+            double t = tk * 0.18, sk = scale(p);
             switch (a) {
-                case ORBIT -> { for (int k = 0; k < 3; k++) { double an = t + k * Math.PI * 2 / 3; w.spawnParticle(Particle.END_ROD, c.clone().add(Math.cos(an) * 1.1, 1.0 + Math.sin(t * 0.7 + k) * 0.5, Math.sin(an) * 1.1), 1, 0, 0, 0, 0); } }
-                case HALO -> { for (int k = 0; k < 10; k++) { double an = t + k * Math.PI / 5; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(an) * 0.45, 2.25, Math.sin(an) * 0.45), 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(255, 225, 90), 0.8f)); } }
-                case FLAMES -> { for (int k = 0; k < 2; k++) { double an = t * 1.4 + k * Math.PI; double y = (tk * 0.04 + k) % 2.0; w.spawnParticle(Particle.FLAME, c.clone().add(Math.cos(an) * 0.8, y, Math.sin(an) * 0.8), 1, 0.02, 0.02, 0.02, 0.005); } }
+                case ORBIT -> { for (int k = 0; k < 3; k++) { double an = t + k * Math.PI * 2 / 3; w.spawnParticle(Particle.END_ROD, ad(c, sk, Math.cos(an) * 1.1, 1.0 + Math.sin(t * 0.7 + k) * 0.5, Math.sin(an) * 1.1), 1, 0, 0, 0, 0); } }
+                case HALO -> { for (int k = 0; k < 10; k++) { double an = t + k * Math.PI / 5; w.spawnParticle(Particle.DUST, ad(c, sk, Math.cos(an) * 0.45, 2.25, Math.sin(an) * 0.45), 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(255, 225, 90), 0.8f)); } }
+                case FLAMES -> { for (int k = 0; k < 2; k++) { double an = t * 1.4 + k * Math.PI; double y = (tk * 0.04 + k) % 2.0; w.spawnParticle(Particle.FLAME, ad(c, sk, Math.cos(an) * 0.8, y, Math.sin(an) * 0.8), 1, 0.02, 0.02, 0.02, 0.005); } }
                 case STORM -> {
-                    w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(t) * 0.9, 2.6, Math.sin(t) * 0.9), 2, 0.25, 0.05, 0.25, 0, new Particle.DustOptions(Color.fromRGB(90, 90, 110), 1.8f));
-                    if (tk % 4 == 0) for (int n = 0; n < 2; n++) miniBolt(w, c.clone().add(0, 0.2 + Math.random() * 1.6, 0), Math.random() * Math.PI * 2);
+                    w.spawnParticle(Particle.DUST, ad(c, sk, Math.cos(t) * 0.9, 2.6, Math.sin(t) * 0.9), 2, 0.25, 0.05, 0.25, 0, new Particle.DustOptions(Color.fromRGB(90, 90, 110), 1.8f));
+                    if (tk % 4 == 0) for (int n = 0; n < 2; n++) miniBolt(w, ad(c, sk, 0, 0.2 + Math.random() * 1.6, 0), Math.random() * Math.PI * 2);
                 }
-                case GALAXY -> { for (int k = 0; k < 3; k++) { double an = t * 1.2 + k * 2.1, y = ((tk * 0.03) + k * 0.7) % 2.2, rr = 0.5 + y * 0.35; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(an) * rr, y, Math.sin(an) * rr), 1, 0, 0, 0, 0, new Particle.DustOptions(k % 2 == 0 ? Color.fromRGB(150, 80, 255) : Color.fromRGB(80, 160, 255), 1.1f)); } }
+                case GALAXY -> { for (int k = 0; k < 3; k++) { double an = t * 1.2 + k * 2.1, y = ((tk * 0.03) + k * 0.7) % 2.2, rr = 0.5 + y * 0.35; w.spawnParticle(Particle.DUST, ad(c, sk, Math.cos(an) * rr, y, Math.sin(an) * rr), 1, 0, 0, 0, 0, new Particle.DustOptions(k % 2 == 0 ? Color.fromRGB(150, 80, 255) : Color.fromRGB(80, 160, 255), 1.1f)); } }
                 case LOVE -> {
-                    for (int k = 0; k < 2; k++) { double an = t * 1.3 + k * Math.PI; w.spawnParticle(Particle.HEART, c.clone().add(Math.cos(an) * 0.8, 0.6 + ((tk * 0.04 + k) % 1.6), Math.sin(an) * 0.8), 1, 0, 0, 0, 0); }
-                    if (tk % 8 == 0) w.spawnParticle(Particle.DUST, c.clone().add(0, 2.3, 0), 4, 0.3, 0.1, 0.3, 0, new Particle.DustOptions(Color.fromRGB(255, 90, 150), 1.2f));
+                    for (int k = 0; k < 2; k++) { double an = t * 1.3 + k * Math.PI; w.spawnParticle(Particle.HEART, ad(c, sk, Math.cos(an) * 0.8, 0.6 + ((tk * 0.04 + k) % 1.6), Math.sin(an) * 0.8), 1, 0, 0, 0, 0); }
+                    if (tk % 8 == 0) w.spawnParticle(Particle.DUST, ad(c, sk, 0, 2.3, 0), 4, 0.3, 0.1, 0.3, 0, new Particle.DustOptions(Color.fromRGB(255, 90, 150), 1.2f));
                 }
-                case SAKURA -> { w.spawnParticle(Particle.CHERRY_LEAVES, c.clone().add(0, 2.3, 0), 1, 0.7, 0.1, 0.7, 0); }
-                case FROST -> { for (int k = 0; k < 2; k++) { double an = -t + k * Math.PI; w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(Math.cos(an) * 0.9, 0.2 + ((tk * 0.03 + k) % 2.0), Math.sin(an) * 0.9), 1, 0, 0, 0, 0); } }
+                case SAKURA -> { w.spawnParticle(Particle.CHERRY_LEAVES, ad(c, sk, 0, 2.3, 0), 1, 0.7, 0.1, 0.7, 0); }
+                case FROST -> { for (int k = 0; k < 2; k++) { double an = -t + k * Math.PI; w.spawnParticle(Particle.SNOWFLAKE, ad(c, sk, Math.cos(an) * 0.9, 0.2 + ((tk * 0.03 + k) % 2.0), Math.sin(an) * 0.9), 1, 0, 0, 0, 0); } }
             }
         }
     }
@@ -400,7 +419,9 @@ public final class Cosmetics implements Listener {
                     || (t.startsWith("hat:") && get(p, "cos_hat", Hat.class) != null && t.equals("hat:" + get(p, "cos_hat", Hat.class).name()))
                     || (t.startsWith("balloon:") && get(p, "cos_balloon", Balloon.class) != null && t.equals("balloon:" + get(p, "cos_balloon", Balloon.class).name()))
                     || (t.startsWith("cape:") && get(p, "cos_cape", Cape.class) != null && t.equals("cape:" + get(p, "cos_cape", Cape.class).name()))
-                    || (t.startsWith("aura:") && get(p, "cos_aura", Aura.class) != null && t.equals("aura:" + get(p, "cos_aura", Aura.class).name()));
+                    || (t.startsWith("aura:") && get(p, "cos_aura", Aura.class) != null && t.equals("aura:" + get(p, "cos_aura", Aura.class).name()))
+                    || (t.startsWith("size:") && get(p, "cos_size", Size.class) != null && t.equals("size:" + get(p, "cos_size", Size.class).name()));
+            if (t.startsWith("flip:")) equippedNow = flipped(p);
             if (!equippedNow && !owns(p, id)) {
                 if (id.equals("hat:PET_PIGEON")) { U.msg(p, "&eHoluba ti dá &6vesmírný bezdomovec &ev lobby za 5 mincí."); return; }
                 if (price(id) < 0) { U.msg(p, "&dTuhle kosmetiku dostaneš jen z adventního kalendáře (&e/advent&d)."); return; }
@@ -409,7 +430,9 @@ public final class Cosmetics implements Listener {
                 U.msg(p, "&a&l✔ Koupeno! &7Teď je tvoje navždy.");
             }
         }
-        if (t.equals("off")) { set(p, "cos_trail", null); set(p, "cos_hat", null); set(p, "cos_balloon", null); set(p, "cos_cape", null); set(p, "cos_aura", null); }
+        if (t.equals("off")) { set(p, "cos_trail", null); set(p, "cos_hat", null); set(p, "cos_balloon", null); set(p, "cos_cape", null); set(p, "cos_aura", null); set(p, "cos_size", null); size(p); if (flipped(p)) flip(p); }
+        else if (t.startsWith("flip:")) { if (flip(p)) U.msg(p, "&d🙃 Jsi vzhůru nohama! &7Vidí to ostatní hráči – sám sebe hra otočit neumí."); }
+        else if (t.startsWith("size:")) { Size v = Size.valueOf(t.substring(5)); set(p, "cos_size", get(p, "cos_size", Size.class) == v ? null : v); if (!size(p)) U.msg(p, "&eTady není místo – změníš se, jakmile popojdeš."); }
         else if (t.startsWith("aura:")) { Aura v = Aura.valueOf(t.substring(5)); set(p, "cos_aura", get(p, "cos_aura", Aura.class) == v ? null : v); }
         else if (t.startsWith("cape:")) { Cape v = Cape.valueOf(t.substring(5)); set(p, "cos_cape", get(p, "cos_cape", Cape.class) == v ? null : v); }
         else if (t.startsWith("balloon:")) { Balloon v = Balloon.valueOf(t.substring(8)); set(p, "cos_balloon", get(p, "cos_balloon", Balloon.class) == v ? null : v); }
@@ -454,6 +477,32 @@ public final class Cosmetics implements Listener {
         o.add("owned", own); o.add("wearing", eq);
     }
 
+    public boolean flipped(Player p) { return p.getPersistentDataContainer().has(U.key("cos_flip")); }
+    /** přepne otočení; vrací, jestli je teď zapnuté */
+    boolean flip(Player p) { boolean now = !flipped(p); if (now) p.getPersistentDataContainer().set(U.key("cos_flip"), PersistentDataType.BYTE, (byte) 1); else p.getPersistentDataContainer().remove(U.key("cos_flip")); return now; }
+
+    // ---------------- velikost ----------------
+    private static double scale(Player p) { var a = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); return a == null ? 1 : a.getValue(); }
+    /** lobby = koupená velikost, survival a Redstone týden = podle náramku, všude jinde (hry, akce, čekárny) vždy normální; false = není místo */
+    public boolean size(Player p) {
+        World w = p.getWorld(); boolean lobby = show(p) && !pl.intro.active(p);
+        if (pl.games.of(p) == null && (cz.adrrex.squarestar.survival.SvSurvival.is(w) || w.getName().equals("ss_redstone"))) return true;
+        Size z = lobby ? get(p, "cos_size", Size.class) : null; double want = z == null ? 1 : z.scale;
+        var at = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); if (at == null) return true;
+        if (Math.abs(at.getBaseValue() - want) < 0.001) return true;
+        if (lobby && want > at.getBaseValue() && !p.isInsideVehicle()) {
+            Location ok = cz.adrrex.squarestar.survival.SvTiny.fit(p, want); if (ok == null) return false;
+            if (ok.distanceSquared(p.getLocation()) > 1e-6) p.teleport(ok, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        }
+        cz.adrrex.squarestar.survival.SvExtras.resetScale(p); at.setBaseValue(want); return true;
+    }
+    /** při přechodu do jiného světa se velikost nikdy nepřenáší */
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR) public void sizeWorld(org.bukkit.event.player.PlayerChangedWorldEvent e) {
+        boolean sv = cz.adrrex.squarestar.survival.SvSurvival.is(e.getFrom()) && cz.adrrex.squarestar.survival.SvSurvival.is(e.getPlayer().getWorld());
+        if (!sv) { cz.adrrex.squarestar.survival.SvExtras.resetScale(e.getPlayer()); size(e.getPlayer()); }
+    }
+    private static Location ad(Location c, double k, double x, double y, double z) { return c.clone().add(x * k, y * k, z * k); }
+
     private void tickTrails() {
         hue = (hue + 7) % 360;
         for (Player p : pl.mars.getPlayers()) {
@@ -462,7 +511,7 @@ public final class Cosmetics implements Listener {
             if (t == null) continue;
             Location now = p.getLocation(), prev = last.put(p.getUniqueId(), now);
             boolean moving = prev != null && prev.getWorld() == now.getWorld() && prev.distanceSquared(now) > 0.004;
-            Location at = now.clone().add(0, moving ? 0.15 : 2.1, 0);
+            Location at = now.clone().add(0, moving ? 0.15 : 2.1 * scale(p), 0);
             if (!moving && (Bukkit.getCurrentTick() % 8) != 0) continue;
             switch (t) {
                 case RAINBOW -> {

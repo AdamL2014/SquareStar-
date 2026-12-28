@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.283
+version: 4.6.284
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -24,6 +24,9 @@ commands:
     aliases: [rez, res, residence, pozemek]
   ostrovy:
     description: Ostrovy miniher v survivalu
+  otocit:
+    description: Vzhuru nohama (Dinnerbone)
+    aliases: [dinnerbone]
   planek:
     description: Stavebni planek - raketa, auto, letadlo postavene jednim klikem
   stroje:

@@ -197,6 +197,7 @@ public final class SvItems {
             r.setIngredient('R', Material.LIGHTNING_ROD); r.setIngredient('S', Material.STICK);
             r.setIngredient('H', new RecipeChoice.ExactChoice(item("copper_heart", 1))); Bukkit.addRecipe(r); }
         // pec: surovina -> 1 ingot, prach -> 1 ingot (drtič tedy zdvojnásobí výnos)
+        meat(pl);
         smelt(pl, "meteorit_raw", "meteorit_plate"); smelt(pl, "meteorit_dust", "meteorit_plate");
         smelt(pl, "titan_raw", "titan_ingot"); smelt(pl, "titan_dust", "titan_ingot");
         smelt(pl, "uran_raw", "uran_ingot"); smelt(pl, "uran_dust", "uran_ingot");
@@ -216,6 +217,13 @@ public final class SvItems {
         ShapedRecipe r = new ShapedRecipe(k, item(out, n)).shape(shape);
         for (int i = 0; i < keys.length; i += 2) r.setIngredient((Character) keys[i], (RecipeChoice) keys[i + 1]);
         Bukkit.addRecipe(r);
+    }
+    /** shnilé maso převařené v peci, udírně nebo na ohništi = syrové maso, které jde dál upéct na steak */
+    private static void meat(SquareStar pl) {
+        RecipeChoice in = new RecipeChoice.MaterialChoice(Material.ROTTEN_FLESH); ItemStack out = new ItemStack(Material.BEEF);
+        NamespacedKey a = new NamespacedKey(pl, "sv_smelt_meat"), b = new NamespacedKey(pl, "sv_smoke_meat"), c = new NamespacedKey(pl, "sv_fire_meat");
+        for (NamespacedKey k : new NamespacedKey[]{a, b, c}) Bukkit.removeRecipe(k);
+        Bukkit.addRecipe(new FurnaceRecipe(a, out, in, 0.1f, 200)); Bukkit.addRecipe(new SmokingRecipe(b, out, in, 0.1f, 100)); Bukkit.addRecipe(new CampfireRecipe(c, out, in, 0.1f, 600));
     }
     private static void smelt(SquareStar pl, String in, String out) {
         SMELT.put(Material.valueOf(DEF.get(in)[0]), in);

@@ -83,7 +83,7 @@ public final class RecipeGui implements Listener {
         } else if (r instanceof FurnaceRecipe fr) {
             ItemStack in = icon(fr.getInputChoice()); h.inv.setItem(20, in); NamespacedKey sub = recipeFor(in); if (sub != null) h.links.put(20, sub);
             for (int s : GRID) if (s != 20) h.inv.setItem(s, pane(Material.GRAY_STAINED_GLASS_PANE));
-            h.inv.setItem(23, U.item(Material.FURNACE, 1, en ? "&6🔥 Furnace ➡" : "&6🔥 Pec ➡", en ? "&7Also works in a blast furnace (2× faster)" : "&7Jde i ve vysoké peci (2× rychleji)"));
+            h.inv.setItem(23, U.item(Material.FURNACE, 1, en ? "&6🔥 Furnace ➡" : "&6🔥 Pec ➡", r.getResult().getType() == Material.BEEF ? (en ? "&7Also works in a smoker (2× faster)" : "&7Jde i v udírně (2× rychleji) a na ohništi") : en ? "&7Also works in a blast furnace (2× faster)" : "&7Jde i ve vysoké peci (2× rychleji)"));
         }
         h.inv.setItem(25, r.getResult().clone());
         h.inv.setItem(45, U.item(Material.ARROW, 1, en ? "&e⬅ Back to all recipes" : "&e⬅ Zpět na všechny recepty"));

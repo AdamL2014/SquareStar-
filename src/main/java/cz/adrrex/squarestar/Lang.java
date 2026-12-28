@@ -522,6 +522,7 @@ public final class Lang {
         a("Zničíš ji úderem, jinak zmizí za", "Hit it to destroy it, otherwise it vanishes in"); a("Drží tě černá díra!", "A black hole holds you!"); a("Udeř do ní!", "Hit it!"); a("Černá díra", "Black hole"); a("Jsi na pozemku hráče", "You are on the plot of"); a("teď může stavět na tvém pozemku!", "can now build on your plot!");
         // --- menu, lobby, itemy ---
         a("Minihry na Marsu", "Minigames on Mars"); a("Minihry", "Minigames"); a("pravý klik", "right click");
+        a("Velikost", "Size"); a("Mrňous", "Tiny"); a("Malý", "Small"); a("Velký", "Big"); a("Obr", "Giant"); a("Sotva po kolena", "Barely knee-high"); a("O hlavu menší", "A head shorter"); a("O hlavu větší", "A head taller"); a("Skoro dvakrát větší", "Almost twice the size"); a("Platí jen v lobby", "Works in the lobby only"); a("normální", "normal");
         a("Kosmetika", "Cosmetics"); a("Hlasování o mapě", "Map voting"); a("Obchod", "Shop");
         a("Zpět na spawn", "Back to spawn"); a("Teleport na náměstí", "Teleport to the plaza");
         a("Opustit hru", "Leave game"); a("Vyber si minihru na Marsu", "Pick a minigame on Mars");

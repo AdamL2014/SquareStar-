@@ -50,7 +50,7 @@ public final class SvTiny implements Listener {
         CLICK.put(p.getUniqueId(), now); return true;
     }
     /** místo, kde se hráč v dané velikosti vejde (když je třeba, o kousek vedle), jinak null */
-    static Location fit(Player p, double scale) {
+    public static Location fit(Player p, double scale) {
         Location l = p.getLocation(); double h = 0.3 * scale + 0.01, top = 1.8 * scale + 0.01;
         double[] st = {0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.75, -0.75};
         Location best = null; double bd = 9;
