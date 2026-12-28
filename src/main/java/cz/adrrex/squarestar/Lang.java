@@ -400,6 +400,7 @@ public final class Lang {
         a("Ty a", "You and");
         a("mává", "waves");
         a("zuří", "rages");
+        a("Každý sám", "Free for all"); a("Bitva o postele", "Bed battle"); a("Bitvy", "Battles"); a("Schovka", "Hide & seek"); a("Závody", "Races"); a("Zábava", "Fun"); a("Úkoly a profil", "Quests & profile"); a("Vyzvednout", "Claim"); a("Klikni na hru a hned jdeš do čekárny.", "Click a game and you go straight to the waiting room."); a("Vyber si režim souboje.", "Choose a fight mode."); a("Splň úkol v survivalu a klikni na kartu pro odměnu.", "Finish a quest in survival and click the card for your reward.");
         a("Hraje:", "Playing:"); a("= vypnout", "= turn off"); a("Hudba v lobby", "Lobby music"); a("vypnuta", "off"); a("zapnuta!", "on!"); a("hudba zap/vyp", "music on/off");
         a("&eDoskákej na &asmaragdovou plošinu&e! Zlaté bloky jsou &6checkpointy&e. &bVznášedlo&e: nastup a vyskoč u zelené plošiny!","&eJump to the &aemerald platform&e! Gold blocks are &6checkpoints&e. &bHover carpet&e: board it and jump off at the green platform!");
         a("Dnešní trať:", "Today's track:"); a("pokaždé jiná, tak se dívej na zatáčky!", "different every time, so watch the corners!");

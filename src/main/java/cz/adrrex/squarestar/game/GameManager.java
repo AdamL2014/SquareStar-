@@ -128,8 +128,8 @@ public final class GameManager implements Listener {
     }
 
     public void openMenu(Player p) {
-        if (tiles(p)) return;
         if (menuDialog(p)) return;
+        if (tiles(p)) return;
         MenuHolder h = new MenuHolder();
         h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, "&f&l♂ Minihry na Marsu")));
         // PvP = podmenu (stejně jako dřív)
@@ -164,7 +164,7 @@ public final class GameManager implements Listener {
 
     /** podmenu kategorie – všechny hry z kategorie najednou */
     public void openCat(Player p, Cat c) {
-        if (gameDialog(p, c.title, "Vyber si hru – klikni a hned jdeš do čekárny.", c.games)) return;
+        if (gameDialog(p, c.title, "&7Klikni na hru a hned jdeš do čekárny.", c.games)) return;
         MenuHolder h = new MenuHolder();
         h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, c.title)));
         int[] pos = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
@@ -173,60 +173,35 @@ public final class GameManager implements Listener {
         p.openInventory(h.inv);
     }
 
-    private io.papermc.paper.registry.data.dialog.ActionButton dbtn(Player p, String label, String tip, int w, Runnable r) {
-        var once = net.kyori.adventure.text.event.ClickCallback.Options.builder().uses(1).lifetime(java.time.Duration.ofMinutes(5)).build();
-        return io.papermc.paper.registry.data.dialog.ActionButton.create(U.c(cz.adrrex.squarestar.Lang.t(p, label)), tip == null ? null : U.c(cz.adrrex.squarestar.Lang.t(p, tip)), w,
-                io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, r), once));
-    }
-    /** hlavní menu miniher jako moderní okno */
+    /** kolik lidí hraje / čeká, do rohu karty */
+    private static String badge(int playing, int waiting) { return playing > 0 ? "&a● &f" + (playing + waiting) : waiting > 0 ? "&e● &f" + waiting : null; }
+    private int waiting(GameType g) { return games.stream().filter(x -> x.type == g && x.joinable()).mapToInt(x -> x.players.size()).sum(); }
+    private static final Map<GameType, String> SHORT = Map.of(GameType.PVP, "Každý sám", GameType.PVP1V1, "1v1", GameType.PVP5V5, "5v5", GameType.PVP10V10, "10v10", GameType.BEDWARS, "Bitva o postele", GameType.SPEEDRUN, "Speedrun");
+    /** hlavní menu miniher: okno s obrázkovými kartami */
     private boolean menuDialog(Player p) {
-        if (cz.adrrex.squarestar.Ranks.bedrock(p)) return false;
-        try {
-            java.util.List<io.papermc.paper.registry.data.dialog.ActionButton> btn = new java.util.ArrayList<>();
-            btn.add(dbtn(p, "&a&l▶ Rychlá hra", "&7Pošle tě do hry, kde už čekají hráči.", 170, () -> quick(p)));
-            btn.add(dbtn(p, "&c&l⚔ PvP &8(" + playingPvp() + ")", "&71v1, všichni proti všem, 5v5, 10v10, sumo", 170, () -> openPvp(p)));
-            for (Cat c : Cat.values()) { int pl2 = c.games.stream().mapToInt(this::playing).sum();
-                btn.add(dbtn(p, c.title + (pl2 > 0 ? " &a(" + pl2 + ")" : ""), "&7" + c.desc, 170, () -> openCat(p, c))); }
-            btn.add(dbtn(p, "&c&l⚡ Redstone týden", "&7Téma: &e" + pl.redstone.theme(), 170, () -> { if (cz.adrrex.squarestar.RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }));
-            if (pl.progress != null) btn.add(dbtn(p, "&e&l★ Úkoly a profil", "&7Splněno dnes: &a" + pl.progress.questsDone(p) + "&7/3", 170, () -> pl.progress.open(p)));
-            GameType last = lastType.get(p.getUniqueId());
-            if (last != null) btn.add(dbtn(p, "&b&l↻ Znovu: &f" + last.display, null, 170, () -> join(p, last)));
-            var d = io.papermc.paper.dialog.Dialog.create(f -> f.empty()
-                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(cz.adrrex.squarestar.Lang.t(p, "&6&l♂ Minihry na Marsu"))).canCloseWithEscape(true)
-                            .body(java.util.List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Vyber si, co chceš hrát.")), 360))).build())
-                    .type(io.papermc.paper.registry.data.dialog.type.DialogType.multiAction(btn,
-                            io.papermc.paper.registry.data.dialog.ActionButton.create(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Zavřít")), null, 120, null), 2)));
-            p.showDialog(d); p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.4f); return true;
-        } catch (Throwable t) { pl.getLogger().warning("Okno menu: " + t); return false; }
+        List<cz.adrrex.squarestar.Karty.Card> k = new ArrayList<>();
+        k.add(new cz.adrrex.squarestar.Karty.Card("c_quick", "Rychlá hra", null, "&7Pošle tě do hry, kde už čekají hráči.", () -> quick(p)));
+        k.add(new cz.adrrex.squarestar.Karty.Card("c_pvp", "PvP", badge(playingPvp(), GameType.PVP_MODES.stream().mapToInt(this::waiting).sum()), "&71v1, všichni proti všem, 5v5, 10v10, sumo", () -> openPvp(p)));
+        for (Cat c : Cat.values()) k.add(new cz.adrrex.squarestar.Karty.Card("c_" + c.name().toLowerCase(java.util.Locale.ROOT), switch (c) { case BATTLE -> "Bitvy"; case HIDE -> "Schovka"; case RACE -> "Závody"; case FUN -> "Zábava"; },
+                badge(c.games.stream().mapToInt(this::playing).sum(), c.games.stream().mapToInt(this::waiting).sum()), "&7" + c.desc, () -> openCat(p, c)));
+        k.add(new cz.adrrex.squarestar.Karty.Card("c_redstone", "Redstone týden", null, "&7Téma: &e" + pl.redstone.theme(), () -> { if (cz.adrrex.squarestar.RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }));
+        if (pl.progress != null) k.add(new cz.adrrex.squarestar.Karty.Card("c_quests", "Úkoly a profil", "&f" + pl.progress.questsDone(p) + "/3", "&7Splněno dnes: &a" + pl.progress.questsDone(p) + "&7/3", () -> pl.progress.open(p)));
+        GameType last = lastType.get(p.getUniqueId());
+        return cz.adrrex.squarestar.Karty.open(pl, p, "&6&l♂ Minihry na Marsu", null, k, List.of(), last == null ? null : new cz.adrrex.squarestar.Karty.Btn("&fZnovu: " + SHORT.getOrDefault(last, last.display), () -> join(p, last)));
     }
-    /** moderní okno (Dialog) místo truhlového menu; Bedrock a chyba = staré menu */
-    private boolean gameDialog(Player p, String title, String sub, java.util.List<GameType> list) {
-        if (cz.adrrex.squarestar.Ranks.bedrock(p)) return false;
-        try {
-            var once = net.kyori.adventure.text.event.ClickCallback.Options.builder().uses(1).lifetime(java.time.Duration.ofMinutes(5)).build();
-            java.util.List<io.papermc.paper.registry.data.dialog.ActionButton> btn = new java.util.ArrayList<>();
-            for (GameType g : list) {
-                int waiting = games.stream().filter(x -> x.type == g && x.joinable()).mapToInt(x -> x.players.size()).sum(), playing = playing(g);
-                String lbl = cz.adrrex.squarestar.Lang.t(p, g.display);
-                var label = U.c((playing > 0 ? "&a● " : waiting > 0 ? "&e● " : "&7○ ") + "&f&l" + lbl + (waiting + playing > 0 ? " &8(" + (waiting + playing) + ")" : ""));
-                var tip = U.c("&7" + cz.adrrex.squarestar.Lang.t(p, g.desc) + "\n&7Hráči: &f" + g.min + "–" + g.max + "\n&7Čeká: &a" + waiting + " &8| &7Hraje: &e" + playing);
-                btn.add(io.papermc.paper.registry.data.dialog.ActionButton.create(label, tip, 170,
-                        io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, () -> join(p, g)), once)));
-            }
-            var d = io.papermc.paper.dialog.Dialog.create(f -> f.empty()
-                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(cz.adrrex.squarestar.Lang.t(p, title))).canCloseWithEscape(true)
-                            .body(java.util.List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, sub) + "\n&a● &7hraje se  &e● &7čeká se  &7○ &7volno"), 360))).build())
-                    .type(io.papermc.paper.registry.data.dialog.type.DialogType.multiAction(btn,
-                            io.papermc.paper.registry.data.dialog.ActionButton.create(U.c("&7" + cz.adrrex.squarestar.Lang.t(p, "Zavřít")), null, 120, null), 2)));
-            p.showDialog(d); p.playSound(p, org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.4f); return true;
-        } catch (Throwable t) { pl.getLogger().warning("Okno her: " + t); return false; }
+    /** výběr hry z kategorie; Bedrock a chyba = staré menu */
+    private boolean gameDialog(Player p, String title, String sub, List<GameType> list) {
+        List<cz.adrrex.squarestar.Karty.Card> k = new ArrayList<>();
+        for (GameType g : list) { int w = waiting(g), pl2 = playing(g);
+            k.add(new cz.adrrex.squarestar.Karty.Card(g.name().toLowerCase(java.util.Locale.ROOT), SHORT.getOrDefault(g, g.display), badge(pl2, w), "&7" + g.desc + "\n&7Hráči: &f" + g.min + "–" + g.max + "\n&7Čeká: &a" + w + " &8| &7Hraje: &e" + pl2, () -> join(p, g))); }
+        return cz.adrrex.squarestar.Karty.open(pl, p, title, sub, k, List.of(), new cz.adrrex.squarestar.Karty.Btn("&f◀ Zpět", () -> openMenu(p)));
     }
 
     static final class PvpHolder implements InventoryHolder { Inventory inv; @Override public @NotNull Inventory getInventory() { return inv; } }
 
     /** výběr PvP režimu (otevírá se z NPC „PvP“ i z menu minihry) */
     public void openPvp(Player p) {
-        if (gameDialog(p, "&c&l⚔ PvP", "Vyber si režim souboje.", GameType.PVP_MODES)) return;
+        if (gameDialog(p, "&c&l⚔ PvP", "&7Vyber si režim souboje.", GameType.PVP_MODES)) return;
         PvpHolder h = new PvpHolder();
         h.inv = Bukkit.createInventory(h, 27, cz.adrrex.squarestar.Gui.title(27, cz.adrrex.squarestar.Lang.t(p, "&f&l⚔ Vyber si PvP")));
         int[] pos = {11, 12, 13, 14, 15};

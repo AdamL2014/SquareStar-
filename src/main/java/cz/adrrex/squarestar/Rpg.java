@@ -74,18 +74,12 @@ public final class Rpg implements Listener {
         U.title(p, "&6&l⚔ ODMĚNA", "&e+" + q.coins + " ⛃ &7a &f" + q.amount + "× " + q.item.name().toLowerCase().replace('_', ' '));
     }
 
-    private void open(Player p) {
-        try {
-            var once = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build();
-            List<ActionButton> bs = new ArrayList<>(); List<DialogBody> body = new ArrayList<>();
-            body.add(DialogBody.plainMessage(U.c("&7Vítej, hrdino. Nebezpečí číhá v dungeonech survivalu – splň úkoly a dostaneš odměnu."), 300));
-            for (Q q : QS) { int pr = Math.min(q.target, progress(p, q)); boolean done = pr >= q.target;
-                body.add(DialogBody.plainMessage(U.c((done ? "&a✔ " : "&e▸ ") + "&f" + q.name + " &8(" + pr + "/" + q.target + ")\n&7" + q.desc + " &8| &e" + q.coins + " ⛃ + " + q.amount + "× " + q.item.name().toLowerCase().replace('_', ' ')), 300));
-                bs.add(ActionButton.create(U.c(done ? "&a&l✔ Vyzvednout: " + q.name : "&7" + q.name + " &8(" + pr + "/" + q.target + ")"), U.c("&7" + q.desc), 220,
-                        DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, () -> { claim(p, q); open(p); }), once))); }
-            p.showDialog(Dialog.create(f -> f.empty().base(DialogBase.builder(U.c("&6&l⚔ Sir Adrian")).canCloseWithEscape(true).body(body).build())
-                    .type(DialogType.multiAction(bs, ActionButton.create(U.c("&7Zavřít"), null, 120, null), 1))));
-        } catch (Throwable t) {
+    public void open(Player p) {
+        List<Karty.Card> k = new ArrayList<>(); List<String> notes = new ArrayList<>();
+        for (Q q : QS) { int pr = Math.min(q.target, progress(p, q)); boolean done = pr >= q.target; String n = q.name.substring(q.name.indexOf(' ') + 1), rew = "&e" + q.coins + " ⛃ &7a &f" + q.amount + " " + (q.item == Material.DIAMOND ? "diamanty" : q.item == Material.GOLD_INGOT ? "zlata" : q.item == Material.IRON_INGOT ? "železa" : q.item.name().toLowerCase().replace('_', ' '));
+            k.add(new Karty.Card("q_" + q.id, done ? "Vyzvednout" : n, done ? "&a&l✔" : "&f" + pr + "/" + q.target, "&7" + q.desc + "\n" + rew, () -> { claim(p, q); open(p); }));
+            notes.add((done ? "&a✔ " : "&e▸ ") + "&f" + q.desc + " &8– " + rew); }
+        if (!Karty.open(pl, p, "&6&l⚔ Sir Adrian", "&7Splň úkol v survivalu a klikni na kartu pro odměnu.", k, notes, null)) {
             StringBuilder sb = new StringBuilder("&6⚔ Sir Adrian: ");
             for (Q q : QS) sb.append("&e").append(q.name).append(" &7").append(progress(p, q)).append('/').append(q.target).append("  ");
             U.msg(p, sb.toString());

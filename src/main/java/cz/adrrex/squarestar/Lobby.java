@@ -901,20 +901,7 @@ public final class Lobby implements Listener {
     }
     public void rocketDialog(Player p) {
         Runnable sv = () -> p.performCommand("survival"), mc = () -> p.performCommand("ss join marscity");
-        if (Ranks.bedrock(p)) { sv.run(); return; }
-        try {
-            var once = net.kyori.adventure.text.event.ClickCallback.Options.builder().uses(1).lifetime(java.time.Duration.ofMinutes(5)).build();
-            var b1 = io.papermc.paper.registry.data.dialog.ActionButton.create(U.c(Lang.t(p, "&a&l🌍 Survival")), U.c(Lang.t(p, "&7Rakety, stroje, planety")), 170,
-                    io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, sv), once));
-            var b2 = io.papermc.paper.registry.data.dialog.ActionButton.create(U.c(Lang.t(p, "&d&l🚀 Mars City")), U.c(Lang.t(p, "&7Vesmírné město")), 170,
-                    io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, mc), once));
-            var d = io.papermc.paper.dialog.Dialog.create(f -> f.empty()
-                    .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(U.c(Lang.t(p, "&b&l🚀 Kosmodrom"))).canCloseWithEscape(true)
-                            .body(java.util.List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(U.c("&7" + Lang.t(p, "Kam poletíš?")), 300))).build())
-                    .type(io.papermc.paper.registry.data.dialog.type.DialogType.multiAction(java.util.List.of(b1, b2),
-                            io.papermc.paper.registry.data.dialog.ActionButton.create(U.c("&7" + Lang.t(p, "Zavřít")), null, 120, null), 2)));
-            p.showDialog(d);
-        } catch (Throwable t) { sv.run(); }
+        if (!Karty.open(pl, p, "&b&l🚀 Kosmodrom", "&7Kam poletíš?", java.util.List.of(new Karty.Card("c_survival", "Survival", null, "&7Rakety, stroje, planety", sv), new Karty.Card("marscity", "Mars City", null, "&7Vesmírné město", mc)), java.util.List.of(), null)) sv.run();
     }
     // ---------------- velká raketa: nastup, odpočet, odlet do nebe a portál do survivalu ----------------
     private org.bukkit.entity.ItemDisplay rocketD; private org.bukkit.entity.Interaction rocketHit;

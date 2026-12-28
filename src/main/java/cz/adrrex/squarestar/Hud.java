@@ -69,7 +69,8 @@ public final class Hud {
         for (Component k : c.children()) w += width(k, b, f);
         return w;
     }
-    private static Component shift(int n) { StringBuilder b = new StringBuilder(); move(b, n); return Component.text(b.toString()).font(Key.key("squarestar", "hud")); }
+    static int width(Component c) { return width(c, false, false); }
+    static Component shift(int n) { StringBuilder b = new StringBuilder(); move(b, n); return Component.text(b.toString()).font(Key.key("squarestar", "hud")); }
     /** lišta + zpráva na jednom řádku: kurzor se vrátí doprostřed, vytiskne text a skončí zase na konci lišty */
     static Component over(Component bar, Component m, int w) {
         int back = (W + w) / 2; return Component.text().append(bar).append(shift(-back)).append(m).append(shift(back - w)).build();

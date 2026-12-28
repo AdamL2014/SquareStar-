@@ -110,6 +110,14 @@ def load(n):
             for i,ch in enumerate(r):
                 if ch in'\0 ' or ch in wd: continue
                 b=t.crop((i*w,j*h,i*w+w,j*h+h)).getbbox(); wd[ch]=int(.5+(b[2] if b else 0)*s)+1
+# nejdřív naše písmo z resource packu (má přednost před původním, jinak by šířky f, i, k, l, t neseděly)
+for q in json.load(open(P+'minecraft/font/default.json'))['providers']:
+    if q['type']!='bitmap': continue
+    t=Image.open(P+'squarestar/textures/'+q['file'].split(':')[-1]).convert('RGBA').getchannel('A'); rows=q['chars']; w,h=t.width//len(rows[0]),t.height//len(rows); s=q.get('height',8)/h
+    for j,r in enumerate(rows):
+        for i,ch in enumerate(r):
+            b=t.crop((i*w,j*h,i*w+w,j*h+h)).getbbox()
+            if ch!='\0' and b: wd.setdefault(ch,int(.5+b[2]*s)+1)
 load('default'); by={}
 for k,v in wd.items():
     if len(k)==1 and ord(k)<0xD800 and v==int(v) and v>=0: by.setdefault(int(v),[]).append(k)

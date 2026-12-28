@@ -31,7 +31,7 @@ public class HoloMenu implements Listener, CommandExecutor {
     }
     /** NPC varianta: tlačítka se vznášejí mezi hráčem a postavou, nad nimi dialogová bublina */
     private static final Map<String, List<Tile>> NPC = Map.of(
-        "knight", List.of(new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "ukoly"), new Tile(Material.CHEST, "Odměna", "Reward", "odmena"),
+        "knight", List.of(new Tile(Material.WRITABLE_BOOK, "Úkoly", "Quests", "@adrian"), new Tile(Material.CHEST, "Odměna", "Reward", "odmena"),
             new Tile(Material.NAME_TAG, "Profil", "Profile", "profil"), new Tile(Material.COMPASS, "Minihry", "Minigames", "hry")),
         "vidrift", List.of(new Tile(Material.SPYGLASS, "VidRift", "VidRift", "@vidrift"), new Tile(Material.JUKEBOX, "Hudba", "Music", "hudba"),
             new Tile(Material.NOTE_BLOCK, "Herna", "Arcade", "herna")),
@@ -130,7 +130,7 @@ public class HoloMenu implements Listener, CommandExecutor {
     }
     private void run(Player p, String cmd) {
         if (!cmd.startsWith("@")) { p.performCommand(cmd); return; }
-        switch (cmd) { case "@rocket" -> pl.lobby.rocketDialog(p); case "@pvp" -> pl.games.openPvp(p); case "@redstone" -> pl.fx.openRedstone(p); case "@vidrift" -> pl.fx.openVidrift(p); default -> { } }
+        switch (cmd) { case "@rocket" -> pl.lobby.rocketDialog(p); case "@pvp" -> pl.games.openPvp(p); case "@adrian" -> pl.rpg.open(p); case "@redstone" -> pl.fx.openRedstone(p); case "@vidrift" -> pl.fx.openVidrift(p); default -> { } }
     }
     private static List<Tile> allTiles() { List<Tile> l = new ArrayList<>(TILES); NPC.values().forEach(l::addAll); return l; }
     private static void scale(Display d, float s) { d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf())); }
