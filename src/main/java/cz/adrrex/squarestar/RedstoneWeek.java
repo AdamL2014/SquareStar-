@@ -172,11 +172,12 @@ public final class RedstoneWeek implements Listener {
         p.setGameMode(voting() ? GameMode.ADVENTURE : GameMode.CREATIVE);
         p.setFallDistance(0);
         p.getInventory().setItem(8, U.tag(U.item(Material.RED_BED, 1, "&c&lZpět do lobby &7(pravý klik)"), "ss_rs", "leave"));
+        if (!voting()) p.getInventory().setItem(0, cz.adrrex.squarestar.survival.SvItems.item("plan", 1));
         if (voting()) giveVoteItems(p);
         else for (Material m : new Material[]{Material.REDSTONE, Material.REPEATER, Material.COMPARATOR, Material.PISTON, Material.STICKY_PISTON, Material.OBSERVER, Material.LEVER, Material.REDSTONE_LAMP})
             p.getInventory().addItem(new ItemStack(m, 64));
         U.title(p, "&c&l⚡ REDSTONE TÝDEN", "&7Téma: &e" + theme());
-        U.msg(p, "&7Téma týdne: &e&l" + theme() + (voting() ? " &8| &dDnes se HLASUJE! &7Navštiv pozemky: &e/ss redstone hlasovat" : " &8| &7Stav na svém pozemku, v neděli se hlasuje. &eVšechny naše věci jsou zdarma v truhle vpravo."));
+        U.msg(p, "&7Téma týdne: &e&l" + theme() + (voting() ? " &8| &dDnes se HLASUJE! &7Navštiv pozemky: &e/ss redstone hlasovat" : " &8| &7Stav na svém pozemku, v neděli se hlasuje. &eVšechny naše věci jsou zdarma v truhle vpravo. &bRaketu, auto nebo letadlo ti postaví plánek, co máš v liště."));
         String lw = data.getString("last-winner");
         if (lw != null) U.msg(p, "&7Minulý vítěz: &6" + lw);
         // odměna pro vítěze minulého týdne
@@ -382,7 +383,7 @@ public final class RedstoneWeek implements Listener {
     }
     @EventHandler(priority = EventPriority.HIGH) public void brk(BlockBreakEvent e) { if (e.getBlock().getWorld() == world && !mayEdit(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.HIGH) public void place(BlockPlaceEvent e) { if (e.getBlock().getWorld() == world && !mayEdit(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
-    @EventHandler public void spawn(CreatureSpawnEvent e) { if (e.getLocation().getWorld() == world) e.setCancelled(true); }
+    @EventHandler public void spawn(CreatureSpawnEvent e) { if (e.getLocation().getWorld() == world && !(e.getEntity() instanceof org.bukkit.entity.ArmorStand && e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM)) e.setCancelled(true); }   // neviditelná sedačka vozidla je stojan od pluginu
     @EventHandler public void boom(EntityExplodeEvent e) { if (e.getLocation().getWorld() == world) e.blockList().clear(); }
     @EventHandler public void flow(BlockFromToEvent e) { if (e.getBlock().getWorld() == world && plotAt(e.getToBlock().getLocation()) == null) e.setCancelled(true); }
     /** pád pod pozemek -> zpátky nahoru (místo smrti v prázdnu) */

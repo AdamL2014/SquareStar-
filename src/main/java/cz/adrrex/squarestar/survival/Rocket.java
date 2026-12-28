@@ -40,7 +40,7 @@ public final class Rocket implements Listener {
 
     void pad(Player p, Block pad) {
         if (flying.contains(p.getUniqueId())) return;
-        if (Machines.count(p, "rocket") < 1) { U.msg(p, "&cNemáš raketu. &7Vyrob ji na &bmontážní lince&7: 2× trup, motor a navigace."); return; }
+        if (Machines.count(p, "rocket") < 1) { U.msg(p, "&cNemáš raketu. &7Vyrob ji na &bmontážní lince&7: 2× trup, motor a navigace. Nebo si jinou postav &bstavebním plánkem&7: /planek"); return; }
         if (!p.getWorld().getName().equals("ss_survival")) savePadIfEarth(p, pad);
         else p.getPersistentDataContainer().set(U.key("sv_pad"), PersistentDataType.STRING, pad.getX() + "," + pad.getY() + "," + pad.getZ());
         Gui g = new Gui(); g.pad = pad; Inventory inv = Bukkit.createInventory(g, 27, U.c("&8🚀 Kam poletíš?")); g.inv = inv;

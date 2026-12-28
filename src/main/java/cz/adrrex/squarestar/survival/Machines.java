@@ -288,10 +288,6 @@ public final class Machines implements Listener {
         if (id != null && SvItems.BLOCK.containsKey(id)) {
             BlockFace face = SvBlocks.facing(e.getPlayer(), id);
             if (id.equals("shaft")) { BlockFace f = e.getBlockAgainst().getFace(b); if (f != null && f != BlockFace.SELF) face = f; }
-            if (b.getType() == Material.STRUCTURE_VOID) {   // hra si myslí, že stroj nemá tělo – do hráče nebo zvířete ho položit nejde
-                if (!b.getWorld().getNearbyEntities(org.bukkit.util.BoundingBox.of(b), n -> n instanceof org.bukkit.entity.LivingEntity && !(n instanceof Player q && q.getGameMode() == GameMode.SPECTATOR)).isEmpty()) { e.setCancelled(true); return; }
-                b.getWorld().playSound(b.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_COPPER_PLACE, 1f, 0.8f);
-            }
             SvItems.place(b, id, face);
             if (MACHINE.contains(id)) { all.put(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()), new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
                 all.get(M.key(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())).face = face;
@@ -340,8 +336,10 @@ public final class Machines implements Listener {
         if (id == null || e.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) return;   // cizí pozemek
         Player p = e.getPlayer(); ItemStack hand = p.getInventory().getItemInMainHand();
         if (p.isSneaking() && !SvItems.is(hand, "wrench")) return;   // shift = postavit blok vedle
-        e.setCancelled(true);
         M m = at(b);
+        // s blokem v ruce se staví dál, stroj se neotevírá (kromě suroviny, kterou zrovna bere)
+        if (hand.getType().isBlock() && !hand.getType().isAir() && (m == null || accepts(m, hand) == null) && !(m != null && hand.getType() == Material.COAL_BLOCK && (m.type.equals("motor") || m.type.equals("boiler")))) return;
+        e.setCancelled(true);
         if (SvItems.is(hand, "wrench")) {
             if (p.isSneaking() && m != null) { SvBlocks.clear(b); b.setType(Material.AIR); brkDrop(b, m, id); return; }
             if (m == null || m.type.equals("conveyor") || m.type.equals("drill")) {
@@ -417,6 +415,8 @@ public final class Machines implements Listener {
         h.m.job = idx; h.m.jobT = 20 * 6;
         p.closeInventory(); U.bar(p, "&b🔩 Montážní linka vyrábí " + SvItems.DEF.get(out)[1] + " &7(6 s s pohonem)");
     }
+    /** nový stroj postavený plánkem */
+    void add(Block b, String id, BlockFace face) { M m = new M(id, b.getWorld().getName(), b.getX(), b.getY(), b.getZ()); m.face = SvBlocks.face(b); all.put(m.key(), m); }
     static int count(Player p, String what) {
         int n = 0;
         for (ItemStack it : p.getInventory().getStorageContents()) if (it != null && matches(it, what)) n += it.getAmount();

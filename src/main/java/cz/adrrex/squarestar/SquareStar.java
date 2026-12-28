@@ -179,6 +179,7 @@ public final class SquareStar extends JavaPlugin {
         bind("batoh", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) cz.adrrex.squarestar.survival.SvBack.open(p); return true; }, null);
         bind("tpsurvive", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.life.tpAsk(p, args.length > 0 ? args[0] : null); return true; }, null);
         bind("ostrovy", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) lobby.islesMenu(p); return true; }, null);
+        bind("planek", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) { if (RedstoneWeek.voting() && redstone != null && p.getWorld() == redstone.world) U.msg(p, "&7Dnes se hlasuje, stavět půjde zase v pondělí."); else survival.plans.menu(p); } return true; }, null);
         bind("stroje", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;
             if (redstone == null || p.getWorld() != redstone.world) { U.msg(p, "&cStroje si zdarma vezmeš jen na svém pozemku v redstone týdnu. V survivalu si je vyrob."); return true; }

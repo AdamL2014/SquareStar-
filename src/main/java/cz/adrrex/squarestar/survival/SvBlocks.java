@@ -33,9 +33,9 @@ import java.util.*;
  */
 public final class SvBlocks implements Listener {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN};
-    private static final NamespacedKey DATA = U.key("sv_blocks"), MIG = U.key("sv_blocks_v");
+    private static final NamespacedKey DATA = U.key("sv_blocks"), MIG = U.key("sv_blocks_v2");
     /** tyto bloky jsou plné kostky – zůstávají jako nota-bloky */
-    static final Set<String> FULL = Set.of("meteorit_ore", "titan_ore", "uran_ore", "sail", "hull_plate");
+    static final Set<String> FULL = Set.of("meteorit_ore", "titan_ore", "uran_ore");
     /** díly, které míří tam, kam se dívá hráč; ostatní (stroje) se čelem otočí k hráči */
     private static final Set<String> FORWARD = Set.of("conveyor", "drill", "wheel", "seat", "steer", "cockpit", "propeller", "wing", "rotor", "cannon", "machinegun", "rocket_engine", "burner", "coupler", "cable");
 

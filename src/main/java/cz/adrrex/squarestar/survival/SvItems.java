@@ -28,6 +28,8 @@ public final class SvItems {
     public static final Map<String, String[]> DEF = new LinkedHashMap<>();
     /** vlastní bloky: id -> číslo noty (nástroj banjo) */
     public static final Map<String, Integer> BLOCK = new LinkedHashMap<>();
+    /** stav bloku, který v přírodě nikdy nevznikne; resource pack ho kreslí prázdný */
+    private static final org.bukkit.block.data.BlockData BODY = Bukkit.createBlockData("minecraft:trial_spawner[ominous=true,trial_spawner_state=inactive]");
     static {
         // suroviny
         d("meteorit_raw", "FLINT", "&5☄ Surový meteorit", "&7Z kráteru po dopadu meteoritu");
@@ -53,6 +55,7 @@ public final class SvItems {
         d("copper_plate", "COPPER_INGOT", "&6Měděný plech", "&7Z lisu – materiál pro montážní linku");
         d("titan_plate", "PRISMARINE_SHARD", "&b⬡ Titanový plech", "&7Z lisu – materiál pro montážní linku");
         d("steel_ingot", "IRON_INGOT", "&9Ocelový ingot", "&7Z mixéru: 2 železo + 2 uhlí");
+        d("plan", "PAPER", "&b&l📐 Stavební plánek", "&7Pravý klik = vybereš raketu, auto, letadlo…", "&7Pak klikni na zem a postaví se samo", "&7Shift + klik = jiná stavba");
         d("belt_arrow", "STICK", "&eŠipka pásu", "&8(model pro dopravník)");
         d("fx_web", "STICK", "&7web", "&8(efekt moba)"); d("fx_bolt", "STICK", "&7blesk", "&8(efekt moba)"); d("fx_orb", "STICK", "&7koule", "&8(efekt moba)"); d("fx_ring", "STICK", "&7kruh", "&8(efekt moba)");
         d("copper_heart", "HEART_OF_THE_SEA", "&c❤ Měděné srdce", "&7Padá z měděného bosse v Trial Chambers", "&7Vyrobíš z něj &bBleskovou hůl");
@@ -98,14 +101,19 @@ public final class SvItems {
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
-    private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{SvBlocks.FULL.contains(id) ? "NOTE_BLOCK" : "STRUCTURE_VOID", name, String.join("\n", lore)}); }   // structure void hra při pokládání nekreslí, takže před 3D modelem nic neproblikne
+    private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{SvBlocks.FULL.contains(id) ? "NOTE_BLOCK" : "TRIAL_SPAWNER", name, String.join("\n", lore)}); }
 
     public static ItemStack item(String id, int amount) {
         String[] d = DEF.get(id);
         ItemStack it = U.item(Material.valueOf(d[0]), amount, d[1], d[2].split("\n"));
         ItemMeta m = it.getItemMeta();
         m.setItemModel(new NamespacedKey("squarestar", id));
-        if (BLOCK.containsKey(id)) m.setMaxStackSize(64);
+        if (BLOCK.containsKey(id)) {
+            m.setMaxStackSize(64);
+            // hra položí blok hned po kliknutí, ještě než odpoví server: ruda se rovnou ukáže jako ruda a stroj jako pevné, ale neviditelné tělo (blockstates/trial_spawner.json)
+            if (m instanceof org.bukkit.inventory.meta.BlockDataMeta bm) bm.setBlockData(SvBlocks.FULL.contains(id) ? note(id) : BODY);
+            m.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);   // jinak by hra psala nápovědu ke spawneru
+        }
         it.setItemMeta(m);
         it = U.tag(it, TAG, id);
         if (id.equals("sling")) SvWeapons.sling(it);
@@ -120,8 +128,9 @@ public final class SvItems {
     }
     /** starý stroj / díl (nota-blok) převede na nový předmět, aby neproblikával a skládal se s novými */
     public static ItemStack fresh(ItemStack it) {
-        if (it == null || it.getType() != Material.NOTE_BLOCK) return it;
-        String id = id(it); return id == null || !BLOCK.containsKey(id) || SvBlocks.FULL.contains(id) ? it : it.withType(Material.STRUCTURE_VOID);
+        if (it == null || it.getType() != Material.NOTE_BLOCK && it.getType() != Material.STRUCTURE_VOID) return it;
+        String id = id(it); if (id == null || !BLOCK.containsKey(id)) return it;
+        ItemStack now = item(id, it.getAmount()); return now.isSimilar(it) ? it : now;
     }
     static void fresh(Inventory inv) { for (int i = 0; i < inv.getSize(); i++) { ItemStack a = inv.getItem(i), b = fresh(a); if (a != b) inv.setItem(i, b); } }
     public static boolean is(ItemStack it, String id) { return id.equals(id(it)); }
@@ -163,6 +172,7 @@ public final class SvItems {
         shaped(pl, "steer", 1, new String[]{" G ", "IRI", " I "}, 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REPEATER));
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "shaft", 8, new String[]{"C", "I", "C"}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "plan", 1, new String[]{"PPP", "PBP"}, 'P', new RecipeChoice.MaterialChoice(Material.PAPER), 'B', new RecipeChoice.MaterialChoice(Material.BLUE_DYE));
         shaped(pl, "drill", 1, new String[]{"III", "IDI", " C "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "coupler", 2, new String[]{" C ", "IHI", " C "}, 'C', new RecipeChoice.MaterialChoice(Material.IRON_CHAIN), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'H', new RecipeChoice.MaterialChoice(Material.TRIPWIRE_HOOK));
         shaped(pl, "propeller", 1, new String[]{" P ", "PIP", " P "}, 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));

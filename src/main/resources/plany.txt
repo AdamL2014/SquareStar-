@@ -1,0 +1,106 @@
+# stavební plánky: id|název|popis|co dělat potom; díly: vpravo nahoru dopředu id natočení (F dopředu, B dozadu, L vlevo, R vpravo)
+raketa|Raketa|Vyletíš s ní až na Měsíc|Klikni na raketu, nasedni a drž MEZERNÍK. Nad výškou 300 přeletíš na Měsíc.
+0 0 0 rocket_engine F
+0 1 0 hull_plate F
+0 2 0 hull_plate F
+0 3 0 hull_plate F
+0 4 0 cockpit F
+-1 1 0 wing F
+1 1 0 wing F
+0 1 1 wing R
+0 1 -1 wing R
+auto|Auto|Rychlé auto na čtyřech kolech|Klikni na auto a nasedni. W a S jedou, A a D zatáčí.
+-1 0 1 wheel F
+1 0 1 wheel F
+-1 0 -1 wheel F
+1 0 -1 wheel F
+0 0 1 hull_plate F
+0 0 0 hull_plate F
+0 0 -1 hull_plate F
+0 1 1 steer F
+0 1 0 seat F
+0 1 -1 motor B
+letadlo|Letadlo|Rozjeď se a vzlétni|Klikni a nasedni. Rozjeď se klávesou W a pak drž MEZERNÍK.
+-1 0 1 wheel F
+1 0 1 wheel F
+0 0 -2 wheel F
+0 1 3 propeller F
+0 1 2 motor F
+0 1 1 steer F
+0 1 0 cockpit F
+0 1 -1 hull_plate F
+0 1 -2 hull_plate F
+-1 1 1 wing F
+1 1 1 wing F
+-2 1 1 wing F
+2 1 1 wing F
+-1 1 -2 wing F
+1 1 -2 wing F
+vrtulnik|Vrtulník|Vzlétne kolmo nahoru|Klikni a nasedni. MEZERNÍK letí nahoru, W dopředu.
+-1 0 0 wheel F
+1 0 0 wheel F
+-1 0 1 wheel F
+1 0 1 wheel F
+0 0 0 hull_plate F
+0 0 1 hull_plate F
+0 1 1 cockpit F
+0 1 0 motor B
+0 1 -1 hull_plate F
+0 1 -2 hull_plate F
+0 1 -3 propeller B
+0 2 0 rotor F
+balon|Balón|Klidný let nad krajinou|Klikni a nasedni. MEZERNÍK topí a balón stoupá, vítr tě unáší.
+0 0 0 seat F
+0 0 -1 hull_plate F
+0 1 -1 burner F
+-1 2 -1 sail F
+0 2 -1 sail F
+1 2 -1 sail F
+-1 3 -2 sail F
+0 3 -2 sail F
+1 3 -2 sail F
+-1 3 -1 sail F
+0 3 -1 sail F
+1 3 -1 sail F
+-1 3 0 sail F
+0 3 0 sail F
+1 3 0 sail F
+-1 4 -1 sail F
+0 4 -1 sail F
+1 4 -1 sail F
+tank|Tank|Kanón, kulomet a šest kol|Klikni a nasedni. Levé tlačítko střílí. Náboje jsou diorit a kamínky.
+-1 0 1 wheel F
+1 0 1 wheel F
+-1 0 0 wheel F
+1 0 0 wheel F
+-1 0 -1 wheel F
+1 0 -1 wheel F
+0 0 1 hull_plate F
+0 0 0 hull_plate F
+0 0 -1 hull_plate F
+0 1 1 steer F
+0 1 0 seat F
+0 1 -1 motor B
+1 1 0 cannon F
+-1 1 0 machinegun F
+vrtak|Vrtací stroj|Provrtá tunel skrz skálu|Klikni a nasedni. Drž W a jeď proti skále.
+-1 0 1 wheel F
+1 0 1 wheel F
+-1 0 -1 wheel F
+1 0 -1 wheel F
+0 0 1 hull_plate F
+0 0 0 hull_plate F
+0 0 -1 hull_plate F
+0 0 2 drill F
+0 1 2 drill F
+0 1 1 steer F
+0 1 0 seat F
+0 1 -1 motor B
+tovarna|Továrna|Motor pohání drtič, lis a mixér|Klikni na motor s uhlím v ruce. Pak klikni se surovinou na drtič, lis nebo mixér.
+-3 0 0 motor B
+-2 0 0 shaft R
+-1 0 0 crusher B
+0 0 0 shaft R
+1 0 0 press B
+2 0 0 shaft R
+3 0 0 mixer B

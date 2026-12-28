@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.281
+version: 4.6.282
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -24,6 +24,8 @@ commands:
     aliases: [rez, res, residence, pozemek]
   ostrovy:
     description: Ostrovy miniher v survivalu
+  planek:
+    description: Stavebni planek - raketa, auto, letadlo postavene jednim klikem
   stroje:
     description: Vesmirne stroje v redstone tydnu
   lyze:

@@ -38,3 +38,11 @@ c_rocket
 q_boss
 q_elite
 q_mobs
+p_raketa
+p_auto
+p_letadlo
+p_vrtulnik
+p_balon
+p_tank
+p_vrtak
+p_tovarna
