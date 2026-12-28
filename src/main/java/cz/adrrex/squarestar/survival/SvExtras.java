@@ -387,7 +387,7 @@ public final class SvExtras implements Listener {
                 "§6§l☀ Solární panel\n§0SSS\nMDM\nIII\n\n§7S sklo, M meteoritový plát, D denní senzor, I železo",
                 "§6§l⚙ Motor\n§0ITI\nIPI\nIRI\n\n§7T titanový ingot, P pec, R redstone\n\n§6§l🔋 Baterie\n§0TRT / TCT / TRT\n§7C měděný blok",
                 "§6§l⚒ Drtič\n§0IPI\nMSM\nIII\n§7P píst, S kameník\n\n§6§l🔩 Montážní linka\n§0TCT\nRMR\nTTT\n§7C ponk, R redstone blok",
-                "§6§l🚀 Raketová rampa\n§0YTY\nTTT\n§7Y žlutý beton\n\n§6§l⚡ Hřídel\n§0= hromosvod (měď)\n§7Spojuje stroje",
+                "§6§l🚀 Raketová rampa\n§0YTY\nTTT\n§7Y žlutý beton\n\n§6§l⚡ Hřídel\n§0C\nI\nC\n§7C měď, I železo\n§7Spojuje stroje",
                 "§c§lMontážní linka\n§0Trup: 6 titan + 2 železné bloky\nMotor: 4 titan, 2 blaze rod, plát\nNavigace: kompas, 2 pláty, 4 redstone, diamant\nRaketa: 2 trupy, motor, navigace",
                 "§c§lPalivo a výbava\n§0Palivo: 8 uhlí + 2 titan. prach\nUranové palivo: 2 uran + titan. prach\nKyslíková helma: 3 titan + 2 sklo\nTepelný štít: 6 plátů + 4 obsidián",
                 "§9§lVěci\n§0Batoh: kůže, provázek, truhla\nLano: 3 provázky\nGlóbus: sklo, mapa, klacek\nRozcestník: 3 prkna, 2 klacky\n\n§7Náramky koupíš u Obchodnice."};

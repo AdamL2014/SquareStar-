@@ -40,16 +40,29 @@ public final class SvBlocks implements Listener {
     private static final Set<String> FORWARD = Set.of("conveyor", "drill", "wheel", "seat", "steer", "cockpit", "propeller", "wing", "rotor", "cannon", "machinegun", "rocket_engine", "burner", "coupler", "cable");
 
     static final class CB {
-        final String id; BlockFace face; ItemDisplay disp, top; float spin;
+        final String id; BlockFace face; ItemDisplay disp; final List<ItemDisplay> parts = new ArrayList<>(); float spin; int step; boolean run; String mask = ""; List<BlockFace> dirs = List.of();
         CB(String id, BlockFace face) { this.id = id; this.face = face; }
     }
+    /** pohyblivý díl stroje: model, střed otáčení (jednotky modelu), druh pohybu (x/y/z = točí se, P = lis, B = poklička, S = rameno) a rychlost v radiánech za vteřinu */
+    private record Part(String model, float x, float y, float z, char move, float speed) { }
+    private static final Map<String, List<Part>> PARTS = Map.of(
+            "drill", List.of(new Part("drill_top", 0, 8, 0, 'z', 7.5f)),
+            "crusher", List.of(new Part("crusher_roll", -3, 14.6f, 0, 'z', 3.4f), new Part("crusher_roll", 3, 14.6f, 0, 'z', -3.4f)),
+            "press", List.of(new Part("press_head", 0, 8, 0, 'P', 0)), "mixer", List.of(new Part("mixer_whisk", 0, 8, 0, 'y', 5)),
+            "motor", List.of(new Part("motor_wheel", 0, 6.6f, 0, 'x', 6), new Part("motor_shaft", -3.4f, 16, 0, 'z', 7)),
+            "boiler", List.of(new Part("boiler_lid", 0, 8, 0, 'B', 0)), "assembler", List.of(new Part("assembler_arm", 0, 8, 4, 'S', 0)));
+    /** stroje, které mají za chodu živou texturu (jedoucí pás, plápolající oheň, blikající kontrolky) */
+    private static final Set<String> LIVE = Set.of("conveyor", "motor", "boiler", "mixer", "assembler", "press", "battery", "solar");
+    private static final int STEP = 5;   // po kolika tickách se posílá další kus pohybu
+    /** světy, kde fungují 3D stroje: survival a pozemky redstone týdne */
+    public static boolean on(World w) { return SvSurvival.is(w) || w != null && w.getName().equals("ss_redstone"); }
     private static SquareStar pl;
     private static final Map<UUID, Map<Long, Map<Integer, CB>>> ALL = new HashMap<>();
 
     public SvBlocks(SquareStar p) {
         pl = p; Bukkit.getPluginManager().registerEvents(this, p);
-        Bukkit.getScheduler().runTask(p, () -> { for (World w : Bukkit.getWorlds()) if (SvSurvival.is(w)) for (Chunk c : w.getLoadedChunks()) ready(c); });
-        Bukkit.getScheduler().runTaskTimer(p, this::spin, 20, 4);
+        Bukkit.getScheduler().runTask(p, () -> { for (World w : Bukkit.getWorlds()) if (on(w)) for (Chunk c : w.getLoadedChunks()) ready(c); });
+        Bukkit.getScheduler().runTaskTimer(p, this::animate, 20, STEP);
         // blok zmizel jinak než těžbou (/fill, WorldEdit…) → uklidit i jeho model
         Bukkit.getScheduler().runTaskTimer(p, () -> { for (World w : Bukkit.getWorlds()) { var m = ALL.get(w.getUID()); if (m == null) continue;
             for (var c : new ArrayList<>(m.entrySet())) { int cx = (int) (long) c.getKey(), cz = (int) (c.getKey() >> 32); if (c.getValue().isEmpty() || !w.isChunkLoaded(cx, cz)) continue;
@@ -75,7 +88,7 @@ public final class SvBlocks implements Listener {
         if (s.length() == 0) ch.getPersistentDataContainer().remove(DATA); else ch.getPersistentDataContainer().set(DATA, PersistentDataType.STRING, s.toString());
     }
     static CB at(Block b) {
-        if (b.getType() != Material.BARRIER || !SvSurvival.is(b.getWorld())) return null;
+        if (b.getType() != Material.BARRIER || !on(b.getWorld())) return null;
         return chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).get(pos(b));
     }
     static BlockFace face(Block b) { CB c = at(b); return c == null ? BlockFace.NORTH : c.face; }
@@ -85,20 +98,33 @@ public final class SvBlocks implements Listener {
     static void place(Block b, String id, BlockFace face) {
         clear(b);
         b.setType(Material.BARRIER, false);
-        chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).put(pos(b), new CB(id, flat(face)));
-        store(b); show(b); around(b); fallback(b, null);
+        chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).put(pos(b), new CB(id, id.equals("shaft") ? axis(face) : flat(face)));
+        store(b); show(b); land(at(b)); around(b); fallback(b, null);
         // jiný plugin / ochrana mohla položení zrušit
         Bukkit.getScheduler().runTask(pl, () -> { if (b.getType() != Material.BARRIER) clear(b); });
     }
     private static BlockFace flat(BlockFace f) { return f == BlockFace.SOUTH || f == BlockFace.EAST || f == BlockFace.WEST ? f : BlockFace.NORTH; }
+    /** hřídel nemá předek, jen osu */
+    private static BlockFace axis(BlockFace f) { return f.getModY() != 0 ? BlockFace.UP : f.getModX() != 0 ? BlockFace.EAST : BlockFace.NORTH; }
+    /** položený stroj se zmáčkne, vyskočí a usadí */
+    private static void land(CB c) {
+        if (c == null) return;
+        pose(c, new Vector3f(1.1f, 0.72f, 1.1f), 0);
+        Bukkit.getScheduler().runTaskLater(pl, () -> pose(c, new Vector3f(0.95f, 1.1f, 0.95f), 2), 2); Bukkit.getScheduler().runTaskLater(pl, () -> pose(c, new Vector3f(1, 1, 1), 2), 4);
+    }
+    private static void pose(CB c, Vector3f s, int dur) {
+        List<ItemDisplay> l = new ArrayList<>(c.parts); if (c.disp != null) l.add(c.disp);
+        for (ItemDisplay d : l) if (d.isValid()) { Transformation t = d.getTransformation(); d.setInterpolationDuration(dur); d.setInterpolationDelay(0); d.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), s, t.getRightRotation())); }
+    }
     /** zapomene blok a jeho model (samotný blok nemění) */
     static void clear(Block b) {
-        if (!SvSurvival.is(b.getWorld())) return;
+        if (!on(b.getWorld())) return;
         CB c = chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).remove(pos(b)); if (c == null) return;
         hide(c); store(b); Bukkit.getScheduler().runTask(pl, () -> around(b));
     }
     static void turn(Block b) {
         CB c = at(b); if (c == null) return;
+        if (c.id.equals("shaft")) { c.face = c.face == BlockFace.NORTH ? BlockFace.EAST : c.face == BlockFace.EAST ? BlockFace.UP : BlockFace.NORTH; store(b); show(b); return; }
         c.face = switch (c.face) { case NORTH -> BlockFace.EAST; case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; default -> BlockFace.NORTH; };
         store(b); show(b);
     }
@@ -108,19 +134,49 @@ public final class SvBlocks implements Listener {
     static ItemStack model(String id) {
         ItemStack it = new ItemStack(Material.STICK); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", id)); it.setItemMeta(m); return it;
     }
-    private static void hide(CB c) { if (c.disp != null) c.disp.remove(); if (c.top != null) c.top.remove(); c.disp = c.top = null; }
-    private static ItemDisplay spawn(Block b, ItemStack it, Quaternionf q) {
+    private static void hide(CB c) { if (c.disp != null) c.disp.remove(); for (ItemDisplay d : c.parts) d.remove(); c.disp = null; c.parts.clear(); }
+    private static ItemDisplay spawn(Block b, ItemStack it, Vector3f move, Quaternionf q) {
         return b.getWorld().spawn(b.getLocation().add(0.5, 0.5, 0.5), ItemDisplay.class, d -> {
             d.setPersistent(false); d.setItemStack(it); d.setViewRange(1.6f); d.addScoreboardTag("ss_svb");
-            d.setTransformation(new Transformation(new Vector3f(), q, new Vector3f(1, 1, 1), new Quaternionf())); });
+            d.setTransformation(new Transformation(move, q, new Vector3f(1, 1, 1), new Quaternionf())); });
     }
     private static void show(Block b) {
         CB c = at(b); if (c == null) return;
         hide(c);
-        Quaternionf q = new Quaternionf().rotateY(-yaw(c.face));
-        if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Quaternionf().rotateY((float) Math.PI)); return; }
-        if (c.id.equals("drill")) { c.disp = spawn(b, model("drill_base"), q); c.top = spawn(b, model("drill_top"), new Quaternionf(q)); return; }
-        c.disp = spawn(b, model(c.id), q);
+        if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Vector3f(), new Quaternionf().rotateY((float) Math.PI)); return; }
+        if (c.id.equals("shaft")) { shaft(b, c); return; }
+        c.disp = spawn(b, model(look(c)), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)));
+        for (Part p : PARTS.getOrDefault(c.id, List.of())) { Transformation t = pose(c, p); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); }
+    }
+    /** model pevné části; za chodu s živou texturou */
+    private static String look(CB c) { return c.id + (PARTS.containsKey(c.id) ? "_base" : "") + (c.run && LIVE.contains(c.id) ? "_on" : ""); }
+    /** kde je díl právě teď (ItemDisplay kreslí model otočený o 180°, proto minus u X a Z) */
+    private static Transformation pose(CB c, Part p) {
+        Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)); Vector3f v = new Vector3f(-p.x / 16, (p.y - 8) / 16, -p.z / 16); float a = c.spin * p.speed;
+        switch (p.move) {
+            case 'P' -> v.y += c.run ? new float[]{2.4f, 2.4f, -1.1f, -1.1f}[c.step & 3] / 16 : 0;   // nahoru, počkat, dolů, počkat
+            case 'B' -> v.y += c.run && (c.step & 1) == 1 ? 0.7f / 16 : 0;
+            case 'S' -> { }
+            default -> { }
+        }
+        q.transform(v);
+        switch (p.move) { case 'x' -> q.rotateX(a); case 'y' -> q.rotateY(a); case 'z' -> q.rotateZ(a); case 'S' -> q.rotateY(c.run ? new float[]{-0.6f, -0.6f, 0.6f, 0.6f}[c.step & 3] : 0); default -> { } }
+        return new Transformation(v, q, new Vector3f(1, 1, 1), new Quaternionf());
+    }
+
+    // ---------------- hřídel ----------------
+    /** s čím je hřídel spojená; rovná = jedna tyč, zatáčka nebo křižovatka = převodovka s tyčkou do každého směru */
+    private static void shaft(Block b, CB c) {
+        List<BlockFace> j = new ArrayList<>(); for (BlockFace f : SIDES) if (joins(b.getRelative(f))) j.add(f);
+        c.mask = j.toString(); Set<BlockFace> ax = new HashSet<>(); for (BlockFace f : j) ax.add(axis(f));
+        if (ax.size() < 2) { BlockFace f = ax.isEmpty() ? c.face : ax.iterator().next(); c.dirs = List.of(f); c.parts.add(spawn(b, model("shaft"), new Vector3f(), rod(f, c.spin * ROD))); return; }
+        c.dirs = j; c.disp = spawn(b, model("shaft_core"), new Vector3f(), new Quaternionf());
+        for (BlockFace f : j) c.parts.add(spawn(b, model("shaft_half"), new Vector3f(), rod(f, c.spin * ROD)));
+    }
+    private static final float ROD = 4;
+    private static Quaternionf rod(BlockFace f, float a) {
+        Quaternionf t = switch (f) { case UP -> new Quaternionf().rotateX((float) -Math.PI / 2); case DOWN -> new Quaternionf().rotateX((float) Math.PI / 2); default -> new Quaternionf().rotateY(-yaw(f)); };
+        return new Quaternionf().rotateAxis(a, Math.abs(f.getModX()), Math.abs(f.getModY()), Math.abs(f.getModZ())).mul(t);
     }
     /** kabel: ramena jen tam, kde je na co se připojit (sever, jih, západ, východ, nahoru, dolů) */
     private static ItemStack cable(Block b) {
@@ -131,32 +187,42 @@ public final class SvBlocks implements Listener {
     }
     private static boolean joins(Block n) {
         if (!n.getWorld().isChunkLoaded(n.getX() >> 4, n.getZ() >> 4)) return false;
-        if (n.getType().name().contains("LIGHTNING_ROD")) return true;
-        String id = SvItems.blockId(n); return id != null && (id.equals("cable") || Machines.MACHINE.contains(id));
+        String id = SvItems.blockId(n); return id != null && (id.equals("cable") || id.equals("shaft") || Machines.MACHINE.contains(id));
     }
     private static void around(Block b) {
         for (BlockFace s : SIDES) { Block n = b.getRelative(s); if (!n.getWorld().isChunkLoaded(n.getX() >> 4, n.getZ() >> 4)) continue;
-            CB c = at(n); if (c != null && c.id.equals("cable") && c.disp != null) c.disp.setItemStack(cable(n)); }
+            CB c = at(n); if (c == null) continue;
+            if (c.id.equals("cable") && c.disp != null) c.disp.setItemStack(cable(n));
+            if (c.id.equals("shaft")) { List<BlockFace> j = new ArrayList<>(); for (BlockFace f : SIDES) if (joins(n.getRelative(f))) j.add(f); if (!j.toString().equals(c.mask) || c.parts.isEmpty()) show(n); } }
     }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void rod(BlockPlaceEvent e) { rods(e.getBlock()); }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void rod(BlockBreakEvent e) { clear(e.getBlock()); rods(e.getBlock()); }
-    private void rods(Block b) { if (SvSurvival.is(b.getWorld()) && b.getType().name().contains("LIGHTNING_ROD")) Bukkit.getScheduler().runTask(pl, () -> around(b)); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void gone(BlockBreakEvent e) { clear(e.getBlock()); }
 
-    /** vrták s pohonem se točí */
-    private void spin() {
+    /** hřídele, které mají zrovna pohon (počítá je síť strojů jednou za vteřinu) */
+    private static Set<Block> live = new HashSet<>();
+    static void power(Set<Block> now) { for (Block b : live) if (!now.contains(b)) { CB c = loaded(b); if (c != null) c.run = false; } live = now; }
+    private static CB loaded(Block b) { return b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4) ? at(b) : null; }
+    /** posune všechno, co má pohon: díly strojů, hřídele a živé textury */
+    private void animate() {
         Machines ms = SvSurvival.I == null ? null : SvSurvival.I.machines; if (ms == null) return;
         for (Machines.M m : ms.all.values()) {
-            if (!m.type.equals("drill") || !m.powered || !m.loaded()) continue;
-            Block b = m.block(); CB c = b == null ? null : at(b); if (c == null || c.top == null) continue;
-            c.spin = (c.spin + 1.5f) % ((float) Math.PI * 2);
-            c.top.setInterpolationDuration(4); c.top.setInterpolationDelay(0);
-            c.top.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)).rotateZ(c.spin), new Vector3f(1, 1, 1), new Quaternionf()));
+            if (!m.loaded()) continue; Block b = m.block(); CB c = b == null ? null : at(b); if (c == null) continue;
+            boolean run = ms.running(m), was = c.run; c.run = run;
+            if (run != was && c.disp != null && LIVE.contains(c.id)) c.disp.setItemStack(model(look(c)));
+            List<Part> ps = PARTS.get(c.id); if (ps == null || !run && !was || c.parts.size() != ps.size()) continue;
+            c.step++; if (run) c.spin += STEP / 20f;
+            for (int i = 0; i < ps.size(); i++) move(c.parts.get(i), pose(c, ps.get(i)), ps.get(i).move == 'P' && (c.step & 3) == 2 ? 2 : STEP);
+        }
+        for (Block b : live) {
+            CB c = loaded(b); if (c == null || !c.id.equals("shaft") || c.parts.size() != c.dirs.size()) continue;
+            c.run = true; c.spin = Bukkit.getCurrentTick() % 1_000_000 / 20f;   // podle hodin serveru, takže se všechny hřídele točí spolu
+            for (int i = 0; i < c.parts.size(); i++) move(c.parts.get(i), new Transformation(new Vector3f(), rod(c.dirs.get(i), c.spin * ROD), new Vector3f(1, 1, 1), new Quaternionf()), STEP);
         }
     }
+    private static void move(ItemDisplay d, Transformation t, int dur) { if (d.isValid()) { d.setInterpolationDuration(dur); d.setInterpolationDelay(0); d.setTransformation(t); } }
 
     // ---------------- načítání chunků ----------------
     @EventHandler public void load(ChunkLoadEvent e) {
-        if (!SvSurvival.is(e.getWorld())) return;
+        if (!on(e.getWorld())) return;
         Chunk c = e.getChunk();
         if (e.isNewChunk()) { c.getPersistentDataContainer().set(MIG, PersistentDataType.BYTE, (byte) 1); return; }
         Bukkit.getScheduler().runTask(pl, () -> { if (c.isLoaded()) ready(c); });
@@ -219,8 +285,7 @@ public final class SvBlocks implements Listener {
     @EventHandler public void stop(BlockDamageAbortEvent e) { dig.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void quit(PlayerQuitEvent e) { dig.remove(e.getPlayer().getUniqueId()); }
     private static void pulse(CB c, float s) {
-        for (ItemDisplay d : new ItemDisplay[]{c.disp, c.top}) if (d != null && d.isValid()) { Transformation t = d.getTransformation(); d.setInterpolationDuration(2); d.setInterpolationDelay(0);
-            d.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), new Vector3f(s, s, s), t.getRightRotation())); }
+        pose(c, new Vector3f(s, s, s), 2);
     }
     /** materiál pro částice, zvuk a pro hráče na Bedrocku (ti ItemDisplay nevidí) */
     private static Material look(String id) {
@@ -232,7 +297,7 @@ public final class SvBlocks implements Listener {
             for (Player p : only == null ? b.getWorld().getPlayers() : List.of(only)) if (p.isOnline() && p.getWorld() == b.getWorld() && Ranks.bedrock(p)) p.sendBlockChange(b.getLocation(), look(c.id).createBlockData()); }, 3);
     }
     @EventHandler public void sent(PlayerChunkLoadEvent e) {
-        if (!SvSurvival.is(e.getWorld()) || !Ranks.bedrock(e.getPlayer())) return;
+        if (!on(e.getWorld()) || !Ranks.bedrock(e.getPlayer())) return;
         Chunk c = e.getChunk(); for (int k : chunk(e.getWorld(), c.getX(), c.getZ()).keySet()) fallback(c.getBlock(k >> 4 & 15, (k >> 8) - 2048, k & 15), e.getPlayer());
     }
     static void shutdown() { for (var w : ALL.values()) for (var c : w.values()) for (CB x : c.values()) hide(x); ALL.clear(); }

@@ -35,22 +35,26 @@ class It:
             elif ax=='z': s.box(cx-R,cy-q,yy,2*R,2*q,hh,mm,r); s.box(cx-q,cy-R,yy+e/2,2*q,2*R,hh-e,mm,r)
             else: s.box(yy,cy-R,cz-q,hh,2*R,2*q,mm,r); s.box(yy+e/2,cy-q,cz-R,hh-e,2*q,2*R,mm,r)
         return s
-    def write(s,name=None,items=True,sub='i3d'):
+    def write(s,name=None,items=True,sub='i3d',frames=1,fx=None,ft=2):
+        """frames>1: animovaná textura; fx(i,box,strana,k,t) upraví dlaždici pro snímek k"""
         nm=name or s.id; W=64 if len(s.b)<40 else 128; x=y=rh=0; cache={}; tl=[]
         for i,b in enumerate(s.b):
             for sd in DIRS:
                 f=1; tw,th=[max(1,int(round(v*f))) for v in dims(sd,b[3],b[4],b[5])]; t=b[6].tex(tw,th,sd)
                 if b[8].get(sd): b[8][sd](t,tw,th,sd)
-                key=(tw,th,t.astype(np.uint8).tobytes())
+                t=np.concatenate([fx(i,b,sd,k,t.astype(float).copy()) for k in range(frames)]) if frames>1 else t
+                key=(tw,th,np.clip(t,0,255).astype(np.uint8).tobytes())
                 if key not in cache:
                     if x+tw>W: x=0; y+=rh; rh=0
                     cache[key]=(x,y,tw,th,t); x+=tw; rh=max(rh,th)
                 tl.append((i,sd,cache[key]))
         H=16
         while H<y+rh: H*=2
-        img=np.zeros((H,W,4),np.uint8)
-        for r in cache.values(): img[r[1]:r[1]+r[3],r[0]:r[0]+r[2]]=np.clip(r[4],0,255).astype(np.uint8)
+        img=np.zeros((H*frames,W,4),np.uint8)
+        for r in cache.values():
+            for k in range(frames): img[k*H+r[1]:k*H+r[1]+r[3],r[0]:r[0]+r[2]]=np.clip(r[4][k*r[3]:(k+1)*r[3]],0,255).astype(np.uint8)
         p=f'{RP}/textures/item/{sub}/{nm}.png'; os.makedirs(os.path.dirname(p),exist_ok=True); Image.fromarray(img,'RGBA').save(p); K=s.K; els=[]
+        if frames>1: json.dump({'animation':{'width':W,'height':H,'frametime':ft}},open(p+'.mcmeta','w'))
         uv={(i,sd):[r[0]*16/W,r[1]*16/H,(r[0]+r[2])*16/W,(r[1]+r[3])*16/H] for i,sd,r in tl}
         P=lambda x,y,z:[round(8+x*K,4),round((y+s.oy)*K,4),round(8+z*K,4)]
         for i,(x_,y_,z_,w,h,d,m,rot,_) in enumerate(s.b):
@@ -279,10 +283,18 @@ def vent(s,x,y,z,w,n=3,c=BLK):
 s=blk('assembler'); casing(s,M('#38506e',.9),M('#5f7fa8')); s.c(15,10,1.4,10,M('#2b3c55')); s.c(16.2,7,.5,7,G('#4fc6ff')); s.box(-1,16,3,2,6,2,ANDE); s.box(-1,21,-3,2,2,8,M('#ff9a2e')); s.box(-1.4,18,-4.4,2.8,3.4,2.8,IRON); s.box(-.5,16.8,-3.4,1,1.4,1,G('#ffd34a')); s.box(-5,4,-7.9,10,8,.8,M('#1d2a3e'),north=art(['..........','.cc.c.cc..','.c..c..c..','.cc.c.cc..','..........','.gggggg...','..........','..........'],{'c':'#4fc6ff','g':'#7dff4a'},0,0)); s.sym(7.2,5,-3,1,6,6,M('#ff9a2e'))
 s=blk('boiler'); s.c(0,16,3,16,ANDE); s.oct(3,11,7.4,COP); s.oct(5,1.4,7.9,BRASS); s.oct(11,1.4,7.9,BRASS); s.oct(14,2,5.6,COP); s.oct(16,1.2,3,BRASS); s.oct(17.2,3,1.4,IRON); s.oct(-8.6,1.4,3.2,BRASS,ax='z',cy=8.6); s.oct(-8.9,1,2.4,WHITE,ax='z',cy=8.6); s.box(-.3,8.4,-9.3,.7,2.2,.5,RED,('z',-30,(0,8.6,0))); s.box(-4,.7,-8.4,8,2,.8,G('#ff8a1e')); s.sym(7,4,-1.2,1.6,8,2.4,COP); s.box(3,14,3,2.6,6,2.6,COP); s.box(2.6,19.4,2.6,3.4,1,3.4,BRASS)
 s=blk('conveyor'); s.c(0,16,4,16,ANDE); s.c(4,14,8,14,Mat('#4b5058','metal',.8)); s.sym(6.4,4,-8,1.6,9,16,M('#6f7680')); s.sym(6.2,12.4,-8,2,1.4,16,M('#ffc02e'))
-bd=lambda t,w,h,sd:[t.__setitem__((y,x),np.append(t[y,x,:3]*(.55 if y%4==0 else 1),255)) for y in range(h) for x in range(w)] if sd in('up','down') else None
-s.c(11.6,12.4,1.6,16,Mat('#34363f',deco=bd))
+def belt(t,w,h,sd,k=0):
+    """gumový pás s příčkami a žlutými šipkami; k = posun dopředu (k -z)"""
+    if sd!='up': return t
+    for y in range(h):
+        q=(y+k)%8
+        for x in range(w):
+            if q%4==3: t[y,x,:3]*=.5
+            if abs(abs(x-(w-1)/2)-.5-(q-1))<.6 and 1<=q<=4 or abs(abs(x-(w-1)/2)-.5-(q-2))<.6 and 2<=q<=4: put(t,x,y,'#ffd23a')
+    return t
+BELT=Mat('#34363f'); s.c(11.6,12.4,1.6,16,BELT,up=belt)
 for z in(-8.2,6.8): s.box(-6.4,9.4,z,12.8,3,1.4,IRON)
-s.box(-1,13.2,-5.6,2,.3,8,G('#ffd23a')); s.sym(0,13.2,-6.4,1.6,.3,4.6,G('#ffd23a'),('y',-45,(0,13,-6.2))); s.sym(7.7,5.4,-1.6,.8,3.2,3.2,BRASS)
+s.sym(7.7,5.4,-1.6,.8,3.2,3.2,BRASS)
 s=blk('crusher'); casing(s,Mat('#5b5e66','metal'),M('#8d939c')); s.c(14.4,11,1.7,11,BLK)
 for x in(-3,3): 
     s.oct(-5.4,10.8,2.4,M('#a9b0bb'),ax='z',cx=x,cy=14.6)
@@ -293,13 +305,15 @@ for x in(-7.6,5.6):
     for z in(-7.6,5.6): s.box(x,13.4,z,2,2.6,2,M('#ffc21f')); s.box(x+.5,16,z+.5,1,.8,1,G('#ff4a3a'))
 s.box(-4,3,-8.4,8,4,.8,BLK); vent(s,-3.4,3.4,-8.8,6.8,2,M('#ffc21f')); s.sym(7.8,2,-5,.7,6,10,M('#5b616e'))
 s=blk('mixer'); casing(s,M('#3f5f66',.9),M('#8d939c')); s.c(14.6,12,1.6,12,M('#2a3f46')); s.oct(15.6,.7,5,G('#46e0c8')); s.oct(16,4,1.1,IRON); s.box(-5,16.6,-.8,10,1,1.6,BRASS); s.box(-.8,16.6,-5,1.6,1,10,BRASS); s.sym(4,15.6,-.8,1.6,1.6,1.6,BRASS); s.oct(19.4,1.6,2.2,BRASS); s.oct(-8.4,1.4,4.4,BRASS,ax='z',cy=8); s.oct(-8.7,1,3.4,G('#46e0c8'),ax='z',cy=8); s.box(-.5,5,-9,1,6,.5,IRON); s.sym(7.4,4,-2,1,8,4,COP)
-s=blk('press'); s.c(0,16,4,16,M('#6f7680')); s.c(4,10,1.4,10,M('#9aa1ae')); s.c(5.4,5,.5,5,G('#ff9a2e')); s.sym(5.6,4,-6.6,2,10,2,STEEL); s.sym(5.6,4,4.6,2,10,2,STEEL); s.c(13,16,3,16,M('#6f7680')); s.c(16,8,2.4,8,M('#4b5058')); s.oct(18.4,1,2.4,BRASS); s.oct(8.8,4.4,2.2,STEEL); s.c(7,9,2,9,M('#c23a2c')); s.box(-5,13.6,-8.4,10,1.8,.8,Mat('#ffc21f',deco=hz)); s.box(-3,1,-8.4,6,2,.8,BLK); s.sym(6.6,13.4,-8.5,1,1,.7,G('#7dff4a'))
+s=blk('press'); s.c(0,16,4,16,M('#6f7680')); s.c(4,10,1.4,10,M('#9aa1ae')); s.c(5.4,5,.5,5,G('#ff9a2e')); s.sym(5.6,4,-6.6,2,10,2,STEEL); s.sym(5.6,4,4.6,2,10,2,STEEL); s.c(13,16,3,16,M('#6f7680')); s.c(16,8,2.4,8,M('#4b5058')); s.oct(18.4,1,2.4,BRASS); s.oct(8.8,5.6,2.2,STEEL); s.c(7,9,2,9,M('#c23a2c')); s.box(-5,13.6,-8.4,10,1.8,.8,Mat('#ffc21f',deco=hz)); s.box(-3,1,-8.4,6,2,.8,BLK); s.sym(6.6,13.4,-8.5,1,1,.7,G('#7dff4a'))
 s=blk('solar'); s.c(0,14,3,14,ANDE); s.c(3,3,5,3,IRON); s.oct(-3,6,1.8,BRASS,ax='x',cy=8.4)
 cl=lambda t,w,h,sd:[t.__setitem__((y,x),np.append(hx('#8fb4ff') if x%4==0 or y%4==0 else t[y,x,:3]*(1.25 if (x%4==1 and y%4==1) else 1),255)) for y in range(h) for x in range(w)] if sd=='up' else None
 r=('x',-22,(0,9,0)); s.box(-8,8.6,-7.6,16,1.2,15.2,M('#c9d0dc'),r); s.box(-7.2,9.7,-6.8,14.4,.6,13.6,Mat('#2446a8','metal',deco=cl),r); s.box(-5,.8,-7.4,10,1.4,.8,G('#ffd23a'))
 s=blk('motor'); casing(s,ANDE,WF,h=13); s.c(13,14,1.6,14,BRASS); s.box(-5,2.6,-8.2,10,6.6,.9,BLK); s.box(-4.2,3.2,-8.5,8.4,3.6,.5,G('#ff8a1e')); 
 for x in(-3.6,-1.2,1.2,3.6): s.box(x-.4,2.8,-8.9,.8,6,.6,IRON)
 s.box(-5.4,9,-8.8,10.8,1.2,1.4,BRASS); s.box(1.6,14.4,1.6,4.4,6,4.4,COP); s.box(1,19.6,1,5.6,1.4,5.6,BRASS); s.oct(-6,8,1.6,STEEL,ax='z',cx=-3.4,cy=16); s.oct(-4.6,1.6,2.4,BRASS,ax='z',cx=-3.4,cy=16); s.oct(.6,1.6,2.4,BRASS,ax='z',cx=-3.4,cy=16); s.oct(7.6,1.2,4.6,BRASS,ax='x',cy=6.6); s.oct(8.8,1.4,1.4,STEEL,ax='x',cy=6.6); s.oct(-8.8,1.2,2.6,BRASS,ax='x',cy=6.6); s.oct(-9.1,.8,1.9,WHITE,ax='x',cy=6.6)
+for y,z in((9,-.7),(2.8,-.7),(5.9,2.4),(5.9,-3.8)): s.box(8.5,y,z,.7,1.4,1.4,Mat('#c8322e'))
+s.box(-5.9,16.6,-3,1,1,3.4,RED)
 s=blk('battery'); s.c(0,16,2,16,M('#4b5058')); s.c(2,14,11,14,M('#2f4a7c',.9)); s.c(13,16,2,16,M('#4b5058')); s.sym(3,15,-1.8,3.6,2.4,3.6,BRASS); s.box(3.6,17.2,-1.2,2.4,.6,2.4,G('#ff4a3a')); s.box(-6,17.2,-1.2,2.4,.6,2.4,G('#4fa8ff')); s.box(-4.6,3.4,-7.6,9.2,8.4,1,BLK)
 for i in range(4): s.box(-3.6,4.2+i*1.9,-7.9,7.2,1.3,.6,G('#6dff4a'))
 s.sym(6.8,3.6,-4,.8,8,8,M('#ffc21f')); s.box(-1,3,6.8,2,9,.8,M('#ffc21f'))
@@ -333,6 +347,18 @@ cable('cable_core',[]); ARM={'n':('z',-1),'s':('z',1),'w':('x',-1),'e':('x',1),'
 cable('cable_icon',[ARM[k] for k in'nsew'])
 for k,v in ARM.items():
     s=cable('cable_'+k,[v]); s.b=s.b[4:]
+def rod(id,z0,z1):
+    s=blk(id,gui=rs((26,235,0),.7)); s.maxs=.9; L=z1-z0
+    s.oct(z0,L,1.7,M('#b9c1cb'),ax='z',cy=8); s.box(-.5,9.2,z0+.05,1,.9,L-.1,Mat('#c8322e')); s.box(-.5,5.9,z0+.05,1,.9,L-.1,Mat('#c8322e'))
+    s.oct(z0+.02,1.2,2.5,BRASS,ax='z',cy=8); return s
+s=rod('shaft',-8,8); s.oct(6.78,1.2,2.5,BRASS,ax='z',cy=8); s.oct(-1,2,2.7,IRON,ax='z',cy=8)
+rod('shaft_half',-8,-3).item=False
+s=blk('shaft_core'); s.item=False; s.c(4,8,8,8,WF)
+for x in(-5,3.4):
+    for z in(-5,3.4): s.box(x,3,z,1.6,10,1.6,ACA)
+for y in(3,11.4):
+    for q in(-5,3.4): s.box(-3.4,y,q,6.8,1.6,1.6,ACA); s.box(q,y,-3.4,1.6,1.6,6.8,ACA)
+s.oct(3.7,8.6,2.4,BRASS); s.oct(-4.3,8.6,2.4,BRASS,ax='z',cy=8); s.oct(-4.3,8.6,2.4,BRASS,ax='x',cy=8)
 s=blk('drill',gui=rs((24,215,0),.56)); casing(s,ANDE,WF); s.oct(-9.4,1.6,6.4,BRASS,ax='z',cy=8); s.oct(-10.4,1.2,5.4,IRON,ax='z',cy=8)
 for i,(R,h) in enumerate(((5,2),(4.2,2),(3.3,2),(2.4,2),(1.5,2),(.7,1.4))):
     z=-12.4-i*1.9; s.oct(z,h,R,STEEL if i%2 else M('#dfe6ee'),ax='z',cy=8); s.box(-R*1.1,7.3,z+.3,R*2.2,1.4,1.2,M('#f4f8fc'),('z',(i*30)%46,(0,8,0)))
@@ -384,8 +410,41 @@ def split(id,f):
     for nm,flag in((id+'_base',False),(id+'_top',True)):
         n=It(nm,K=1,disp=src.disp); n.block=True; n.item=False; n.maxs=.64; n.b=[b for b in src.b if f(b)==flag]; assert n.b,nm
 split('drill',lambda b:b[2]<-10.6); split('propeller',lambda b:b[2]<-1.5); split('rotor',lambda b:b[1]>=11.9)
+# ---------- pohyblivé díly strojů: položený stroj = <id>_base + díly, v ruce celý model ----------
+PARTS=[]
+def parts(id,spec):
+    src=next(q for q in REG if q.id==id); used=set()
+    def new(nm,bs):
+        n=It(nm,K=1,disp=src.disp); n.block=True; n.item=False; n.maxs=.64; n.b=bs; assert bs,nm; PARTS.append(n); return n
+    for nm,f,(px,py,pz) in spec:
+        ix=[i for i,b in enumerate(src.b) if f(b)]; used|=set(ix)
+        if nm: new(nm,[(b[0]-px,b[1]+8-py,b[2]-pz,*b[3:7],b[7] and (b[7][0],b[7][1],(b[7][2][0]-px,b[7][2][1]+8-py,b[7][2][2]-pz)),dict(b[8])) for b in (src.b[i] for i in ix)])
+    new(id+'_base',[(*b[:8],dict(b[8])) for i,b in enumerate(src.b) if i not in used])
+roll=lambda b:b[1]>=12 and -5.9<b[2] and b[3]<=5.8
+parts('crusher',[('crusher_roll',lambda b:roll(b) and b[0]+b[3]/2<0,(-3,14.6,0)),(None,lambda b:roll(b) and b[0]+b[3]/2>0,(0,0,0))])
+parts('press',[('press_head',lambda b:b[1]==7 or 8.7<b[1]<8.9,(0,8,0))])
+parts('mixer',[('mixer_whisk',lambda b:b[1]>=15.99,(0,8,0))])
+parts('motor',[('motor_wheel',lambda b:b[0]>=7.55,(0,6.6,0)),('motor_shaft',lambda b:b[1]>=13.4 and b[0]<0 and b[3]<7 and b[0]+b[3]<0,(-3.4,16,0))])
+parts('boiler',[('boiler_lid',lambda b:b[1]>=15.95 and b[0]<2,(0,8,0))])
+parts('assembler',[('assembler_arm',lambda b:b[1]>=15.95 and b[3]<=2.8,(0,8,4))])
+def flick(i,b,sd,k,t):   # oheň mihotá, obrazovky a kontrolky pulzují
+    if b[6].glow: t[...,:3]*=(1,.8,.93,.7,1.06,.86,.98,.75)[(k+i*3)%8]
+    return t
+def charge(i,b,sd,k,t):   # baterie: dílky se postupně rozsvěcí
+    if b[6].glow and b[5]==.6 and b[3]==7.2: t[...,:3]*=1.05 if round((b[1]-4.2)/1.9)<=k//2 else .3
+    return t
+def glint(i,b,sd,k,t):   # solární panel: po skle přejíždí odlesk
+    if sd=='up' and b[3]==14.4:
+        for y in range(t.shape[0]):
+            for x in range(t.shape[1]):
+                if (x+y-k*2)%32<3: t[y,x,:3]=t[y,x,:3]*.45+140
+    return t
+ON={'conveyor':(4,lambda i,b,sd,k,t:belt(b[6].tex(t.shape[1],t.shape[0],sd).astype(float).copy(),t.shape[1],t.shape[0],sd,k*2) if b[6] is BELT and sd=='up' else t,1),
+    'motor_base':(8,flick,2),'boiler_base':(8,flick,2),'mixer_base':(8,flick,3),'assembler_base':(8,flick,3),'press_base':(8,flick,3),'battery':(8,charge,4),'solar':(16,glint,3)}
 if __name__=='__main__':
     for s in REG: s.write(items=getattr(s,'item',True))
+    for id,(n,fx,ft) in ON.items(): next(q for q in REG if q.id==id).write(name=id+'_on',frames=n,fx=fx,ft=ft)
+    for s in PARTS+[q for q in REG if q.id in('shaft_half','shaft_core')]: json.dump({'model':{'type':'minecraft:model','model':'squarestar:item/i3d/'+s.id}},open(f'{RP}/items/{s.id}.json','w'))
     j=lambda m:{'type':'minecraft:model','model':'squarestar:item/i3d/'+m}
     json.dump({'model':{'type':'minecraft:condition','property':'minecraft:using_item','on_false':j('sling_0'),'on_true':{'type':'minecraft:range_dispatch','property':'minecraft:use_duration','scale':.05,'fallback':j('sling_0'),'entries':[{'threshold':.25,'model':j('sling_1')},{'threshold':.8,'model':j('sling_2')}]}}},open(f'{RP}/items/sling.json','w'))
     json.dump({'model':{'type':'minecraft:condition','property':'minecraft:using_item','on_false':j('diorite_shield_i'),'on_true':j('diorite_shield_b')}},open(f'{RP}/items/diorite_shield.json','w'))

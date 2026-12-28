@@ -165,7 +165,7 @@ public final class SquareStar extends JavaPlugin {
                         "&b🔩 Montážní linka &7= 5 titan, ponk, 2 redstone bloky, meteoritový plát",
                         "&a🔋 Baterie &7= 4 titan, 2 redstone bloky, měděný blok",
                         "&c🚀 Raketová rampa &7= 4 titan, 2 žlutý beton",
-                        "&f⚡ Hřídel &7= hromosvod (měděný) – vede pohon mezi stroji",
+                        "&f⚙ Hřídel &7= 2 měď, 1 železo pod sebe &8(8 kusů, vede pohon mezi stroji)",
                         "&7🗜 Lis &7= 3 železo, 2 titan, píst, 3 meteorit &8(ingot → plech)",
                         "&3🌀 Mixér &7= 4 železo, 2 titan, kotlík, 3 meteorit &8(2 železo + 2 uhlí → ocel)",
                         "&e➜ Dopravník &7= 3 kůže, 2 železo, meteorit &8(veze věci do stroje na konci)",
@@ -182,9 +182,8 @@ public final class SquareStar extends JavaPlugin {
         bind("stroje", (snd, cmd, lbl, args) -> {
             if (!(snd instanceof Player p)) return true;
             if (redstone == null || p.getWorld() != redstone.world) { U.msg(p, "&cStroje si zdarma vezmeš jen na svém pozemku v redstone týdnu. V survivalu si je vyrob."); return true; }
-            for (String id : new String[]{"solar", "motor", "battery", "crusher", "assembler", "wrench", "press", "mixer", "boiler", "conveyor"}) p.getInventory().addItem(cz.adrrex.squarestar.survival.SvItems.item(id, id.equals("solar") ? 8 : 2));
-            p.getInventory().addItem(new org.bukkit.inventory.ItemStack(Material.LIGHTNING_ROD, 32), new org.bukkit.inventory.ItemStack(Material.COAL, 32));
-            U.msg(p, "&a⚙ Vesmírné stroje do redstone týdne: &7spoj solární panely a motor hřídelemi (hromosvody) se stroji!"); return true; }, null);
+            if (RedstoneWeek.voting()) { U.msg(p, "&7Dnes se hlasuje, stavět půjde zase v pondělí."); return true; }
+            cz.adrrex.squarestar.survival.SvBox.open(p); return true; }, null);
         pm.registerEvents(new SkiShop(this), this);
         bind("lyze", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) SkiShop.open(p); return true; }, null);
         bind("hlas", (snd, cmd, lbl, args) -> { if (snd instanceof org.bukkit.entity.Player p) voice.link(p); return true; }, null);

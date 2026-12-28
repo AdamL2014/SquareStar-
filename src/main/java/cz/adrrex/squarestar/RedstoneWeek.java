@@ -55,7 +55,7 @@ public final class RedstoneWeek implements Listener {
     public static boolean voting() { return LocalDate.now().getDayOfWeek() == DayOfWeek.SUNDAY; }
     public String theme() {
         List<String> t = pl.getConfig().getStringList("redstone.themes");
-        if (t.isEmpty()) t = List.of("Automatické dveře", "Tajný vchod", "Vesmírná továrna (solární panely, hřídele a stroje – /stroje)", "Výtah", "Kódový zámek",
+        if (t.isEmpty()) t = List.of("Automatické dveře", "Tajný vchod", "Vesmírná továrna (stroje najdeš v truhle u vstupu)", "Výtah", "Kódový zámek",
                 "Hudební automat", "Odpočet a raketa", "Automatická lampa", "Sorter itemů", "Past na kamaráda", "Kalkulačka", "Vesmírný hangár");
         return t.get(LocalDate.now().get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % t.size());
     }
@@ -115,6 +115,26 @@ public final class RedstoneWeek implements Listener {
         }
         // cesta k pozemku
         for (int x = -1; x <= PLOT; x++) for (int z = -GAP + 1; z < -1; z++) world.getBlockAt(o[0] + x, Y, o[1] + z).setType(Material.POLISHED_ANDESITE, false);
+        box(n);
+    }
+    /** velká truhla se všemi našimi věcmi vedle vstupu na pozemek */
+    private void box(int n) {
+        int[] o = origin(n); int x = o[0] + PLOT / 2 - 4, z = o[1] - 2;
+        if (world.getBlockAt(x, Y + 1, z).getType() == Material.CHEST) return;
+        for (int i = 0; i < 2; i++) {
+            var d = (org.bukkit.block.data.type.Chest) Material.CHEST.createBlockData(); d.setFacing(org.bukkit.block.BlockFace.NORTH);
+            d.setType(i == 0 ? org.bukkit.block.data.type.Chest.Type.LEFT : org.bukkit.block.data.type.Chest.Type.RIGHT); world.getBlockAt(x + i, Y + 1, z).setBlockData(d, false);
+        }
+        Block s = world.getBlockAt(x + 2, Y + 1, z); var r = (org.bukkit.block.data.type.Sign) Material.OAK_SIGN.createBlockData(); r.setRotation(org.bukkit.block.BlockFace.NORTH); s.setBlockData(r, false);
+        if (s.getState() instanceof org.bukkit.block.Sign g) { var t = g.getSide(org.bukkit.block.sign.Side.FRONT); String[] l = {"", "&6&lVšechny", "&6&lnaše věci", "&0zdarma →"}; for (int i = 0; i < 4; i++) t.line(i, U.raw(l[i])); g.setWaxed(true); g.update(true, false); }
+    }
+    /** truhla stojí na cestě mezi pozemky, kde nikdo stavět nemůže */
+    @EventHandler(priority = EventPriority.LOWEST) public void openBox(PlayerInteractEvent e) {
+        Block b = e.getClickedBlock(); Player p = e.getPlayer();
+        if (b == null || p.getWorld() != world || b.getType() != Material.CHEST || b.getY() != Y + 1 || plotAt(b.getLocation()) != null || e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        e.setCancelled(true); if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (voting()) { U.msg(p, "&7Dnes se hlasuje, stavět půjde zase v pondělí."); return; }
+        p.playSound(p, Sound.BLOCK_CHEST_OPEN, 0.7f, 1f); cz.adrrex.squarestar.survival.SvBox.open(p);
     }
     private void clearPlot(int n) {
         int[] o = origin(n);
@@ -143,6 +163,7 @@ public final class RedstoneWeek implements Listener {
         // pozemek chybí (svět se neuložil / smazal) -> postavit znovu, ať hráč nepropadne
         world.getChunkAt(o[0] >> 4, o[1] >> 4).load();
         if (world.getBlockAt(o[0] + PLOT / 2, Y, o[1] + PLOT / 2).getType().isAir() || world.getBlockAt(o[0] + PLOT / 2, Y, o[1] - 3).getType().isAir()) buildPlot(n);
+        box(n);
         if (p.getWorld() == pl.mars) pl.lobby.saveInv(p);
         p.getPersistentDataContainer().set(U.key("rs_inv"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);   // má redstone inventář
         p.getInventory().clear();
@@ -155,7 +176,7 @@ public final class RedstoneWeek implements Listener {
         else for (Material m : new Material[]{Material.REDSTONE, Material.REPEATER, Material.COMPARATOR, Material.PISTON, Material.STICKY_PISTON, Material.OBSERVER, Material.LEVER, Material.REDSTONE_LAMP})
             p.getInventory().addItem(new ItemStack(m, 64));
         U.title(p, "&c&l⚡ REDSTONE TÝDEN", "&7Téma: &e" + theme());
-        U.msg(p, "&7Téma týdne: &e&l" + theme() + (voting() ? " &8| &dDnes se HLASUJE! &7Navštiv pozemky: &e/ss redstone hlasovat" : " &8| &7Stav na svém pozemku, v neděli se hlasuje."));
+        U.msg(p, "&7Téma týdne: &e&l" + theme() + (voting() ? " &8| &dDnes se HLASUJE! &7Navštiv pozemky: &e/ss redstone hlasovat" : " &8| &7Stav na svém pozemku, v neděli se hlasuje. &eVšechny naše věci jsou zdarma v truhle vpravo."));
         String lw = data.getString("last-winner");
         if (lw != null) U.msg(p, "&7Minulý vítěz: &6" + lw);
         // odměna pro vítěze minulého týdne
@@ -220,10 +241,10 @@ public final class RedstoneWeek implements Listener {
         String owner = ownerOf(n);
         return owner != null && (owner.equals(p.getUniqueId().toString()) || data.getStringList("trust." + owner).contains(p.getUniqueId().toString()));
     }
-    private boolean mayEdit(Player p, Block b) {
+    public boolean mayEdit(Player p, Block b) {
         if (p.hasPermission("squarestar.admin") && p.isSneaking()) return true;
         if (voting()) return false;
-        if (b.getY() <= Y || b.getY() >= Y + 40 || b.getType() == Material.BARRIER) return false;
+        if (b.getY() <= Y || b.getY() >= Y + 40 || b.getType() == Material.BARRIER && cz.adrrex.squarestar.survival.SvItems.blockId(b) == null) return false;   // naše stroje jsou bariéra s modelem
         return member(p, b.getLocation());
     }
     private boolean adminOverride(Player p) { return p.hasPermission("squarestar.admin") && p.isSneaking(); }
@@ -241,6 +262,8 @@ public final class RedstoneWeek implements Listener {
                     || n.equals("COMMAND_BLOCK_MINECART") || n.equals("TEST_BLOCK") || n.equals("TEST_INSTANCE_BLOCK")) DENY_ITEMS.add(m);
         }
     }
+    /** zakázaný předmět; naše stroje mají jako základ structure void, ty jsou v pořádku */
+    private static boolean banned(ItemStack it) { return DENY_ITEMS.contains(it.getType()) && cz.adrrex.squarestar.survival.SvItems.id(it) == null; }
     private static boolean placesEntity(Material m) {
         String n = m.name();
         return n.endsWith("_BUCKET") || n.endsWith("_SPAWN_EGG") || n.endsWith("_BOAT") || n.endsWith("_CHEST_BOAT") || n.endsWith("MINECART") || n.equals("ARMOR_STAND") || n.endsWith("ITEM_FRAME") || n.equals("PAINTING")
@@ -306,7 +329,7 @@ public final class RedstoneWeek implements Listener {
         if (!mine) {
             if (!(voting() && testable(b.getType()))) e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);   // páky, dveře, truhly, dispensery... cizí nejdou
             if (e.getItem() != null) e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
-        } else if (e.getItem() != null && DENY_ITEMS.contains(held)) e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+        } else if (e.getItem() != null && banned(e.getItem())) e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
     }
     @EventHandler(priority = EventPriority.HIGH) public void bucket(org.bukkit.event.player.PlayerBucketEmptyEvent e) { if (e.getBlock().getWorld() == world && !adminOverride(e.getPlayer()) && !mayEdit(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
     @EventHandler(priority = EventPriority.HIGH) public void bucketFill(org.bukkit.event.player.PlayerBucketFillEvent e) { if (e.getBlock().getWorld() == world && !adminOverride(e.getPlayer()) && !mayEdit(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
@@ -333,7 +356,7 @@ public final class RedstoneWeek implements Listener {
     @EventHandler public void creativeItems(org.bukkit.event.inventory.InventoryCreativeEvent e) {
         if (e.getWhoClicked().getWorld() != world || adminOverride((Player) e.getWhoClicked())) return;
         ItemStack c = e.getCursor();
-        if (c != null && DENY_ITEMS.contains(c.getType())) { e.setCancelled(true); }
+        if (c != null && banned(c)) { e.setCancelled(true); }
     }
     @EventHandler public void blockBoom(BlockExplodeEvent e) { if (e.getBlock().getWorld() == world) e.blockList().clear(); }
     @EventHandler public void ignite(BlockIgniteEvent e) { if (e.getBlock().getWorld() == world && (e.getPlayer() == null || !mayEdit(e.getPlayer(), e.getBlock()))) e.setCancelled(true); }

@@ -62,7 +62,7 @@ public final class SvItems {
         b("meteorit_ore", 1, "&5☄ Meteoritová ruda", "&7Těž krumpáčem");
         b("titan_ore", 2, "&f⬡ Titanová ruda", "&7Těž krumpáčem");
         b("uran_ore", 3, "&a☢ Uranová ruda", "&7Těž krumpáčem");
-        b("solar", 4, "&e☀ Solární panel", "&7Vyrábí pohon, když na něj svítí slunce", "&7Napoj hřídelí (hromosvod) ke strojům");
+        b("solar", 4, "&e☀ Solární panel", "&7Vyrábí pohon, když na něj svítí slunce", "&7Napoj ho hřídelí nebo kabelem ke strojům");
         b("motor", 5, "&6⚙ Motor", "&7Vyrábí pohon z uhlí (pravý klik s uhlím)");
         b("crusher", 6, "&7⚒ Drtič", "&7Z 1 suroviny udělá 2 prachy", "&7Pravý klik se surovinou v ruce");
         b("assembler", 7, "&b🔩 Montážní linka", "&7Vyrábí díly rakety (pravý klik)");
@@ -88,6 +88,7 @@ public final class SvItems {
         b("cockpit", 27, "&b🪟 Kokpit", "&7Sedačka se sklem – místo pro pilota");
         b("cannon", 28, "&f💥 Dioritový kanón", "&7Díl vozidla – &flevý klik&7 za jízdy vystřelí kouli", "&7Náboje: pravý klik na vozidlo s &fdioritem");
         b("machinegun", 29, "&f🔫 Kulomet", "&7Díl vozidla – &flevý klik&7 = dávka kamínků", "&7Potřebuje pohon • náboje: &fdioritové kamínky");
+        b("shaft", 30, "&f⚙ Hřídel", "&7Vede pohon mezi stroji a točí se", "&7V zatáčce se z ní sama stane převodovka");
         d("pebble", "FLINT", "&fDioritový kamínek", "&7Náboj do praku a kulometu");
         d("cannonball", "FLINT", "&fDioritová koule", "&8(náboj kanónu)");
         d("sling", "STICK", "&f🪨 Dioritový prak", "&7Drž pravé tlačítko = natáhni, pusť = výstřel", "&7Čím déle natahuješ, tím silněji");
@@ -97,7 +98,7 @@ public final class SvItems {
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
-    private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{"NOTE_BLOCK", name, String.join("\n", lore)}); }
+    private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{SvBlocks.FULL.contains(id) ? "NOTE_BLOCK" : "STRUCTURE_VOID", name, String.join("\n", lore)}); }   // structure void hra při pokládání nekreslí, takže před 3D modelem nic neproblikne
 
     public static ItemStack item(String id, int amount) {
         String[] d = DEF.get(id);
@@ -117,6 +118,12 @@ public final class SvItems {
         String id = U.tagOf(it, TAG);
         return "hull".equals(id) && it.getType() == Material.NOTE_BLOCK ? "hull_plate" : id;   // staré desky měly stejné id jako trup rakety
     }
+    /** starý stroj / díl (nota-blok) převede na nový předmět, aby neproblikával a skládal se s novými */
+    public static ItemStack fresh(ItemStack it) {
+        if (it == null || it.getType() != Material.NOTE_BLOCK) return it;
+        String id = id(it); return id == null || !BLOCK.containsKey(id) || SvBlocks.FULL.contains(id) ? it : it.withType(Material.STRUCTURE_VOID);
+    }
+    static void fresh(Inventory inv) { for (int i = 0; i < inv.getSize(); i++) { ItemStack a = inv.getItem(i), b = fresh(a); if (a != b) inv.setItem(i, b); } }
     public static boolean is(ItemStack it, String id) { return id.equals(id(it)); }
 
     // ---------------- vlastní bloky ----------------
@@ -128,7 +135,7 @@ public final class SvItems {
     public static void place(Block b, String id) { place(b, id, org.bukkit.block.BlockFace.NORTH); }
     /** rudy a plné desky = nota-blok, ostatní = 3D blok s natočením (SvBlocks) */
     public static void place(Block b, String id, org.bukkit.block.BlockFace face) {
-        if (SvBlocks.FULL.contains(id) || !SvSurvival.is(b.getWorld())) b.setBlockData(note(id), false); else SvBlocks.place(b, id, face);
+        if (SvBlocks.FULL.contains(id) || !SvBlocks.on(b.getWorld())) b.setBlockData(note(id), false); else SvBlocks.place(b, id, face);
     }
     /** id vlastního bloku, nebo null */
     public static String blockId(Block b) {
@@ -155,6 +162,7 @@ public final class SvItems {
         shaped(pl, "seat", 1, new String[]{"W  ", "WWW", "P P"}, 'W', new RecipeChoice.MaterialChoice(Material.RED_WOOL), 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS));
         shaped(pl, "steer", 1, new String[]{" G ", "IRI", " I "}, 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REPEATER));
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
+        shaped(pl, "shaft", 8, new String[]{"C", "I", "C"}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "drill", 1, new String[]{"III", "IDI", " C "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "coupler", 2, new String[]{" C ", "IHI", " C "}, 'C', new RecipeChoice.MaterialChoice(Material.IRON_CHAIN), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'H', new RecipeChoice.MaterialChoice(Material.TRIPWIRE_HOOK));
         shaped(pl, "propeller", 1, new String[]{" P ", "PIP", " P "}, 'P', new RecipeChoice.MaterialChoice(Material.OAK_PLANKS), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));

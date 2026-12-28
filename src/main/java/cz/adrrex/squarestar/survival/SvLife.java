@@ -124,6 +124,7 @@ public final class SvLife implements Listener {
         return null;
     }
     boolean denied(Player p, Location l) {
+        var rs = SquareStar.getPlugin(SquareStar.class).redstone; if (rs != null && l.getWorld() == rs.world) return !rs.mayEdit(p, l.getBlock());
         Plot pl = plotAt(l);
         return pl != null && !pl.allowed(p.getUniqueId());
     }
