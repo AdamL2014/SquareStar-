@@ -29,10 +29,10 @@ public final class Hud {
     private static final Map<UUID, Side> side = new HashMap<>();
     /** všechno na jeden řádek: lišta, strany a zpráva */
     private static Component all(Player p, Component bar, boolean say) {
-        UUID id = p.getUniqueId(); Side sd = side.get(id); Component m = say ? msg.get(id) : null;
+        UUID id = p.getUniqueId(); Side sd = side.get(id); Component m = say && msg.get(id) != null ? I18n.fix(msg.get(id), p) : null;   // přeložit hned, nepřeložený text nejde změřit a lišta by zmizela
         if (sd != null && sd.until < System.currentTimeMillis()) { side.remove(id); sd = null; }
         if (sd != null) bar = bar == null ? m == null ? sd.c : null : over(bar, sd.c, sd.w);
-        return bar == null ? m == null ? Component.empty() : m : m == null ? bar : over(bar, m, width(m, false));
+        return bar == null ? m == null ? Component.empty() : m : m == null ? bar : over(bar, m, width(m, false, false));
     }
     private static final Map<UUID, Component> msg = new HashMap<>();
 
@@ -60,18 +60,18 @@ public final class Hud {
             for (String r : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { int t = r.indexOf('\t'); int w = Integer.parseInt(r.substring(0, t)); r.substring(t + 1).codePoints().forEach(c -> SIZE.put(c, w)); }
         } catch (Exception ignored) { }
     }
-    /** šířka textu v pixelech, -1 = nejde spočítat (vlastní písmo, překlady) */
-    private static int width(Component c, boolean bold) {
-        if (c.font() != null || !(c instanceof net.kyori.adventure.text.TextComponent t)) return -1;
+    /** šířka textu v pixelech; co nejde změřit přesně (vlastní písmo, názvy z Minecraftu), se odhadne, aby lišta nikdy nezmizela */
+    private static int width(Component c, boolean bold, boolean own) {
         var d = c.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD); boolean b = d == net.kyori.adventure.text.format.TextDecoration.State.NOT_SET ? bold : d == net.kyori.adventure.text.format.TextDecoration.State.TRUE;
-        int w = 0; for (int ch : t.content().codePoints().toArray()) w += SIZE.getOrDefault(ch, 8) + (b ? 1 : 0);   // neznámé symboly (⚡, 🎵) jsou široké kolem 8
-        for (Component k : c.children()) { int x = width(k, b); if (x < 0) return -1; w += x; }
+        boolean f = c.font() == null ? own : !c.font().equals(net.kyori.adventure.text.format.Style.DEFAULT_FONT); int w = 0;
+        String t = c instanceof net.kyori.adventure.text.TextComponent x ? x.content() : net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(net.kyori.adventure.translation.GlobalTranslator.render(c.children(List.of()), Locale.ENGLISH));
+        for (int ch : t.codePoints().toArray()) w += (f ? 9 : SIZE.getOrDefault(ch, 9)) + (b ? 1 : 0);   // neznámé symboly (⚡, 🎵) jsou široké kolem 9
+        for (Component k : c.children()) w += width(k, b, f);
         return w;
     }
     private static Component shift(int n) { StringBuilder b = new StringBuilder(); move(b, n); return Component.text(b.toString()).font(Key.key("squarestar", "hud")); }
     /** lišta + zpráva na jednom řádku: kurzor se vrátí doprostřed, vytiskne text a skončí zase na konci lišty */
     static Component over(Component bar, Component m, int w) {
-        if (w < 0) return m;
         int back = (W + w) / 2; return Component.text().append(bar).append(shift(-back)).append(m).append(shift(back - w)).build();
     }
 

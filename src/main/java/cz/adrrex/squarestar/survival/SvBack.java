@@ -36,7 +36,7 @@ public final class SvBack implements Listener {
     /** nasadí batoh z ruky; co měl na zádech, dostane do ruky */
     void fromHand(Player p) {
         ItemStack it = p.getInventory().getItemInMainHand(); if (!SvItems.is(it, "backpack")) return;
-        ItemStack old = worn(p); wear(p, it); p.getInventory().setItemInMainHand(old); rustle(p, 1); U.bar(p, "&a🎒 Batoh máš na zádech &7(otevřeš ho (otevřeš ho &eShift + F&7)eShift + F(otevřeš ho &eShift + F&7)7)");
+        ItemStack old = worn(p); wear(p, it); p.getInventory().setItemInMainHand(old); rustle(p, 1); U.bar(p, "&a🎒 Batoh máš na zádech &7(otevřeš ho &eShift + F&7)");
     }
     /** okno výbavy: brnění, druhá ruka, slot na záda navíc a pod tím rovnou obsah nasazeného batohu */
     static final class Wear implements InventoryHolder { Inventory inv; boolean pack; @Override public Inventory getInventory() { return inv; } }
