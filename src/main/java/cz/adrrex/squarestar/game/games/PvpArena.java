@@ -164,11 +164,14 @@ public final class PvpArena extends Game {
             } else p.teleport(spot(i++, order.size()));
             if (!sumo) kit(p);
         }
-        broadcast(sumo ? "&eVystrč ostatní z talíře! Poslední nahoře vyhrává." : "&eKaždý má &c3 životy&e. Jetpack a granáty jsou v inventáři!");
+        broadcast(sumo ? "&eVystrč ostatní z talíře! Poslední nahoře vyhrává." : earth ? "&eKaždý má &c3 životy&e. Klasické Minecraft PvP, hodně štěstí!" : "&eKaždý má &c3 životy&e. Pozor, na Marsu se skáče vysoko!");
     }
 
     @Override public List<Object[]> kits() {
         if (sumo) return List.of();
+        List<Object[]> all = allKits(); return earth ? all.stream().filter(k -> !k[0].equals("astro") && !k[0].equals("bomber")).toList() : all;   // Minecraft PvP: bez marsovské techniky
+    }
+    private static List<Object[]> allKits() {
         return List.of(
                 new Object[]{"warrior", "Válečník", Material.DIAMOND_SWORD, "Diamantový meč a štít", "Železné brnění", "2x zlaté jablko"},
                 new Object[]{"archer", "Lučištník", Material.BOW, "Luk Síla II + Odhoz", "32 šípů, kamenný meč", "Kroužkové brnění, rychlost I"},

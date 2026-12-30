@@ -200,8 +200,9 @@ public final class GameManager implements Listener {
     static final class PvpHolder implements InventoryHolder { Inventory inv; @Override public @NotNull Inventory getInventory() { return inv; } }
 
     /** výběr PvP režimu (otevírá se z NPC „PvP“ i z menu minihry) */
+    public int waitingFor(GameType g, boolean earth) { return games.stream().filter(x -> x.type == g && x.earth == earth && !x.priv && x.joinable()).mapToInt(x -> x.players.size()).sum(); }
     public void openPvp(Player p) {
-        if (gameDialog(p, "&c&l⚔ PvP", "&7Vyber si režim souboje.", GameType.PVP_MODES)) return;
+        if (pl.duel != null && pl.duel.menu(p)) return;
         PvpHolder h = new PvpHolder();
         h.inv = Bukkit.createInventory(h, 27, cz.adrrex.squarestar.Gui.title(27, cz.adrrex.squarestar.Lang.t(p, "&f&l⚔ Vyber si PvP")));
         int[] pos = {11, 12, 13, 14, 15};
@@ -222,7 +223,15 @@ public final class GameManager implements Listener {
         if (t != null && e.getWhoClicked() instanceof Player p) { p.closeInventory(); join(p, GameType.valueOf(t)); }
     }
 
-    public void join(Player p, GameType type) {
+    public void join(Player p, GameType type) { join(p, type, false); }
+    /** soukromá hra jen pro pozvané; null = všechny arény jsou plné */
+    public Game openPrivate(GameType type, boolean earth, java.util.function.IntFunction<Game> make) {
+        if (games.size() >= pl.getConfig().getInt("max-arenas", 6) + 1) return null;
+        int slot = slots.nextClearBit(1); slots.set(slot); Game g = make == null ? type.create(this, slot) : make.apply(slot); g.priv = true; earth(g, earth); games.add(g); g.build(); return g;
+    }
+    private static void earth(Game g, boolean on) { g.earth = on; if (on) g.eventGravity = 0.08; }
+    /** earth = „Minecraft PvP“: normální gravitace a vybavení */
+    public void join(Player p, GameType type, boolean earth) {
         if (map.containsKey(p)) { U.msg(p, "&cUž jsi ve hře. &7Napiš &e/ss leave"); return; }
         var party = pl.party == null ? null : pl.party.of(p);
         if (party != null && !pl.party.isLeader(p)) { U.msg(p, "&cHru vybírá vůdce party. &7Chceš hrát sám? &e/parta odejit"); return; }
@@ -230,13 +239,13 @@ public final class GameManager implements Listener {
         if (party != null) for (Player m : pl.party.followers(p)) if (!map.containsKey(m) && m.getWorld() == pl.mars) crew.add(m);
         int need = 1 + crew.size();
         if (need > type.max) { U.msg(p, "&cTvoje parta (" + need + ") je moc velká pro tuhle hru (max " + type.max + ")."); return; }
-        Game g = games.stream().filter(x -> x.type == type && x.joinable() && !x.event && x.players.size() + need <= x.maxPlayers()).findFirst().orElse(null);
+        Game g = games.stream().filter(x -> x.type == type && x.joinable() && !x.event && !x.priv && x.earth == earth && x.players.size() + need <= x.maxPlayers()).findFirst().orElse(null);
         if (g == null) {
             int max = pl.getConfig().getInt("max-arenas", 6);
             if (games.size() >= max) { U.msg(p, "&cVšechny arény jsou plné, zkus to za chvíli."); return; }
             int slot = slots.nextClearBit(1);
             slots.set(slot);
-            g = type.create(this, slot);
+            g = type.create(this, slot); earth(g, earth);
             games.add(g);
             g.build();
         }

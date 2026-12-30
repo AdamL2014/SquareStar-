@@ -159,5 +159,7 @@ def main():
     for n, cells in plany.plans().items(): a, b, fl, st = bg[n]; put('p_' + n, finish(panel(a, b, fl)(), st, plany.art(cells), True))
     import kouzla
     for n, (f, a, b, fl, st) in kouzla.ALL.items(): put('m_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
+    import souboj
+    for n, (f, a, b, fl, st) in souboj.ALL.items(): put('v_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
     json.dump({'providers': prov}, open(RP + '/assets/squarestar/font/karty.json', 'w')); open(R + '/src/main/resources/karty.txt', 'w').write('\n'.join(names))
 if __name__ == '__main__': main()

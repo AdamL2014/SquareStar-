@@ -55,3 +55,12 @@ m_blesk
 m_stit
 m_vlci
 m_dira
+v_mars
+v_zeme
+v_hraci
+v_bot
+v_kamos
+v_lehky
+v_stredni
+v_tezky
+v_expert

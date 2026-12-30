@@ -78,6 +78,11 @@ public abstract class Game {
     protected boolean hideNames() { return false; }
     /** vlastní gravitace hry (null = nízká marsovská) */
     public Double gravity() { return null; }
+    // ---- soukromé hry: duel s kamarádem, trénink s botem ----
+    /** nikdo cizí se nepřipojí; earth = pozemská gravitace a jen vybavení z Minecraftu; practice = trénink bez statistik a klíčů */
+    public boolean priv, earth, practice;
+    int min() { return practice ? 1 : type.min; }
+    private int alone;
     // ---- event (pořádá majitel přes /event) ----
     public boolean event, eventHold;
     public int eventMax = -1;
@@ -308,7 +313,7 @@ public abstract class Game {
 
     void checkStart() {
         if (eventHold) return;
-        if (state == State.WAITING && players.size() >= type.min) { state = State.COUNTDOWN; countdown = pl.getConfig().getInt("lobby-countdown", 30); }   // 30 s: stihne se dorazit víc hráčů
+        if (state == State.WAITING && players.size() >= min()) { state = State.COUNTDOWN; countdown = practice ? 10 : pl.getConfig().getInt("lobby-countdown", 30); }   // 30 s: stihne se dorazit víc hráčů
     }
 
     /** mapa v čekárně: jediná mapa, nebo ta, která teď vede v hlasování */
@@ -337,7 +342,7 @@ public abstract class Game {
             if (allMaps().size() > 1) l.add("&fVede: &a" + waitMap().replaceAll("&7\\(.*\\)", "").trim());
             l.add("&fHráči: &a" + players.size() + "&7/" + maxPlayers());
             if (event) l.add("&d&l★ EVENT");
-            l.add(state == State.COUNTDOWN ? "&fStart za: &e" + countdown + " s" : "&fČekáme na &e" + Math.max(0, type.min - players.size()) + " &fhráče");
+            l.add(state == State.COUNTDOWN ? "&fStart za: &e" + countdown + " s" : "&fČekáme na &e" + Math.max(0, min() - players.size()) + " &fhráče");
         } else {
             l.add("&fMapa: &a" + mapName());
             l.add("&fNaživu: &a" + alive.size() + "&7/" + players.size());
@@ -383,10 +388,11 @@ public abstract class Game {
     private void tick() {
         for (Player p : players) updateBoard(p);
         switch (state) {
-            case WAITING -> { for (Player p : players) U.bar(p, "&eČekáme na hráče &f" + players.size() + "&7/&f" + type.min + " &8| &6" + type.display + " &8| &aMapa: &f" + waitMap()); }
+            case WAITING -> { if (!priv && ++alone == 15 && (type.isPvp() || type == GameType.DUELS)) for (Player p : players) ChatFree.send(p, U.c(Lang.t(p, "&7Nikdo tu není? ")).append(U.c(Lang.t(p, "&a&l[🤖 ZAHRAJ SI S BOTEM]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/duel bot"))));
+                for (Player p : players) U.bar(p, "&eČekáme na hráče &f" + players.size() + "&7/&f" + min() + " &8| &6" + type.display + " &8| &aMapa: &f" + waitMap()); }
             case COUNTDOWN -> {
-                if (players.size() < type.min) { state = State.WAITING; broadcast("&cMálo hráčů, odpočet zrušen."); return; }
-                if (players.size() >= maxPlayers() && countdown > 5) countdown = 5;
+                if (players.size() < min()) { state = State.WAITING; broadcast("&cMálo hráčů, odpočet zrušen."); return; }
+                if (players.size() >= maxPlayers() && countdown > (priv ? 15 : 5)) countdown = priv ? 15 : 5;
                 for (Player p : players) {
                     U.bar(p, "&aStart za &f" + countdown + " s &8| &6" + type.display + " &8| &aMapa: &f" + waitMap());
                     if (countdown <= 5) { String cc = countdown >= 4 ? "&a" : countdown >= 2 ? "&e" : "&c";
@@ -437,7 +443,7 @@ public abstract class Game {
         record(b);
         b.submit(() -> {
             if (destroyed || state != State.STARTING) return;
-            if (players.size() < Math.min(type.min, 1)) { destroy(); return; }
+            if (players.size() < Math.min(min(), 1)) { destroy(); return; }
             afterBuild();
             launch();
         });
@@ -516,29 +522,32 @@ public abstract class Game {
         if (alive.size() <= 1) end(new ArrayList<>(alive));
     }
 
+    /** jméno vítěze, když nevyhrál žádný hráč */
+    protected String nobody() { return "&7nikdo"; }
     protected void end(List<Player> winners) {
         if (state == State.ENDING) return;
         state = State.ENDING;
-        String names = winners.isEmpty() ? "&7nikdo" : String.join("&7, &a", winners.stream().map(Player::getName).toList());
+        String names = winners.isEmpty() ? nobody() : String.join("&7, &a", winners.stream().map(Player::getName).toList());
         for (Player p : players) {
             boolean win = winners.contains(p);
             U.title(p, win ? "&6&l♂ VÍTĚZSTVÍ ♂" : "&c&lKONEC HRY", "&7Vyhrál: &a" + names);
             U.sound(p, win ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 1f);
         }
-        if (pl.stats != null) for (Player p : players) { pl.stats.add(p, "games", 1); if (winners.contains(p)) pl.stats.add(p, "wins", 1); }
+        if (pl.stats != null && !practice) for (Player p : players) { pl.stats.add(p, "games", 1); if (winners.contains(p)) pl.stats.add(p, "wins", 1); }
         for (Player p : players) {
             boolean win = winners.contains(p);
             int kills = gameKills.getOrDefault(p, 0);
             int coins = (win ? 25 : 5) + Math.min(kills, 10) * 2, xp = (win ? 100 : 25) + Math.min(kills, 10) * 5;
+            if (practice) { coins = win ? 5 : 1; xp = win ? 15 : 5; }
             if (pl.coins != null) pl.coins.add(p, coins, win ? "výhra" : "odehraná hra", true);
             pl.levels.add(p, xp, win ? "výhra" : "odehraná hra", true);
             summary(p, win, names, kills, coins, xp);
-            if (pl.progress != null) { pl.progress.track(p, "games", type, 1); if (win) pl.progress.track(p, "wins", type, 1); }
+            if (pl.progress != null && !practice) { pl.progress.track(p, "games", type, 1); if (win) pl.progress.track(p, "wins", type, 1); }
             gm.lastType.put(p.getUniqueId(), type);
         }
         String keyType = pl.getConfig().getString("win-reward.key", "common");
         int amount = pl.getConfig().getInt("win-reward.amount", 1);
-        for (Player p : winners) {
+        for (Player p : practice ? List.<Player>of() : winners) {
             ItemStack k = pl.crates.key(keyType, amount);
             if (k != null) gm.pendingRewards.computeIfAbsent(p.getUniqueId(), x -> new ArrayList<>()).add(k);
             U.msg(p, "&aVyhrál jsi! Dostaneš &e" + amount + "x klíč &ana spawnu.");

@@ -17,11 +17,11 @@ import org.bukkit.util.Vector;
 import java.util.*;
 
 /** Duels: souboj 1v1 na kola. Kdo první vyhraje 3 kola, vyhrává. Každý si vybere kit. */
-public final class Duels extends Game {
-    private static final int WIN = 3, R = 12;
-    private final Map<Player, Integer> wins = new HashMap<>();
-    private boolean locked = true;      // mezi koly se nebojuje
-    private int round;
+public class Duels extends Game {
+    protected static final int WIN = 3, R = 12;
+    protected final Map<Player, Integer> wins = new HashMap<>();
+    protected boolean locked = true;      // mezi koly se nebojuje
+    protected int round;
     private BukkitTask task;
 
     public Duels(GameManager gm, int slot) { super(gm, GameType.DUELS, slot); }
@@ -57,7 +57,9 @@ public final class Duels extends Game {
     }
 
     private Location spot(Player p) {
-        int idx = new ArrayList<>(players).indexOf(p);
+        return side(new ArrayList<>(players).indexOf(p));
+    }
+    protected Location side(int idx) {
         int x = idx == 0 ? -R + 4 : R - 4;
         Location l = U.center(w, ox + x, oy + 1, oz);
         l.setDirection(new Vector(-x, 0, 0));
@@ -71,7 +73,7 @@ public final class Duels extends Game {
         newRound();
     }
 
-    private void newRound() {
+    protected void newRound() {
         if (state != State.RUNNING) return;
         round++;
         locked = true;
@@ -96,7 +98,7 @@ public final class Duels extends Game {
         }, 70);
     }
 
-    private String scoreLine() {
+    protected String scoreLine() {
         StringBuilder sb = new StringBuilder();
         for (Player p : players) { if (sb.length() > 0) sb.append("  ♂  "); sb.append(p.getName()).append(' ').append(wins.getOrDefault(p, 0)); }
         return sb.toString();
