@@ -60,8 +60,9 @@ public final class SvArms implements Listener {
     /** vzhled do ruky strážce: bez bonusů, ať má strážce sílu jen ze svých vlastností */
     static ItemStack prop(String id) { ItemStack it = new ItemStack(Material.STICK); ItemMeta m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", id)); it.setItemMeta(m); return it; }
 
+    static SvArms I;
     private final SquareStar pl;
-    public SvArms(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); }
+    public SvArms(SquareStar pl) { this.pl = pl; I = this; Bukkit.getPluginManager().registerEvents(this, pl); }
 
     @EventHandler(priority = EventPriority.HIGH) public void use(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND) return;
@@ -75,22 +76,24 @@ public final class SvArms implements Listener {
 
     // ---------------- pomůcky ----------------
     /** schopnosti míří jen na moby: hráče, obchodníky, ochočené a pojmenované zvířata nechají být */
-    private static boolean foe(Player p, Entity e) {
+    static boolean foe(Player p, Entity e) {
         return e instanceof LivingEntity l && e != p && !(e instanceof Player) && !(e instanceof ArmorStand) && !(e instanceof AbstractVillager) && !l.isInvulnerable() && !l.isDead()
                 && !(e instanceof Tameable t && t.isTamed()) && !(e instanceof Animals && l.customName() != null);
     }
-    private static List<LivingEntity> foes(Player p, Location c, double r) { List<LivingEntity> l = new ArrayList<>(); for (Entity e : c.getWorld().getNearbyEntities(c, r, r, r)) if (foe(p, e) && e.getLocation().distance(c) <= r + 1) l.add((LivingEntity) e); return l; }
-    private static List<LivingEntity> cone(Player p, double r, double dot) { Vector d = p.getLocation().getDirection().setY(0).normalize(); List<LivingEntity> l = foes(p, p.getLocation(), r); l.removeIf(e -> { Vector v = e.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0); return v.lengthSquared() > .5 && v.normalize().dot(d) < dot; }); return l; }
-    private static void hit(Player p, LivingEntity e, double d) { e.setNoDamageTicks(0); e.damage(d, p); }
-    private static void push(LivingEntity e, Vector v) { if (v.lengthSquared() < 1e-6 || !Double.isFinite(v.lengthSquared())) v = new Vector(0, .3, 0); e.setVelocity(v); }
-    private static Vector away(Location from, LivingEntity e, double k, double y) { Vector v = e.getLocation().toVector().subtract(from.toVector()).setY(0); if (v.lengthSquared() < .01) v = new Vector(.1, 0, .1); return v.normalize().multiply(k).setY(y); }
-    private static void fx(Location l, Particle t, int n, double s, double sp) { l.getWorld().spawnParticle(t, l, n, s, s, s, sp); }
-    private static void dust(Location l, int rgb, float size, int n, double s) { l.getWorld().spawnParticle(Particle.DUST, l, n, s, s, s, 0, new Particle.DustOptions(Color.fromRGB(rgb), size)); }
-    private static void ring(Location c, double r, int n, Consumer<Location> f) { for (int i = 0; i < n; i++) { double a = i * Math.PI * 2 / n; f.accept(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r)); } }
-    private static void snd(Location l, Sound s, float v, float p) { l.getWorld().playSound(l, s, v, p); }
-    private void anim(int ticks, java.util.function.IntConsumer f) { new BukkitRunnable() { int t; @Override public void run() { if (t >= ticks) { cancel(); return; } f.accept(t++); } }.runTaskTimer(pl, 0, 1); }
+    static List<LivingEntity> foes(Player p, Location c, double r) { List<LivingEntity> l = new ArrayList<>(); for (Entity e : c.getWorld().getNearbyEntities(c, r, r, r)) if (foe(p, e) && e.getLocation().distance(c) <= r + 1) l.add((LivingEntity) e); return l; }
+    static List<LivingEntity> cone(Player p, double r, double dot) { Vector d = p.getLocation().getDirection().setY(0).normalize(); List<LivingEntity> l = foes(p, p.getLocation(), r); l.removeIf(e -> { Vector v = e.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0); return v.lengthSquared() > .5 && v.normalize().dot(d) < dot; }); return l; }
+    /** právě působí schopnost nebo kouzlo – anticheat nesmí brát zásah na dálku jako podvod */
+    public static boolean casting;
+    static void hit(Player p, LivingEntity e, double d) { e.setNoDamageTicks(0); casting = true; try { e.damage(d, p); } finally { casting = false; } }
+    static void push(LivingEntity e, Vector v) { if (v.lengthSquared() < 1e-6 || !Double.isFinite(v.lengthSquared())) v = new Vector(0, .3, 0); e.setVelocity(v); }
+    static Vector away(Location from, LivingEntity e, double k, double y) { Vector v = e.getLocation().toVector().subtract(from.toVector()).setY(0); if (v.lengthSquared() < .01) v = new Vector(.1, 0, .1); return v.normalize().multiply(k).setY(y); }
+    static void fx(Location l, Particle t, int n, double s, double sp) { l.getWorld().spawnParticle(t, l, n, s, s, s, sp); }
+    static void dust(Location l, int rgb, float size, int n, double s) { l.getWorld().spawnParticle(Particle.DUST, l, n, s, s, s, 0, new Particle.DustOptions(Color.fromRGB(rgb), size)); }
+    static void ring(Location c, double r, int n, Consumer<Location> f) { for (int i = 0; i < n; i++) { double a = i * Math.PI * 2 / n; f.accept(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r)); } }
+    static void snd(Location l, Sound s, float v, float p) { l.getWorld().playSound(l, s, v, p); }
+    void anim(int ticks, java.util.function.IntConsumer f) { new BukkitRunnable() { int t; @Override public void run() { if (t >= ticks) { cancel(); return; } f.accept(t++); } }.runTaskTimer(pl, 0, 1); }
     /** kam až se dá dojít rovně, aniž by hráč skončil ve zdi */
-    private static Location dash(Player p, double max) {
+    static Location dash(Player p, double max) {
         Location o = p.getLocation(), last = o.clone(); Vector d = o.getDirection().setY(0); if (d.lengthSquared() < .01) return last; d.normalize().multiply(.5);
         for (double k = .5; k <= max; k += .5) { Location n = last.clone().add(d); if (p.collidesAt(n)) { n.add(0, 1, 0); if (p.collidesAt(n)) break; } last = n; }
         return last;
@@ -161,7 +164,7 @@ public final class SvArms implements Listener {
         return true;
     }
     /** bodec z bloku, který vyjede ze země a zase zajede */
-    private void spike(Location l, BlockData d, float h) {
+    void spike(Location l, BlockData d, float h) {
         Location at = l.clone(); at.setPitch(0); at.setYaw((float) (Math.random() * 360));
         BlockDisplay b = at.getWorld().spawn(at.subtract(0, .1, 0), BlockDisplay.class, x -> { x.setBlock(d); x.setPersistent(false); x.setInterpolationDuration(3); x.setTransformation(tf(.05f)); });
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (b.isValid()) { b.setInterpolationDelay(0); b.setTransformation(tf(h)); } }, 2);

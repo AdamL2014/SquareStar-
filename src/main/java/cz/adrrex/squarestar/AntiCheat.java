@@ -159,7 +159,7 @@ public class AntiCheat implements Listener {
 
     // ---------------- Anti-reach + anti-autoclicker ----------------
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) {
-        if (!(e.getDamager() instanceof Player p) || exempt(p) || p.getGameMode() == GameMode.CREATIVE) return;
+        if (cz.adrrex.squarestar.survival.SvArms.casting || !(e.getDamager() instanceof Player p) || exempt(p) || p.getGameMode() == GameMode.CREATIVE) return;
         double reach = 3.0; var at = p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE); if (at != null) reach = at.getValue();
         double dist = p.getEyeLocation().toVector().distance(e.getEntity().getBoundingBox().getCenter()) - e.getEntity().getWidth() / 2;
         if (dist > reach + 1.6) { e.setCancelled(true); alert(p.getName() + " útočí na vzdálenost " + String.format(Locale.ROOT, "%.1f", dist) + " bloků (reach)"); return; }

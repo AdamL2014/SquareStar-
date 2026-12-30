@@ -46,3 +46,12 @@ p_balon
 p_tank
 p_vrtak
 p_tovarna
+m_ohen
+m_led
+m_leceni
+m_skok
+m_vitr
+m_blesk
+m_stit
+m_vlci
+m_dira

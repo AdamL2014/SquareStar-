@@ -157,5 +157,7 @@ def main():
     import plany
     bg = {'raketa': ('0a0e24', '5a3a8a', '8a3020', '7a2a3a'), 'auto': ('d9602c', 'ffb878', 'a8452a', 'a8452a'), 'letadlo': ('2f7ad0', 'bfe4ff', '5a9444', '2f6cb0'), 'vrtulnik': ('3f8ad8', 'dff0ff', '6fa85a', '2f7a8a'), 'balon': ('f28a5a', 'ffe0a8', '8a6a4a', 'b0563a'), 'tank': ('5a5a3a', 'c9b88a', '6a5a34', '5a6a34'), 'vrtak': ('1c1a22', '4a4048', '34303a', '5a5060'), 'tovarna': ('24303f', '6a86a0', '3a4450', '3a5a7a')}
     for n, cells in plany.plans().items(): a, b, fl, st = bg[n]; put('p_' + n, finish(panel(a, b, fl)(), st, plany.art(cells), True))
+    import kouzla
+    for n, (f, a, b, fl, st) in kouzla.ALL.items(): put('m_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
     json.dump({'providers': prov}, open(RP + '/assets/squarestar/font/karty.json', 'w')); open(R + '/src/main/resources/karty.txt', 'w').write('\n'.join(names))
 if __name__ == '__main__': main()
