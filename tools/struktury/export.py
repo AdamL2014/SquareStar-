@@ -152,7 +152,9 @@ def reach(s,name):
             if c[1]==y and not st(x,y,z): continue   # ve vzduchu jen padá
             S_.add(c); Q.append(c)
     return S_
-for n,f,_,_ in ten.T:
+import nove; FIX.update(nove.fix(sys.modules[__name__])); ONLY=[a for a in sys.argv[1:] if a[0]!='-']
+for n,f,_,_ in ten.T+nove.T:
+    if ONLY and n not in ONLY: continue
     M=[]; globals()['M']=M; s=f(); FIX[n](s); states(s,n); R=reach(s,n)
     for m in M:
         x,y,z=m[1:]; near=any((x+dx,y+dy,z+dz) in R for dx in(-1,0,1) for dz in(-1,0,1) for dy in(-1,0,1,2))

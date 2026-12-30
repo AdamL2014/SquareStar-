@@ -117,6 +117,7 @@ public final class SvItems {
         it.setItemMeta(m);
         it = U.tag(it, TAG, id);
         if (id.equals("sling")) SvWeapons.sling(it);
+        if (SvArms.ARMS.containsKey(id)) SvArms.finish(it, id);
         // helma se na hlavě ukáže jako 3D model (bez vzhledu železné zbroje)
         if (id.equals("oxygen_helmet")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
         if (id.equals("diorite_shield")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE, 1000);

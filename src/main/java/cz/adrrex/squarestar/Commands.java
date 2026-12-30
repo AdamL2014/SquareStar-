@@ -52,6 +52,8 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 ChatFree.send(s, U.tc(s, "&7Kontroluji GitHub..."));
                 Bukkit.getScheduler().runTaskAsynchronously(pl, () -> pl.updater.check(s));
             }
+            case "cekarna" -> { if (admin(s)) pl.updater.lobby(s, a.length > 1 ? a[1] : null); }
+            case "nether" -> { if (!admin(s) || pl.survival == null) return true; if (a.length > 1) pl.survival.nether(a[1].toLowerCase(java.util.Locale.ROOT).startsWith("ot")); ChatFree.send(s, U.c(pl.survival.netherOpen() ? "&aNether je otevřený. &7Zavřít: /ss nether zavrit" : "&eNether je zavřený. &7Otevřít: /ss nether otevrit")); }
             case "meteor" -> { if (admin(s)) pl.meteors.launch(); }
             case "qc" -> { if (!admin(s) || !(s instanceof Player qp) || pl.survival == null) return true;
                 pl.survival.quests.spawn(qp.getLocation().add(qp.getLocation().getDirection().setY(0).normalize().multiply(3))); return true; }

@@ -68,6 +68,15 @@ public final class Updater implements org.bukkit.event.Listener {
             }
         } catch (Exception e) { pl.getLogger().warning("Voicechat se nepodarilo pripravit: " + e.getMessage()); }
     }
+    /** /ss cekarna <adresa|vypnout> */
+    void lobby(org.bukkit.command.CommandSender s, String addr) {
+        if (addr == null) { String now = pl.getConfig().getString("update-lobby", ""); ChatFree.send(s, U.c(now.isBlank() ? "&7Čekárna není nastavená. &e/ss cekarna <adresa druhého serveru>" : "&7Čekárna: &e" + now)); return; }
+        if (addr.equalsIgnoreCase("vypnout")) { pl.getConfig().set("update-lobby", ""); pl.saveConfig(); ChatFree.send(s, U.c("&aČekárna vypnutá.")); return; }
+        var a = cz.adrrex.squarestar.cekarna.Ping.Addr.of(addr); pl.getConfig().set("update-lobby", a.toString()); pl.saveConfig(); String note = "";
+        try { if (cz.adrrex.squarestar.cekarna.Ping.allowTransfers()) note = "\n&eJeště jednou restartuj server, ať sem čekárna smí hráče vracet."; } catch (Exception ex) { note = "\n&cserver.properties: " + ex.getMessage(); }
+        String n = note; Bukkit.getScheduler().runTaskAsynchronously(pl, () -> { boolean ok = cz.adrrex.squarestar.cekarna.Ping.is(a, cz.adrrex.squarestar.cekarna.Ping.WAIT);
+            for (String l : ((ok ? "&a✔ Čekárna " + a + " odpovídá a je zapojená." : "&6⚠ Uloženo, ale čekárna " + a + " teď neodpovídá (běží?).") + n).split("\n")) ChatFree.send(s, U.c(l)); });
+    }
     volatile boolean voiceRestartNote;
     @org.bukkit.event.EventHandler public void opJoin(org.bukkit.event.player.PlayerJoinEvent e) {
         if (voiceRestartNote && e.getPlayer().isOp()) Bukkit.getScheduler().runTaskLater(pl, () -> U.msg(e.getPlayer(), "&e🎤 Voicechat je nainstalovaný – &frestartuj server&e, ať se načte."), 60);
@@ -158,6 +167,18 @@ public final class Updater implements org.bukkit.event.Listener {
         if (pl.survival != null) try { pl.survival.saveAll(); } catch (Exception ex) { pl.getLogger().warning("Ukladani pred aktualizaci: " + ex); }
         Bukkit.savePlayers();
         pl.getLogger().info("Aktualizace: veci hracu ulozeny, odpojuji a restartuji.");
+        String lobby = pl.getConfig().getString("update-lobby", "");
+        if (lobby.isBlank()) { kickAll(v); return; }
+        // čekárna: nejdřív ověřit, že opravdu běží, jinak by hráči skončili na chybové obrazovce
+        var a = cz.adrrex.squarestar.cekarna.Ping.Addr.of(lobby);
+        Bukkit.getScheduler().runTaskAsynchronously(pl, () -> { boolean ok = cz.adrrex.squarestar.cekarna.Ping.is(a, cz.adrrex.squarestar.cekarna.Ping.WAIT);
+            Bukkit.getScheduler().runTask(pl, () -> {
+                if (ok) { pl.getLogger().info("Aktualizace: hrace posilam do cekarny " + a); for (Player p : Bukkit.getOnlinePlayers()) if (!Ranks.bedrock(p)) p.transfer(a.host(), a.port()); }
+                else pl.getLogger().warning("Aktualizace: cekarna " + a + " neodpovida, hrace odpojuji.");
+                Bukkit.getScheduler().runTaskLater(pl, () -> kickAll(v), ok ? 40 : 1);
+            }); });
+    }
+    private void kickAll(String v) {
         for (Player p : Bukkit.getOnlinePlayers())
             p.kick(U.c(Lang.t(p, "&6&lSQUARE&c&lSTAR\n\n&d⟳ Server se aktualizuje na verzi &e" + v + "\n&7Restartuje se – připoj se znovu za minutku!")));
         long delay = Math.max(1, pl.getConfig().getLong("auto-update.shutdown-delay-seconds", 3)) * 20L;

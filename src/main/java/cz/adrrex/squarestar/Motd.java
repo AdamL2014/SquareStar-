@@ -44,7 +44,7 @@ public final class Motd implements Listener {
             String w = n == 1 ? "hráč" : (n >= 2 && n <= 4) ? "hráči" : "hráčů";
             bottom = "      <green>●</green> <white><bold>" + n + "</bold></white> <gray>" + w + " online</gray> <dark_gray>•</dark_gray> <aqua>18 miniher</aqua>";
         }
-        e.motd(MM.deserialize(top + "\n" + bottom));
+        e.motd(MM.deserialize(top + "\n" + bottom).insertion(cz.adrrex.squarestar.cekarna.Ping.MAIN));   // neviditelná značka pro čekárnu
     }
 
     @EventHandler(priority = EventPriority.LOWEST) public void join(PlayerJoinEvent e) {

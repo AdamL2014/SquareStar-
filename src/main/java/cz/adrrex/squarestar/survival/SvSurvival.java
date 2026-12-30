@@ -34,7 +34,7 @@ public final class SvSurvival implements Listener {
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
+        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Doly(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
@@ -103,7 +103,8 @@ public final class SvSurvival implements Listener {
     @EventHandler public void npcHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
         if (e.getEntity().getScoreboardTags().contains(NPC)) { e.setCancelled(true); if (e.getDamager() instanceof Player p) enter(p); }
     }
-    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET)); }
+    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET) || w.getName().equals(NETHER)); }
+    public static final String NETHER = "ss_nether";
     /** gravitace na planetách (null = normální logika serveru) */
     public static Double gravity(World w) {
         if (w == null) return null;
@@ -119,6 +120,7 @@ public final class SvSurvival implements Listener {
             case MOON -> c.environment(World.Environment.NORMAL).generator(new Gen.Moon());   // ne END – tam by se spustil boj s drakem
             case VENUS -> c.environment(World.Environment.NETHER).generator(new Gen.Venus());
             case STATION, MARKET -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
+            case NETHER -> c.environment(World.Environment.NETHER);
             default -> { c.environment(World.Environment.NORMAL);  }   // amplified = opravdové vysoké hory, hluboká údolí a řeky v nich
         }
         w = c.createWorld();
@@ -133,6 +135,7 @@ public final class SvSurvival implements Listener {
             w.setDifficulty(Difficulty.NORMAL);
             w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
             final World pw = w; Bukkit.getScheduler().runTaskLater(pl, () -> pregen(pw), 100);
+        } else if (name.equals(NETHER)) { w.setDifficulty(Difficulty.NORMAL);
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
             w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setTime(6000); w.setStorm(false);
@@ -394,6 +397,33 @@ public final class SvSurvival implements Listener {
         Location to = bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation();
         e.setRespawnLocation(bed != null && is(bed.getWorld()) ? to : safe(to));   // nikdy ne do zdi ani do vzduchu nad voidem
         if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG respawn " + p.getName() + " spawn=" + to + " -> " + e.getRespawnLocation() + " block=" + e.getRespawnLocation().getBlock().getType());
+    }
+
+    // ---------------- Nether ----------------
+
+    public boolean netherOpen() { return pl.getConfig().getBoolean("survival.nether-open", false); }
+    public void nether(boolean open) {
+        pl.getConfig().set("survival.nether-open", open); pl.saveConfig();
+        World n = Bukkit.getWorld(NETHER); if (!open && n != null) for (Player p : n.getPlayers()) { Location h = life.home(p); p.teleport(safe(h != null ? h : world(SURV).getSpawnLocation())); U.msg(p, "&eNether se zavřel, vrátil jsem tě do survivalu."); }
+    }
+    /** portál nikdy nesmí hráče poslat do obyčejných světů serveru: ty do survivalu nepatří a inventář by tam byl prázdný */
+    @EventHandler(priority = EventPriority.HIGHEST) public void portal(org.bukkit.event.player.PlayerPortalEvent e) {
+        Player p = e.getPlayer(); String w = e.getFrom().getWorld().getName(); boolean fire = e.getCause() == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL;
+        if (!fire || !netherOpen() || !(w.equals(SURV) || w.equals(NETHER))) { e.setCancelled(true); if (is(e.getFrom().getWorld())) closed(p, fire); return; }
+        boolean down = w.equals(SURV); World to = world(down ? NETHER : SURV); if (to == null) { e.setCancelled(true); return; }
+        Location f = e.getFrom(); double k = down ? .125 : 8;
+        e.setTo(new Location(to, f.getX() * k, Math.max(to.getMinHeight() + 8, Math.min(down ? 118 : 300, f.getY())), f.getZ() * k, f.getYaw(), f.getPitch())); e.setSearchRadius(down ? 16 : 128); e.setCreationRadius(16); e.setCanCreatePortal(true);
+    }
+    private final java.util.Map<java.util.UUID, Long> told = new java.util.HashMap<>();
+    private void closed(Player p, boolean nether) {
+        long now = System.currentTimeMillis(); if (now - told.getOrDefault(p.getUniqueId(), 0L) < 4000) return; told.put(p.getUniqueId(), now); boolean en = cz.adrrex.squarestar.Lang.en(p);
+        U.title(p, nether ? (en ? "&c&l🔥 NETHER IS CLOSED" : "&c&l🔥 NETHER JE ZAVŘENÝ") : (en ? "&5&l🌌 THE END IS CLOSED" : "&5&l🌌 END JE ZAVŘENÝ"), en ? "&7It opens soon – stay tuned!" : "&7Otevře se brzy – sleduj novinky!"); p.playSound(p, Sound.BLOCK_IRON_DOOR_CLOSE, 1, .6f);
+    }
+    /** věci, mobové a vozidla portálem neprojdou (jinak by zmizely v jiném světě) */
+    @EventHandler(priority = EventPriority.HIGHEST) public void portal(org.bukkit.event.entity.EntityPortalEvent e) { e.setCancelled(true); }
+    @EventHandler(ignoreCancelled = true) public void light(org.bukkit.event.world.PortalCreateEvent e) {
+        if (e.getReason() != org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE || !is(e.getWorld()) || netherOpen()) return;
+        e.setCancelled(true); if (e.getEntity() instanceof Player p) closed(p, true);
     }
 
     // ---------------- kyslík ----------------

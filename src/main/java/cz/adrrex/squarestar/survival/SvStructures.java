@@ -50,7 +50,12 @@ public final class SvStructures implements Listener {
         KOPULE("kopule", "&3&l🌊 Potopená kopule", "&7Dveře drží vodu venku – uvnitř je vzduch", 10, "deep_"),
         HOUBY("houby", "&c&l🍄 Houbová vesnička", "&7Klidné místo, nakup si u starosty", 7, "mushroom", "swamp", "dark_forest", "taiga", "forest"),
         KRATER("krater", "&5&l☄ Kráter meteoritu", "&7Uran a ozáření hlídači", 9, "plains", "savanna", "taiga", "desert", "badlands", "forest"),
-        KOLOS("kolos", "&2&l🗿 Kamenný kolos", "&7Polož na oltář zlatý ingot…", 9, "jungle", "forest", "meadow", "swamp", "windswept", "taiga");
+        KOLOS("kolos", "&2&l🗿 Kamenný kolos", "&7Polož na oltář zlatý ingot…", 9, "jungle", "forest", "meadow", "swamp", "windswept", "taiga"),
+        GEODA("geoda", "&d&l💎 Ametystová geoda", "&7Uvnitř září obří krystaly", 9, "plains", "meadow", "windswept", "forest", "savanna", "taiga"),
+        PAGODA("pagoda", "&c&l🏯 Pagoda mistrů", "&7Klidné místo, poklad je až nahoře", 8, "cherry", "forest", "meadow", "bamboo", "birch"),
+        ARENA("arena", "&6&l⚔ Aréna gladiátorů", "&7Poklad hlídá císařská lóže", 8, "savanna", "plains", "desert", "badlands", "meadow"),
+        DUM("dum", "&8&l👻 Strašidelný dům", "&7Slyšíš to taky? Poklad je na půdě", 8, "dark_forest", "swamp", "forest", "taiga", "pale_garden"),
+        PYRAMIDA("pyramida", "&e&l🔺 Ztracená pyramida", "&7Uvnitř spí faraon a jeho stráže", 10, "desert", "badlands", "savanna");
         final String id, title, hint; final int slope; final String[] biomes;
         T(String id, String title, String hint, int slope, String... b) { this.id = id; this.title = title; this.hint = hint; this.slope = slope; this.biomes = b; }
         boolean fits(String biome) {
@@ -127,7 +132,9 @@ public final class SvStructures implements Listener {
 
     // ---------------- plán podle biomů ----------------
     private void plan() {
-        World w = w(); if (w == null || !sites.isEmpty()) return;
+        World w = w(); if (w == null) return;
+        // staré světy dostanou jen typy, které v nich ještě nejsou – hotové stavby zůstávají
+        Set<T> need = EnumSet.allOf(T.class); for (Site s : sites) need.remove(s.t); if (need.isEmpty()) return;
         var prov = w.vanillaBiomeProvider(); int lim = (int) (w.getWorldBorder().getSize() / 2) - 120; lim = Math.min(lim, 2850);
         Map<T, List<int[]>> can = new EnumMap<>(T.class); for (T t : T.values()) can.put(t, new ArrayList<>());
         for (int x = -lim; x <= lim; x += 72) for (int z = -lim; z <= lim; z += 72) {
@@ -138,9 +145,9 @@ public final class SvStructures implements Listener {
                 for (int[] o : new int[][]{{26, 0}, {-26, 0}, {0, 26}, {0, -26}}) try { if (!t.fits(prov.getBiome(w, x + o[0], 64, z + o[1]).getKey().getKey())) { all = false; break; } } catch (Exception ex) { all = false; }
                 if (all) can.get(t).add(new int[]{x, z}); }
         }
-        for (T t : new T[]{T.LEVIATAN, T.LEDOVA}) if (can.get(t).isEmpty()) for (int[] c : can.get(t == T.LEVIATAN ? T.MLYN : T.LOD)) can.get(t).add(c);   // svět bez pouště / sněhu: stavba stojí na louce
+        for (T t : new T[]{T.LEVIATAN, T.LEDOVA, T.PYRAMIDA}) if (can.get(t).isEmpty()) for (int[] c : can.get(t == T.LEDOVA ? T.LOD : T.MLYN)) can.get(t).add(c);   // svět bez pouště / sněhu: stavba stojí na louce
         // nejdřív typy s nejméně vhodnými místy; od každého jedna blíž ke spawnu (mimo PvP) a dvě dál
-        List<T> order = new ArrayList<>(List.of(T.values())); order.sort(Comparator.comparingInt(t -> can.get(t).size()));
+        List<T> order = new ArrayList<>(need); order.sort(Comparator.comparingInt(t -> can.get(t).size()));
         for (int round = 0; round < 3; round++) for (T t : order) {
             List<int[]> l = can.get(t); if (l.isEmpty()) continue; Collections.shuffle(l, r); final int rd = round;
             if (round == 0) l.sort(Comparator.comparingDouble(a -> Math.max(0, Math.hypot(a[0], a[1]) - 700) + (a[0] > SvZones.PVP_X - 60 ? 4000 : 0)));   // do 700 bloků je pořadí náhodné (stabilní řazení po zamíchání)
@@ -200,7 +207,7 @@ public final class SvStructures implements Listener {
     private boolean move(Site s, World w) {
         var prov = w.vanillaBiomeProvider(); int lim = (int) Math.min(w.getWorldBorder().getSize() / 2 - 120, 2850);
         for (int k = 0; k < 600; k++) { int x = r.nextInt(2 * lim) - lim, z = r.nextInt(2 * lim) - lim; if (Math.hypot(x, z) < 330 || Math.abs(x - SvZones.PVP_X) < 60) continue;
-            try { String bi = prov.getBiome(w, x, 64, z).getKey().getKey(); if (!s.t.fits(bi) && !(k > 300 && (s.t == T.LEVIATAN || s.t == T.LEDOVA) && T.MLYN.fits(bi))) continue; } catch (Exception ex) { continue; }
+            try { String bi = prov.getBiome(w, x, 64, z).getKey().getKey(); if (!s.t.fits(bi) && !(k > 300 && (s.t == T.LEVIATAN || s.t == T.LEDOVA || s.t == T.PYRAMIDA) && T.MLYN.fits(bi))) continue; } catch (Exception ex) { continue; }
             boolean ok = true; for (Site o : sites) if (o != s && Math.hypot(o.x - x, o.z - z) < 260) ok = false; if (!ok) continue; s.x = x; s.z = z; return true; }
         return false;
     }
@@ -233,8 +240,8 @@ public final class SvStructures implements Listener {
         for (int i = 0; i < q.n; i++) { BlockData bd = q.pal[o][q.p[i]]; int X = cx + rx(q.x[i], q.z[i], o), Y = s.y + q.y[i], Z = cz + rz(q.x[i], q.z[i], o);
             if (q.g[i]) { Material m = bd.getMaterial(); int kk = key(q.x[i], q.z[i]); boolean up = q.gtop.getOrDefault(kk, 99) == q.y[i];
                 if (snowy && up && q.any.get(kk) == q.y[i]) b.set(X, Y + 1, Z, Material.SNOW); if (m == Material.GRASS_BLOCK && !sea) { b.set(X, Y, Z, !up ? under : nat == Material.SAND || nat == Material.RED_SAND || grassy || nat == Material.SNOW_BLOCK ? nat : Material.GRASS_BLOCK); continue; }
-                if (s.t == T.LEVIATAN && m == Material.SAND && nat != Material.SAND) { b.set(X, Y, Z, up ? nat : under); continue; }
-                if (s.t == T.LEVIATAN && m == Material.SANDSTONE) { b.set(X, Y, Z, under); continue; }
+                if ((s.t == T.LEVIATAN || s.t == T.PYRAMIDA) && m == Material.SAND && nat != Material.SAND) { b.set(X, Y, Z, up ? nat : under); continue; }
+                if ((s.t == T.LEVIATAN || s.t == T.PYRAMIDA) && m == Material.SANDSTONE) { b.set(X, Y, Z, under); continue; }
                 if (m == Material.DIRT && !sea) { b.set(X, Y, Z, under); continue; }
                 if (!grassy && !sea && !m.isSolid() && m != Material.DEAD_BUSH && m != Material.AIR) continue; }
             if (bd.getMaterial() == Material.CACTUS && nat != Material.SAND && nat != Material.RED_SAND) continue;
@@ -248,8 +255,8 @@ public final class SvStructures implements Listener {
         for (int tier = 1; tier <= 2; tier++) for (Location l : marks(s, tier == 1 ? "loot" : "loot2")) { if (!(l.getBlock().getState() instanceof Container c)) { pl.getLogger().warning("Struktura " + s.id + ": chybi truhla " + l.toVector()); continue; }
             c.getPersistentDataContainer().set(U.key("loot_table"), PersistentDataType.STRING, "ss:" + s.t.id + (tier == 2 ? "2" : "")); c.update(); }
         for (Entity e : near(s, 8)) if (e.getScoreboardTags().contains(TAG + ":" + s.id)) e.remove();
-        int i = 0; for (Location l : marks(s, "trader")) trader(s, l, s.t == T.STROM ? i++ : 3 + i++);
-        for (Location l : marks(s, "trader2")) trader(s, l, 5);
+        int i = 0; for (Location l : marks(s, "trader")) trader(s, l, s.t == T.STROM ? i++ : s.t == T.PAGODA ? 6 + i++ : 3 + i++);
+        for (Location l : marks(s, "trader2")) trader(s, l, s.t == T.ARENA ? 8 : 5);
         for (Location l : marks(s, "krava")) w.spawn(l, MushroomCow.class, c -> { c.addScoreboardTag(TAG + ":" + s.id); if (r.nextInt(5) == 0) c.setVariant(MushroomCow.Variant.BROWN); });
         ore(s);
     }
@@ -258,9 +265,9 @@ public final class SvStructures implements Listener {
 
     // ---------------- obchodníci ----------------
     private void trader(Site s, Location at, int kind) {
-        String[] nm = {"&a&lBylinkář Šišák", "&6&lLovec Kapradí", "&b&lKnihovnice Listová", "&c&lHoubař Klouzek", "&c&lKuchařka Bedla", "&e&lStarosta Muchomůrka"};
-        Villager.Profession[] pr = {Villager.Profession.CLERIC, Villager.Profession.FLETCHER, Villager.Profession.LIBRARIAN, Villager.Profession.FARMER, Villager.Profession.BUTCHER, Villager.Profession.CARTOGRAPHER};
-        at.getWorld().spawn(at, Villager.class, v -> { v.setProfession(pr[kind]); v.setVillagerType(kind < 3 ? Villager.Type.JUNGLE : Villager.Type.SWAMP); v.setVillagerLevel(5); v.setAI(false); v.setInvulnerable(true); v.setPersistent(true); v.setRemoveWhenFarAway(false); v.setCollidable(false);
+        String[] nm = {"&a&lBylinkář Šišák", "&6&lLovec Kapradí", "&b&lKnihovnice Listová", "&c&lHoubař Klouzek", "&c&lKuchařka Bedla", "&e&lStarosta Muchomůrka", "&c&lMistr Bambus", "&d&lLampářka Sakura", "&6&lPořadatel her Maximus"};
+        Villager.Profession[] pr = {Villager.Profession.CLERIC, Villager.Profession.FLETCHER, Villager.Profession.LIBRARIAN, Villager.Profession.FARMER, Villager.Profession.BUTCHER, Villager.Profession.CARTOGRAPHER, Villager.Profession.TOOLSMITH, Villager.Profession.CLERIC, Villager.Profession.WEAPONSMITH};
+        at.getWorld().spawn(at, Villager.class, v -> { v.setProfession(pr[kind]); v.setVillagerType(kind < 3 ? Villager.Type.JUNGLE : kind < 6 ? Villager.Type.SWAMP : kind < 8 ? Villager.Type.TAIGA : Villager.Type.DESERT); v.setVillagerLevel(5); v.setAI(false); v.setInvulnerable(true); v.setPersistent(true); v.setRemoveWhenFarAway(false); v.setCollidable(false);
             v.customName(U.c(nm[kind])); v.setCustomNameVisible(true); v.addScoreboardTag(TAG + ":" + s.id); v.addScoreboardTag(TAG + "_npc"); v.setRotation(r.nextInt(360), 0); v.setRecipes(trades(kind)); });
     }
     private static MerchantRecipe tr(ItemStack out, int max, ItemStack... in) { MerchantRecipe m = new MerchantRecipe(out, 0, max, true, 3, 0f); for (ItemStack i : in) m.addIngredient(i); return m; }
@@ -274,6 +281,9 @@ public final class SvStructures implements Listener {
             case 2 -> List.of(tr(em(1), 16, of(Material.PAPER, 20)), tr(book(Enchantment.UNBREAKING, 3), 3, em(22), of(Material.BOOK, 1)), tr(book(Enchantment.EFFICIENCY, 4), 3, em(26), of(Material.BOOK, 1)), tr(book(Enchantment.FEATHER_FALLING, 4), 3, em(20), of(Material.BOOK, 1)));
             case 3 -> List.of(tr(em(1), 16, of(Material.RED_MUSHROOM, 12)), tr(em(1), 16, of(Material.BROWN_MUSHROOM, 12)), tr(of(Material.MYCELIUM, 4), 8, em(2)), tr(of(Material.SHROOMLIGHT, 4), 8, em(3)));
             case 4 -> List.of(tr(of(Material.MUSHROOM_STEW, 1), 16, em(1)), tr(of(Material.COOKED_BEEF, 10), 16, em(2)), tr(of(Material.CAKE, 1), 6, em(3)), tr(em(2), 12, of(Material.PUMPKIN, 8)));
+            case 6 -> List.of(tr(em(1), 16, of(Material.BAMBOO, 32)), tr(of(Material.CHERRY_SAPLING, 3), 8, em(2)), tr(of(Material.GOLDEN_CARROT, 8), 12, em(4)), tr(book(Enchantment.SWEEPING_EDGE, 3), 3, em(20), of(Material.BOOK, 1)));
+            case 7 -> List.of(tr(of(Material.LANTERN, 6), 12, em(1)), tr(of(Material.PINK_PETALS, 16), 12, em(1)), tr(book(Enchantment.SHARPNESS, 4), 3, em(26), of(Material.BOOK, 1)), tr(of(Material.EXPERIENCE_BOTTLE, 4), 12, em(5)));
+            case 8 -> List.of(tr(em(1), 16, of(Material.ROTTEN_FLESH, 24)), tr(of(Material.SHIELD, 1), 4, em(3)), tr(of(Material.COOKED_BEEF, 12), 12, em(2)), tr(of(Material.GOLDEN_APPLE, 1), 4, em(12)), tr(book(Enchantment.PROTECTION, 3), 3, em(22), of(Material.BOOK, 1)));
             default -> List.of(tr(SvItems.item("fuel_cell", 1), 4, em(18)), tr(SvItems.item("steel_ingot", 4), 8, em(9)), tr(SvItems.item("titan_ingot", 1), 6, em(10)), tr(SvItems.item("wrench", 1), 2, em(8)), tr(of(Material.ENDER_PEARL, 2), 8, em(5)));
         });
     }
@@ -292,8 +302,14 @@ public final class SvStructures implements Listener {
             case "houby" -> { l.add(of(Material.MUSHROOM_STEW, 1)); l.add(of(Material.EMERALD, 2 + r.nextInt(4))); l.add(pick(r, of(Material.SHROOMLIGHT, 4), of(Material.GOLDEN_CARROT, 4), of(Material.LEATHER, 6), of(Material.NAME_TAG, 1))); }
             case "krater" -> { l.add(SvItems.item("meteorit_dust", 3 + r.nextInt(5))); l.add(pick(r, SvItems.item("meteorit_plate", 1 + r.nextInt(2)), SvItems.item("uran_dust", 2 + r.nextInt(3)), SvTemple.radPowder(2 + r.nextInt(3)))); l.add(of(Material.AMETHYST_SHARD, 5 + r.nextInt(8))); l.add(of(Material.COOKED_BEEF, 5)); }
             case "kolos" -> { l.add(of(Material.GOLD_INGOT, 4 + r.nextInt(6))); l.add(pick(r, of(Material.EMERALD, 6), of(Material.IRON_INGOT, 8), of(Material.EXPERIENCE_BOTTLE, 8))); if (big) { l.add(of(Material.DIAMOND, 2 + r.nextInt(3))); l.add(pick(r, book(Enchantment.UNBREAKING, 3), of(Material.GOLDEN_APPLE, 2), SvItems.item("hammer", 1))); } }
+            case "geoda" -> { l.add(of(Material.AMETHYST_SHARD, 10 + r.nextInt(14))); l.add(of(Material.AMETHYST_CLUSTER, 2 + r.nextInt(4))); l.add(pick(r, of(Material.EXPERIENCE_BOTTLE, 6 + r.nextInt(6)), of(Material.LAPIS_LAZULI, 12), of(Material.QUARTZ, 12))); if (big) { l.add(of(Material.DIAMOND, 3 + r.nextInt(3))); l.add(pick(r, book(Enchantment.MENDING, 1), book(Enchantment.FORTUNE, 3), SvItems.item("titan_ingot", 3))); } }
+            case "pagoda" -> { l.add(of(Material.BAMBOO, 12 + r.nextInt(12))); l.add(of(Material.EMERALD, 3 + r.nextInt(5))); l.add(pick(r, of(Material.GOLDEN_CARROT, 6), book(Enchantment.LOOTING, 2), of(Material.NAME_TAG, 1))); if (big) { l.add(of(Material.DIAMOND, 2 + r.nextInt(3))); l.add(pick(r, book(Enchantment.SHARPNESS, 5), of(Material.ENCHANTED_GOLDEN_APPLE, 1), book(Enchantment.SWEEPING_EDGE, 3))); } }
+            case "arena" -> { l.add(of(Material.IRON_INGOT, 5 + r.nextInt(8))); l.add(of(Material.COOKED_BEEF, 5 + r.nextInt(6))); l.add(pick(r, of(Material.SHIELD, 1), of(Material.IRON_CHESTPLATE, 1), of(Material.ARROW, 32), of(Material.CROSSBOW, 1))); if (big) { l.add(of(Material.GOLD_BLOCK, 1 + r.nextInt(2))); l.add(of(Material.DIAMOND, 2 + r.nextInt(3))); l.add(pick(r, of(Material.GOLDEN_APPLE, 3), of(Material.TOTEM_OF_UNDYING, 1), book(Enchantment.PROTECTION, 4))); } }
+            case "dum" -> { l.add(of(Material.COBWEB, 2 + r.nextInt(4))); l.add(of(Material.BONE, 4 + r.nextInt(8))); l.add(pick(r, of(Material.BOOK, 6), of(Material.CANDLE, 6), of(Material.ENDER_PEARL, 3), of(Material.PHANTOM_MEMBRANE, 3))); l.add(of(Material.EMERALD, 1 + r.nextInt(5))); if (big) { l.add(of(Material.DIAMOND, 2 + r.nextInt(3))); l.add(pick(r, of(Material.TOTEM_OF_UNDYING, 1), book(Enchantment.SOUL_SPEED, 3), of(Material.NETHERITE_SCRAP, 1))); } }
+            case "pyramida" -> { l.add(of(Material.GOLD_INGOT, 5 + r.nextInt(8))); l.add(of(Material.LAPIS_LAZULI, 6 + r.nextInt(10))); l.add(pick(r, of(Material.GOLDEN_HELMET, 1), of(Material.SADDLE, 1), of(Material.EXPERIENCE_BOTTLE, 8))); if (big) { l.add(of(Material.GOLD_BLOCK, 2 + r.nextInt(2))); l.add(of(Material.DIAMOND, 3 + r.nextInt(3))); l.add(pick(r, of(Material.ENCHANTED_GOLDEN_APPLE, 1), book(Enchantment.UNBREAKING, 3), of(Material.NETHERITE_SCRAP, 1))); } }
             default -> { }
         }
+        String arm = SvArms.forSite(t); if (arm != null && r.nextInt(big ? 3 : 14) == 0) l.add(SvItems.item(arm, 1));   // zbraň téhle stavby
         List<Integer> free = new ArrayList<>(); for (int i = 0; i < inv.getSize(); i++) free.add(i); Collections.shuffle(free, r); int i = 0;
         for (ItemStack it : l) if (it != null) inv.setItem(free.get(i++), it);
     }
@@ -307,7 +323,7 @@ public final class SvStructures implements Listener {
         return null;
     }
     private void tick() {
-        World w = w(); if (w == null) return; long now = System.currentTimeMillis(); List<Player> ps = w.getPlayers();
+        World w = w(); if (w == null) return; long now = System.currentTimeMillis(); List<Player> ps = w.getPlayers(); rage();
         for (Site s : sites) {
             double dm = 1e9; for (Player p : ps) dm = Math.min(dm, Math.hypot(p.getLocation().getX() - s.x, p.getLocation().getZ() - s.z));
             if (s.state == 0 && dm < 230 && now - s.tried > 60_000) { s.tried = now; boolean busy = false; for (Site o : sites) if (o.state == 1) busy = true; if (!busy) tryBuild(s); continue; }
@@ -342,16 +358,35 @@ public final class SvStructures implements Listener {
     }
     private static org.bukkit.util.Transformation rot(float a) { return new org.bukkit.util.Transformation(new Vector3f(), new Quaternionf().rotateZ(a), new Vector3f(10f, 10f, 10f), new Quaternionf()); }
 
+    /** strážní golemové útočí na hráče (obyčejný golem by si jich nevšímal) */
+    private final Set<UUID> angry = new HashSet<>();
+    private void rage() { angry.removeIf(id -> { if (!(Bukkit.getEntity(id) instanceof IronGolem g) || g.isDead()) return true; Player t = null; double bd = 14 * 14; for (Player p : g.getWorld().getPlayers()) { double d = p.getLocation().distanceSquared(g.getLocation()); if (d < bd && p.getGameMode() == GameMode.SURVIVAL && !p.isDead()) { bd = d; t = p; } } if (g.getTarget() != t) g.setTarget(t); return false; }); }
     private void guards(Site s, World w) {
         if (DBG) Bukkit.getScheduler().runTaskLater(pl, () -> { int n = 0; for (Entity e : near(s, 20)) if (e.getPersistentDataContainer().has(MOB)) n++; pl.getLogger().info("STR hlidky " + s.id + " " + n); }, 60);
         for (Entity e : near(s, 20)) if (s.id.equals(e.getPersistentDataContainer().get(MOB, PersistentDataType.STRING))) e.remove();
-        for (Location l : marks(s, "mob")) {
+        List<Location> posts = marks(s, "mob");
+        if (posts.isEmpty() && s.t != T.KOPULE) for (int i = 0, k = 0; i < 24 && k < (s.t == T.HOUBY ? 3 : 4); i++) {   // stavby bez pevných stanovišť: hlídka obchází venku kolem
+            double an = r.nextDouble() * Math.PI * 2, d = s.rad * (.62 + r.nextDouble() * .3); int x = s.x + (int) (Math.cos(an) * d), z = s.z + (int) (Math.sin(an) * d), y = ground(w, x, z) + 1;
+            Block f = w.getBlockAt(x, y, z); if (Math.abs(y - s.y) > 4 || f.isLiquid() || f.getType().isSolid() || !f.getRelative(0, 1, 0).isPassable()) continue; posts.add(f.getLocation().add(.5, 0, .5)); k++; }
+        String arm = SvArms.forSite(s.t.id);
+        for (Location l : posts) {
             LivingEntity m = switch (s.t) {
                 case LOD -> w.spawn(l, Zombie.class, z -> { suit(z, "&f☠ Ztracený člen posádky", 34, 5); z.setAdult(); z.getEquipment().setHelmet(new ItemStack(Material.GLASS)); z.getEquipment().setChestplate(leather(Color.fromRGB(0xF0F0F0))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xD62828))); });
                 case LEVIATAN -> w.spawn(l, Pillager.class, z -> { suit(z, "&6☠ Pouštní bandita", 30, 5); z.setCanJoinRaid(false); });
                 case LEDOVA -> w.spawn(l, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 30, 5); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); });
+                case OBSERVATOR -> w.spawn(l, Stray.class, z -> { suit(z, "&9☠ Hvězdný učenec", 30, 5); Color c = Color.fromRGB(0x24346B); z.getEquipment().setHelmet(leatherH(c)); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setLeggings(leatherL(c)); });
+                case MLYN -> w.spawn(l, IronGolem.class, z -> { suit(z, "&7⚙ Splašený stroj", 60, 6); attr(z, Attribute.SCALE, .75); z.setPlayerCreated(false); angry.add(z.getUniqueId()); });
+                case STROM -> w.spawn(l, Bogged.class, z -> { suit(z, "&a☠ Lesní strážce", 32, 5); Color c = Color.fromRGB(0x3E7A2C); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setHelmet(new ItemStack(Material.FLOWERING_AZALEA)); });
+                case HOUBY -> w.spawn(l, Bogged.class, z -> { suit(z, "&c☠ Houbový skřet", 24, 4); attr(z, Attribute.SCALE, .7); z.getEquipment().setHelmet(new ItemStack(Material.RED_MUSHROOM_BLOCK)); z.getEquipment().setChestplate(leather(Color.fromRGB(0xF1E3C4))); });
+                case PAGODA -> w.spawn(l, WitherSkeleton.class, z -> { suit(z, "&c☠ Samuraj stínů", 40, 6); Color c = Color.fromRGB(0x8E1B22); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setLeggings(leatherL(c)); });
+                case KOLOS -> w.spawn(l, Skeleton.class, z -> { suit(z, "&2☠ Kamenný válečník", 38, 6); z.getEquipment().setHelmet(new ItemStack(Material.MOSSY_COBBLESTONE)); z.getEquipment().setChestplate(leather(Color.fromRGB(0x8B8F8A))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0x5E8A3C))); });
+                case GEODA -> w.spawn(l, Skeleton.class, z -> { suit(z, "&d☠ Krystalový strážce", 32, 5); Color c = Color.fromRGB(0xB266FF); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setLeggings(leatherL(c)); z.getEquipment().setHelmet(new ItemStack(Material.AMETHYST_BLOCK)); });
+                case ARENA -> w.spawn(l, Zombie.class, z -> { suit(z, "&6☠ Gladiátor", 44, 7); z.setAdult(); z.getEquipment().setHelmet(new ItemStack(Material.GOLDEN_HELMET)); z.getEquipment().setChestplate(leather(Color.fromRGB(0x9A3B1E))); z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD)); z.getEquipment().setItemInOffHand(new ItemStack(Material.SHIELD)); z.getEquipment().setItemInMainHandDropChance(0); z.getEquipment().setItemInOffHandDropChance(0); });
+                case DUM -> w.spawn(l, Zombie.class, z -> { suit(z, "&7👻 Duch domu", 26, 5); z.setAdult(); z.setInvisible(true); z.setSilent(true); z.getEquipment().setHelmet(new ItemStack(Material.CARVED_PUMPKIN)); z.getEquipment().setChestplate(leather(Color.fromRGB(0xF4F4FF))); });
+                case PYRAMIDA -> w.spawn(l, Husk.class, z -> { suit(z, "&e☠ Mumie", 38, 6); z.setAdult(); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0xE8DDB5))); z.getEquipment().setChestplate(leather(Color.fromRGB(0xE8DDB5))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xE8DDB5))); });
                 default -> w.spawn(l, Zombie.class, z -> { suit(z, "&a☢ Ozářený hlídač", 40, 7); z.setAdult(); z.getEquipment().setChestplate(leather(Color.fromRGB(0x7CFF4F))); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0x7CFF4F))); z.setGlowing(true); });
             };
+            if (arm != null && !(m instanceof Pillager) && m.getEquipment() != null) { m.getEquipment().setItemInMainHand(SvArms.prop(arm)); m.getEquipment().setItemInMainHandDropChance(0); }   // v ruce drží zbraň své stavby
             m.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); m.setPersistent(false);
         }
         for (Location l : marks(s, "voda")) w.spawn(l, Drowned.class, z -> { suit(z, "&3☠ Hlídač hlubin", 34, 6); z.setAdult(); if (r.nextInt(3) == 0) z.getEquipment().setItemInMainHand(new ItemStack(Material.TRIDENT)); z.getEquipment().setItemInMainHandDropChance(0); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); z.setPersistent(false); });
@@ -366,6 +401,8 @@ public final class SvStructures implements Listener {
     @EventHandler public void mobDeath(EntityDeathEvent e) {
         if (e.getEntity().getPersistentDataContainer().has(BOSS)) { bossDeath(e); return; }
         if (!e.getEntity().getPersistentDataContainer().has(MOB)) return; e.setDroppedExp(12); if (r.nextInt(2) == 0) e.getDrops().add(em(1 + r.nextInt(2)));
+        String id = e.getEntity().getPersistentDataContainer().get(MOB, PersistentDataType.STRING), arm = null; for (Site s : sites) if (s.id.equals(id)) arm = SvArms.forSite(s.t.id);
+        if (arm != null && e.getEntity().getKiller() != null && r.nextInt(20) == 0) { e.getDrops().add(SvItems.item(arm, 1)); e.getEntity().getWorld().playSound(e.getEntity().getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1.3f); }
     }
     @EventHandler public void burn(EntityCombustEvent e) { if (!(e instanceof EntityCombustByEntityEvent) && !(e instanceof EntityCombustByBlockEvent) && (e.getEntity().getPersistentDataContainer().has(MOB) || e.getEntity().getPersistentDataContainer().has(BOSS))) e.setCancelled(true); }
 
