@@ -41,7 +41,7 @@ public final class Hud {
         SquareStar pl = SquareStar.getPlugin(SquareStar.class); GameMode g = p.getGameMode();
         if (g == GameMode.SPECTATOR || g == GameMode.CREATIVE || Ranks.bedrock(p)) return null;
         if (p.getWorld() == pl.mars) return pl.games.of(p) != null ? null : bar(pl.coins == null ? 0 : pl.coins.get(p), p.getLevel(), p.getExp(), Bukkit.getOnlinePlayers().size());
-        return cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld()) ? surv(p.getLevel()) : null;
+        return cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld()) ? surv(p.getLevel(), cz.adrrex.squarestar.survival.Zizen.show(p)) : null;
     }
     private void tick() {
         long now = System.currentTimeMillis();
@@ -80,10 +80,13 @@ public final class Hud {
     /** posun o n pixelů (mocniny dvou: E000+ doleva, E010+ doprava) */
     private static void move(StringBuilder b, int n) { int a = Math.abs(n), base = n < 0 ? 0xE000 : 0xE010; for (int i = 8; i >= 0; i--) while (a >= 1 << i) { b.append((char) (base + i)); a -= 1 << i; } }
     /** rám do survivalu; srdíčka, jídlo a XP kreslí pod ním sám Minecraft, takže ukazují vždycky pravdu */
-    static Component surv(int level) {
+    static Component surv(int level, int water) {
         StringBuilder b = new StringBuilder(); int x = 0; b.append('\uE104'); x += W + 1;
         String l = String.valueOf(level); StringBuilder g = new StringBuilder(); for (char c : l.toCharArray()) g.append((char) (0xE110 + c - '0'));
-        x = put(b, x, 107 - l.length() * 3, g.toString(), 7); move(b, W - x);
+        x = put(b, x, 107 - l.length() * 3, g.toString(), 7);
+        if (water >= 0) for (int i = 0; i < 10; i++) {   // kapky žízně přesně nad jídlem, zprava doleva; při velké žízni se třesou
+            int c = (water >= i * 2 + 2 ? 0xE120 : water == i * 2 + 1 ? 0xE121 : 0xE122) + (water <= 6 && (Bukkit.getCurrentTick() / 10 + i) % 3 == 0 ? 3 : 0); x = put(b, x, 189 - i * 8, String.valueOf((char) c), 10); }
+        move(b, W - x);
         return Component.text(b.toString(), NamedTextColor.WHITE).font(Key.key("squarestar", "hud")).shadowColor(ShadowColor.none());
     }
     static Component bar(int coins, int level, float xp, int online) {
