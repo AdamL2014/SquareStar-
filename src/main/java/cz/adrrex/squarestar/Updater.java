@@ -175,7 +175,8 @@ public final class Updater implements org.bukkit.event.Listener {
             Bukkit.getScheduler().runTask(pl, () -> {
                 if (ok) { pl.getLogger().info("Aktualizace: hrace posilam do cekarny " + a); for (Player p : Bukkit.getOnlinePlayers()) if (!Ranks.bedrock(p)) p.transfer(a.host(), a.port()); }
                 else pl.getLogger().warning("Aktualizace: cekarna " + a + " neodpovida, hrace odpojuji.");
-                Bukkit.getScheduler().runTaskLater(pl, () -> kickAll(v), ok ? 40 : 1);
+                // počkat, až všichni opravdu odejdou (pomalejší připojení potřebuje víc času), teprve pak vypnout
+                int[] n = {0}; Bukkit.getScheduler().runTaskTimer(pl, t -> { if (!ok || ++n[0] > 16 || Bukkit.getOnlinePlayers().stream().allMatch(Ranks::bedrock)) { t.cancel(); kickAll(v); } }, 10, 10);
             }); });
     }
     private void kickAll(String v) {
