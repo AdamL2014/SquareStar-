@@ -64,7 +64,7 @@ public final class Cekarna extends JavaPlugin implements Listener {
             w.getBlockAt(X + x, Y, Z + z).setType(rim ? Material.POLISHED_BLACKSTONE : (x + z & 1) == 0 ? Material.SMOOTH_STONE : Material.POLISHED_ANDESITE, false); if (rim && (x + z) % 4 == 0) w.getBlockAt(X + x, Y, Z + z).setType(Material.OCHRE_FROGLIGHT, false); }
     }
     @EventHandler public void quit(PlayerQuitEvent e) { UUID u = e.getPlayer().getUniqueId(); e.quitMessage(null); Arkada a = games.remove(u); if (a != null) a.close(); Integer k = cabin.remove(u); if (k != null) cabins.clear(k); came.remove(u); }
-    @EventHandler public void input(PlayerInputEvent e) { Arkada a = games.get(e.getPlayer().getUniqueId()); var i = e.getInput(); if (a != null) a.input(i.isForward(), i.isBackward(), i.isLeft(), i.isRight(), i.isJump()); }
+    @EventHandler public void input(PlayerInputEvent e) { Arkada a = games.get(e.getPlayer().getUniqueId()); var i = e.getInput(); if (a != null && !i.isSneak()) a.release(); if (a != null) a.input(i.isForward(), i.isBackward(), i.isLeft(), i.isRight(), i.isJump()); }
     @EventHandler public void dismount(EntityDismountEvent e) { if (e.getEntity() instanceof Player p && games.get(p.getUniqueId()) instanceof Arkada a && a.seat(e.getDismounted()) && p.isOnline()) { e.setCancelled(true); a.back(); } }
     @EventHandler public void hurt(EntityDamageEvent e) { e.setCancelled(true); }
     @EventHandler public void food(FoodLevelChangeEvent e) { e.setCancelled(true); }

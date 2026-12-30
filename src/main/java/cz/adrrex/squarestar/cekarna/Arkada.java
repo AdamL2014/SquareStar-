@@ -30,19 +30,25 @@ public final class Arkada {
     private Mode mode = Mode.MENU; private int sel, last, t, score, wait; private boolean jump, duck, jumpHeld; private String status = "";
 
     /** at = místo, kde hráč sedí a dívá se směrem na jih (+z) */
-    public Arkada(Plugin pl, Player p, Location at) { this.pl = pl; this.p = p; this.at = at.clone(); this.at.setYaw(0); this.at.setPitch(0); open(); }
+    public Arkada(Plugin pl, Player p, Location at) { this(pl, p, at, 1, false); }
+    /** k = zvětšení celé obrazovky (mobil je malý a blízko); phone = hraje se na místě v ruce, hráč se nikam nepřenáší */
+    public Arkada(Plugin pl, Player p, Location at, double k, boolean phone) { this.pl = pl; this.p = p; this.at = at.clone(); if (!phone) this.at.setYaw(0); this.at.setPitch(0); this.k = k; this.phone = phone; open(); }
+    private final double k; public final boolean phone; public boolean closed() { return mode == Mode.KONEC; }
+    /** bod před hráčem: x doprava od osy, y výška, z dálka; střed zvětšování je v očích */
+    private Location loc(double x, double y, double z) { double a = Math.toRadians(at.getYaw()), X = x * k, Z = z * k; return at.clone().add(X * Math.cos(a) - Z * Math.sin(a), EYE + (y - EYE) * k, X * Math.sin(a) + Z * Math.cos(a)); }
+    private static final double EYE = 1.62;
 
     // ---------------- stavba automatu ----------------
     private static final float S = .32f;                                                  // velikost písma obrazovky
     private static final double PW = 9 * .025 * S, PH = 10 * .025 * S;                    // rozměr jednoho pixelu v blocích
     private void only(Entity e) { e.setPersistent(false); e.setVisibleByDefault(false); p.showEntity(pl, e); all.add(e); }
     private void box(double x, double y, double z, double w, double h, double d, Material m, int light) {
-        BlockData b = m.createBlockData(); Location l = at.clone().add(x - w / 2, y, z);
-        only(at.getWorld().spawn(l, BlockDisplay.class, e -> { e.setBlock(b); e.setBrightness(new Display.Brightness(light, light)); e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) w, (float) h, (float) d), new Quaternionf())); }));
+        BlockData b = m.createBlockData(); Location l = loc(x - w / 2, y, z);
+        only(at.getWorld().spawn(l, BlockDisplay.class, e -> { e.setBlock(b); e.setBrightness(new Display.Brightness(light, light)); e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) (w * k), (float) (h * k), (float) (d * k)), new Quaternionf())); }));
     }
     private TextDisplay text(double y, double z, float scale) {
-        Location l = at.clone().add(0, y, z); l.setYaw(180);
-        TextDisplay d = l.getWorld().spawn(l, TextDisplay.class, e -> { e.setLineWidth(4000); e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); e.setBrightness(new Display.Brightness(15, 15)); e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf())); });
+        Location l = loc(0, y, z); l.setYaw(at.getYaw() + 180);
+        TextDisplay d = l.getWorld().spawn(l, TextDisplay.class, e -> { e.setLineWidth(4000); e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0)); e.setBrightness(new Display.Brightness(15, 15)); e.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) (scale * k)), new Quaternionf())); });
         only(d); return d;
     }
     private void open() {
@@ -55,11 +61,12 @@ public final class Arkada {
         for (int i = 0; i < H; i++) rows[i] = text(y0 + h - (i + 1) * PH, z, S);
         for (int[] a : shown) Arrays.fill(a, -1);
         title = text(y0 + h + .24, z, 1f); info = text(y0 - .45, z, .62f);
-        Location l = at.clone(); seat = l.getWorld().spawn(l, ItemDisplay.class); only(seat);
-        p.teleport(l); seat.addPassenger(p); menu();
+        Location l = at.clone().add(0, SIT, 0); seat = l.getWorld().spawn(l, ItemDisplay.class); only(seat);
+        p.teleport(at); seat.addPassenger(p); menu();
     }
-    public void close() { mode = Mode.KONEC; for (Entity e : all) e.remove(); all.clear(); }
-    boolean seat(Entity e) { return e == seat; }
+    public void close() { mode = Mode.KONEC; for (Entity e : all) e.remove(); all.clear(); if (phone && p.isOnline() && !p.isDead() && p.getWorld() == at.getWorld() && p.getLocation().distanceSquared(at) < 9) { Location l = at.clone(); l.setYaw(p.getLocation().getYaw()); l.setPitch(p.getLocation().getPitch()); p.teleport(l); } }
+    private static final double SIT = .6;      // sedící hráč je o tolik níž než sedačka
+    public boolean seat(Entity e) { return e == seat; }
     /** řádek pod obrazovkou (třeba „server se aktualizuje“) */
     public void status(String s) { if (!s.equals(status)) { status = s; texts(); } }
 
@@ -74,7 +81,8 @@ public final class Arkada {
         if (dead && press && wait <= 0) start(mode);
     }
     /** Shift = zpátky do menu */
-    public void back() { if (mode != Mode.MENU) menu(); }
+    private boolean shiftHeld; public void release() { shiftHeld = false; }                   // držený Shift platí jen jednou
+    public void back() { if (shiftHeld) return; shiftHeld = true; if (mode != Mode.MENU) menu(); else if (phone) close(); }
     private void snd(Sound s, float pitch) { p.playSound(p, s, .6f, pitch); }
     private NamespacedKey best() { return new NamespacedKey("squarestar", "arkada_" + (mode == Mode.MENU ? sel : mode.ordinal() - 1)); }
     private int record() { return p.getPersistentDataContainer().getOrDefault(best(), PersistentDataType.INTEGER, 0); }
@@ -83,7 +91,8 @@ public final class Arkada {
     private boolean dead;
     public void tick() {
         if (mode == Mode.KONEC || !p.isOnline()) return;
-        if (p.getVehicle() != seat && seat.isValid()) { if (p.getWorld() != seat.getWorld() || p.getLocation().distanceSquared(seat.getLocation()) > 4) p.teleport(seat.getLocation()); seat.addPassenger(p); }
+        if (p.getVehicle() != seat && phone) { close(); return; }
+        if (p.getVehicle() != seat && seat.isValid()) { if (p.getWorld() != seat.getWorld() || p.getLocation().distanceSquared(seat.getLocation()) > 4) p.teleport(at); seat.addPassenger(p); }
         t++; if (wait > 0) wait--;
         if (!dead) switch (mode) { case HAD -> { if (t % Math.max(2, 5 - score / 12) == 0) had(); } case DINO -> { if (t % 2 == 0) dino(); } case RAKETA -> { if (t % 2 == 0) raketa(); } default -> { if (t % 10 == 0) drawMenu(); } }
         jump = jump && mode != Mode.MENU && !dead && t % 2 != 0;                             // stisk platí do nejbližšího kroku hry
@@ -102,7 +111,7 @@ public final class Arkada {
     private void menu() { mode = Mode.MENU; dead = false; score = 0; wait = 5; drawMenu(); texts(); }
     private void texts() {
         title.text(Component.text(mode == Mode.MENU ? "★ SQUARESTAR ARKÁDA ★" : GAMES[mode.ordinal() - 1], TextColor.color(0xFFB03A)).decorate(TextDecoration.BOLD));
-        String a = mode == Mode.MENU ? "W / S = vyber   MEZERNÍK = hraj" : dead ? "MEZERNÍK = znovu   SHIFT = menu" : HELP[mode.ordinal() - 1] + "   SHIFT = menu";
+        String a = mode == Mode.MENU ? "W / S = vyber   MEZERNÍK = hraj" + (phone ? "   SHIFT = zavřít" : "") : dead ? "MEZERNÍK = znovu   SHIFT = menu" : HELP[mode.ordinal() - 1] + "   SHIFT = menu";
         info.text(Component.text(mode == Mode.MENU ? "Rekord: " + record() : "Skóre: " + score + "   Rekord: " + Math.max(score, record()), TextColor.color(0x5CFF7A)).append(Component.newline()).append(Component.text(a, TextColor.color(0xC9D6EE)))
                 .append(status.isEmpty() ? Component.empty() : Component.newline().append(Component.text(status, TextColor.color(0xFFD23F)))));
     }

@@ -96,6 +96,7 @@ public final class SvItems {
         d("cannonball", "FLINT", "&fDioritová koule", "&8(náboj kanónu)");
         d("cutora", "DISC_FRAGMENT_5", "&b💧 Čutora", "&7Drž pravé tlačítko = napij se (6 doušků)", "&7Pravý klik na vodu = naplníš ji");
         d("hulka", "BREEZE_ROD", "&d✨ Kouzelná hůlka", "&7Pravý klik = kouzlo", "&7Levý klik do vzduchu = další kouzlo", "&7Shift + pravý klik = kniha kouzel");
+        d("mobil", "MUSIC_DISC_5", "&b&l📱 Mobil", "&7Pravý klik = otevřít", "&7Zprávy, foťák, emoty, hry a svítilna");
         d("sling", "STICK", "&f🪨 Dioritový prak", "&7Drž pravé tlačítko = natáhni, pusť = výstřel", "&7Čím déle natahuješ, tím silněji");
         d("hammer", "STONE_AXE", "&f🔨 Dioritové kladivo", "&7Silný úder rozhodí moby kolem");
         d("grenade", "SNOWBALL", "&f💣 Dioritový granát", "&7Hoď ho – rozprskne se na ostré střepy", "&7Bloky neničí");
@@ -119,6 +120,7 @@ public final class SvItems {
         it.setItemMeta(m);
         it = U.tag(it, TAG, id);
         if (id.equals("sling")) SvWeapons.sling(it);
+        if (id.equals("mobil")) { it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.JUKEBOX_PLAYABLE); it.setData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY, ItemRarity.UNCOMMON); }
         if (id.equals("cutora")) Zizen.fill(it, 0);
         if (SvArms.ARMS.containsKey(id)) SvArms.finish(it, id);
         // helma se na hlavě ukáže jako 3D model (bez vzhledu železné zbroje)
@@ -190,6 +192,7 @@ public final class SvItems {
         shaped(pl, "pebble", 4, new String[]{"D"}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE));
         shaped(pl, "cutora", 1, new String[]{" I ", "L L", "LLL"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
         shaped(pl, "hulka", 1, new String[]{" AA", " GA", "S  "}, 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
+        shaped(pl, "mobil", 1, new String[]{"III", "GRG", "IAI"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'G', new RecipeChoice.MaterialChoice(Material.GLASS_PANE), 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD));
         shaped(pl, "sling", 1, new String[]{"S S", "LSL", " S "}, 'S', new RecipeChoice.MaterialChoice(Material.STICK), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
         shaped(pl, "hammer", 1, new String[]{"DDD", "DSD", " S "}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
         shaped(pl, "grenade", 2, new String[]{" I ", "DGD", " D "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'G', new RecipeChoice.MaterialChoice(Material.GUNPOWDER));

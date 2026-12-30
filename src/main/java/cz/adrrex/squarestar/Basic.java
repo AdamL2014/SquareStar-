@@ -236,6 +236,7 @@ public final class Basic implements CommandExecutor, TabCompleter, Listener {
         ChatFree.send(to, U.tc(to, "&d&l✉ &e" + fn + " &8→ &7Ty&8: &f" + msg));
         to.playSound(to.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.8f);
         if (from instanceof Player f) { lastMsg.put(to.getUniqueId(), f.getUniqueId()); lastMsg.put(f.getUniqueId(), to.getUniqueId()); }
+        if (from instanceof Player f) cz.adrrex.squarestar.survival.Mobil.log(f, to, msg);   // historie v mobilu
         if (afk.contains(to.getUniqueId())) ChatFree.send(from, U.tc(from, "&7(" + to.getName() + " je AFK)"));
     }
 

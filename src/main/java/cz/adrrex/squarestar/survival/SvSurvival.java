@@ -34,7 +34,7 @@ public final class SvSurvival implements Listener {
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); new Doly(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
+        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); mobil = new Mobil(pl); new Doly(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
@@ -355,7 +355,7 @@ public final class SvSurvival implements Listener {
         } catch (Exception ex) { return "&cChyba: " + ex.getMessage(); }
     }
     public SvQuests quests; public SvTemple temple; public SvStructures structures; public Vehicles vehicles; public SvCopperBoss copper;
-    public Plans plans;
+    public Plans plans; public Mobil mobil;
     /** smrt ve survivalu: záloha ještě před vypadnutím věcí (ať jdou vrátit přes /ss obnovit) */
     @EventHandler(priority = EventPriority.LOWEST) public void deathBackup(org.bukkit.event.entity.PlayerDeathEvent e) {
         Player p = e.getEntity(); if (!is(p.getWorld())) return;

@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.289
+version: 4.6.290
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -27,6 +27,9 @@ commands:
   duel:
     description: Duel s kamaradem nebo s botem
     aliases: [vyzvat]
+  mobil:
+    description: Mobil v survivalu
+    aliases: [telefon]
   otocit:
     description: Vzhuru nohama (Dinnerbone)
     aliases: [dinnerbone]
