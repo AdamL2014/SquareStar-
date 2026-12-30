@@ -38,9 +38,20 @@ public final class SvBack implements Listener {
         ItemStack it = p.getInventory().getItemInMainHand(); if (!SvItems.is(it, "backpack")) return;
         ItemStack old = worn(p); wear(p, it); p.getInventory().setItemInMainHand(old); rustle(p, 1); U.bar(p, "&a🎒 Batoh máš na zádech &7(otevřeš ho &eShift + F&7)");
     }
+    /** sundá batoh do inventáře; když není místo, položí ho hráči k nohám. Věci uvnitř zůstanou v batohu. */
+    static boolean takeOff(Player p) {
+        ItemStack old = worn(p); if (old == null) { U.msg(p, "&7Žádný batoh na zádech nemáš."); return false; }
+        wear(p, null); boolean full = false; for (ItemStack x : p.getInventory().addItem(old).values()) { full = true; Item i = p.getWorld().dropItem(p.getLocation(), x); i.setOwner(p.getUniqueId()); i.setPickupDelay(20); i.setUnlimitedLifetime(true); }
+        rustle(p, .8f); U.msg(p, full ? "&eMáš plný inventář, batoh leží u tebe na zemi." : "&aBatoh jsi sundal. &7Je v inventáři."); return true;
+    }
+    /** /batoh sundat */
+    public static void command(Player p, String[] a) {
+        if (a.length == 0 || !(a[0].equalsIgnoreCase("sundat") || a[0].equalsIgnoreCase("off"))) { open(p); return; }
+        if (!SvSurvival.is(p.getWorld())) { U.bar(p, "&cBatoh jde otevřít jen v survivalu."); return; } if (p.getOpenInventory().getTopInventory().getHolder() instanceof Wear) p.closeInventory(); takeOff(p);
+    }
     /** okno výbavy: brnění, druhá ruka, slot na záda navíc a pod tím rovnou obsah nasazeného batohu */
     static final class Wear implements InventoryHolder { Inventory inv; boolean pack; @Override public Inventory getInventory() { return inv; } }
-    static final int BACK = 7, FROM = 18, SIZE = 45; private static final int[] GEAR = {0, 1, 2, 3, 5};
+    static final int BACK = 7, OFF = 8, FROM = 18, SIZE = 45; private static final int[] GEAR = {0, 1, 2, 3, 5};
     private static final EquipmentSlot[] EQ = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFF_HAND};
     private static final String[] PIC = {"slot_helma", "slot_hrud", "slot_kalhoty", "slot_boty", "slot_stit"}, NAME = {"&fHelma", "&fHrudník &7nebo &felytra", "&fKalhoty", "&fBoty", "&fDruhá ruka"};
     public static void open(Player p) {
@@ -56,7 +67,8 @@ public final class SvBack implements Listener {
         for (int i = 0; i < 9; i++) h.inv.setItem(i, null);
         for (int i = 0; i < GEAR.length; i++) { ItemStack it = p.getInventory().getItem(EQ[i]); set(h.inv, GEAR[i], it == null || it.getType().isAir() ? mark(p, PIC[i], NAME[i]) : it); }
         ItemStack b = worn(p); set(h.inv, BACK, b != null ? b : mark(p, "slot_zada", "&f🎒 Slot na záda", "&7Polož sem batoh.", "&7Hrudník zůstane volný na &felytru"));
-        for (int i : new int[]{4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}) set(h.inv, i, mark(p, "tile_blank", " "));
+        set(h.inv, OFF, b == null ? mark(p, "tile_blank", " ") : mark(p, "icon_close", "&c&l✖ Sundat batoh", "&7Klikni a batoh se vrátí do inventáře.", "&7Věci v něm zůstanou."));
+        for (int i : new int[]{4, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17}) set(h.inv, i, mark(p, "tile_blank", " "));
     }
     private static void set(Inventory v, int i, ItemStack it) { if (!it.equals(v.getItem(i))) v.setItem(i, it); }
     /** spodní tři řady = obsah nasazeného batohu; bez batohu jsou zamčené */
@@ -86,7 +98,7 @@ public final class SvBack implements Listener {
         if (!(e.getView().getTopInventory().getHolder() instanceof Wear h)) return;
         int s = e.getRawSlot(); boolean top = s >= 0 && s < SIZE;
         if (e.getAction() == InventoryAction.COLLECT_TO_CURSOR) { e.setCancelled(true); return; }
-        if (top && s < FROM) { e.setCancelled(true); if (e.getClick() == ClickType.LEFT || e.getClick() == ClickType.RIGHT || e.isShiftClick()) { save(p, h); equip(p, h, s, e.isShiftClick()); } return; }
+        if (top && s < FROM) { e.setCancelled(true); if (s == OFF || s == BACK && (e.getClick() == ClickType.DROP || e.getClick() == ClickType.CONTROL_DROP || e.getClick() == ClickType.NUMBER_KEY || e.getClick() == ClickType.SWAP_OFFHAND)) { save(p, h); if (takeOff(p)) { gear(p, h); contents(p, h); } } else if (e.getClick() == ClickType.LEFT || e.getClick() == ClickType.RIGHT || e.isShiftClick()) { save(p, h); equip(p, h, s, e.isShiftClick()); } return; }
         if (top && !h.pack) { e.setCancelled(true); return; }
         if (!top && e.isShiftClick() && e.getClickedInventory() != null) {                                                        // Shift + klik dole: batoh na záda, brnění na sebe, ostatní do batohu
             e.setCancelled(true); ItemStack it = e.getCurrentItem(); if (air(it)) return; int slot = e.getSlot(); save(p, h);
@@ -110,7 +122,7 @@ public final class SvBack implements Listener {
         ItemStack cur = p.getItemOnCursor(); int g = -1; for (int i = 0; i < GEAR.length; i++) if (GEAR[i] == s) g = i;
         if (s == BACK) {
             ItemStack old = worn(p);
-            if (shift) { if (old == null) return; if (p.getInventory().firstEmpty() < 0) { U.bar(p, "&cMáš plný inventář."); return; } wear(p, null); p.getInventory().addItem(old); }
+            if (shift) { if (old == null) return; takeOff(p); }
             else if (air(cur)) { if (old == null) { U.bar(p, "&7Vezmi batoh a polož ho sem."); return; } wear(p, null); p.setItemOnCursor(old); }
             else { if (!SvItems.is(cur, "backpack")) { U.bar(p, "&cNa záda patří jen batoh."); return; } if (cur.getAmount() > 1 && old != null) return; wear(p, cur.asOne()); p.setItemOnCursor(cur.getAmount() > 1 ? cur.asQuantity(cur.getAmount() - 1) : old); }
             rustle(p, 1); contents(p, h);
@@ -133,8 +145,8 @@ public final class SvBack implements Listener {
     private void icons() { for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Wear h) gear(p, h); }
 
     // ---------- 3D batoh na zádech ----------
-    /** batoh sedí přímo na hráči (jede s ním klient, takže se nikdy nezpozdí); jmenovka navíc, protože Minecraft ji hráči s „pasažérem“ schová */
-    private record Shown(ItemDisplay pack, TextDisplay name) { void remove() { pack.remove(); name.remove(); } boolean ok(Player p) { return pack.isValid() && name.isValid() && p.equals(pack.getVehicle()) && p.equals(name.getVehicle()); } }
+    /** batoh má na hlavě neviditelný stojan, který „jede“ na hráči: natočení živého pasažéra bere klient rovnou z těla hráče, takže se batoh při otáčení nezpozdí; jmenovka navíc, protože Minecraft ji hráči s „pasažérem“ schová */
+    private record Shown(ArmorStand pack, TextDisplay name, String[] look) { void remove() { pack.remove(); name.remove(); } boolean ok(Player p) { return pack.isValid() && name.isValid() && p.equals(pack.getVehicle()) && p.equals(name.getVehicle()); } }
     private static boolean visible(Player p) { return SvSurvival.is(p.getWorld()) && has(p) && p.getGameMode() != GameMode.SPECTATOR && !p.isInvisible() && !p.isDead() && !p.isGliding() && !p.isSwimming() && !p.isSleeping() && !p.isRiptiding(); }
     private void drop(Player p) { Shown s = shown.remove(p.getUniqueId()); if (s != null) s.remove(); }
     public static net.kyori.adventure.text.Component tag(Player p) { var t = p.getScoreboard().getEntryTeam(p.getName()); var n = net.kyori.adventure.text.Component.text(p.getName()); return t == null ? n : t.prefix().append(n.color(t.hasColor() ? t.color() : null)).append(t.suffix()); }
@@ -143,22 +155,20 @@ public final class SvBack implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (!SvSurvival.is(p.getWorld()) || !visible(p) || p.getTicksLived() < 20) continue;
             Shown s = shown.get(p.getUniqueId()); if (s == null) { if (hold.getOrDefault(p.getUniqueId(), 0) > Bukkit.getCurrentTick()) continue; s = spawn(p); if (s == null) continue; }
-            var sc = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); float k = sc == null ? 1 : (float) sc.getValue(); boolean sn = p.isSneaking(); float top = (sn ? 1.5f : 1.8f) * k;   // výška, kde sedí pasažér
-            ItemStack ch = p.getInventory().getChestplate(); boolean wings = ch != null && ch.getType() == Material.ELYTRA, arm = !air(ch);
-            Vector3f at = new Vector3f(0, (sn ? 0.98f : 1.12f) * k - top, -(wings ? 0.42f : arm ? 0.33f : 0.28f) * k - (sn ? 0.02f * k : 0));   // přes elytru nebo brnění kousek dál od těla
-            Transformation t = new Transformation(at, new Quaternionf().rotateX(sn ? 0.5f : 0).rotateY((float) Math.PI), new Vector3f(0.82f * k), new Quaternionf());
-            if (!t.getTranslation().equals(s.pack.getTransformation().getTranslation(), 0.001f)) { s.pack.setInterpolationDelay(0); s.pack.setTransformation(t); }
-            float yaw = p.getBodyYaw(); if (Math.abs(s.pack.getLocation().getYaw() - Location.normalizeYaw(yaw)) > 0.4f) s.pack.setRotation(yaw, 0);
+            var sc = p.getAttribute(org.bukkit.attribute.Attribute.SCALE); double k = sc == null ? 1 : sc.getValue(); var own = s.pack.getAttribute(org.bukkit.attribute.Attribute.SCALE); if (own != null && own.getBaseValue() != k) own.setBaseValue(k);
+            ItemStack ch = p.getInventory().getChestplate(); boolean sn = p.isSneaking(); String look = "batoh_zada_" + (air(ch) ? 0 : ch.getType() == Material.ELYTRA ? 2 : 1) + (sn ? "s" : "");   // přes elytru nebo brnění kousek dál od těla
+            if (!look.equals(s.look[0])) { s.look[0] = look; s.pack.getEquipment().setHelmet(pack(look), true); }
+            float yaw = p.getBodyYaw(); if (Math.abs(Location.normalizeYaw(s.pack.getLocation().getYaw() - yaw)) > 4) s.pack.setRotation(yaw, 0);
             if (Bukkit.getCurrentTick() % 40 == 0) s.name.text(tag(p)); if (s.name.isSeeThrough() == sn) s.name.setSeeThrough(!sn);
         }
     }
+    private static ItemStack pack(String look) { ItemStack it = new ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", look)); it.setItemMeta(m); return it; }
     private Shown spawn(Player p) {
-        Location l = p.getLocation(); l.setPitch(0); l.setYaw(p.getBodyYaw()); ItemStack it = new ItemStack(Material.PAPER); var m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "batoh_zada")); it.setItemMeta(m);
-        ItemDisplay d = l.getWorld().spawn(l, ItemDisplay.class, x -> { x.setItemStack(it); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setTeleportDuration(1); x.setInterpolationDuration(2); x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            x.setTransformation(new Transformation(new Vector3f(0, -0.68f, -0.28f), new Quaternionf().rotateY((float) Math.PI), new Vector3f(0.82f), new Quaternionf())); });
+        Location l = p.getLocation(); l.setPitch(0); l.setYaw(p.getBodyYaw());
+        ArmorStand d = l.getWorld().spawn(l, ArmorStand.class, x -> { x.setInvisible(true); x.setMarker(true); x.setGravity(false); x.setInvulnerable(true); x.setBasePlate(false); x.setSilent(true); x.setCanTick(false); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setDisabledSlots(EquipmentSlot.values()); });
         TextDisplay n = l.getWorld().spawn(l, TextDisplay.class, x -> { x.text(tag(p)); x.setPersistent(false); x.addScoreboardTag("ss_back"); x.setBillboard(Display.Billboard.CENTER); x.setSeeThrough(true); x.setShadowed(false);
             x.setTransformation(new Transformation(new Vector3f(0, 0.28f, 0), new Quaternionf(), new Vector3f(1), new Quaternionf())); });
-        p.hideEntity(pl, n); Shown s = new Shown(d, n);                                                                            // vlastní jmenovku hráč nevidí
+        p.hideEntity(pl, n); Shown s = new Shown(d, n, new String[1]);                                                                            // vlastní jmenovku hráč nevidí
         if (!p.addPassenger(d) || !p.addPassenger(n)) { s.remove(); return null; }
         shown.put(p.getUniqueId(), s); return s;
     }

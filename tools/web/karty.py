@@ -162,6 +162,6 @@ def main():
     import souboj
     for n, (f, a, b, fl, st) in souboj.ALL.items(): put('v_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
     import mobil
-    for n, (f, a, b, fl, st) in mobil.ALL.items(): put('a_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
+    for n in mobil.NAMES: put('a_' + n, finish(mobil.bg(n), mobil.COL[n][2], mobil.load(n, 84, 150), False))
     json.dump({'providers': prov}, open(RP + '/assets/squarestar/font/karty.json', 'w')); open(R + '/src/main/resources/karty.txt', 'w').write('\n'.join(names))
 if __name__ == '__main__': main()

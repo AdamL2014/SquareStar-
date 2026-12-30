@@ -98,6 +98,8 @@ public final class Mobil implements Listener {
         ActionButton exit = ActionButton.create(c(p, "&fZavřít"), null, 100, null); List<DialogInput> in = input ? List.of(DialogInput.text("t", c(p, "&7Napiš zprávu")).width(300).maxLength(200).build()) : List.of();
         p.showDialog(Dialog.create(f -> f.empty().base(DialogBase.builder(c(p, title)).canCloseWithEscape(true).body(b).inputs(in).build()).type(DialogType.multiAction(k, exit, cols))));
     }
+    /** velký 3D obrázek aplikace nahoře v okně (46 px = 5 řádků) */
+    private static Component head(int app) { return Component.text(String.valueOf((char) (0xE160 + app))).color(NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none()).append(Component.text("\n\n\n\n\n").font(Key.key("minecraft", "default"))); }
     private static Component c(Player p, String s) { return I18n.fix(U.c(Lang.t(p, s)), p); }
     private boolean visible(Player o) { return !Basic.vanished.contains(o.getUniqueId()); }
     private List<Player> people(Player p) { List<Player> l = new ArrayList<>(); for (Player o : Bukkit.getOnlinePlayers()) if (o != p && visible(o)) l.add(o); l.sort(Comparator.comparing((Player o) -> -UNREAD.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(o.getUniqueId(), 0)).thenComparing(o -> !pl.friends.are(p, o)).thenComparing(Player::getName)); return l; }
@@ -110,7 +112,7 @@ public final class Mobil implements Listener {
         if (SvSurvival.is(to.getWorld())) { UNREAD.computeIfAbsent(to.getUniqueId(), k -> new HashMap<>()).merge(f.getUniqueId(), 1, Integer::sum); U.bar(to, "&b📱 Nová zpráva: &f" + f.getName()); }
     }
     private void contacts(Player p) {
-        List<Player> l = people(p); if (l.isEmpty()) { window(p, "&b&l💬 Zprávy", List.of(c(p, "&7Nikdo další teď není online.")), 300, false, 1, List.of(new B("&f◀ Zpět", 150, (q, t) -> open(q)))); return; }
+        List<Player> l = people(p); if (l.isEmpty()) { window(p, "&b&l💬 Zprávy", List.of(head(0), c(p, "&7Nikdo další teď není online.")), 300, false, 1, List.of(new B("&f◀ Zpět", 150, (q, t) -> open(q)))); return; }
         List<Karty.Card> k = new ArrayList<>(); for (Player o : l.subList(0, Math.min(12, l.size()))) { int n = UNREAD.getOrDefault(p.getUniqueId(), Map.of()).getOrDefault(o.getUniqueId(), 0); k.add(new Karty.Card("a_clovek", o.getName(), n > 0 ? "&c&l" + n : pl.friends.are(p, o) ? "&d♥" : null, "&7Otevřít konverzaci", () -> chat(p, o))); }
         Karty.open(pl, p, "&b&l💬 Zprávy", l.size() > 12 ? "&7Dalším hráčům napiš přes &e/msg <jméno>" : "&7S kým si chceš psát?", k, List.of(), new Karty.Btn("&f◀ Zpět", () -> open(p)));
     }
@@ -119,7 +121,7 @@ public final class Mobil implements Listener {
         UNREAD.getOrDefault(p.getUniqueId(), new HashMap<>()).remove(o.getUniqueId()); Deque<Msg> d = CHAT.getOrDefault(pair(p.getUniqueId(), o.getUniqueId()), new ArrayDeque<>());
         TextComponent.Builder b = Component.text(); SimpleDateFormat f = new SimpleDateFormat("H:mm"); f.setTimeZone(TimeZone.getTimeZone("Europe/Prague")); int skip = Math.max(0, d.size() - 9), i = 0;
         if (d.isEmpty()) b.append(c(p, "&8Zatím žádné zprávy. Napiš první!")); for (Msg m : d) { if (i++ < skip) continue; if (i > skip + 1) b.append(Component.newline()); boolean me = m.from.equals(p.getUniqueId()); b.append(Component.text(f.format(new Date(m.time)) + "  ", NamedTextColor.DARK_GRAY)).append(Component.text(me ? Lang.en(p) ? "You: " : "Ty: " : o.getName() + ": ", me ? NamedTextColor.AQUA : NamedTextColor.YELLOW)).append(Component.text(m.text, NamedTextColor.WHITE)); }
-        window(p, "&b&l💬 " + o.getName(), List.of(b.build()), 320, true, 2, List.of(new B("&a&lOdeslat", 150, (q, t) -> { if (t != null && !t.isBlank()) say(q, o, t.strip()); chat(q, o); }), new B("&d📷 Poslat fotku", 150, (q, t) -> { List<File> l = photos(q.getUniqueId()); if (l.isEmpty()) U.msg(q, "&7Nemáš žádnou fotku. Nejdřív něco vyfoť!"); else { send(q, o, l.get(0)); chat(q, o); } }), new B("&f⟳ Obnovit", 150, (q, t) -> chat(q, o)), new B("&f◀ Zpět", 150, (q, t) -> contacts(q))));
+        window(p, "&b&l💬 " + o.getName(), d.size() > 3 ? List.of(b.build()) : List.of(head(8), b.build()), 320, true, 2, List.of(new B("&a&lOdeslat", 150, (q, t) -> { if (t != null && !t.isBlank()) say(q, o, t.strip()); chat(q, o); }), new B("&d📷 Poslat fotku", 150, (q, t) -> { List<File> l = photos(q.getUniqueId()); if (l.isEmpty()) U.msg(q, "&7Nemáš žádnou fotku. Nejdřív něco vyfoť!"); else { send(q, o, l.get(0)); chat(q, o); } }), new B("&f⟳ Obnovit", 150, (q, t) -> chat(q, o)), new B("&f◀ Zpět", 150, (q, t) -> contacts(q))));
     }
     private void say(Player p, Player o, String t) {
         if (pl.mod != null && pl.mod.muted(p.getUniqueId())) { U.msg(p, "&cMáš zakázané psaní."); return; } if (!o.isOnline()) { U.msg(p, "&cHráč už není online."); return; }
@@ -146,7 +148,7 @@ public final class Mobil implements Listener {
     private boolean printed(File f) { String n = f.getParentFile().getName() + "/" + f.getName(); for (String k : maps.getKeys(false)) if (n.equals(maps.getString(k))) return true; return false; }
 
     private void gallery(Player p, int at) {
-        List<File> l = photos(p.getUniqueId()); if (l.isEmpty()) { window(p, "&d&l🖼 Galerie", List.of(c(p, "&7Zatím tu nic není. Vyfoť první fotku!")), 300, false, 2, List.of(new B("&b📷 Foťák", 120, (q, t) -> shoot(q, false)), new B("&f◀ Zpět", 120, (q, t) -> open(q)))); return; }
+        List<File> l = photos(p.getUniqueId()); if (l.isEmpty()) { window(p, "&d&l🖼 Galerie", List.of(head(3), c(p, "&7Zatím tu nic není. Vyfoť první fotku!")), 300, false, 2, List.of(new B("&b📷 Foťák", 120, (q, t) -> shoot(q, false)), new B("&f◀ Zpět", 120, (q, t) -> open(q)))); return; }
         int i = Math.floorMod(at, l.size()); File f = l.get(i); BufferedImage m = read(f); if (m == null) { f.delete(); gallery(p, at); return; }
         String[] a = f.getName().replace(".png", "").split("_", 2); SimpleDateFormat s = new SimpleDateFormat("d. M. H:mm"); s.setTimeZone(TimeZone.getTimeZone("Europe/Prague")); String who = a.length > 1 && !a[1].equals(p.getName().replaceAll("[^A-Za-z0-9_.]", "")) ? "   &8|   &dod " + a[1] : "";
         window(p, "&d&l🖼 Galerie &7" + (i + 1) + "/" + l.size(), List.of(picture(m), c(p, "&7" + s.format(new Date(Long.parseLong(a[0]))) + who)), 220, false, 2, List.of(
@@ -171,7 +173,7 @@ public final class Mobil implements Listener {
     private void send(Player p, Player o, File f) {
         if (pl.mod != null && pl.mod.muted(p.getUniqueId())) { U.msg(p, "&cMáš zakázané psaní."); return; } long now = System.currentTimeMillis(); if (now - sent.getOrDefault(p.getUniqueId(), 0L) < 4000) { U.msg(p, "&7Chvilku počkej, fotky se posílají po jedné."); return; }
         BufferedImage m = read(f); if (m == null || !o.isOnline()) { U.msg(p, "&cFotku se nepodařilo poslat."); return; } sent.put(p.getUniqueId(), now); String n = f.getName().replace(".png", ""); store(o.getUniqueId(), p.getName(), m); log(p, o, Lang.en(o) ? "📷 photo" : "📷 fotka");
-        U.msg(p, "&aFotka poslána hráči &e" + o.getName()); U.msg(o, "&e" + p.getName() + " &7ti poslal fotku!"); if (SvSurvival.is(o.getWorld())) ChatFree.send(o, c(o, "  &d&l[ 🖼 ZOBRAZIT ]").clickEvent(ClickEvent.runCommand("/mobil foto"))); o.playSound(o, Sound.BLOCK_NOTE_BLOCK_CHIME, 1, 1.5f);
+        U.msg(p, "&aFotka poslána hráči &e" + o.getName()); U.msg(o, Lang.en(o) ? "&e" + p.getName() + " &7sent you a photo!" : "&e" + p.getName() + " &7ti poslal fotku!"); if (SvSurvival.is(o.getWorld())) ChatFree.send(o, c(o, "  &d&l[ 🖼 ZOBRAZIT ]").clickEvent(ClickEvent.runCommand("/mobil foto"))); o.playSound(o, Sound.BLOCK_NOTE_BLOCK_CHIME, 1, 1.5f);
     }
     /** fotka jako mapa: dá se pověsit do rámečku */
     private void print(Player p, File f) {
@@ -209,7 +211,7 @@ public final class Mobil implements Listener {
     private void info(Player p) {
         Location l = p.getLocation(); World w = p.getWorld(); long t = w.getTime(); int wa = Zizen.show(p); Location h = pl.survival.life.home(p); boolean night = t > 12800 && t < 23000;
         String s = "&f" + clock(t) + (night ? "  🌙 noc" : "  ☀ den") + "\n&7Den: &f" + (w.getFullTime() / 24000 + 1) + "\n&7Počasí: &f" + (w.isThundering() ? "⛈ bouřka" : w.hasStorm() ? "🌧 déšť" : "☀ jasno") + "\n&7Pozice: &f" + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ() + (h != null && h.getWorld() == w ? "\n&7Domů: &f" + (int) l.distance(h) + " bloků" : "") + (wa >= 0 ? "\n&7Voda: &b" + wa / 2 + "/10 💧" : "") + "\n&7Mince: &6" + (pl.coins == null ? 0 : pl.coins.get(p)) + "\n&7Ping: &a" + p.getPing() + " ms";
-        TextComponent.Builder b = Component.text(); int i = 0; for (String r : s.split("\n")) { if (i++ > 0) b.append(Component.newline()); b.append(c(p, r)); } window(p, "&e&l🌍 Informace", List.of(b.build()), 260, false, 1, List.of(new B("&f◀ Zpět", 150, (q, x) -> open(q))));
+        TextComponent.Builder b = Component.text(); int i = 0; for (String r : s.split("\n")) { if (i++ > 0) b.append(Component.newline()); b.append(c(p, r)); } window(p, "&e&l🌍 Informace", List.of(head(7), b.build()), 260, false, 1, List.of(new B("&f◀ Zpět", 150, (q, x) -> open(q))));
     }
 
     @EventHandler(priority = EventPriority.LOWEST) public void quit(PlayerQuitEvent e) { Player p = e.getPlayer(); UUID u = p.getUniqueId(); end(p); lampOn.remove(u); lamp.remove(u); busy.remove(u); sent.remove(u); UNREAD.remove(u); }
