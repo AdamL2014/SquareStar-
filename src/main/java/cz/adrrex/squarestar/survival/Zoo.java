@@ -149,7 +149,8 @@ public final class Zoo implements Listener {
         for (Live l : new ArrayList<>(live.values())) {
             if (l.death >= 0 ? now - l.death > 20 : !l.m.isValid()) { detach(l); continue; }
             double near = 1e9; Location a = l.m.getLocation(); for (Player p : a.getWorld().getPlayers()) near = Math.min(near, p.getLocation().distanceSquared(a));
-            int step = near < 14 * 14 ? 3 : near < 22 * 22 ? 4 : 7;                    // dál od hráče stačí méně snímků
+            boolean big = l.sp.startsWith("d_");                                       // dinosauři jsou velcí a kouká se na ně zdálky: potřebují víc snímků
+            int step = big ? near < 18 * 18 ? 2 : near < 34 * 34 ? 3 : near < 52 * 52 ? 5 : 8 : near < 14 * 14 ? 3 : near < 22 * 22 ? 4 : 7;                    // dál od hráče stačí méně snímků
             if (now - l.last >= step || now - l.hurt <= 1) pose(l, now, step);
         }
     }
