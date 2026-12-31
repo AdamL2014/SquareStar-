@@ -80,77 +80,124 @@ public final class Dino implements Listener {
     }
 
     // ---------------- výprava ----------------
-    private static final class Ex { UUID u; int lvl, first, have, need, t, wave, arena; String kind = ""; boolean pick, half; BossBar bar; final List<LivingEntity> mobs = new ArrayList<>(); final List<ItemDisplay> nests = new ArrayList<>(); LivingEntity boss; Location c; }
+    /** jedna výprava; může na ní být víc hráčů (první v pořadí ji vede) */
+    private static final class Ex { final LinkedHashSet<UUID> team = new LinkedHashSet<>(), ready = new LinkedHashSet<>(); final Map<UUID, BossBar> bars = new HashMap<>(); int go = -1, lvl, first, have, need, t, wave, arena; String kind = ""; boolean pick, half; final List<LivingEntity> mobs = new ArrayList<>(); final List<ItemDisplay> nests = new ArrayList<>(); LivingEntity boss; Location c;
+        List<Player> all() { List<Player> l = new ArrayList<>(); for (UUID u : team) { Player p = Bukkit.getPlayer(u); if (p != null && p.getWorld().getName().equals(SvSurvival.DINO)) l.add(p); } return l; }
+        List<Player> alive() { List<Player> l = all(); l.removeIf(Player::isDead); return l; }
+        Player near(Location a) { Player b = null; for (Player p : alive()) if (b == null || p.getLocation().distanceSquared(a) < b.getLocation().distanceSquared(a)) b = p; return b; }
+        double hard() { return 1 + .55 * (Math.max(1, team.size()) - 1); } }
+    private Set<Ex> trips() { return new LinkedHashSet<>(runs.values()); }
     private Location arena(World w, int i) { double a = i * 2.39996, d = 260 * Math.sqrt(i + 1); return new Location(w, Math.floor(Math.cos(a) * d) + .5, 90, Math.floor(Math.sin(a) * d) + .5); }
     private int best(Player p) { return top.getInt("top." + p.getUniqueId() + ".lvl", 0); }
     private static int price(int lvl) { return 4 + (lvl - 1) * 2; }
 
-    private void start(Player p, int lvl) {
-        if (runs.containsKey(p.getUniqueId()) || !SvSurvival.is(p.getWorld())) return; if (p.isInsideVehicle()) p.leaveVehicle();
-        int cost = price(lvl); if (Nabytek.count(p, "DIAMOND") < cost) { U.msg(p, "&cNa tuhle výpravu potřebuješ &b" + cost + " diamantů&c."); p.playSound(p, Sound.ENTITY_VILLAGER_NO, .7f, 1); return; }
-        World w = sv.world(SvSurvival.DINO); if (w == null) { U.msg(p, "&cStroj času se nepodařilo spustit."); return; }
-        Ex x = new Ex(); x.u = p.getUniqueId(); x.lvl = x.first = lvl; Set<Integer> used = new HashSet<>(); for (Ex o : runs.values()) used.add(o.arena); do x.arena = rnd.nextInt(60); while (used.contains(x.arena)); runs.put(x.u, x);
-        Nabytek.take(p, "DIAMOND", cost); settle(p, 1); p.getPersistentDataContainer().set(RUN, PersistentDataType.INTEGER, lvl);
-        p.showTitle(net.kyori.adventure.title.Title.title(U.c("&6&lPRAVĚK"), U.c("&7před 66 miliony let…"))); p.playSound(p, Sound.BLOCK_PORTAL_TRIGGER, .6f, 1.3f); p.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 70, 0, false, false, false)); p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 160, 4, false, false, false));
+    private static final int MAXTEAM = 4;
+    private boolean free(Player p) { return p.isOnline() && !p.isDead() && SvSurvival.is(p.getWorld()) && !p.getWorld().getName().equals(SvSurvival.DINO) && !runs.containsKey(p.getUniqueId()) && !going.contains(p.getUniqueId()) && p.getGameMode() != GameMode.SPECTATOR; }
+    private void start(Player p, int lvl) { start(p, List.of(p), lvl); }
+    private void start(Player lead, List<Player> who, int lvl) {
+        if (!free(lead)) return; int cost = price(lvl); if (Nabytek.count(lead, "DIAMOND") < cost) { U.msg(lead, "&cNa tuhle výpravu potřebuješ &b" + cost + " diamantů&c."); lead.playSound(lead, Sound.ENTITY_VILLAGER_NO, .7f, 1); return; }
+        World w = sv.world(SvSurvival.DINO); if (w == null) { U.msg(lead, "&cStroj času se nepodařilo spustit."); return; }
+        Ex x = new Ex(); x.lvl = x.first = lvl; Set<Integer> used = new HashSet<>(); for (Ex o : trips()) used.add(o.arena); do x.arena = rnd.nextInt(60); while (used.contains(x.arena)); Nabytek.take(lead, "DIAMOND", cost);
+        for (Player p : who) { if (!free(p)) continue; if (p.isInsideVehicle()) p.leaveVehicle(); p.closeInventory(); x.team.add(p.getUniqueId()); runs.put(p.getUniqueId(), x); settle(p, 1); p.getPersistentDataContainer().set(RUN, PersistentDataType.INTEGER, lvl);
+            p.showTitle(net.kyori.adventure.title.Title.title(U.c(Lang.t(p, "&6&lPRAVĚK")), U.c(Lang.t(p, "&7před 66 miliony let…")))); p.playSound(p, Sound.BLOCK_PORTAL_TRIGGER, .6f, 1.3f); p.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 70, 0, false, false, false)); p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 160, 4, false, false, false)); }
         Location a = arena(w, x.arena); List<java.util.concurrent.CompletableFuture<?>> l = new ArrayList<>(); for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) l.add(w.getChunkAtAsync((a.getBlockX() >> 4) + dx, (a.getBlockZ() >> 4) + dz, true));
         java.util.concurrent.CompletableFuture.allOf(l.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(() -> Bukkit.getScheduler().runTaskLater(pl, () -> {
-            if (!p.isOnline() || p.isDead() || runs.get(x.u) != x) { runs.remove(x.u, x); return; } hold(w, a, true); Bukkit.getScheduler().runTaskLater(pl, () -> hold(w, a, false), 300); Location g = ground(a, 0, 12); if (g == null) g = ground(a, 0, 30); if (g == null) g = ground(a, 0, 48); if (g == null) { g = a.clone(); g.setY(w.getHighestBlockYAt(a) + 1); } Location to = g;
-            p.teleportAsync(to).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> { if (!ok || !p.isOnline()) { runs.remove(x.u, x); return; } x.c = to; x.bar = Bukkit.createBossBar(" ", BarColor.YELLOW, BarStyle.SEGMENTED_10); x.bar.addPlayer(p); p.playSound(p, Sound.BLOCK_PORTAL_TRAVEL, .35f, 1.4f);
-                for (int i = 0; i < 2; i++) { Location b = ground(to, 26, 44); if (b != null) x.mobs.add(wild(b, i == 0 ? "brachio" : "trike", lvl)); } Location b = ground(to, 18, 34); if (b != null) x.mobs.add(wild(b, "trike", lvl)); level(p, x); })); }, 30));
+            List<Player> go = new ArrayList<>(); for (UUID u : new ArrayList<>(x.team)) { Player p = Bukkit.getPlayer(u); if (p == null || p.isDead() || runs.get(u) != x) leave(x, u); else go.add(p); } if (go.isEmpty()) return;
+            hold(w, a, true); Bukkit.getScheduler().runTaskLater(pl, () -> hold(w, a, false), 300); Location g = ground(a, 0, 12); if (g == null) g = ground(a, 0, 30); if (g == null) g = ground(a, 0, 48); if (g == null) { g = a.clone(); g.setY(w.getHighestBlockYAt(a) + 1); } Location to = g; List<java.util.concurrent.CompletableFuture<Boolean>> tp = new ArrayList<>();
+            for (Player p : go) { Location q = tp.isEmpty() ? null : ground(to, 1, 4); tp.add(p.teleportAsync(q == null || Math.abs(q.getY() - to.getY()) > 3 ? to : q)); }
+            java.util.concurrent.CompletableFuture.allOf(tp.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> {
+                for (UUID u : new ArrayList<>(x.team)) { Player p = Bukkit.getPlayer(u); if (p == null || !p.getWorld().getName().equals(SvSurvival.DINO)) leave(x, u); } if (x.team.isEmpty()) return; x.c = to;
+                for (Player p : x.all()) p.playSound(p, Sound.BLOCK_PORTAL_TRAVEL, .35f, 1.4f);
+                for (int i = 0; i < 2; i++) { Location b = ground(to, 26, 44); if (b != null) x.mobs.add(wild(b, i == 0 ? "brachio" : "trike", lvl)); } Location b = ground(to, 18, 34); if (b != null) x.mobs.add(wild(b, "trike", lvl)); level(x); })); }, 30));
+    }
+
+    // ---------------- pozvánka pro kamarády ----------------
+    private static final class Invite { UUID lead; int lvl, t = 25; final LinkedHashSet<UUID> asked = new LinkedHashSet<>(), yes = new LinkedHashSet<>(); }
+    private final Map<UUID, Invite> invites = new HashMap<>();
+    /** hráči poblíž stroje času, které jde vzít s sebou */
+    private List<Player> around(Player p) { List<Player> l = new ArrayList<>(); for (Player o : p.getWorld().getPlayers()) if (o != p && free(o) && !Basic.vanished.contains(o.getUniqueId()) && o.getLocation().distanceSquared(p.getLocation()) < 14 * 14) l.add(o); l.sort(Comparator.comparingDouble(o -> o.getLocation().distanceSquared(p.getLocation()))); return l.subList(0, Math.min(MAXTEAM - 1, l.size())); }
+    private void crew(Player p, int lvl) {
+        List<Player> l = around(p); if (l.isEmpty() || !Karty.open(pl, p, "&6&l🦖 Kdo pojede?", "&7Úroveň &f" + lvl + " &8| &b" + price(lvl) + " diamantů &7platíš jen ty", List.of(
+                new Karty.Card("a_pravek", "Jedu sám", null, "&7Vyrazíš hned", () -> start(p, lvl)),
+                new Karty.Card("a_clovek", "S kamarády", "&f+" + l.size(), "&7Pozve hráče kolem tebe:\n&f" + String.join(", ", l.stream().map(Player::getName).toList()) + "\n&7Dinosaurů bude víc, ale kořist dostane každý celou", () -> invite(p, lvl))), List.of(), null)) start(p, lvl);
+    }
+    private void invite(Player p, int lvl) {
+        if (!free(p)) return; if (Nabytek.count(p, "DIAMOND") < price(lvl)) { start(p, lvl); return; } List<Player> l = around(p); if (l.isEmpty()) { U.msg(p, "&7Nikdo poblíž není. Kamarádi musí stát u Stroje času."); return; }
+        Invite v = new Invite(); v.lead = p.getUniqueId(); v.lvl = lvl; invites.put(v.lead, v); U.msg(p, "&a📨 Pozvánka odeslána! &7Čekám, kdo se přidá…");
+        for (Player o : l) { v.asked.add(o.getUniqueId()); o.playSound(o, Sound.EVENT_RAID_HORN, .5f, 1.4f); U.msg(o, "&6🦖 &e" + p.getName() + " &7tě zve na výpravu do pravěku! &e/pravek ano &7nebo &e/pravek ne");
+            Karty.open(pl, o, "&6&l🦖 Výprava do pravěku", "&e" + p.getName() + " &7tě bere s sebou. Úroveň &f" + lvl, List.of(new Karty.Card("a_pravek", "Jdu s tebou!", null, "&7Nic tě to nestojí\n&7Věci při smrti neztratíš", () -> answer(o, true)), new Karty.Card("a_clovek", "Teď ne", null, "&7Zůstaneš tady", () -> answer(o, false))), List.of(), null); }
+    }
+    private void answer(Player o, boolean yes) {
+        Invite v = null; for (Invite i : invites.values()) if (i.asked.contains(o.getUniqueId())) v = i; if (v == null) { U.msg(o, "&7Žádná pozvánka teď nečeká."); return; } Player p = Bukkit.getPlayer(v.lead); v.asked.remove(o.getUniqueId()); if (yes) v.yes.add(o.getUniqueId());
+        if (p != null) { U.msg(p, yes ? "&a✔ &f" + o.getName() + " &ajde s tebou!" : "&c✘ &f" + o.getName() + " &7teď nemůže."); p.playSound(p, yes ? Sound.ENTITY_EXPERIENCE_ORB_PICKUP : Sound.ENTITY_VILLAGER_NO, .7f, 1.2f); } if (v.asked.isEmpty()) v.t = 0;
+    }
+    /** jednou za vteřinu: odpočet pozvánek */
+    private void waiting() {
+        for (Invite v : new ArrayList<>(invites.values())) { Player p = Bukkit.getPlayer(v.lead); if (p == null || !free(p)) { invites.remove(v.lead); continue; }
+            if (v.t-- > 0) { U.bar(p, "&6🦖 Vyrážíme za &f" + (v.t + 1) + " s &8| &aPřidalo se: " + v.yes.size() + " &8| &7čekám na " + v.asked.size()); for (UUID u : v.yes) { Player o = Bukkit.getPlayer(u); if (o != null) U.bar(o, "&6🦖 Vyrážíme za &f" + (v.t + 1) + " s"); } continue; }
+            invites.remove(v.lead); List<Player> l = new ArrayList<>(List.of(p)); for (UUID u : v.yes) { Player o = Bukkit.getPlayer(u); if (o != null && free(o) && o.getWorld() == p.getWorld() && o.getLocation().distanceSquared(p.getLocation()) < 40 * 40) l.add(o); }
+            if (l.size() == 1) U.msg(p, "&7Nikdo se nepřidal. Na výpravu můžeš vyrazit sám."); else start(p, l, v.lvl); }
     }
     /** okolí příletu drží načtené, dokud ho nepřevezme hráč (jinak by dinosauři a hnízda neměli kde vzniknout) */
     private void hold(World w, Location a, boolean on) { for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) { int x = (a.getBlockX() >> 4) + dx, z = (a.getBlockZ() >> 4) + dz; if (on) w.addPluginChunkTicket(x, z, pl); else w.removePluginChunkTicket(x, z, pl); } }
-    private void level(Player p, Ex x) {
-        x.pick = false; x.have = 0; x.t = 0; x.wave = 0; x.half = false; x.boss = null; x.c = p.getLocation(); int l = x.lvl; for (ItemDisplay d : x.nests) d.remove(); x.nests.clear(); p.getPersistentDataContainer().set(RUN, PersistentDataType.INTEGER, l);
+    private void level(Ex x) {
+        List<Player> ps = x.alive(); if (ps.isEmpty()) return; Player p = ps.get(0); int team = x.team.size(); double hard = x.hard(); x.ready.clear(); x.go = -1; x.pick = false; x.have = 0; x.t = 0; x.wave = 0; x.half = false; x.boss = null; x.c = p.getLocation(); int l = x.lvl; for (ItemDisplay d : x.nests) d.remove(); x.nests.clear(); for (Player q : ps) q.getPersistentDataContainer().set(RUN, PersistentDataType.INTEGER, l);
         x.kind = l % 5 == 0 ? "boss" : List.of("lov", "hnizda", "prezij").get((l % 5 - 1 + (int) (Bukkit.getCurrentTick() / 7 % 3)) % 3); String goal;
         switch (x.kind) {
-            case "boss" -> { x.need = 1; Location b = ground(p.getLocation(), 18, 30); if (b == null) b = p.getLocation(); x.boss = wild(b, "trex", l); x.mobs.add(x.boss); goal = "&cPoraz T-Rexe!"; }
-            case "hnizda" -> { x.need = 0; for (int i = 0; i < 3; i++) { Location n = ground(p.getLocation(), 24, 44); if (n == null) continue; x.need++; n.getBlock().getRelative(BlockFace.DOWN).setType(Material.HAY_BLOCK);
+            case "boss" -> { x.need = 1; Location b = ground(p.getLocation(), 18, 30); if (b == null) b = p.getLocation(); x.boss = wild(b, "trex", l); if (team > 1) tough(x.boss, hard); x.mobs.add(x.boss); goal = "&cPoraz T-Rexe!"; }
+            case "hnizda" -> { x.need = 0; for (int i = 0; i < 2 + team; i++) { Location n = ground(p.getLocation(), 24, 44); if (n == null) continue; x.need++; n.getBlock().getRelative(BlockFace.DOWN).setType(Material.HAY_BLOCK);
                     x.nests.add(n.getWorld().spawn(n.clone().add(0, .45, 0), ItemDisplay.class, d -> { d.setItemStack(SvItems.item("vejce_raptor", 1)); d.setPersistent(false); d.setGlowing(true); d.setGlowColorOverride(Color.LIME); d.addScoreboardTag(WILD); d.setViewRange(2); d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.1f), new Quaternionf())); }));
                     for (int k = 0; k < 1 + Math.min(2, l / 4); k++) { Location g = ground(n, 2, 6); if (g != null) x.mobs.add(wild(g, "raptor", l)); } }
-                if (x.need == 0) { x.kind = "lov"; x.need = 5; goal = "&fUlov 5 dinosaurů"; } else goal = "&aNajdi " + x.need + " vejce v hnízdech"; }
+                if (x.need == 0) { x.kind = "lov"; x.need = 5; goal = "&fUlov 5 dinosaurů"; } else goal = "&aNajdi " + x.need + (x.need < 5 ? " vejce" : " vajec") + " v hnízdech"; }
             case "prezij" -> { x.need = 45 + Math.min(75, l * 4); goal = "&ePřežij " + x.need + " sekund"; }
-            default -> { x.need = Math.min(20, 4 + l / 2); goal = "&fUlov " + x.need + " " + (x.need < 5 ? "dinosaury" : "dinosaurů"); } }
-        U.title(p, "&6&lÚROVEŇ " + l, goal); p.playSound(p, Sound.EVENT_RAID_HORN, .7f, 1.2f); bar(p, x);
+            default -> { x.need = (int) Math.round(Math.min(20, 4 + l / 2) * hard); goal = "&fUlov " + x.need + " " + (x.need < 5 ? "dinosaury" : "dinosaurů"); } }
+        for (Player q : ps) { U.title(q, "&6&lÚROVEŇ " + l, goal); q.playSound(q, Sound.EVENT_RAID_HORN, .7f, 1.2f); bar(q, x); }
     }
+    /** na víc hráčů má T-Rex víc životů (přes strop hry se počítá menším zraněním) */
+    private static void tough(LivingEntity m, double k) { double old = m.getPersistentDataContainer().getOrDefault(TOUGH, PersistentDataType.DOUBLE, 1.0); m.getPersistentDataContainer().set(TOUGH, PersistentDataType.DOUBLE, old / k); }
     private void bar(Player p, Ex x) {
         String t = "&6&lÚroveň " + x.lvl + " &8| "; double v;
         switch (x.kind) { case "boss" -> { t += "&c🦖 T-Rex"; v = x.boss == null || x.boss.isDead() ? 0 : x.boss.getHealth() / Objects.requireNonNull(x.boss.getAttribute(Attribute.MAX_HEALTH)).getValue(); }
             case "hnizda" -> { ItemDisplay n = null; double d = 1e9; for (ItemDisplay q : x.nests) if (q.isValid() && q.getLocation().distanceSquared(p.getLocation()) < d) { d = q.getLocation().distanceSquared(p.getLocation()); n = q; } t += "&a🥚 Vejce " + x.have + "/" + x.need + (n == null ? "" : " &8| &f" + arrow(p, n.getLocation()) + " " + (int) Math.sqrt(d) + " m"); v = x.have / (double) x.need; }
             case "prezij" -> { t += "&e⏱ Přežij ještě &f" + Math.max(0, x.need - x.t / 20) + " s"; v = Math.min(1, x.t / 20.0 / x.need); } default -> { t += "&f🗡 Uloveno " + x.have + "/" + x.need; v = x.have / (double) x.need; } }
-        if (x.pick) { t = "&a&lÚroveň " + x.lvl + " hotová! &7Vyber si: &e/pravek"; v = 1; }
-        x.bar.setTitle(Lang.t(p, t).replace("&", "§")); x.bar.setProgress(Math.max(0, Math.min(1, v))); x.bar.setColor(x.pick ? BarColor.GREEN : x.kind.equals("boss") ? BarColor.RED : BarColor.YELLOW);
+        if (x.pick) { t = "&a&lÚroveň " + x.lvl + " hotová! &7Vyber si: &e/pravek"; if (x.go > 0) t = "&a&lDalší úroveň za " + (x.go / 20 + 1) + " s &8| &7jdou dál: &f" + x.ready.size() + "/" + x.team.size(); v = 1; }
+        BossBar bar = x.bars.computeIfAbsent(p.getUniqueId(), u -> { BossBar q = Bukkit.createBossBar(" ", BarColor.YELLOW, BarStyle.SEGMENTED_10); q.addPlayer(p); return q; }); if (x.team.size() > 1) t += " &8| &b👥 " + x.alive().size() + "/" + x.team.size();
+        bar.setTitle(Lang.t(p, t).replace("&", "§")); bar.setProgress(Math.max(0, Math.min(1, v))); bar.setColor(x.pick ? BarColor.GREEN : x.kind.equals("boss") ? BarColor.RED : BarColor.YELLOW);
     }
     private static String arrow(Player p, Location to) { double a = Math.toDegrees(Math.atan2(-(to.getX() - p.getX()), to.getZ() - p.getZ())) - p.getYaw(); return "⬆⬈➡⬊⬇⬋⬅⬉".substring((int) (Math.floorMod(Math.round(a / 45), 8)), (int) (Math.floorMod(Math.round(a / 45), 8)) + 1); }
 
+    private int beat;
     private void tick() {
-        ROAR.values().removeIf(r -> Bukkit.getCurrentTick() > r[0] + r[1]); follow();
-        for (Ex x : new ArrayList<>(runs.values())) { if (x.c == null) continue; Player p = Bukkit.getPlayer(x.u); if (p == null || !p.getWorld().getName().equals(SvSurvival.DINO)) { end(x); continue; } if (p.isDead()) continue;
-            x.mobs.removeIf(m -> !m.isValid()); if (x.pick) { bar(p, x); continue; } x.t += 10; int evil = 0;
-            for (LivingEntity m : new ArrayList<>(x.mobs)) { String k = kind(m); if (k == null) continue; double d = m.getLocation().distance(p.getLocation()); boolean bad = m instanceof Monster || m instanceof Phantom; if (rnd.nextInt(24) == 0) idle(m, .8f);
-                if (!bad) continue; evil++; if (d > 70) { Location g = ground(p.getLocation(), 20, 30); if (g != null) m.teleport(g); continue; } if (m instanceof Mob b && b.getTarget() != p && p.getGameMode() == GameMode.SURVIVAL) b.setTarget(p);
+        ROAR.values().removeIf(r -> Bukkit.getCurrentTick() > r[0] + r[1]); follow(); if ((beat ^= 1) == 0) waiting();
+        for (Ex x : trips()) { if (x.c == null) continue; for (UUID u : new ArrayList<>(x.team)) { Player q = Bukkit.getPlayer(u); if (q == null || !q.getWorld().getName().equals(SvSurvival.DINO)) leave(x, u); } List<Player> ps = x.alive(); if (ps.isEmpty()) continue;
+            x.mobs.removeIf(m -> !m.isValid()); if (x.pick) { if (x.go > 0 && (x.go -= 10) <= 0 || !x.ready.isEmpty() && x.ready.containsAll(x.team)) { x.lvl++; level(x); } else for (Player q : ps) bar(q, x); continue; } x.t += 10; int evil = 0;
+            for (LivingEntity m : new ArrayList<>(x.mobs)) { String k = kind(m); if (k == null) continue; Player p = x.near(m.getLocation()); if (p == null) continue; double d = m.getLocation().distance(p.getLocation()); boolean bad = m instanceof Monster || m instanceof Phantom; if (rnd.nextInt(24) == 0) idle(m, .8f);
+                if (!bad) continue; evil++; if (d > 70) { Location g = ground(p.getLocation(), 20, 30); if (g != null) m.teleport(g); continue; } if (m instanceof Mob b && p.getGameMode() == GameMode.SURVIVAL && (!(b.getTarget() instanceof Player t) || !ps.contains(t) || t.getLocation().distanceSquared(m.getLocation()) > (d + 6) * (d + 6))) b.setTarget(p);
                 if (k.startsWith("d_raptor") && d > 3.5 && d < 9 && m.isOnGround() && rnd.nextInt(5) == 0) { Vector v = p.getLocation().toVector().subtract(m.getLocation().toVector()).setY(0).normalize().multiply(.75); m.setVelocity(v.setY(.42)); ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), 16}); say(m, "roar", .7f); }
-                if (m == x.boss) boss(p, x, d); }
-            int cap = switch (x.kind) { case "boss" -> x.half ? 2 : 0; case "prezij" -> 3 + Math.min(6, x.lvl / 3); case "hnizda" -> 3 + Math.min(4, x.lvl / 4); default -> 3 + Math.min(5, x.lvl / 3); };
-            if (x.t > 60 && (x.wave -= 10) <= 0 && evil < cap + (x.kind.equals("boss") ? 1 : 0)) { x.wave = 50; Location g = ground(p.getLocation(), 14, 24); if (g != null) { String k = x.lvl >= 4 && rnd.nextInt(5) == 0 ? "ptero" : x.lvl >= 3 && rnd.nextInt(3) == 0 ? "raptor_modry" : "raptor"; if (k.equals("ptero")) g.add(0, 12, 0); x.mobs.add(wild(g, k, x.lvl)); } }
-            for (ItemDisplay n : new ArrayList<>(x.nests)) if (n.isValid() && n.getLocation().distanceSquared(p.getLocation()) < 7) { x.have++; n.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, n.getLocation(), 20, .4, .4, .4); n.remove(); p.playSound(p, Sound.ENTITY_ITEM_PICKUP, 1, .7f); U.bar(p, "&a🥚 Vejce " + x.have + "/" + x.need); }
+                if (m == x.boss) boss(ps, x, d); }
+            int cap = switch (x.kind) { case "boss" -> x.half ? 2 : 0; case "prezij" -> 3 + Math.min(6, x.lvl / 3); case "hnizda" -> 3 + Math.min(4, x.lvl / 4); default -> 3 + Math.min(5, x.lvl / 3); }; cap = (int) Math.round(cap * x.hard()); Player any = ps.get(rnd.nextInt(ps.size()));
+            if (x.t > 60 && (x.wave -= 10) <= 0 && evil < cap + (x.kind.equals("boss") ? 1 : 0)) { x.wave = (int) (50 / x.hard()); Location g = ground(any.getLocation(), 14, 24); if (g != null) { String k = x.lvl >= 4 && rnd.nextInt(5) == 0 ? "ptero" : x.lvl >= 3 && rnd.nextInt(3) == 0 ? "raptor_modry" : "raptor"; if (k.equals("ptero")) g.add(0, 12, 0); x.mobs.add(wild(g, k, x.lvl)); } }
+            for (Player p : ps) for (ItemDisplay n : new ArrayList<>(x.nests)) if (n.isValid() && n.getLocation().distanceSquared(p.getLocation()) < 7) { x.have++; n.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, n.getLocation(), 20, .4, .4, .4); n.remove(); for (Player q : ps) { q.playSound(q, Sound.ENTITY_ITEM_PICKUP, 1, .7f); U.bar(q, "&a🥚 Vejce " + x.have + "/" + x.need); } }
             for (ItemDisplay n : x.nests) if (n.isValid()) { n.setInterpolationDelay(0); n.setInterpolationDuration(10); double q = x.t * .045; n.setTransformation(new Transformation(new Vector3f(0, .12f + .10f * (float) Math.sin(q * 2), 0), new Quaternionf().rotateY((float) (q % (Math.PI * 2))).rotateZ(.14f * (float) Math.sin(q * 3)), new Vector3f(1.1f), new Quaternionf())); }
             x.nests.removeIf(n -> !n.isValid());
-            boolean done = switch (x.kind) { case "boss" -> x.boss == null || x.boss.isDead() || !x.boss.isValid(); case "prezij" -> x.t / 20 >= x.need; default -> x.have >= x.need; }; if (done) finish(p, x); else bar(p, x); }
+            boolean done = switch (x.kind) { case "boss" -> x.boss == null || x.boss.isDead() || !x.boss.isValid(); case "prezij" -> x.t / 20 >= x.need; default -> x.have >= x.need; }; if (done) finish(x); else for (Player p : ps) bar(p, x); }
         World w = Bukkit.getWorld(SvSurvival.DINO); if (w != null) for (Player p : w.getPlayers()) if (!runs.containsKey(p.getUniqueId()) && !p.isDead() && p.getGameMode() == GameMode.SURVIVAL && p.getTicksLived() > 20) home(p, .5);   // odpojil se uprostřed výpravy, nebo restart
     }
-    private void boss(Player p, Ex x, double d) {
+    private void boss(List<Player> ps, Ex x, double d) {
         LivingEntity m = x.boss; double hp = m.getHealth() / m.getAttribute(Attribute.MAX_HEALTH).getValue();
-        if (hp < .5 && !x.half) { x.half = true; U.title(p, "", "&cT-Rex přivolal smečku!"); shout(m, 44); for (int i = 0; i < 2 + x.lvl / 10; i++) { Location g = ground(m.getLocation(), 4, 9); if (g != null) x.mobs.add(wild(g, "raptor_modry", x.lvl)); } return; }
+        if (hp < .5 && !x.half) { x.half = true; for (Player p : ps) U.title(p, "", "&cT-Rex přivolal smečku!"); shout(m, 44); for (int i = 0; i < (int) Math.round((2 + x.lvl / 10) * x.hard()); i++) { Location g = ground(m.getLocation(), 4, 9); if (g != null) x.mobs.add(wild(g, "raptor_modry", x.lvl)); } return; }
         if (x.t % (hp < .5 ? 110 : 160) != 0 || d > 22) return; shout(m, 40); Location l = m.getLocation(); double dmg = 6 * (1 + .06 * (x.lvl - 1));   // řev → dupnutí s tlakovou vlnou (dá se přeskočit)
         for (int k = 0; k < 9; k++) { int r = k + 2; Bukkit.getScheduler().runTaskLater(pl, () -> { if (!m.isValid()) return; Location c = m.getLocation(); if (r == 2) c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, .6f); for (int a = 0; a < 24; a++) { double q = a * Math.PI / 12; c.getWorld().spawnParticle(Particle.BLOCK, c.clone().add(Math.cos(q) * r, .15, Math.sin(q) * r), 3, .2, .05, .2, Material.DIRT.createBlockData()); }
-            double e = p.getLocation().distance(c); if (Math.abs(e - r) < 1 && p.isOnGround() && !p.isDead()) { p.damage(dmg, m); p.setVelocity(p.getLocation().toVector().subtract(c.toVector()).setY(0).normalize().multiply(.7).setY(.55)); } }, 22 + k * 2); }
+            for (Player p : x.alive()) { double e = p.getLocation().distance(c); if (Math.abs(e - r) < 1 && p.isOnGround()) { p.damage(dmg, m); p.setVelocity(p.getLocation().toVector().subtract(c.toVector()).setY(0).normalize().multiply(.7).setY(.55)); } } }, 22 + k * 2); }
     }
     private int[] bank(Player p) { int[] b = p.getPersistentDataContainer().get(BANK, PersistentDataType.INTEGER_ARRAY); return b == null || b.length != 4 ? new int[4] : b; }
-    private void finish(Player p, Ex x) {
-        x.pick = true; for (LivingEntity m : new ArrayList<>(x.mobs)) if (m instanceof Monster || m instanceof Phantom) { m.getWorld().spawnParticle(Particle.POOF, m.getLocation().add(0, .8, 0), 12, .4, .5, .4, .02); m.remove(); }
+    private void finish(Ex x) {
+        x.pick = true; x.ready.clear(); x.go = -1; for (LivingEntity m : new ArrayList<>(x.mobs)) if (m instanceof Monster || m instanceof Phantom) { m.getWorld().spawnParticle(Particle.POOF, m.getLocation().add(0, .8, 0), 12, .4, .5, .4, .02); m.remove(); }
+        for (Player p : x.alive()) reward(p, x);
+    }
+    private void reward(Player p, Ex x) {
         int deep = x.lvl - x.first; double k = 1 + .15 * deep; int[] b = bank(p); int ja = (int) Math.round((1 + x.lvl / 4.0) * k), su = (int) Math.round((2 + x.lvl / 3.0) * k), zu = x.kind.equals("boss") ? 1 + x.lvl / 20 : 0, mi = (int) Math.round((10 + x.lvl * 3) * k); b[0] += ja; b[1] += su; b[2] += zu; b[3] += mi; p.getPersistentDataContainer().set(BANK, PersistentDataType.INTEGER_ARRAY, b);
-        boolean rec = x.lvl > best(p); if (rec) { top.set("top." + x.u + ".lvl", x.lvl); top.set("top." + x.u + ".name", p.getName()); try { top.save(file); } catch (Exception ignored) { } }
+        boolean rec = x.lvl > best(p) && x.first <= best(p) + 1; if (rec) { UUID u = p.getUniqueId(); top.set("top." + u + ".lvl", x.lvl); top.set("top." + u + ".name", p.getName()); try { top.save(file); } catch (Exception ignored) { } }
         p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 10)); p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, .8f, 1.1f); p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, .5, .8, .5, .25);
         U.title(p, "&a&lHOTOVO!", (rec ? "&6★ Nový rekord: úroveň " + x.lvl + " " : "") + "&7+" + ja + " jantar, +" + su + " šupin" + (zu > 0 ? ", +" + zu + " zub" : "")); bar(p, x); Bukkit.getScheduler().runTaskLater(pl, () -> choose(p), 35);
     }
@@ -160,11 +207,20 @@ public final class Dino implements Listener {
         Ex x = runs.get(p.getUniqueId()); if (x == null || !x.pick || !p.isOnline() || p.isDead()) return; int n = x.lvl + 1; int[] b = bank(p);
         boolean ok = Karty.open(pl, p, "&6&l🦖 Úroveň " + x.lvl + " hotová", "&7Tvoje kořist: " + loot(b), List.of(
                 new Karty.Card(n % 5 == 0 ? "a_pravek" : "a_krmeni", n % 5 == 0 ? "Jdu na T-Rexe!" : "Pokračovat", "&fÚroveň " + n, "&7Další úroveň je těžší, ale kořist roste\n&cKdyž zemřeš, přijdeš o půlku", () -> next(p)),
-                new Karty.Card("a_vejce", "Vzít kořist domů", null, "&7Dostaneš úplně všechno a vrátíš se domů", () -> { if (runs.containsKey(p.getUniqueId())) home(p, 1); })), List.of("&8Okno jde znovu otevřít příkazem /pravek"), null);
+                new Karty.Card("a_vejce", "Vzít kořist domů", null, "&7Dostaneš úplně všechno a vrátíš se domů", () -> { if (runs.containsKey(p.getUniqueId())) home(p, 1); })), x.team.size() > 1 ? List.of("&b👥 Je vás " + x.team.size() + ". &7Kdo jde domů, ostatním výpravu neskončí.", "&8Okno jde znovu otevřít příkazem /pravek") : List.of("&8Okno jde znovu otevřít příkazem /pravek"), null);
         if (!ok) { U.msg(p, "&aÚroveň hotová! &7Kořist: " + loot(b)); U.msg(p, "&e/pravek dal &7= další úroveň, &e/pravek domu &7= domů s kořistí"); }
     }
-    private void next(Player p) { Ex x = runs.get(p.getUniqueId()); if (x == null || !x.pick) return; x.lvl++; level(p, x); }
-    private void end(Ex x) { runs.remove(x.u, x); if (x.bar != null) x.bar.removeAll(); for (LivingEntity m : x.mobs) m.remove(); for (ItemDisplay d : x.nests) d.remove(); }
+    /** další úroveň začne, až budou chtít všichni, nebo 20 s po prvním */
+    private void next(Player p) {
+        Ex x = runs.get(p.getUniqueId()); if (x == null || !x.pick || !x.ready.add(p.getUniqueId())) return; if (x.ready.containsAll(x.team)) { x.lvl++; level(x); return; }
+        if (x.go < 0) x.go = 400; for (Player o : x.all()) U.msg(o, "&a✔ &f" + p.getName() + " &7jde dál &8(" + x.ready.size() + "/" + x.team.size() + ")");
+    }
+    /** jeden hráč opouští výpravu; když odejde poslední, výprava končí */
+    private void leave(Ex x, UUID u) {
+        runs.remove(u, x); x.team.remove(u); x.ready.remove(u); BossBar b = x.bars.remove(u); if (b != null) b.removeAll(); if (x.team.isEmpty()) { end(x); return; }
+        String n = Bukkit.getOfflinePlayer(u).getName(); for (Player o : x.all()) U.msg(o, "&7👥 &f" + n + " &7už na výpravě není. Zbývá vás &f" + x.team.size());
+    }
+    private void end(Ex x) { for (UUID u : x.team) runs.remove(u, x); x.team.clear(); for (BossBar b : x.bars.values()) b.removeAll(); x.bars.clear(); for (LivingEntity m : x.mobs) m.remove(); x.mobs.clear(); for (ItemDisplay d : x.nests) d.remove(); x.nests.clear(); }
     /** vyplatí kořist (part = 1 celou, 0,5 půlku) */
     private void settle(Player p, double part) {
         p.getPersistentDataContainer().remove(RUN); int[] b = bank(p); p.getPersistentDataContainer().remove(BANK); if (b[0] + b[1] + b[2] + b[3] == 0) return; for (int i = 0; i < 4; i++) b[i] = (int) Math.ceil(b[i] * part);
@@ -174,12 +230,12 @@ public final class Dino implements Listener {
     private static void give(Player p, ItemStack it) { for (ItemStack x : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x); }
     private final Set<UUID> going = new HashSet<>();
     private void home(Player p, double part) {
-        Ex x = runs.get(p.getUniqueId()); if (x != null) end(x); if (!going.add(p.getUniqueId())) return; Location h = sv.life.home(p); if (h == null) h = sv.world(SvSurvival.SURV).getSpawnLocation(); Location to = h; p.playSound(p, Sound.BLOCK_PORTAL_TRIGGER, .5f, 1.6f);
+        Ex x = runs.get(p.getUniqueId()); if (x != null) leave(x, p.getUniqueId()); if (!going.add(p.getUniqueId())) return; Location h = sv.life.home(p); if (h == null) h = sv.world(SvSurvival.SURV).getSpawnLocation(); Location to = h; p.playSound(p, Sound.BLOCK_PORTAL_TRIGGER, .5f, 1.6f);
         to.getWorld().getChunkAtAsync(to).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> { if (!p.isOnline()) { going.remove(p.getUniqueId()); return; } p.setFallDistance(0); p.teleportAsync(SvSurvival.safe(to)).thenAccept(ok -> Bukkit.getScheduler().runTask(pl, () -> { going.remove(p.getUniqueId()); if (ok && p.isOnline()) settle(p, part); })); }));
     }
-    @EventHandler public void died(PlayerDeathEvent e) { Ex x = runs.get(e.getEntity().getUniqueId()); if (x == null) return; end(x); e.setKeepInventory(true); e.getDrops().clear(); e.setKeepLevel(true); e.setDroppedExp(0); U.msg(e.getEntity(), "&c☠ Dinosauři tě dostali na úrovni " + x.lvl + ". Věci ti zůstaly, ale půlka kořisti je pryč."); }
+    @EventHandler public void died(PlayerDeathEvent e) { Ex x = runs.get(e.getEntity().getUniqueId()); if (x == null) return; leave(x, e.getEntity().getUniqueId()); e.setKeepInventory(true); e.getDrops().clear(); e.setKeepLevel(true); e.setDroppedExp(0); U.msg(e.getEntity(), "&c☠ Dinosauři tě dostali na úrovni " + x.lvl + ". Věci ti zůstaly, ale půlka kořisti je pryč."); }
     @EventHandler(priority = EventPriority.MONITOR) public void respawn(PlayerRespawnEvent e) { Player p = e.getPlayer(); if (p.getPersistentDataContainer().has(RUN)) Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) settle(p, .5); }, 20); }
-    @EventHandler public void quit(PlayerQuitEvent e) { Ex x = runs.get(e.getPlayer().getUniqueId()); if (x != null) end(x); going.remove(e.getPlayer().getUniqueId()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { Ex x = runs.get(e.getPlayer().getUniqueId()); if (x != null) leave(x, e.getPlayer().getUniqueId()); going.remove(e.getPlayer().getUniqueId()); invites.remove(e.getPlayer().getUniqueId()); for (Invite v : invites.values()) { v.asked.remove(e.getPlayer().getUniqueId()); v.yes.remove(e.getPlayer().getUniqueId()); } }
     @EventHandler public void portal(PlayerPortalEvent e) { if (e.getFrom().getWorld().getName().equals(SvSurvival.DINO)) e.setCancelled(true); }
     /** ve světě dinosaurů patří mobové jen výpravám */
     @EventHandler(ignoreCancelled = true) public void spawn(CreatureSpawnEvent e) { if (e.getLocation().getWorld().getName().equals(SvSurvival.DINO) && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.CUSTOM) e.setCancelled(true); }
@@ -196,13 +252,14 @@ public final class Dino implements Listener {
     }
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) {
         Player p = e.getDamager() instanceof Player a ? a : e.getDamager() instanceof Projectile q && q.getShooter() instanceof Player a ? a : null; if (p == null) return;
+        if (e.getEntity() instanceof Player o && o != p && runs.get(p.getUniqueId()) != null && runs.get(p.getUniqueId()) == runs.get(o.getUniqueId())) { e.setCancelled(true); return; }   // spolubojovníci se nezraní
         if (e.getEntity().getScoreboardTags().contains(TAME)) { e.setCancelled(true); return; }
         int u = up(p.getInventory().getItemInMainHand()); if (u > 0 && SvSurvival.is(p.getWorld())) e.setDamage(e.getDamage() * (1 + .06 * u));
     }
     @EventHandler(priority = EventPriority.HIGH) public void death(EntityDeathEvent e) {
         LivingEntity m = e.getEntity(); if (!m.getScoreboardTags().contains(WILD)) return; e.getDrops().clear(); String k = kind(m); boolean big = "d_trex".equals(k); e.setDroppedExp(big ? 120 : 8); say(m, "death", 1);
         if (rnd.nextInt(100) < (big ? 100 : "d_brachio".equals(k) ? 100 : 30)) e.getDrops().add(SvItems.item("supina", big ? 6 : "d_brachio".equals(k) ? 4 : 1));
-        for (Ex x : runs.values()) if (x.mobs.contains(m)) { if (x.kind.equals("lov") && !x.pick) { x.have++; Player p = Bukkit.getPlayer(x.u); if (p != null) p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .7f, 1.3f); } }
+        for (Ex x : trips()) if (x.mobs.contains(m)) { if (x.kind.equals("lov") && !x.pick) { x.have++; for (Player p : x.all()) p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .7f, 1.3f); } }
     }
 
     // ---------------- ochočení dinosauři ----------------
@@ -283,6 +340,7 @@ public final class Dino implements Listener {
     private static boolean near(Player p) { Block o = p.getLocation().getBlock(); for (int x = -6; x <= 6; x++) for (int y = -3; y <= 3; y++) for (int z = -6; z <= 6; z++) { Block b = o.getRelative(x, y, z); if (b.getType() == Material.BARRIER && "nab_casostroj".equals(SvItems.blockId(b))) return true; } return false; }
     public void command(Player p, String[] a) {
         Ex x = runs.get(p.getUniqueId()); if (x != null && x.c != null) { if (a.length > 0 && a[0].equalsIgnoreCase("domu") && x.pick) home(p, 1); else if (a.length > 0 && a[0].equalsIgnoreCase("dal")) next(p); else if (x.pick) choose(p); else if (a.length > 0 && a[0].equalsIgnoreCase("vzdat")) home(p, .5); else U.msg(p, "&7Jsi uprostřed úrovně. &e/pravek vzdat &7= domů, ale jen s půlkou kořisti."); return; }
+        if (a.length > 0 && (a[0].equalsIgnoreCase("ano") || a[0].equalsIgnoreCase("ne"))) { answer(p, a[0].equalsIgnoreCase("ano")); return; }
         if (!SvSurvival.is(p.getWorld())) { U.msg(p, "&cPravěk je jen v survivalu."); return; } menu(p);
     }
     void menu(Player p) {
@@ -294,8 +352,8 @@ public final class Dino implements Listener {
     }
     private void trips(Player p) {
         Pravek h = box(p, "&8🦖 Výprava do pravěku"); int b = best(p); List<Integer> l = new ArrayList<>(List.of(1)); for (int i = Math.max(6, (b / 5 - 3) * 5 + 1); i <= b + 1 && l.size() < 5; i += 5) if (i % 5 == 1) l.add(i); int s = 22 - l.size() + 1;
-        for (int i : l) { int c = price(i); List<String> lore = new ArrayList<>(List.of("&7Začneš na úrovni &f" + i, "")); lore.addAll(want(p, "DIAMOND:" + c)); lore.addAll(List.of("", "&7Úkoly: lov, hnízda, přežití a T-Rex", "&7Věci při smrti &aneztratíš&7, jen půlku kořisti", "", near(p) ? "&aKlikni a vyraz" : "&cPostav si Stroj času")); set(h, s, info(Nabytek.icon("vejce_" + (i == 1 ? "raptor" : i < 11 ? "trike" : i < 21 ? "ptero" : "trex"), "x"), "&6&lÚroveň " + i, lore), () -> { if (!near(p)) { U.msg(p, "&cPotřebuješ poblíž Stroj času. Vyrobíš ho na Truhlářském stole (Stoly)."); return; } p.closeInventory(); start(p, i); }); s += 2; }
-        h.inv.setItem(4, info(new ItemStack(Material.BOOK), "&eJak to funguje", List.of("&71. Splň úkol úrovně", "&72. Vyber si: &adalší úroveň&7, nebo &edomů s kořistí", "&73. Čím déle vydržíš, tím víc kořisti", "&74. Každých 5 úrovní se uloží nový start"))); p.openInventory(h.inv);
+        for (int i : l) { int c = price(i); List<String> lore = new ArrayList<>(List.of("&7Začneš na úrovni &f" + i, "")); lore.addAll(want(p, "DIAMOND:" + c)); lore.addAll(List.of("", "&7Úkoly: lov, hnízda, přežití a T-Rex", "&7Věci při smrti &aneztratíš&7, jen půlku kořisti", "", near(p) ? "&aKlikni a vyraz" : "&cPostav si Stroj času")); set(h, s, info(Nabytek.icon("vejce_" + (i == 1 ? "raptor" : i < 11 ? "trike" : i < 21 ? "ptero" : "trex"), "x"), "&6&lÚroveň " + i, lore), () -> { if (!near(p)) { U.msg(p, "&cPotřebuješ poblíž Stroj času. Vyrobíš ho na Truhlářském stole (Stoly)."); return; } p.closeInventory(); crew(p, i); }); s += 2; }
+        h.inv.setItem(4, info(new ItemStack(Material.BOOK), "&eJak to funguje", List.of("&71. Splň úkol úrovně", "&72. Vyber si: &adalší úroveň&7, nebo &edomů s kořistí", "&73. Čím déle vydržíš, tím víc kořisti", "&74. Každých 5 úrovní se uloží nový start", "&b👥 S kamarády: ať stojí u stroje s tebou (až 4 hráči)"))); p.openInventory(h.inv);
     }
     private static final String[][] EGG = {{"raptor", "jantar:10,DIAMOND:16", "&aRychlý a skáče"}, {"trike", "jantar:24,DIAMOND_BLOCK:3", "&2Silný, nabírá na rohy"}, {"ptero", "jantar:45,DIAMOND_BLOCK:6", "&6Umí létat!"}, {"trex", "jantar:80,zub:5,DIAMOND_BLOCK:12", "&cKrál pravěku"}};
     private void eggs(Player p) {
@@ -318,5 +376,5 @@ public final class Dino implements Listener {
         Pravek h = box(p, "&8🏆 Nejhlouběji v pravěku"); var c = top.getConfigurationSection("top"); List<String[]> l = new ArrayList<>(); if (c != null) for (String k : c.getKeys(false)) l.add(new String[]{c.getString(k + ".name", "?"), "" + c.getInt(k + ".lvl")}); l.sort((x, y) -> Integer.parseInt(y[1]) - Integer.parseInt(x[1]));
         int[] at = {13, 21, 23, 28, 29, 30, 31, 32, 33, 34}; for (int i = 0; i < Math.min(10, l.size()); i++) h.inv.setItem(at[i], U.item(i == 0 ? Material.GOLD_BLOCK : i == 1 ? Material.IRON_BLOCK : i == 2 ? Material.COPPER_BLOCK : Material.PAPER, 1, "&6" + (i + 1) + ". &f" + l.get(i)[0], "&7Úroveň &e" + l.get(i)[1])); if (l.isEmpty()) h.inv.setItem(22, U.item(Material.PAPER, 1, "&7Zatím nikdo. Buď první!")); p.openInventory(h.inv);
     }
-    public void shutdown() { for (Ex x : new ArrayList<>(runs.values())) end(x); World w = Bukkit.getWorld(SvSurvival.DINO); if (w != null) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains(WILD)) e.remove(); }
+    public void shutdown() { for (Ex x : trips()) end(x); World w = Bukkit.getWorld(SvSurvival.DINO); if (w != null) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains(WILD)) e.remove(); }
 }
