@@ -371,13 +371,14 @@ public abstract class Game {
     /** obrázky ranků nad hlavami i během hry */
     public static void copyRankTeams(org.bukkit.scoreboard.Scoreboard sb) {
         var main = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (var c : new ArrayList<>(sb.getTeams())) if (cz.adrrex.squarestar.Ranks.OWN.matcher(c.getName()).matches() && main.getTeam(c.getName()) == null) c.unregister();   // hráč odešel nebo má jiný rank
         for (var t : main.getTeams()) {
             if (!t.getName().startsWith("ss_")) continue;
             var c = sb.getTeam(t.getName());
             if (c == null) c = sb.registerNewTeam(t.getName());
-            c.prefix(t.prefix()); c.suffix(t.suffix());
-            try { if (t.hasColor() && t.color() instanceof net.kyori.adventure.text.format.NamedTextColor nc) c.color(nc); } catch (IllegalStateException ignored) {}
-            for (var opt : org.bukkit.scoreboard.Team.Option.values()) c.setOption(opt, t.getOption(opt));
+            if (!c.prefix().equals(t.prefix())) c.prefix(t.prefix()); if (!c.suffix().equals(t.suffix())) c.suffix(t.suffix());
+            try { if (t.hasColor() && t.color() instanceof net.kyori.adventure.text.format.NamedTextColor nc && !(c.hasColor() && nc.equals(c.color()))) c.color(nc); } catch (IllegalStateException ignored) {}
+            for (var opt : org.bukkit.scoreboard.Team.Option.values()) if (c.getOption(opt) != t.getOption(opt)) c.setOption(opt, t.getOption(opt));
             for (String e : t.getEntries()) if (!c.hasEntry(e)) c.addEntry(e);
         }
     }

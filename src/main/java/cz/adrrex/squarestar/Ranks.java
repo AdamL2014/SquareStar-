@@ -60,6 +60,7 @@ public final class Ranks implements Listener {
         File old = new File(pl.getDataFolder(), "ranks.yml");
         if (!file.exists() && old.exists()) old.renameTo(file);
         data = YamlConfiguration.loadConfiguration(file);
+        for (Team t : new ArrayList<>(Bukkit.getScoreboardManager().getMainScoreboard().getTeams())) if (t.getName().matches("ss_s\\d\\d([bj]|_.*)")) t.unregister();   // staré společné týmy
     }
 
     private static final org.bukkit.NamespacedKey PDC = new org.bukkit.NamespacedKey("squarestar", "rank");
@@ -261,6 +262,9 @@ public final class Ranks implements Listener {
     /** odkud hráč hraje: Java (PC) nebo Bedrock (mobil, konzole, Windows) */
     public static String platform(Player p) { return bedrock(p) ? " &8[&b☗ Bedrock&8]" : " &8[&a☕ Java&8]"; }
 
+    /** týmy s jmenovkou jednoho hráče */
+    public static final java.util.regex.Pattern OWN = java.util.regex.Pattern.compile("ss_s\\d\\d_[0-9a-f]{32}");
+    private static void dropTeam(Player p) { String id = p.getUniqueId().toString().replace("-", ""); for (Team t : new ArrayList<>(Bukkit.getScoreboardManager().getMainScoreboard().getTeams())) if (OWN.matcher(t.getName()).matches() && t.getName().endsWith(id)) t.unregister(); }
     public void apply(Player p) {
         applyPerms(p);
         if (bedrock(p)) declined.add(p.getUniqueId());
@@ -268,7 +272,9 @@ public final class Ranks implements Listener {
         boolean g = glyphsEverywhere();
         p.playerListName(Country.flag(p, g).append(badgeOf(p, r, g)).append(U.c(nameColor(r) + p.getName() + " " + pl.levels.tag(p).trim() + platform(p) + " &8⏱ &7" + playtime(p, true))));
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
-        String tn = String.format("ss_s%02d%s", r.sort, bedrock(p) ? "b" : "j");
+        // každý hráč má vlastní tým: společný tým podle ranku přepisoval odznak všem, kdo mají stejné pořadí (Owner a Co-owner, ženský tvar, úroveň)
+        String tn = String.format("ss_s%02d_", r.sort) + p.getUniqueId().toString().replace("-", ""); Team was = sb.getEntryTeam(p.getName()); boolean hidden = was != null && was.getName().equals("ss_hidden");
+        for (Team o : new ArrayList<>(sb.getTeams())) if (OWN.matcher(o.getName()).matches() && !o.getName().equals(tn) && (o == was || o.getName().endsWith(tn.substring(7)))) o.unregister();
         Team t = sb.getTeam(tn);
         if (t == null) t = sb.registerNewTeam(tn);
         // vždy přepsat (starý tým z dřívější verze by držel textový prefix)
@@ -276,16 +282,17 @@ public final class Ranks implements Listener {
         t.color(r == Rank.HRAC ? NamedTextColor.GRAY : NamedTextColor.WHITE);
         t.suffix(U.c(platform(p)));
         t.setCanSeeFriendlyInvisibles(false);   // neviditelný spoluhráč (emote) se nesmí zobrazit jako průhledný duch
-        if (!t.hasEntry(p.getName())) t.addEntry(p.getName());
+        if (!t.hasEntry(p.getName()) && !hidden) t.addEntry(p.getName());   // schované jméno ve hře nesmí obnovení ranku odkrýt
     }
 
     @EventHandler public void join(PlayerJoinEvent e) {
+        Team hid = Bukkit.getScoreboardManager().getMainScoreboard().getTeam("ss_hidden"); if (hid != null) hid.removeEntry(e.getPlayer().getName());
         apply(e.getPlayer());
         Rank r = of(e.getPlayer());
         if (r != Rank.HRAC) e.joinMessage(U.c(r.color + name(e.getPlayer()) + " " + nameColor(r) + e.getPlayer().getName() + " &7přiletěl na Mars!"));
     }
 
-    @EventHandler public void quit(PlayerQuitEvent e) { packed.remove(e.getPlayer().getUniqueId()); declined.remove(e.getPlayer().getUniqueId()); perms.remove(e.getPlayer().getUniqueId()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { dropTeam(e.getPlayer()); packed.remove(e.getPlayer().getUniqueId()); declined.remove(e.getPlayer().getUniqueId()); perms.remove(e.getPlayer().getUniqueId()); }
 
     @EventHandler public void pack(PlayerResourcePackStatusEvent e) {
         if (!e.getID().equals(Pack.ID)) return;   // druhý (lobby HUD) pack sem nepatří

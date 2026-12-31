@@ -140,7 +140,8 @@ public final class Commands implements CommandExecutor, TabCompleter {
                     if (!owner && (r == Ranks.Rank.ADMIN || r == Ranks.Rank.DEVELOPER) && pl.ranks.of((Player) s) != Ranks.Rank.OWNER && pl.ranks.of((Player) s) != Ranks.Rank.ADMIN) { ChatFree.send(s, U.tc(s, "&cNa tento rank nemáš práva.")); return true; }
                     if (r == Ranks.Rank.OWNER && pl.ranks.ownerTaken(t.getUniqueId())) { ChatFree.send(s, U.tc(s, "&cOWNER může být jen jeden. Nejdřív ho musí odebrat stávající majitel.")); return true; }
                     if (!owner && (r == Ranks.Rank.COOWNER || pl.ranks.of(t) == Ranks.Rank.COOWNER)) { ChatFree.send(s, U.tc(s, "&cRank CO-OWNER může dávat jen majitel.")); return true; }
-                    pl.ranks.set(t, r); if (fr != null) pl.ranks.fem(t, true); ChatFree.send(s, U.tc(s, "&a" + t.getName() + " má rank " + r.color + pl.ranks.name(t))); }
+                    pl.ranks.set(t, r); pl.ranks.fem(t, fr != null);   // „coowner" = mužský tvar, „coownerka" = ženský
+                    ChatFree.send(s, U.tc(s, "&a" + t.getName() + " má rank " + r.color + pl.ranks.name(t))); }
                 catch (IllegalArgumentException ex) { ChatFree.send(s, U.tc(s, "&cNeznámý rank.")); }
             }
             default -> {
