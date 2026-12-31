@@ -126,6 +126,10 @@ public final class SvItems {
         d("auto_taxi", "STICK", "&e&l🚕 Taxi", "&7Klikni na zem a postavíš ho", "&7Sveze tebe a 3 kamarády");
         d("auto_formule", "STICK", "&a&l🏁 Formule", "&7Klikni na zem a postavíš ho", "&7Úplně nejrychlejší auto", "&7Místo jen pro řidiče");
         d("brana", "STICK", "&6&l🦖 Brána pravěkého parku", "&710 bloků široká, 9 vysoká", "&7Sama se otevře tobě a kamarádům", "&7Klikni na zem = postavíš ji");
+        d("trim_meteorit", "PRISMARINE_SHARD", "&d&l☄ Meteoritový vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Krátery, vesmírné lodě nebo výroba");
+        d("trim_dino", "PRISMARINE_SHARD", "&a&l🦖 Dinosauří vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Kostra leviatana a T-Rex");
+        d("trim_mars", "PRISMARINE_SHARD", "&6&l♂ Marsovský vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Observatoř a geoda");
+        d("trim_koruna", "PRISMARINE_SHARD", "&e&l👑 Královský vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Kolos, aréna a pyramida");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     static { Nabytek.register(); }
@@ -208,6 +212,7 @@ public final class SvItems {
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "shaft", 8, new String[]{"C", "I", "C"}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         RecipeChoice sl = new RecipeChoice.MaterialChoice(Material.ARMADILLO_SCUTE), ms = new RecipeChoice.MaterialChoice(Material.RABBIT_HIDE), pr = new RecipeChoice.MaterialChoice(new java.util.ArrayList<>(org.bukkit.Tag.PLANKS.getValues())), fe = new RecipeChoice.MaterialChoice(Material.IRON_INGOT), cu = new RecipeChoice.MaterialChoice(Material.COPPER_INGOT);
+        shaped(pl, "trim_meteorit", 1, new String[]{"MAM", "ADA", "MAM"}, 'M', new RecipeChoice.MaterialChoice(Material.ECHO_SHARD), 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND));
         shaped(pl, Kolej.ID, 4, new String[]{"I", "I"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "slitina", 2, new String[]{"AN", "NA"}, 'A', new RecipeChoice.MaterialChoice(Material.ANDESITE), 'N', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET));
         shaped(pl, "ozub_male", 2, new String[]{" P ", "PSP", " P "}, 'P', pr, 'S', sl); shaped(pl, "ozub_velke", 1, new String[]{"PPP", "PSP", "PPP"}, 'P', pr, 'S', sl);

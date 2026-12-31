@@ -309,6 +309,7 @@ public final class SvStructures implements Listener {
             case "pyramida" -> { l.add(of(Material.GOLD_INGOT, 5 + r.nextInt(8))); l.add(of(Material.LAPIS_LAZULI, 6 + r.nextInt(10))); l.add(pick(r, of(Material.GOLDEN_HELMET, 1), of(Material.SADDLE, 1), of(Material.EXPERIENCE_BOTTLE, 8))); if (big) { l.add(of(Material.GOLD_BLOCK, 2 + r.nextInt(2))); l.add(of(Material.DIAMOND, 3 + r.nextInt(3))); l.add(pick(r, of(Material.ENCHANTED_GOLDEN_APPLE, 1), book(Enchantment.UNBREAKING, 3), of(Material.NETHERITE_SCRAP, 1))); } }
             default -> { }
         }
+        Trimy.site(l, t, big, r);
         String arm = SvArms.forSite(t); if (arm != null && r.nextInt(big ? 3 : 14) == 0) l.add(SvItems.item(arm, 1));   // zbraň téhle stavby
         List<Integer> free = new ArrayList<>(); for (int i = 0; i < inv.getSize(); i++) free.add(i); Collections.shuffle(free, r); int i = 0;
         for (ItemStack it : l) if (it != null) inv.setItem(free.get(i++), it);

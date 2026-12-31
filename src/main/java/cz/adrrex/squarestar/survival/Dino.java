@@ -216,6 +216,7 @@ public final class Dino implements Listener {
         int deep = x.lvl - x.first; double k = 1 + .15 * deep; int[] b = bank(p); int ja = (int) Math.round((1 + x.lvl / 4.0) * k), su = (int) Math.round((2 + x.lvl / 3.0) * k), zu = x.kind.equals("boss") ? 1 + x.lvl / 20 : 0, mi = (int) Math.round((10 + x.lvl * 3) * k); b[0] += ja; b[1] += su; b[2] += zu; b[3] += mi; p.getPersistentDataContainer().set(BANK, PersistentDataType.INTEGER_ARRAY, b);
         boolean rec = x.lvl > best(p) && x.first <= best(p) + 1; if (rec) { UUID u = p.getUniqueId(); top.set("top." + u + ".lvl", x.lvl); top.set("top." + u + ".name", p.getName()); try { top.save(file); } catch (Exception ignored) { } }
         p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 10)); p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, .8f, 1.1f); p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, .5, .8, .5, .25);
+        if (zu > 0 && Math.random() < .4) { give(p, SvItems.item("trim_dino", 1)); U.msg(p, "&a🦖 T-Rex střežil &lDinosauří vzor&a na brnění!"); }
         U.title(p, "&a&lHOTOVO!", (rec ? "&6★ Nový rekord: úroveň " + x.lvl + " " : "") + "&7+" + ja + " jantar, +" + su + " šupin" + (zu > 0 ? ", +" + zu + " zub" : "")); bar(p, x); Bukkit.getScheduler().runTaskLater(pl, () -> choose(p), 35);
     }
     private static String loot(int[] b) { return "&6" + b[0] + "× jantar  &a" + b[1] + "× šupina" + (b[2] > 0 ? "  &c" + b[2] + "× zub" : "") + "  &e" + b[3] + " mincí"; }

@@ -76,7 +76,8 @@ public class SvLoot implements Listener {
         else {   // první otevření tímhle hráčem: vlastní loot
             LootTable lt = table.startsWith("ss:") ? null : Bukkit.getLootTable(NamespacedKey.fromString(table));
             if (table.startsWith("ss:")) SvStructures.fill(v.inv, table, rnd);
-            if (lt != null) lt.fillInventory(v.inv, rnd, new LootContext.Builder(at).lootedEntity(p).killer(p).luck(0).build());
+            if (lt != null) lt.fillInventory(v.inv, rnd, new LootContext.Builder(at).lootedEntity(p).killer(p).luck(0).build()); if (lt != null) Trimy.vanilla(v.inv, table, rnd);
+            Trimy.hint(p, v.inv);
             p.playSound(at, Sound.BLOCK_CHEST_LOCKED, 0.5f, 1.6f);
         }
         v.save = () -> { PersistentDataContainer d = get.get(); d.set(of(p.getUniqueId()), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(v.inv.getContents())); put.accept(d); };
