@@ -33,6 +33,9 @@ public final class Karty {
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
     private Karty() { }
+    /** pro mobil: šířka textu a posun kurzoru v pixelech */
+    public static int wide(Component c) { return Hud.width(c); }
+    public static Component move(int n) { return Hud.shift(n); }
 
     /** art = název obrázku, name = text na pruhu, badge = text vpravo nahoře (nebo null), tip = popis po najetí myší */
     public record Card(String art, String name, String badge, String tip, Runnable click) { }

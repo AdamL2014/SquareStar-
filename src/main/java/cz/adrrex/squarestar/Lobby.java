@@ -1250,6 +1250,11 @@ public final class Lobby implements Listener {
         if (cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld())) return;   // v survivalu žádné lobby věci
         // úklid zdvojených lobby itemů (mimo jejich sloty)
         for (int i = 9; i < 36; i++) if (U.tagOf(p.getInventory().getItem(i), "ss_lobby") != null) p.getInventory().setItem(i, null);
+        if (!Ranks.bedrock(p) && pl.survival != null && pl.survival.telefon != null) {   // všechno je v mobilu (Bedrock nemá náš resource pack, tomu zůstanou předměty)
+            for (int i = 1; i < 9; i++) if (Coins.lobbyThing(p.getInventory().getItem(i))) p.getInventory().setItem(i, null);
+            var ph = cz.adrrex.squarestar.survival.SvItems.item("mobil", 1); place(p, 0, U.tag(ph, "ss_lobby", "phone"));
+            pl.cosmetics.apply(p); pl.levels.showBar(p); pl.fly.restore(p); hintPhone(p); return;
+        }
         place(p, 0, Gui.skin(p, U.tag(U.item(Material.COMPASS, 1, "&6&l♂ Minihry &7(pravý klik)", "&7Vyber si minihru na Marsu"), "ss_lobby", "games"), "icon_menu_games"));
         place(p, 1, Gui.skin(p, pl.coins.menuItem(), "icon_menu_shop"));
         if (pl.xmas.active()) place(p, 7, Gui.skin(p, U.tag(U.item(Material.RED_SHULKER_BOX, 1, "&c&l❄ Adventní kalendář &7(pravý klik)", "&7Každý den dárek a mince!"), "ss_lobby", "advent"), "gift_red"));
@@ -1265,6 +1270,10 @@ public final class Lobby implements Listener {
         pl.fly.restore(p);
     }
 
+    private void hintPhone(Player p) {
+        var k = U.key("mobil_navod"); var d = p.getPersistentDataContainer(); if (d.has(k)) return; d.set(k, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline()) U.msg(p, "&b&l📱 Všechno máš teď v mobilu! &7Vezmi ho do ruky a klikni &fpravým&7. &fKolečko &7= výběr, &fpravý klik &7= potvrdit, &flevý &7= zpět, &fQ &7= schovat."); }, 120);
+    }
     /** dá lobby item do slotu; co tam bylo (klíče, odměny), se jen přesune jinam */
     private void place(Player p, int slot, org.bukkit.inventory.ItemStack it) {
         var cur = p.getInventory().getItem(slot);

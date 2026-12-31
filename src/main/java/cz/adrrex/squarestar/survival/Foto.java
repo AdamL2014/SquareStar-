@@ -21,17 +21,17 @@ import java.util.function.Consumer;
  */
 public final class Foto {
     private Foto() { }
-    public static final int N = 128; private static final double RANGE = 72;
+    public static final int N = 256; private static final double RANGE = 72;
     private record Look(float[] box, boolean cross, int[] top, int[] side, boolean full) { }
     private static final Map<Material, Look> LOOK = new EnumMap<>(Material.class);
     static {
+        int[][] tile; try (var z = new java.util.zip.GZIPInputStream(Foto.class.getResourceAsStream("/foto.bin"))) { var b = java.nio.ByteBuffer.wrap(z.readAllBytes()).asIntBuffer(); tile = new int[b.remaining() / 256][256]; for (int[] t : tile) { b.get(t); for (int i = 0; i < 256; i++) t[i] = t[i] == 0 ? -1 : t[i] & 0xFFFFFF; } } catch (Exception e) { tile = new int[0][]; SquareStar.I.getLogger().warning("Fotak: " + e); }
         try (var in = Foto.class.getResourceAsStream("/foto.txt")) {
             for (String r : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) { String[] a = r.split(" "); Material m = Material.matchMaterial(a[0]); if (m == null) continue;
-                float[] b = new float[6]; int i = 0; for (String s : a[1].split(",")) b[i++] = Integer.parseInt(s, 16) / 16f; int[] t = cells(a[3]), s = a[4].equals("=") ? t : cells(a[4]);
+                float[] b = new float[6]; int i = 0; for (String s : a[1].split(",")) b[i++] = Integer.parseInt(s, 16) / 16f; int[] t = tile[Integer.parseInt(a[3])], s = a[4].equals("=") ? t : tile[Integer.parseInt(a[4])];
                 LOOK.put(m, new Look(b, a[2].equals("x"), t, s, b[0] == 0 && b[1] == 0 && b[2] == 0 && b[3] == 1 && b[4] == 1 && b[5] == 1 && !a[2].equals("x"))); }
         } catch (Exception e) { SquareStar.I.getLogger().warning("Fotak: " + e); }
     }
-    private static int[] cells(String s) { int[] o = new int[16]; for (int i = 0; i < 16; i++) { String c = s.substring(i * 6, i * 6 + 6); o[i] = c.charAt(0) == '.' ? -1 : Integer.parseInt(c, 16); } return o; }
 
     // ---------------- postavy ----------------
     private static final Map<UUID, BufferedImage> SKIN = new ConcurrentHashMap<>();
@@ -42,13 +42,13 @@ public final class Foto {
     private static BufferedImage skin(Body b) { if (b.url == null) return null; return SKIN.computeIfAbsent(b.id, u -> { try { var c = b.url.openConnection(); c.setConnectTimeout(2500); c.setReadTimeout(2500); try (var in = c.getInputStream()) { return ImageIO.read(in); } } catch (Exception e) { return new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); } }); }
 
     // ---------------- focení ----------------
-    private static final class Scene { ChunkSnapshot[] ch; int cx, cz, r, min, max; Vector o, f, u, s; double day, sunset; boolean flash; Map<Long, Material> furn = new HashMap<>(); int time; boolean space, venus, nether; List<Body> bodies = new ArrayList<>(); }
+    private static final class Scene { double k; ChunkSnapshot[] ch; int cx, cz, r, min, max; Vector o, f, u, s; double day, sunset; boolean flash; Map<Long, Material> furn = new HashMap<>(); int time; boolean space, venus, nether; List<Body> bodies = new ArrayList<>(); }
 
     /** je před hráčem dost místa, aby se na selfie vešel? */
     public static boolean room(Player p) { var h = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), 1.7); return h == null; }
     /** selfie = kamera před hráčem, otočená na něj; hotový obrázek přijde na hlavním vlákně */
-    public static void take(SquareStar pl, Player p, boolean selfie, Consumer<BufferedImage> done) {
-        World w = p.getWorld(); Location e = p.getEyeLocation(); Vector d = e.getDirection(); Scene s = new Scene();
+    public static void take(SquareStar pl, Player p, boolean selfie, double zoom, Consumer<BufferedImage> done) {
+        World w = p.getWorld(); Location e = p.getEyeLocation(); Vector d = e.getDirection(); Scene s = new Scene(); s.k = Math.tan(Math.toRadians(36)) * zoom;
         if (selfie) { var h = w.rayTraceBlocks(e, d, 2.6); double k = h == null ? 2.3 : Math.max(.6, h.getHitPosition().distance(e.toVector()) - .3); s.o = e.toVector().add(d.clone().multiply(k)).add(new Vector(0, .15, 0)); s.f = d.clone().multiply(-1); } else { s.o = e.toVector(); s.f = d; }
         s.s = Math.abs(s.f.getY()) > .999 ? new Vector(Math.cos(Math.toRadians(e.getYaw())), 0, Math.sin(Math.toRadians(e.getYaw()))).multiply(-1) : new Vector(-s.f.getZ(), 0, s.f.getX()).normalize(); s.u = s.s.clone().crossProduct(s.f).normalize();
         s.flash = p.getEyeLocation().getBlock().getLightFromBlocks() < 9 && (p.getEyeLocation().getBlock().getLightFromSky() < 5 || w.getTime() > 13200 && w.getTime() < 22800);
@@ -68,7 +68,7 @@ public final class Foto {
         Bukkit.getScheduler().runTaskAsynchronously(pl, () -> { BufferedImage m; try { for (Body b : s.bodies) b.skin = skin(b); m = render(s); } catch (Throwable x) { pl.getLogger().warning("Fotka: " + x); m = null; } BufferedImage r = m; Bukkit.getScheduler().runTask(pl, () -> done.accept(r)); });
     }
     private static BufferedImage render(Scene s) {
-        BufferedImage m = new BufferedImage(N, N, BufferedImage.TYPE_INT_RGB); double k = Math.tan(Math.toRadians(36)); double[] c = new double[3];
+        BufferedImage m = new BufferedImage(N, N, BufferedImage.TYPE_INT_RGB); double k = s.k; double[] c = new double[3];
         for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) {
             double R = 0, G = 0, B = 0; for (int q = 0; q < 4; q++) { double a = ((x + .25 + (q & 1) * .5) / N * 2 - 1) * k, b = (1 - (y + .25 + (q >> 1) * .5) / N * 2) * k; double dx = s.f.getX() + s.s.getX() * a + s.u.getX() * b, dy = s.f.getY() + s.u.getY() * b + s.s.getY() * a, dz = s.f.getZ() + s.s.getZ() * a + s.u.getZ() * b, l = Math.sqrt(dx * dx + dy * dy + dz * dz); ray(s, dx / l, dy / l, dz / l, c); R += c[0]; G += c[1]; B += c[2]; }
             m.setRGB(x, y, lim(R / 4) << 16 | lim(G / 4) << 8 | lim(B / 4)); }
@@ -103,7 +103,7 @@ public final class Foto {
         else if (col >= 0) { double k = flash(s, light(s, px, py, pz), hit) * (face == 1 ? dy < 0 ? 1 : .5 : face == 2 ? .82 : .66), fog = Math.max(0, (hit - RANGE * .6) / (RANGE * .4)); fog *= fog; out[0] = (col >> 16) * k * (1 - fog) + sr * fog; out[1] = (col >> 8 & 255) * k * (1 - fog) + sg * fog; out[2] = (col & 255) * k * (1 - fog) + sb * fog; }
         if (water > 0 && water < hit) { double q = Math.min(.92, .5 + (hit - water) * .06), k = Math.max(.12, s.day); out[0] = out[0] * (1 - q) + 44 * q * k; out[1] = out[1] * (1 - q) + 98 * q * k; out[2] = out[2] * (1 - q) + 178 * q * k; }
     }
-    private static int cell(double u, double v) { int a = (int) (u * 4), b = (int) (v * 4); return Math.max(0, Math.min(3, b)) * 4 + Math.max(0, Math.min(3, a)); }
+    private static int cell(double u, double v) { int a = (int) (u * 16), b = (int) (v * 16); return Math.max(0, Math.min(15, b)) * 16 + Math.max(0, Math.min(15, a)); }
     /** blesk: když je tma, telefon si blízké okolí přisvítí */
     private static double flash(Scene s, double l, double dist) { return s.flash ? Math.max(l, Math.min(.95, 1.05 - dist / 11)) : l; }
     private static double light(Scene s, int x, int y, int z) {

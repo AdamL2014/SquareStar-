@@ -51,6 +51,9 @@ public final class Coins implements CommandExecutor, Listener {
     static final class Holder implements InventoryHolder { Inventory inv; @Override public @NotNull Inventory getInventory() { return inv; } }
     private static final Object[][] KEYS = {{"common", "&a&lObyčejný klíč", 300, Material.TRIPWIRE_HOOK}, {"rare", "&9&lVzácný klíč", 800, Material.TRIPWIRE_HOOK}, {"legendary", "&6&lLegendární klíč", 2000, Material.TRIPWIRE_HOOK}};
 
+    /** předmět z lišty v lobby (obchod, kosmetika, profil…) */
+    static boolean lobbyThing(ItemStack i) { return cz.adrrex.squarestar.survival.SvNoLobby.lobbyItem(i) && !isPhone(i); }
+    private static boolean isPhone(ItemStack i) { return cz.adrrex.squarestar.survival.SvItems.is(i, "mobil"); }
     public ItemStack menuItem() { return U.tag(U.item(Material.EMERALD, 1, "&a&l" + ICON + " Obchod &7(pravý klik)", "&7Klíče a kosmetika za mince"), "ss_lobby", "shop"); }
 
     public void open(Player p) {
