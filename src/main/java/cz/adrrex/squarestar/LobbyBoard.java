@@ -26,6 +26,7 @@ public final class LobbyBoard implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             boolean lobby = p.getWorld() == pl.mars && pl.games.of(p) == null   // tabule hned po připojení
                     || pl.games.of(p) == null && cz.adrrex.squarestar.survival.SvSurvival.is(p.getWorld());   // i v survivalu (s biomem a rezidencí)
+            lobby |= pl.games.of(p) == null && cz.adrrex.squarestar.survival.Studio.is(p.getWorld());
             Scoreboard sb = boards.get(p.getUniqueId());
             if (onlyFresh && (sb != null || !lobby)) continue;
             if (!lobby) {

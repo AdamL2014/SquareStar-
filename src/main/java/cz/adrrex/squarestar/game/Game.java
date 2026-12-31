@@ -136,7 +136,7 @@ public abstract class Game {
     public boolean owns(Location l) { return l.getWorld() == w && Math.abs(l.getBlockX() - ox) < 450 && Math.abs(l.getBlockZ() - oz) < 450; }
 
     /** jen pro vývoj: postaví mapu do builderu bez světa (viz MapDump) */
-    void dump(int choice, U.BlockQueue.Builder b) {
+    public void dump(int choice, U.BlockQueue.Builder b) {
         List<String> base = maps();
         if (choice >= base.size()) { Object[] t = themes()[choice - base.size()]; map = (int) t[1]; Map<Material, Material> re = new EnumMap<>(Material.class);
             for (int k = 2; k + 1 < t.length; k += 2) re.put((Material) t[k], (Material) t[k + 1]); b.remap = re; } else map = choice;

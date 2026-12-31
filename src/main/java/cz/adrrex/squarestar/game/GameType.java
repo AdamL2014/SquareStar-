@@ -39,7 +39,7 @@ public enum GameType {
     public final String display; public final Material icon; public final int min, max; public final String desc;
     GameType(String d, Material i, int min, int max, String desc) { display = d; icon = i; this.min = min; this.max = max; this.desc = desc; }
 
-    Game create(GameManager gm, int slot) {
+    public Game create(GameManager gm, int slot) {
         return switch (this) {
             case PARKOUR -> new Parkour(gm, slot);
             case SPLEEF -> new Spleef(gm, slot, false);
