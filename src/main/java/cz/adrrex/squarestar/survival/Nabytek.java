@@ -17,6 +17,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
+import org.joml.Vector3f;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -92,7 +93,7 @@ public final class Nabytek implements Listener {
     private static int out(Dek d) { return d.base.equals("IRON_BLOCK") ? 16 : 1; }
 
     Nabytek(SquareStar p) {
-        pl = p; Bukkit.getPluginManager().registerEvents(this, p);
+        pl = p; Bukkit.getPluginManager().registerEvents(this, p); Bukkit.getScheduler().runTaskTimer(p, SvBlocks::sway, 60, 30);
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("ss_sed")) e.remove();
         for (Dek d : DEK.values()) { if (d.cat.equals("ruda")) continue; NamespacedKey k = new NamespacedKey(p, "rez_" + d.id); Bukkit.removeRecipe(k); List<Material> l = new ArrayList<>(); for (String s : cost(d).split(":")[0].split("\\|")) l.add(Material.valueOf(s)); Bukkit.addRecipe(new StonecuttingRecipe(k, SvItems.item(d.id, out(d)), new RecipeChoice.MaterialChoice(l))); }
     }
@@ -150,13 +151,25 @@ public final class Nabytek implements Listener {
         switch (a[0]) {
             case "svetlo", "ohen" -> { if (!mine) { no(p); return; } c.on = !c.on; light(b, c, c.on); SvBlocks.changed(b); p.swingMainHand(); b.getWorld().playSound(b.getLocation(), a[0].equals("ohen") ? c.on ? Sound.ITEM_FLINTANDSTEEL_USE : Sound.BLOCK_FIRE_EXTINGUISH : c.on ? Sound.BLOCK_COPPER_BULB_TURN_ON : Sound.BLOCK_COPPER_BULB_TURN_OFF, .8f, 1.1f); }
             case "cas" -> { long t = (b.getWorld().getTime() + 6000) % 24000; U.bar(p, String.format("&6🕰 Je &f%d:%02d", t / 1000, t % 1000 * 60 / 1000)); p.playSound(b.getLocation(), Sound.BLOCK_BELL_USE, .4f, .7f); }
-            case "voda" -> { if (pl.survival != null && Zizen.I != null) Zizen.I.tap(p, b.getLocation().add(.5, 1, .5)); }
+            case "voda" -> { if (pl.survival != null && Zizen.I != null) { stream(b, c); Zizen.I.tap(p, b.getLocation().add(.5, 1, .5)); } }
             case "pec" -> { if (mine) furnace(p, b); else no(p); }
             case "pravek" -> { if (Dino.I != null) Dino.I.menu(p); }
             case "dilna" -> open(p, "sezeni", 0);
             default -> { }
         }
     }
+    /** proud vody z kohoutku */
+    private static void stream(Block b, SvBlocks.CB c) {
+        float z = c.id.equals("nab_drez") ? 2 : 1.5f, y = c.id.equals("nab_drez") ? 19 : 17; Vector3f v = new Vector3f(.5f / 16, (y - 8) / 16, -z / 16); org.joml.Quaternionf q = new org.joml.Quaternionf().rotateY(-SvBlocks.yaw(c.face)); q.transform(v);
+        ItemDisplay d = b.getWorld().spawn(b.getLocation().add(.5, .5, .5), ItemDisplay.class, x -> { x.setItemStack(SvBlocks.model("nab_d_proud")); x.setPersistent(false); x.addScoreboardTag("ss_sed"); x.setTransformation(new org.bukkit.util.Transformation(v, q, new Vector3f(1, .02f, 1), new org.joml.Quaternionf())); });
+        Bukkit.getScheduler().runTaskLater(pl, () -> { d.setInterpolationDelay(0); d.setInterpolationDuration(3); d.setTransformation(new org.bukkit.util.Transformation(v, q, new Vector3f(1, .75f, 1), new org.joml.Quaternionf())); }, 2); Bukkit.getScheduler().runTaskLater(pl, () -> { d.setInterpolationDelay(0); d.setInterpolationDuration(3); d.setTransformation(new org.bukkit.util.Transformation(new Vector3f(v).add(0, -.25f, 0), q, new Vector3f(.4f, .02f, .4f), new org.joml.Quaternionf())); }, 20); Bukkit.getScheduler().runTaskLater(pl, d::remove, 24);
+    }
+    /** kladivo na nejbližším truhlářském stole dvakrát bouchne */
+    private static void hammer(Player p) {
+        Block o = p.getLocation().getBlock(); for (int x = -5; x <= 5; x++) for (int y = -3; y <= 3; y++) for (int z = -5; z <= 5; z++) { Block b = o.getRelative(x, y, z); if (b.getType() != Material.BARRIER || !"nab_truhlar".equals(SvItems.blockId(b))) continue; SvBlocks.CB c = SvBlocks.at(b);
+            for (int k = 0; k < 2; k++) { Bukkit.getScheduler().runTaskLater(pl, () -> SvBlocks.swing(c, 1, 3), k * 7); Bukkit.getScheduler().runTaskLater(pl, () -> { SvBlocks.swing(c, 0, 2); b.getWorld().spawnParticle(Particle.CRIT, b.getLocation().add(.5, 1.15, .4), 6, .15, .05, .15, .05); b.getWorld().playSound(b.getLocation(), Sound.BLOCK_ANVIL_PLACE, .12f, 1.8f); }, k * 7 + 4); } return; }
+    }
+    @EventHandler(ignoreCancelled = true) public void bed(org.bukkit.event.player.PlayerBedEnterEvent e) { Block m = master(e.getBed()); SvBlocks.CB c = m == null ? null : SvBlocks.at(m); if (c != null && e.getBedEnterResult() == org.bukkit.event.player.PlayerBedEnterEvent.BedEnterResult.OK) SvBlocks.bump(c); }
     private static void no(Player p) { U.bar(p, "&c🏡 Tohle patří někomu jinému."); }
     /** neviditelné světlo do nejbližšího volného místa */
     private static void light(Block b, SvBlocks.CB c, boolean on) {
@@ -174,11 +187,11 @@ public final class Nabytek implements Listener {
         if (!b.getRelative(BlockFace.UP).isPassable()) { U.bar(p, "&7Nad sedačkou není místo."); return; }
         Location l = b.getLocation().add(.5, f.sit, .5); Vector d = c.face.getDirection(); l.setDirection(d); l.add(d.multiply(.06));
         ArmorStand s = b.getWorld().spawn(l, ArmorStand.class, x -> { x.setInvisible(true); x.setMarker(true); x.setGravity(false); x.setInvulnerable(true); x.setBasePlate(false); x.setSilent(true); x.setCanTick(false); x.setPersistent(false); x.addScoreboardTag("ss_sed"); });
-        if (!s.addPassenger(p)) { s.remove(); return; } p.setRotation(l.getYaw(), 0); SEAT.put(b, s); p.playSound(l, c.id.equals("nab_zachod") ? Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_INSIDE : Sound.BLOCK_WOOL_HIT, .8f, .9f); U.bar(p, "&7Vstaneš klávesou &fShift");
+        if (!s.addPassenger(p)) { s.remove(); return; } p.setRotation(l.getYaw(), 0); SEAT.put(b, s); SvBlocks.bump(c); SvBlocks.swing(c, 1, 5); p.playSound(l, c.id.equals("nab_zachod") ? Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_INSIDE : Sound.BLOCK_WOOL_HIT, .8f, .9f); U.bar(p, "&7Vstaneš klávesou &fShift");
     }
     private static void stand(Block b) { ArmorStand s = SEAT.remove(b); if (s != null) s.remove(); }
     @EventHandler public void up(EntityDismountEvent e) {
-        if (!(e.getDismounted() instanceof ArmorStand s) || !s.getScoreboardTags().contains("ss_sed")) return; SEAT.values().remove(s); Entity p = e.getEntity(); Location seat = s.getLocation(), look = p.getLocation(); boolean dead = p.isDead();
+        if (!(e.getDismounted() instanceof ArmorStand s) || !s.getScoreboardTags().contains("ss_sed")) return; SEAT.values().remove(s); SvBlocks.CB sc = SvBlocks.at(s.getLocation().getBlock()); if (sc != null) { SvBlocks.swing(sc, 0, 6); SvBlocks.bump(sc); } Entity p = e.getEntity(); Location seat = s.getLocation(), look = p.getLocation(); boolean dead = p.isDead();
         Bukkit.getScheduler().runTask(pl, () -> { s.remove(); if (dead || !p.isValid() || p.isInsideVehicle() || p.getWorld() != seat.getWorld() || p.getLocation().distanceSquared(seat) > 9) return;
             for (double k : new double[]{.95, 0}) { Location t = seat.getBlock().getLocation().add(.5, k > 0 ? 0 : 1, .5).add(seat.getDirection().multiply(k)); Block a = t.getBlock(); if (!a.isPassable() || !a.getRelative(BlockFace.UP).isPassable() || k > 0 && a.getRelative(BlockFace.DOWN).isPassable()) continue; if (k == 0) t.setY(seat.getBlockY() + (seat.getBlock().getType() == Material.BARRIER ? 1 : .5)); t.setYaw(look.getYaw()); t.setPitch(look.getPitch()); p.teleport(t); return; } });
     }
@@ -192,7 +205,7 @@ public final class Nabytek implements Listener {
         Skrinka h = OPEN.get(b);
         if (h == null) { h = new Skrinka(); h.b = b; h.inv = Bukkit.createInventory(h, f.store, U.c("&8" + ChatColor.stripColor(f.name.replaceAll("&.", "")))); byte[] d = b.getChunk().getPersistentDataContainer().get(key(b), PersistentDataType.BYTE_ARRAY);
             if (d != null) { ItemStack[] x = ItemStack.deserializeItemsFromBytes(d); for (int i = 0; i < Math.min(f.store, x.length); i++) h.inv.setItem(i, x[i]); } OPEN.put(b, h); }
-        p.openInventory(h.inv); SvBlocks.bump(c); b.getWorld().playSound(b.getLocation(), c.id.equals("nab_lednice") ? Sound.BLOCK_IRON_DOOR_OPEN : Sound.BLOCK_BARREL_OPEN, .6f, 1.1f);
+        p.openInventory(h.inv); if (h.inv.getViewers().size() <= 1) { SvBlocks.swing(c, 1.12f, 5); Bukkit.getScheduler().runTaskLater(pl, () -> SvBlocks.swing(c, 1, 3), 5); } b.getWorld().playSound(b.getLocation(), c.id.equals("nab_lednice") ? Sound.BLOCK_IRON_DOOR_OPEN : Sound.BLOCK_BARREL_OPEN, .6f, 1.1f);
     }
     private static void save(Skrinka h) {
         if (OPEN.get(h.b) != h) return; var d = h.b.getChunk().getPersistentDataContainer(); if (h.inv.isEmpty()) d.remove(key(h.b)); else d.set(key(h.b), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(h.inv.getContents()));
@@ -208,7 +221,7 @@ public final class Nabytek implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void put(InventoryDragEvent e) { later(e.getView()); }
     @EventHandler public void shut(InventoryCloseEvent e) {
         if (!(e.getInventory().getHolder() instanceof Skrinka h) || OPEN.get(h.b) != h) return; save(h); h.b.getWorld().playSound(h.b.getLocation(), Sound.BLOCK_BARREL_CLOSE, .6f, 1.1f);
-        Bukkit.getScheduler().runTask(pl, () -> { if (h.inv.getViewers().isEmpty()) OPEN.remove(h.b, h); });
+        Bukkit.getScheduler().runTask(pl, () -> { if (!h.inv.getViewers().isEmpty()) return; OPEN.remove(h.b, h); SvBlocks.CB c = SvBlocks.at(h.b); if (c != null) { SvBlocks.swing(c, 0, 5); Bukkit.getScheduler().runTaskLater(pl, () -> SvBlocks.swing(c, .06f, 2), 5); Bukkit.getScheduler().runTaskLater(pl, () -> SvBlocks.swing(c, 0, 2), 7); } });
     }
     static void shutdown() { for (Skrinka h : new ArrayList<>(OPEN.values())) { save(h); for (HumanEntity v : new ArrayList<>(h.inv.getViewers())) v.closeInventory(); } OPEN.clear(); for (ArmorStand s : SEAT.values()) s.remove(); SEAT.clear(); }
 
@@ -271,7 +284,7 @@ public final class Nabytek implements Listener {
         int made = 0; loop: for (int i = 0; i < (e.isShiftClick() ? 8 : 1); i++) { String[] cs = need(id).split(","); for (String c : cs) { String[] q = c.split(":"); if (count(p, q[0]) < Integer.parseInt(q[1])) break loop; } for (String c : cs) { String[] q = c.split(":"); take(p, q[0], Integer.parseInt(q[1])); } made++; }
         if (made == 0) { p.playSound(p, Sound.ENTITY_VILLAGER_NO, .7f, 1); return; }
         for (ItemStack x : p.getInventory().addItem(SvItems.item(id, made * made(id))).values()) p.getWorld().dropItem(p.getLocation(), x);
-        p.playSound(p, Sound.UI_STONECUTTER_TAKE_RESULT, .8f, 1.1f); fill(p, h, l, Math.max(1, (l.size() + 35) / 36));
+        hammer(p); p.playSound(p, Sound.UI_STONECUTTER_TAKE_RESULT, .8f, 1.1f); fill(p, h, l, Math.max(1, (l.size() + 35) / 36));
     }
     @EventHandler public void drag(InventoryDragEvent e) { if (e.getView().getTopInventory().getHolder() instanceof Dilna) e.setCancelled(true); }
     /** výbuch: ozdobný blok vypadne jako on sám, nábytek vydrží */

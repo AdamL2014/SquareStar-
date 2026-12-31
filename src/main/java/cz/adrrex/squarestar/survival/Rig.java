@@ -180,11 +180,16 @@ final class Rig {
         float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.18f, 0.8f, 1) : 0, sniff = (1 - a) * bump(t % 220, 0, 25, 80, 105);
         p.r("neck", 0.10f * br * (1 - a) - 0.32f * sniff + 0.30f * roar + 0.12f * run + (in.aggro ? -0.12f : 0), -in.headYaw * 0.45f - s * 0.07f * a, 0);
         p.r("head", -in.headPitch * 0.7f - 0.05f * br + 0.20f * sniff + 0.28f * roar + sin(in.phase * 2) * 0.05f * a + (in.aggro ? 0.10f : 0), -in.headYaw * 0.55f, sin(t * 0.04) * 0.08f * (1 - a) + roar * sin(in.t * 1.7) * 0.05f);
+        float calm = 1 - Math.min(1, a * 3); if (in.aggro) calm *= 0.3f;
+        if (big) { float yawn = calm * bump((t + 90) % 420, 0, 30, 60, 95); p.r("neck", 0.22f * yawn, 0, 0); p.r("jaw", -0.7f * yawn, 0, 0); p.r("tongue", 0.25f * yawn, 0, 0); p.r("body", 0, 0, 0.03f * sin(t * 0.045) * calm); }
+        else { int seg = (int) Math.floor(t / 26); float cock = calm * ((seg * 7919 & 7) - 3.5f) / 3.5f, prev = calm * (((seg - 1) * 7919 & 7) - 3.5f) / 3.5f, k = ease((t - seg * 26) / 4f), v = prev + (cock - prev) * k;                 // ptačí škubání hlavou
+            p.r("head", 0, 0.38f * v, -0.30f * v); float tap = calm * bump(t % 190, 60, 64, 96, 100) * Math.max(0, sin(t * 0.9)); p.r("footR", 0.25f * tap, 0, 0); float shk = calm * bump((t + 70) % 380, 0, 5, 26, 32) * sin(in.t * 1.9f); p.r("body", 0, 0, 0.10f * shk); p.r("neck", 0, 0, -0.16f * shk); p.r("tail2", 0, 0.2f * shk, 0); p.r("jaw", -0.10f * calm * bump(t % 47, 0, 2, 3, 6), 0, 0); }
+        p.r("tongue", 0.05f + 0.10f * sin(t * 0.35) * (in.aggro ? 1 : 0.4f) + 0.22f * roar * (1 + 0.4f * sin(in.t * 1.4)), 0.05f * sin(t * 0.21), 0); for (int i = 0; i < 2; i++) p.r(i == 0 ? "handR" : "handL", 0.12f + 0.16f * sin(t * 0.17 + i * 1.6) + 0.4f * roar, 0, 0);
         float jaw = 0.04f + (in.aggro ? 0.16f + 0.08f * sin(t * 0.3) : 0.03f * Math.max(0, br)) + 0.75f * roar + 0.18f * sniff * Math.max(0, sin(t * 0.5));
         if (in.atk >= 0) { float w = bump(in.atk, 0, 0.28f, 0.36f, 0.48f), h = bump(in.atk, 0.34f, 0.50f, 0.62f, 1);              // zakloní se, vyrazí a sklapne čelisti
             p.r("body", 0.18f * w - 0.30f * h, 0, 0); p.r("neck", 0.40f * w - 0.55f * h, 0, 0); p.r("head", 0.15f * w + 0.35f * h, 0, 0); p.o("root", 0, 0, (big ? 3f : 2f) * w - (big ? 9f : 6f) * h); jaw += 0.85f * w - 0.2f * h; for (String n : new String[]{"R", "L"}) p.r("arm" + n, 0.5f * w + 0.7f * h, 0, 0); }
         p.r("jaw", -Math.max(0, jaw), 0, 0);
-        for (int i = 1; i <= 3; i++) p.r("tail" + i, -0.05f * run + 0.05f * sin(t * 0.06 - i * 0.6) + 0.10f * roar * (i == 1 ? -1 : 0.4f), sin(t * 0.05 - i * 0.7) * 0.13f * (1 - a * 0.5f) - sin(in.phase - i * 0.5) * 0.13f * a - in.turn * 0.22f, 0);
+        for (int i = 1; i <= 4; i++) p.r("tail" + i, -0.05f * run + 0.05f * sin(t * 0.06 - i * 0.6) + 0.10f * roar * (i == 1 ? -1 : 0.4f), sin(t * 0.05 - i * 0.7) * 0.13f * (1 - a * 0.5f) - sin(in.phase - i * 0.5) * 0.13f * a - in.turn * 0.22f, 0);
         if (in.air) { p.r("legR", 0.5f, 0, 0); p.r("legL", 0.2f, 0, 0); p.r("shinR", -0.7f, 0, 0); p.r("shinL", -0.5f, 0, 0); p.r("tail1", 0.25f, 0, 0); }
         if (in.hurt > 0) { p.r("neck", 0.25f * in.hurt, 0.2f * in.hurt, 0); p.r("jaw", -0.35f * in.hurt, 0, 0); }
         if (in.death > 0) { p.r("legR", 0.4f * in.death, 0, 0); p.r("legL", -0.3f * in.death, 0, 0); p.r("neck", -0.3f * in.death, 0, 0); p.r("jaw", -0.4f * in.death, 0, 0); }
@@ -197,15 +202,18 @@ final class Rig {
         float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.2f, 0.8f, 1) : 0, g = ease(in.graze);
         if (giant) { float eat = bump(t % 300, 40, 90, 190, 240); for (int i = 1; i <= 3; i++) p.r("neck" + i, -0.12f + 0.05f * sin(t * 0.05 - i * 0.5) - 0.20f * eat * (i > 1 ? 1 : 0.4f) + 0.08f * roar, -in.headYaw * 0.3f + sin(t * 0.03 - i * 0.4) * 0.09f, 0); p.r("head", 0.30f + 0.25f * eat - in.headPitch * 0.4f, -in.headYaw * 0.3f, 0); p.r("jaw", -0.06f - eat * 0.16f * (1 + sin(t * 0.5)) - 0.5f * roar, 0, 0); }
         else { p.r("head", -in.headPitch * 0.7f * (1 - g) - 0.42f * g - 0.16f * run + 0.04f * br + 0.3f * roar + sin(in.phase * 2) * 0.05f * a, -in.headYaw * 0.8f, sin(t * 0.05) * 0.05f); p.r("jaw", -0.05f - g * 0.14f * (1 + sin(t * 0.6)) - 0.55f * roar, 0, 0); }
+        float calm = 1 - Math.min(1, a * 3); p.r("tongue", 0.06f + 0.12f * sin(t * 0.3) * (g + 0.2f) + 0.2f * roar, 0, 0);
+        if (!giant) { float shake = calm * bump((t + 50) % 330, 0, 6, 34, 42) * sin(in.t * 1.3f), paw = calm * bump((t + 200) % 360, 0, 8, 60, 70); p.r("head", 0, 0.22f * shake, 0.12f * shake); p.r("body", 0, 0, 0.03f * shake); p.r("legFR", 0.35f * paw * Math.max(0, sin(in.t * 0.35f)), 0, 0); p.r("shinFR", -0.6f * paw * Math.max(0, sin(in.t * 0.35f + 0.6f)), 0, 0); }   // oklepe se, hrabe nohou
+        else { float swish = calm * bump(t % 210, 0, 12, 60, 80); for (int i = 2; i <= 4; i++) p.r("tail" + i, 0, 0.20f * swish * sin(t * 0.12 - i * 0.8), 0); }
         if (in.atk >= 0) { float w = bump(in.atk, 0, 0.28f, 0.36f, 0.48f), h = bump(in.atk, 0.34f, 0.50f, 0.62f, 1); p.r("head", -0.45f * w + 0.55f * h, 0, 0); p.r("body", -0.06f * w + 0.10f * h, 0, 0); p.o("root", 0, 0, 2.5f * w - 7f * h); }   // nabere rohy zespodu
-        for (int i = 1; i <= 3; i++) p.r("tail" + i, 0.04f + 0.03f * sin(t * 0.06 - i * 0.6), sin(t * 0.06 - i * 0.7) * 0.14f - sin(in.phase - i * 0.5) * 0.08f * a - in.turn * 0.15f, 0);
+        for (int i = 1; i <= 4; i++) p.r("tail" + i, 0.04f + 0.03f * sin(t * 0.06 - i * 0.6), sin(t * 0.06 - i * 0.7) * 0.14f - sin(in.phase - i * 0.5) * 0.08f * a - in.turn * 0.15f, 0);
         if (in.hurt > 0) p.r("head", 0.25f * in.hurt, 0, 0.12f * in.hurt);
     }
     // ---------------- pteranodon ----------------
     private static void ptero(In in, P p) {
         float t = in.t + in.seed * 9, glide = ease(cl(in.vy * -4 + 0.35f * sin(t * 0.02) + 0.3f, 0, 1)), f = t * 0.34f, fl = sin(f) * (1 - glide * 0.85f);     // střídá mávání a plachtění
         p.r("wingR", 0, 0, 0.62f * fl + 0.10f); p.r("wingL", 0, 0, -0.62f * fl - 0.10f); float w2 = (sin(f - 1.0) * 0.55f - 0.12f) * (1 - glide * 0.8f); p.r("handR", 0, 0, w2); p.r("handL", 0, 0, -w2);
-        p.o("body", 0, -fl * 1.8f, 0); p.r("body", 0.06f * cos(f) * (1 - glide) - cl(in.headPitch, -0.7f, 0.7f) * 0.7f, 0, in.turn * 0.55f); p.r("head", 0.06f * sin(t * 0.09) - in.headPitch * 0.2f, -in.headYaw * 0.5f, 0);
+        p.o("body", 0, -fl * 1.8f, 0); p.r("body", 0.06f * cos(f) * (1 - glide) - cl(in.headPitch, -0.7f, 0.7f) * 0.7f, 0, in.turn * 0.55f); p.r("neck", 0.05f * sin(t * 0.09) - in.headPitch * 0.1f, -in.headYaw * 0.25f, 0); p.r("head", 0.05f * sin(t * 0.09 + 0.8) - in.headPitch * 0.1f, -in.headYaw * 0.3f + 0.25f * bump(t % 160, 0, 10, 50, 62) * sin(t * 0.1), 0); p.r("tongue", 0.1f * sin(t * 0.4), 0, 0); p.r("tail1", 0.08f * sin(f + 2), 0, 0);
         float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.2f, 0.8f, 1) : 0, at = in.atk < 0 ? 0 : bump(in.atk, 0, 0.3f, 0.5f, 0.8f); p.r("jaw", -0.05f - 0.55f * Math.max(roar, at) - (in.aggro ? 0.15f : 0), 0, 0); p.r("legR", 0.15f * sin(f + 1) - 0.6f * at, 0, 0); p.r("legL", 0.15f * sin(f + 1.4) - 0.6f * at, 0, 0);
         if (in.hurt > 0) p.r("body", 0.3f * in.hurt, 0, 0.3f * in.hurt);
     }

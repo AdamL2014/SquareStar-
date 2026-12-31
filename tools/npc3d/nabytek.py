@@ -48,7 +48,7 @@ s=n('zidle_herni'); s.box(-6,0,-6,12,2,12,V('cut_copper')); s.box(-4,2,-4,8,3,8,
 s=n('stul'); s.box(-8,13,-8,16,3,16,SPR)
 for k,(x,z) in enumerate(((5,-8),(5,5),(-8,5),(-8,-8))): s=n(f'stul_noha{k}'); s.box(x,0,z,3,13,3,LSP)
 s=n('stolek'); legs(s,5,5,5,LSP); s.box(-7,5,-7,14,2,14,SPR); s.box(-5,7,-3,6,1,5,V('red_terracotta')); s.box(-4.5,7.5,-2.6,5,1,4.2,V('white_wool',edge=0)); s.box(3,7,1,2,3,2,V('candle',ox=0,oy=8,edge=0,mul='#f4e8c8')); s.box(3.5,10,1.5,1,1,1,BLA)
-s=n('nocni_stolek'); legs(s,4,4,2,LSP); s.box(-6,2,-6,12,9,12,V('spruce_planks')); s.box(-7,11,-7,14,1,14,SPR); [(s.box(-5,y,-7,10,3,1,V('stripped_spruce_log',rot=1)),s.box(-1,y+1,-7.5,2,1,1,GOL(edge=0))) for y in(3,7)]; s.box(2,12,1,2,3,2,V('candle',oy=8,edge=0,mul='#f4e8c8')); s.box(-5,12,-3,5,1,4,V('blue_wool'))
+s=n('nocni_stolek'); legs(s,4,4,2,LSP); s.sym(5,2,-6,1,9,12,SPR); s.box(-5,2,5,10,9,1,SPR); s.box(-5,2,-6,10,1,11,SPR); s.box(-5,6,-6,10,1,11,SPR); s.box(-5,10,-6,10,1,11,SPR); s.box(-7,11,-7,14,1,14,SPR); s.box(2,12,1,2,3,2,V('candle',oy=8,edge=0,mul='#f4e8c8')); s.box(-5,12,-3,5,1,4,V('blue_wool'))
 s=n('psaci_stul'); s.box(-8,11,-8,16,2,16,DOK); s.sym(6,0,-7,2,11,2,LDK); s.sym(6,0,5,2,11,2,LDK); s.box(-8,4,-6,5,7,13,V('barrel_side','barrel_top')); s.box(-5,13,0,10,1,6,CHR); SCR=V('black_concrete',edge=0,glow=1); s.box(-6,14,1,12,10,6,V('smooth_stone')); s.box(-5,15,.5,10,8,1,SCR); s.box(5,16,.4,.9,1,1,V('redstone_block',edge=0)); s.box(-5,13,-6,9,1,4,V('smooth_stone',mul='#8c8c94'),up=lambda t,w,h,_:[put(t,x,y,'#3a3a42' if (x+y)%4 else '#c02a1e') for x in range(1,w-1) for y in range(1,h-1) if x%2]); s.box(5.5,13,-5,2,1,3,V('redstone_block'))
 def code(i,b,sd,k,t):
     if b[6] is SCR and sd=='north':
@@ -58,11 +58,9 @@ def code(i,b,sd,k,t):
     return t
 LIVE['psaci_stul']=(16,code,5)
 # --- úložiště ---
-s=n('skrin'); s.box(-8,0,-6,16,2,14,DOK); s.box(-8,2,-6,16,27,14,SPR); s.box(-8,29,-7,16,3,15,DOK)
-for y,t in((2,'bottom'),(15,'top')): s.box(-7,y,-7,7,13,1,V(f'spruce_door_{t}',ox=1,oy=1)); s.box(0,y,-7,7,13,1,V(f'spruce_door_{t}',ox=1,oy=1))
-s.sym(.5,14,-8,1,3,1,V('iron_block',mul='#8a8a92',edge=0))
+s=n('skrin'); s.box(-8,0,-6,16,2,14,DOK); s.box(-7,28,-7,14,1,1,DOK); s.sym(7,2,-6,1,27,14,SPR); s.box(-7,2,6,14,27,2,SPR(mul='#8a8a8a')); s.box(-7,14,-5,14,1,11,OAK); s.box(-6,27,0,12,1,1,V('iron_block',mul='#8a8a92',edge=0)); [s.box(x,16,-3,2,11,8,V(w,edge=0)) for x,w in((-5,'red_wool'),(-2,'blue_wool'),(1,'lime_wool'),(4,'yellow_wool'))]; s.box(-6,2,-3,6,5,7,V('barrel_side','barrel_top')); s.box(-8,29,-7,16,3,15,DOK)
 s=n('knihovna'); s.box(-8,0,4,16,16,4,DOK); s.sym(6,0,-6,2,16,10,DOK); [s.box(-6,y,-6,12,2,10,OAK) for y in(0,7,14)]; [s.box(-6,y,-4,12,5,8,V('bookshelf',ox=2,oy=o,edge=0)) for y,o in((2,10),(9,2))]
-s=n('lednice'); s.box(-7,0,-6,14,31,14,IRO); s.box(-7,0,-7,14,19,1,IRO); s.box(-7,20,-7,14,11,1,IRO); s.box(-7,19,-6.5,14,1,1,CHR(edge=0)); s.box(4,8,-8,1,8,1,V('iron_block',mul='#7c7c86',edge=0)); s.box(4,22,-8,1,5,1,V('iron_block',mul='#7c7c86',edge=0)); s.box(-5,23,-7.4,6,5,1,V('packed_ice')); s.box(-7,31,-6,14,1,14,V('copper_block'))
+s=n('lednice'); s.sym(6,0,-6,1,31,14,IRO); s.box(-6,0,6,12,31,2,V('packed_ice',edge=0)); s.box(-6,0,-6,12,1,12,IRO); s.box(-6,30,-6,12,1,12,IRO); [s.box(-6,y,-5,12,1,11,V('light_blue_stained_glass',edge=0,mul='#ffffff')) for y in(6,12)]; s.box(-4,7,-3,3,4,3,V('hay_block_side',edge=0)); s.box(1,7,-2,3,3,3,V('melon_side',edge=0)); s.box(-5,13,-2,4,3,4,V('pumpkin_side',edge=0)); s.box(1,1,-3,4,4,4,V('honeycomb_block',edge=0)); s.box(-4,1,-3,3,3,4,V('red_mushroom_block',edge=0)); s.box(-7,19,-6.5,14,1,1,CHR(edge=0)); s.box(-7,31,-6,14,1,14,V('copper_block'))
 # --- světla ---
 for v,on in(('',0),('_on',1)):
     LA=V('redstone_lamp_on',edge=0,glow=1) if on else V('redstone_lamp',edge=0)
@@ -101,7 +99,7 @@ def aq(i,b,sd,k,t):
         for a0,y,c,c2,d in((0,2,'#ff8a2a','#ffffff',1),(w//2,5,'#f5d03a','#2a6fe0',-1)): x=int(a0+d*k*w/16)%w; put(t,x,y,c); put(t,(x-d)%w,y,c2); put(t,(x-2*d)%w,y,c); put(t,(x-3*d)%w,y-1,c); put(t,(x-3*d)%w,y+1,c)
     return t
 LIVE['akvarium']=(16,aq,5)
-s=n('kvetinac'); s.box(-4,0,-4,8,6,8,TER); s.box(-5,6,-5,10,2,10,TER); s.box(-4,7.2,-4,8,1,8,V('podzol_top',edge=0)); s.box(-1,8,-1,2,5,2,V('jungle_log')); LV=V('flowering_azalea_leaves',edge=0); s.box(-6,12,-5,11,8,11,LV); s.box(-4,20,-3,7,4,7,LV(ox=5,oy=3)); s.box(3,14,-7,5,5,6,LV(ox=2,oy=7))
+s=n('kvetinac'); s.box(-4,0,-4,8,6,8,TER); s.box(-5,6,-5,10,2,10,TER); s.box(-4,7.2,-4,8,1,8,V('podzol_top',edge=0));
 s=n('hodiny'); s.box(-5,0,-4,10,4,9,DOK); PEN=V('dark_oak_planks',mul='#6a6a6a'); PEN.pen=1; s.box(-4,4,-3,8,16,8,SPR); s.box(-3,5,-3.5,6,14,1,PEN); s.box(-5,20,-4,10,10,9,DOK); s.box(-4,30,-3,8,2,7,DOK); s.box(-4,21,-4.5,8,8,1,V('white_concrete'),north=lambda t,w,h,_:[rc(t,0,0,8,1,'#d9a441'),rc(t,0,7,8,1,'#d9a441'),rc(t,0,0,1,8,'#d9a441'),rc(t,7,0,1,8,'#d9a441'),rc(t,3,2,1,3,'#22232b'),rc(t,4,4,2,1,'#22232b')])
 def pen(i,b,sd,k,t):
     if getattr(b[6],'pen',0) and sd=='north':
@@ -112,20 +110,37 @@ LIVE['hodiny']=(16,pen,2)
 def cab(s,doors=1,top=1):
     s.box(-8,0,-6,16,1,14,DOK); s.box(-8,1,-7,16,13,15,SPR)
     if top: s.box(-8,14,-8,16,2,16,AND)
-    if doors: s.box(-7,2,-8,7,11,1,V('spruce_trapdoor',ox=1,oy=2)); s.box(0,2,-8,7,11,1,V('spruce_trapdoor',ox=1,oy=2)); s.sym(.5,9,-8.6,1,2,1,V('iron_block',mul='#8a8a92',edge=0))
+    if doors: s.box(-7,2,-7.05,14,11,.05,V('dark_oak_planks',mul='#555555',edge=0))
 s=n('linka'); cab(s)
 s=n('drez'); cab(s,1,0); s.box(-8,14,-8,16,2,3,AND); s.box(-8,14,5,16,2,3,AND); s.box(-8,14,-5,3,2,10,AND); s.box(5,14,-5,3,2,10,AND); s.box(-5,13.2,-5,10,1.8,10,V('water_still',mul='#3f76e4',edge=0)); s.box(-1,16,5,2,5,2,COP); s.box(-1,19,1,2,2,4,COP); s.sym(2,16,5,1,2,1,V('redstone_block',edge=0))
 s=n('sporak'); s.box(-8,0,-8,16,15,16,V('smoker_side','smoker_top',edge=0,front='smoker_front_on')); s.box(-8,15,-8,16,1,16,V('blast_furnace_top')); [s.box(x,15.5,z,5,1,5,V('magma',edge=0,glow=1)) for x in(-6,1) for z in(-6,1)]; [s.box(x+q,16,z,1,1,5,V('iron_block',mul='#4a4a56',edge=0)) for x in(-6,1) for z in(-6,1) for q in(1,3)]
 s=n('umyvadlo'); s.box(-3,0,-1,6,10,6,V('quartz_pillar','quartz_pillar_top')); s.box(-7,10,-6,14,2,13,QU); s.box(-7,12,-6,14,3,2,QU); s.box(-7,12,3,14,3,4,QU); s.box(-7,12,-4,2,3,7,QU); s.box(5,12,-4,2,3,7,QU); s.box(-5,12,-4,10,1.6,7,V('water_still',mul='#3f76e4',edge=0)); s.box(-1,15,4,2,4,2,COP); s.box(-1,17,1,2,2,3,COP)
-s=n('zachod'); s.box(-6,0,-6,12,7,13,V('spruce_planks')); s.box(-6,7,-6,12,1,4,OAK) ; s.box(-6,7,1,12,1,6,OAK); s.box(-6,7,-2,3,1,3,OAK); s.box(3,7,-2,3,1,3,OAK); s.box(-3,6.5,-2,6,.6,3,V('water_still',mul='#3f76e4',edge=0)); s.box(-6,8,5,12,8,2,OAK(rot=1)); s.box(-1,11,4.5,2,2,1,IRO(edge=0)); s.box(4,8,2,2,2,2,WWOOL)
-s=n('truhlar'); s.sym(5,0,-8,3,12,3,LSP); s.sym(5,0,5,3,12,3,LSP); s.box(-7,3,-7,14,2,14,SPR); s.box(-8,12,-8,16,4,16,V('crafting_table_side','oak_planks')); s.box(-6,16,-5,9,.5,2,V('iron_block',mul='#c8c8d0',edge=0),up=lambda t,w,h,_:[put(t,x,1,'#8a8a92') for x in range(0,w,2)]); s.box(3,16,-5,3,1,2,DOK(edge=0)); s.box(1,16,1,1,1,6,LDK); s.box(-1,16,0,5,2,2,IRO(mul='#9a9aa4')); s.box(-6,16,1,5,.4,5,V('cartography_table_top',ox=8,oy=2,edge=0)); s.box(-5,5,-5,5,5,10,LOK(rot=0)); s.box(1,5,-4,4,4,8,V('barrel_side','barrel_top'))
+s=n('zachod'); s.box(-6,0,-6,12,7,13,V('spruce_planks')); s.box(-6,7,-6,12,1,4,OAK); s.box(-6,7,1,12,1,6,OAK); s.box(-6,7,-2,3,1,3,OAK); s.box(3,7,-2,3,1,3,OAK); s.box(-3,6.5,-2,6,.6,3,V('water_still',mul='#3f76e4',edge=0)); s.box(-6,8,5,12,8,2,OAK(rot=1)); s.box(-1,11,4.5,2,2,1,IRO(edge=0)); s.box(4,8,2,2,2,2,WWOOL)
+s=n('truhlar'); s.sym(5,0,-8,3,12,3,LSP); s.sym(5,0,5,3,12,3,LSP); s.box(-7,3,-7,14,2,14,SPR); s.box(-8,12,-8,16,4,16,V('crafting_table_side','oak_planks')); s.box(-6,16,-5,9,.5,2,V('iron_block',mul='#c8c8d0',edge=0),up=lambda t,w,h,_:[put(t,x,1,'#8a8a92') for x in range(0,w,2)]); s.box(3,16,-5,3,1,2,DOK(edge=0)); s.box(-6,16,1,5,.4,5,V('cartography_table_top',ox=8,oy=2,edge=0)); s.box(-5,5,-5,5,5,10,LOK(rot=0)); s.box(1,5,-4,4,4,8,V('barrel_side','barrel_top'))
 # --- stroj času (dva bloky vysoký) ---
 AM=V('amethyst_block',edge=0,glow=1); PD=V('polished_deepslate'); s=n('casostroj'); s.box(-8,0,-8,16,3,16,PD); s.box(-7,3,-7,14,2,14,V('cut_copper')); PO=V('nether_portal',edge=0,glow=1); PO.por=1
-s.sym(5,5,-2,3,20,4,V('copper_block')); s.box(-8,25,-2,16,4,4,V('copper_block')); s.sym(4.5,8,-3,4,2,6,GOL); s.sym(4.5,20,-3,4,2,6,GOL); s.box(-5,5,-.5,10,20,1,PO); s.box(-3,27,-3,6,5,6,PD); s.box(-2,28,-3.5,4,3,1,V('white_concrete',edge=0),north=lambda t,w,h,_:[put(t,1,0,'#22232b'),put(t,1,1,'#22232b'),put(t,2,1,'#c02a1e')]); s.sym(5.5,5,-7,2,4,2,AM); s.sym(5.5,5,5,2,5,2,AM); s.sym(6,3,-8.4,1,1,1,V('redstone_block',edge=0)); s.box(-1,3,-8.4,2,2,1,GOL)
+s.sym(5,5,-2,3,20,4,V('copper_block')); s.box(-8,25,-2,16,4,4,V('copper_block')); s.sym(4.5,8,-3,4,2,6,GOL); s.sym(4.5,20,-3,4,2,6,GOL); s.box(-5,5,-.5,10,20,1,PO); s.box(-3,26,-3,6,6,6,PD); s.sym(5.5,5,-7,2,4,2,AM); s.sym(5.5,5,5,2,5,2,AM); s.sym(6,3,-8.4,1,1,1,V('redstone_block',edge=0)); s.box(-1,3,-8.4,2,2,1,GOL)
 def portal(i,b,sd,k,t):
     if getattr(b[6],'por',0): a=van('nether_portal'); f=(k*2)%32; h,w=t.shape[:2]; [put(t,x,y,a[f*16+y%16,x%16,:3]*np.array([.75,1.5,1.25])) for y in range(h) for x in range(w)]; t[...,3]=255; t[...,:3]=np.clip(t[...,:3],0,255)
     return t
 LIVE['casostroj']=(16,portal,3)
+PARTS_={}
+OWN={'skrin':['d_skrin0','d_skrin1'],'linka':['d_linka0','d_linka1'],'drez':['d_linka0','d_linka1'],'lednice':['d_lednice0','d_lednice1'],'nocni_stolek':['d_suplik0','d_suplik1'],'knihovna':['d_kniha'],'truhlar':['d_kladivo'],'casostroj':['d_kolo'],'kvetinac':['d_listy'],'zachod':['d_vicko']}
+# --- pohyblivé díly: střed otáčení je uprostřed modelu (0, 8, 0) ---
+def part(id,px,py,pz):
+    q=n(id); q.b=[]; q.full=[]; q.pv=(px,py,pz); o=q.box
+    def bx(x,y,z,w,h,d,m,rot=None,**a): q.full.append((x,y,z,w,h,d,m,rot,a)); return o(x-px,y-py+8,z-pz,w,h,d,m,rot and (rot[0],rot[1],(rot[2][0]-px,rot[2][1]-py+8,rot[2][2]-pz)),**a)
+    q.box=bx; PARTS_[id]=q; return q
+KOV=V('iron_block',mul='#8a8a92',edge=0); KOV2=V('iron_block',mul='#7c7c86',edge=0)
+for k,x in((0,-7),(1,0)):
+    q=part(f'd_skrin{k}',-7 if k==0 else 7,8,-6.5); [q.box(x,y,-7,7,13,1,V(f'spruce_door_{t}',ox=1,oy=1)) for y,t in((2,'bottom'),(15,'top'))]; q.box(-1.5 if k==0 else .5,14,-8,1,3,1,KOV)
+    q=part(f'd_linka{k}',-7 if k==0 else 7,8,-7.5); q.box(x,2,-8,7,11,1,V('spruce_trapdoor',ox=1,oy=2)); q.box(-1.5 if k==0 else .5,9,-8.6,1,2,1,KOV)
+q=part('d_lednice0',-7,8,-6.5); q.box(-7,0,-7,14,19,1,IRO); q.box(4,8,-8,1,8,1,KOV2); q=part('d_lednice1',-7,24,-6.5); q.box(-7,20,-7,14,11,1,IRO); q.box(4,22,-8,1,5,1,KOV2); q.box(-5,23,-7.4,6,5,1,V('packed_ice'))
+for k,y in((0,3),(1,7)): q=part(f'd_suplik{k}',0,y,-6); q.box(-5,y,-7,10,3,1,V('stripped_spruce_log',rot=1)); q.box(-1,y+1,-7.5,2,1,1,GOL(edge=0)); q.box(-4.8,y,-6,9.6,.6,9,OAK); q.box(-4.8,y,-6,.6,2,9,OAK); q.box(4.2,y,-6,.6,2,9,OAK)
+q=part('d_kladivo',4,16,7); q.box(1,16,1,1,1,6,LDK); q.box(-1,16,0,5,2,2,IRO(mul='#9a9aa4')); q=part('d_kniha',0,2,0); q.box(-1.5,2,-5,2,5,5,V('red_wool',edge=0)); q.box(-1.3,2.3,-4.8,1.6,4.4,4.9,WWOOL(edge=0))
+q=part('d_kolo',0,29,-4); [q.box(a,b-.0,-4.4,w,h,.8,GOL(edge=0),r) for a,b,w,h,r in((-3,28,6,2,None),(-1,26,2,6,None),(-3,28,6,2,('z',45,(0,29,-4))),(-1,26,2,6,('z',45,(0,29,-4))))]; q.box(-2,27,-4.8,4,4,1.4,V('copper_block',edge=0)); q.box(-.6,28.4,-5.2,1.2,1.2,1,V('redstone_block',edge=0))
+q=part('d_listy',0,9,0); q.box(-1,8,-1,2,5,2,V('jungle_log')); LV=V('flowering_azalea_leaves',edge=0); q.box(-6,12,-5,11,8,11,LV); q.box(-4,20,-3,7,4,7,LV(ox=5,oy=3)); q.box(3,14,-7,5,5,6,LV(ox=2,oy=7))
+q=part('d_vicko',0,7.5,5); q.box(-5,8,-4,10,1,9,SPR); q=part('d_proud',0,21,0); q.box(-.5,15,0,1,6,1,V('water_still',mul='#5a9cff',edge=0))
 # --- postele (celé obalí obyčejnou postel, na které se opravdu spí) ---
 def bed(s,frame,h=3,two=1):
     s.box(-8.15,h,-8.2,16.3,6-h,32.2,frame); s.box(-8.1,6,-8.15,16.2,3.2,32.1,WWOOL); s.box(-8.4,5,-8.45,16.8,4.6,21.5,CL); s.box(-8.4,9.3,9,16.8,.7,4,WWOOL)
@@ -136,6 +151,9 @@ s=n('postel_kralovska'); [s.sym(5.4,0,z,3,28,3,LDK) for z in(-8.4,21)]; bed(s,DO
 s=n('postel_raketa'); bed(s,WCON,0,0); s.sym(8.1,0,-7,1,12,30,WCON); s.sym(8.4,2,-5,1,3,20,RCON); s.box(-8,0,23,16,18,1,RCON); s.box(-3,11,22,6,5,1,V('light_blue_stained_glass',edge=0,mul='#ffffff') if 0 else V('sea_lantern',ox=5,oy=5,edge=0,glow=1)); s.sym(9,0,17,2,9,6,RCON); s.box(-6,1,-11,12,9,3,RCON); s.box(-4,2,-13,8,7,2,RCON); s.box(-2,4,-15,4,3,2,V('gold_block'))
 s=n('postel_kapsle'); bed(s,IRO,0,0); s.sym(8.1,0,-8,1.6,14,32,IRO); s.sym(9.2,3,-6,.7,1,28,V('sea_lantern',ox=4,oy=4,edge=0,glow=1)); s.box(-9.6,0,23,19.2,22,1,V('cut_copper')); s.sym(8,14,5,1.6,8,18,IRO); s.box(-9.6,22,4,19.2,2,20,V('cut_copper')); s.box(-6,21.5,8,12,1,12,V('sea_lantern',edge=0,glow=1)); s.sym(8.05,16,8,1.7,4,11,V('light_blue_concrete',edge=0) if 0 else V('blue_ice'))
 # ---------- zápis ----------
+for k,ps in OWN.items():   # do inventáře celý zavřený nábytek, v bloku jen tělo (díly kreslí server zvlášť)
+    a=next(q for q in N if q.id=='nab_'+k); t=n(k+'_telo'); t.b=list(a.b); a.b=a.b+[b for q in ps for b in PARTS_[q].full]
+    if k in LIVE: LIVE[k+'_telo']=LIVE[k]
 for s in N:
     s.b=[(x,y,z,w,h,min(d,24-z),*r) for x,y,z,w,h,d,*r in s.b]; k=s.id[4:]; fr,fx,ft=LIVE.get(k,(1,None,2)); tall=max(b[1]+b[4] for b in s.b); s.write(sub='nab',items=True,frames=fr,fx=fx,ft=ft)
     f=f'{RP}/models/item/nab/{s.id}.json'; m=json.load(open(f)); t=0
@@ -159,11 +177,19 @@ SC=V('green_glazed_terracotta' if 0 else 'moss_block',mul='#9ad08a'); q=it('supi
 TO=V('bone_block_side'); q=it('zub'); q.box(-3,8,-2,6,4,4,V('terracotta')); q.box(-2.5,4,-1.5,5,4,3,TO); q.box(-2,1,-1,4,3,2,TO(oy=4)); q.box(-1,-2,-.5,2,3,1,TO(ox=5))
 for k,(a,b_) in {'raptor':('#8fbf6a','green_concrete'),'trike':('#c8b088','brown_concrete'),'ptero':('#e0a878','orange_concrete'),'trex':('#b08a6a','red_concrete')}.items():
     E=V('white_terracotta',mul=a); q=it('vejce_'+k); q.box(-4,0,-4,8,2,8,E); q.box(-5,2,-5,10,6,10,E(ox=2)); q.box(-4,8,-4,8,3,8,E(oy=3)); q.box(-3,11,-3,6,2,6,E(ox=5)); SP=V(b_,edge=0); [q.box(x,y,-5.3,2,2,1,SP) for x,y in((-3,5),(1,3),(2,6))]; [q.box(-5.3,y,z,1,2,2,SP) for y,z in((3,-2),(6,1))]; [q.box(4.3,y,z,1,2,2,SP) for y,z in((3,1),(5,-3))]; q.box(-1,8,-4.3,2,2,1,SP)
-for q in SM: q.write()
+def shine(i,b,sd,k,t):
+    h,w=t.shape[:2]; p=k*2-6
+    for y in range(h):
+        for x in range(w):
+            d=x+y+(b[0]+b[1])-p
+            if 0<=d<2.2: t[y,x,:3]=t[y,x,:3]*.55+255*.45
+    if b[6].glow: t[...,:3]*=1+.10*math.sin(k*math.pi/8)
+    return t
+for q in SM: q.write(frames=16,fx=shine,ft=3)
 print(len(N),'modelů')
 if PREV:
     import view2; from PIL import ImageDraw
     ids=[] ; view2.sheet(['nab_casostroj' if 0 else 'jantar','supina','zub','vejce_raptor','vejce_trike','vejce_ptero','vejce_trex'],'/tmp/npc3d/sm.png',cols=7,S=150)
-    ids=[s.id for s in N if 'noha' not in s.id and s.id not in('nab_pohovka_l','nab_pohovka_r','nab_lampa','nab_lampicka','nab_lustr','nab_krb','nab_televize')]; S=190; C=7; o=Image.new('RGB',(C*S,-(-len(ids)//C)*S))
+    ids=[s.id for s in N if 'noha' not in s.id and '_d_' not in s.id and '_telo' not in s.id and s.id not in('nab_pohovka_l','nab_pohovka_r','nab_lampa','nab_lampicka','nab_lustr','nab_krb','nab_televize')]; S=190; C=7; o=Image.new('RGB',(C*S,-(-len(ids)//C)*S))
     for i,q in enumerate(ids): o.paste(view2.gui('squarestar:item/nab/'+q,S,(58,56,70)).convert('RGB'),(i%C*S,i//C*S)); ImageDraw.Draw(o).text((i%C*S+4,i//C*S+S-12),q[4:],fill=(255,230,120))
     o.save(sys.argv[2])

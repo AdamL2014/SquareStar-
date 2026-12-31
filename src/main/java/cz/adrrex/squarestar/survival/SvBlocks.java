@@ -53,6 +53,25 @@ public final class SvBlocks implements Listener {
             "press", List.of(new Part("press_head", 0, 8, 0, 'P', 0)), "mixer", List.of(new Part("mixer_whisk", 0, 8, 0, 'y', 5)),
             "motor", List.of(new Part("motor_wheel", 0, 6.6f, 0, 'x', 6), new Part("motor_shaft", -3.4f, 16, 0, 'z', 7)),
             "boiler", List.of(new Part("boiler_lid", 0, 8, 0, 'B', 0)), "assembler", List.of(new Part("assembler_arm", 0, 8, 4, 'S', 0)));
+    /** pohyblivý díl nábytku: střed otáčení v pixelech, osa (x/y/z, S = vysune se dopředu) a o kolik při otevření (stupně / pixely) */
+    private record NP(String model, float x, float y, float z, char axis, float open) { }
+    private static final Map<String, List<NP>> NAB = Map.of(
+            "nab_skrin", List.of(new NP("nab_d_skrin0", -7, 8, -6.5f, 'y', 105), new NP("nab_d_skrin1", 7, 8, -6.5f, 'y', -105)), "nab_linka", List.of(new NP("nab_d_linka0", -7, 8, -7.5f, 'y', 100), new NP("nab_d_linka1", 7, 8, -7.5f, 'y', -100)), "nab_drez", List.of(new NP("nab_d_linka0", -7, 8, -7.5f, 'y', 0), new NP("nab_d_linka1", 7, 8, -7.5f, 'y', 0)),
+            "nab_lednice", List.of(new NP("nab_d_lednice0", -7, 8, -6.5f, 'y', 110), new NP("nab_d_lednice1", -7, 24, -6.5f, 'y', 85)), "nab_nocni_stolek", List.of(new NP("nab_d_suplik0", 0, 3, -6, 'S', 5), new NP("nab_d_suplik1", 0, 7, -6, 'S', 7)), "nab_knihovna", List.of(new NP("nab_d_kniha", 0, 2, 0, 'S', 5)),
+            "nab_truhlar", List.of(new NP("nab_d_kladivo", 4, 16, 7, 'x', -38)), "nab_casostroj", List.of(new NP("nab_d_kolo", 0, 29, -4, 'z', 180)), "nab_kvetinac", List.of(new NP("nab_d_listy", 0, 9, 0, 'z', 4)), "nab_zachod", List.of(new NP("nab_d_vicko", 0, 7.5f, 5, 'x', -100)));
+    private static Transformation part(CB c, NP p, float k) {
+        Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)); Vector3f v = new Vector3f(-p.x / 16, (p.y - 8) / 16, -p.z / 16); if (p.axis == 'S') v.z += p.open * k / 16; q.transform(v); float a = (float) Math.toRadians(p.open * k);
+        switch (p.axis) { case 'x' -> q.rotateX(a); case 'y' -> q.rotateY(a); case 'z' -> q.rotateZ(a); default -> { } } return new Transformation(v, q, new Vector3f(1, 1, 1), new Quaternionf());
+    }
+    /** pohne díly nábytku: k = 0 zavřeno, 1 otevřeno (může být i víc nebo míň – kyvadlo, točící se kolo) */
+    static void swing(CB c, float k, int dur) { List<NP> l = NAB.get(c.id); if (l != null && c.parts.size() == l.size()) for (int i = 0; i < l.size(); i++) move(c.parts.get(i), part(c, l.get(i), k), dur); }
+    /** nábytek, který se hýbe sám: kytka ve větru, lustr na řetězu, kolo stroje času */
+    private static final Map<CB, Block> ALIVE = new HashMap<>();
+    static void sway() {
+        int n = Bukkit.getCurrentTick() / 30; for (var e : new ArrayList<>(ALIVE.entrySet())) { CB c = e.getKey(); Block b = e.getValue(); if (c.disp == null || !c.disp.isValid()) { ALIVE.remove(c); continue; } boolean near = false; for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 28 * 28) near = true; if (!near) continue;
+            double w = Math.sin(n * 2.1 + b.getX()) * .7 + Math.sin(n * .9 + b.getZ()) * .5; if (c.id.equals("nab_casostroj")) swing(c, n * .5f % 4000, 30); else if (c.id.equals("nab_kvetinac")) swing(c, (float) w, 30);
+            else { Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)).rotateZ((float) Math.toRadians(w * 3.4)).rotateX((float) Math.toRadians(Math.cos(n * 1.7 + b.getZ()) * 2.2)); Vector3f top = new Vector3f(0, .5f, 0); move(c.disp, new Transformation(top.sub(q.transform(new Vector3f(0, .5f, 0))), q, new Vector3f(1, 1, 1), new Quaternionf()), 30); } }
+    }
     /** stroje, které mají za chodu živou texturu (jedoucí pás, plápolající oheň, blikající kontrolky) */
     private static final Set<String> LIVE = Set.of("conveyor", "motor", "boiler", "mixer", "assembler", "press", "battery", "solar");
     private static final int STEP = 5;   // po kolika tickách se posílá další kus pohybu
@@ -123,7 +142,7 @@ public final class SvBlocks implements Listener {
         String m = c.id; var d = io.papermc.paper.datacomponent.item.CustomModelData.customModelData(); if (c.col >= 0) d.addColor(Color.fromRGB(c.col));
         if (m.equals("nab_pohovka")) { boolean r = mate(b, c, right(c.face)), l = mate(b, c, right(c.face).getOppositeFace()); m += r && l ? "_m" : r ? "_l" : l ? "_r" : ""; }
         else if (m.equals("nab_stul")) { boolean n = mate(b, c, BlockFace.NORTH), e = mate(b, c, BlockFace.EAST), s = mate(b, c, BlockFace.SOUTH), w = mate(b, c, BlockFace.WEST); d.addFlags(List.of(n || e, s || e, s || w, n || w)); }
-        else if (c.on) m += "_on";
+        else if (NAB.containsKey(m)) m += "_telo"; else if (c.on) m += "_on";
         ItemStack it = model(m); it.setData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA, d.build()); return it;
     }
     private static BlockFace right(BlockFace f) { return switch (f) { case NORTH -> BlockFace.EAST; case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; default -> BlockFace.NORTH; }; }
@@ -170,7 +189,7 @@ public final class SvBlocks implements Listener {
         CB c = at(b); if (c == null) return;
         hide(c);
         if (c.id.equals(Nabytek.PART)) return;
-        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); return; }
+        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); for (NP p : NAB.getOrDefault(c.id, List.of())) { Transformation t = part(c, p, 0); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); } if (c.id.equals("nab_kvetinac") || c.id.equals("nab_lustr") || c.id.equals("nab_casostroj")) ALIVE.put(c, b); return; }
         if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Vector3f(), new Quaternionf().rotateY((float) Math.PI)); return; }
         if (c.id.equals("shaft")) { shaft(b, c); return; }
         c.disp = spawn(b, model(look(c)), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)));
