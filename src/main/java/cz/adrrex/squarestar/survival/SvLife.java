@@ -79,7 +79,7 @@ public final class SvLife implements Listener {
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
         Bukkit.getPluginManager().registerEvents(this, pl);
-        borderTask = Bukkit.getScheduler().runTaskTimer(pl, () -> { borderTick(); cornerTick(); }, 40, 10);
+        borderTask = Bukkit.getScheduler().runTaskTimer(pl, () -> { borderTick(); cornerTick(); }, 40, 10); Bukkit.getScheduler().runTaskTimer(pl, this::pvpTick, 60, 100);
         
     }
 
@@ -321,6 +321,15 @@ public final class SvLife implements Listener {
     }
     /** PvP zóna = západní polovina survivalu (x < 0), klidná zóna = východní (x >= 0) */
     public static boolean pvpZone(double x) { return x < 0; }
+    /** PvP pátek: v pátek 16:00–23:00 (český čas) se bojuje v celém survivalu, bezpečno je jen v rezidencích; den a hodiny jdou změnit v config.yml */
+    private static final java.time.ZoneId PRAHA = java.time.ZoneId.of("Europe/Prague"); private static boolean pvpDay; private int pvpSaid = -1;
+    static boolean pvpDay() { return pvpDay; }
+    private static boolean pvpAll(double x) { return pvpZone(x) || pvpDay; }
+    private void pvpTick() {
+        var c = pl.getConfig(); var n = java.time.ZonedDateTime.now(PRAHA); boolean day = c.getBoolean("pvp-patek.zapnuto", true) && n.getDayOfWeek().name().equalsIgnoreCase(c.getString("pvp-patek.den", "FRIDAY")); int from = c.getInt("pvp-patek.od", 16) * 60, to = c.getInt("pvp-patek.do", 23) * 60, m = n.getHour() * 60 + n.getMinute(); boolean on = day && m >= from && m < to;
+        if (day && m != pvpSaid && (from - m == 30 || from - m == 10 || from - m == 1 || to - m == 10)) { pvpSaid = m; for (Player p : Bukkit.getOnlinePlayers()) if (SvSurvival.is(p.getWorld())) { boolean start = m < from; int k = start ? from - m : to - m; U.msg(p, t(p, start ? "&c⚔ Za &f" + k + " min &czačíná &lPvP pátek&c! Bojovat se bude v celém survivalu. Bezpečno je jen v rezidenci." : "&a🛡 PvP pátek končí za &f" + k + " min&a.", start ? "&c⚔ &lPvP Friday &cstarts in &f" + k + " min&c! The whole survival becomes PvP. Only residences are safe." : "&a🛡 PvP Friday ends in &f" + k + " min&a.")); p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BELL, 1, 1); } }
+        if (on == pvpDay) return; pvpDay = on; for (Player p : Bukkit.getOnlinePlayers()) if (SvSurvival.is(p.getWorld())) { if (on) { U.title(p, t(p, "&c&l⚔ PvP pátek", "&c&l⚔ PvP Friday"), t(p, "&7Do " + to / 60 + ":00 se bojuje všude", "&7Fighting everywhere until " + to / 60 + ":00")); p.playSound(p, Sound.EVENT_RAID_HORN, 8, 1); } else { U.title(p, t(p, "&a&l🛡 Klid", "&a&l🛡 Peace"), t(p, "&7PvP pátek skončil", "&7PvP Friday is over")); p.playSound(p, Sound.BLOCK_BEACON_DEACTIVATE, 1, 1); } }
+    }
     private static int biomeY(Sel sel) { return sel == Sel.MOUNTAINS ? 110 : 66; }
     /** celé okolí 3 chunky kolem musí být stejný biom (7×7 chunků) */
     private static boolean wholeArea(World w, Sel sel, int cx, int cz) {
@@ -460,8 +469,9 @@ public final class SvLife implements Listener {
         if (!(e.getEntity() instanceof Player v)) return;
         Player a = e.getDamager() instanceof Player x ? x : e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player y ? y : null;
         if (a == null) return;
-        if (plotAt(v.getLocation()) != null) e.setCancelled(true);
-        else if (SvSurvival.SURV.equals(v.getWorld().getName()) && (!pvpZone(v.getLocation().getX()) || !pvpZone(a.getLocation().getX()))) { e.setCancelled(true); U.bar(a, t(a, "&a🛡 Klidná zóna – tady se nebojuje.", "&a🛡 Peaceful zone – no fighting here.")); }
+        if (plotAt(v.getLocation()) != null || plotAt(a.getLocation()) != null) e.setCancelled(true);
+        else if (SvSurvival.SURV.equals(v.getWorld().getName()) && SvZones.town(v.getLocation()) && SvZones.town(a.getLocation())) return;   // u kašny ve městě se bojovat smí
+        else if (SvSurvival.SURV.equals(v.getWorld().getName()) && (!pvpAll(v.getLocation().getX()) || !pvpAll(a.getLocation().getX()))) { e.setCancelled(true); U.bar(a, t(a, "&a🛡 Klidná zóna – tady se nebojuje.", "&a🛡 Peaceful zone – no fighting here.")); }
     }
 
     // ---------------- vstup do rezidence, banlist, hlášky ----------------
@@ -560,7 +570,7 @@ public final class SvLife implements Listener {
     public List<String> boardLines(Player p) {
         boolean en = Lang.en(p); List<String> l = new ArrayList<>();
         l.add("&a🌿 &f" + (en ? "Biome " : "Biom ") + "&a" + biomeName(p, p.getLocation()));
-        if (SvSurvival.SURV.equals(p.getWorld().getName())) l.add(pvpZone(p.getLocation().getX()) ? (en ? "&c⚔ PvP zone" : "&c⚔ PvP zóna") : (en ? "&a🛡 Peaceful zone" : "&a🛡 Klidná zóna"));
+        if (SvSurvival.SURV.equals(p.getWorld().getName())) l.add(pvpDay ? (en ? "&c&l⚔ PvP Friday" : "&c&l⚔ PvP pátek &7do " + pl.getConfig().getInt("pvp-patek.do", 23) + ":00") : pvpZone(p.getLocation().getX()) ? (en ? "&c⚔ PvP zone" : "&c⚔ PvP zóna") : (en ? "&a🛡 Peaceful zone" : "&a🛡 Klidná zóna"));
         Plot at = plotAt(p.getLocation());
         if (at == null) l.add("&7🏞 " + (en ? "Wilderness" : "Divočina"));
         else l.add("&6🏡 &f" + (at.owner.equals(p.getUniqueId()) ? (en ? "Your residence" : "Tvoje rezidence") : (en ? "Residence " : "Rezidence ") + "&e" + at.ownerName));

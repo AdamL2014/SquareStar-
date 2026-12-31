@@ -266,7 +266,7 @@ public final class SvTemple implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || !isNuke(e.getItem()) || e.getClickedBlock() == null) return;
         e.setCancelled(true); Player p = e.getPlayer(); String tag = U.tagOf(e.getItem(), "ss_tmp");
         Location l = e.getClickedBlock().getRelative(e.getBlockFace()).getLocation().add(0.5, 0, 0.5);
-        boolean pvp = SvSurvival.SURV.equals(l.getWorld().getName()) && l.getX() > SvZones.PVP_X;
+        boolean pvp = SvSurvival.SURV.equals(l.getWorld().getName()) && SvLife.pvpZone(l.getX());
         e.getItem().setAmount(e.getItem().getAmount() - 1);
         if (!pvp) {   // výstavka
             ItemStack show = new ItemStack(Material.PAPER); { var sm = show.getItemMeta(); sm.setItemModel(new NamespacedKey("squarestar", "nuke")); show.setItemMeta(sm); }

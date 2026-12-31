@@ -96,12 +96,12 @@ public final class SvItems {
         b("ozub_velke", -1, "&6⚙ Velké ozubené kolo", "&7Zapadá do malého kola &fšikmo &7(přes roh)", "&7Velké točí malým &f2× rychleji");
         b("klika", -1, "&e✋ Ruční klika", "&7Drž pravé tlačítko a točíš", "&7Pro začátek stačí na jeden stroj");
         b("vodni_kolo", -1, "&9💧 Vodní kolo", "&7Točí ho tekoucí voda, zadarmo a pořád", "&7Pomalé: &f8 ot/min&7, zrychli ho koly");
-        b("vetrnik", -1, "&f🌬 Větrník", "&7Potřebuje oblohu a volno 5×5 před sebou", "&f16 ot/min &7a dost síly na víc strojů");
+        b("vetrnik", -1, "&f🌬 Větrná turbína", "&7Potřebuje oblohu a volno 5×5 před sebou", "&f16 ot/min &7a dost síly na víc strojů");
         b("vetrak", -1, "&f🌀 Větrák", "&7Odfoukne věci i moby", "&7Skrz &6lávu &7peče, skrz &bvodu &7pere");
         b("depo", -1, "&7▭ Odkládací stolek", "&7Polož na něj věc, o 2 bloky výš dej &flis");
         b("kad", -1, "&7⬓ Káď", "&7Vhoď suroviny, o 2 bloky výš dej &fmixér");
         b("nasypka", -1, "&6⏷ Násypka", "&7Shift + klik na truhlu, stolek nebo káď", "&7Pravý klik = vydává ven / sbírá dovnitř");
-        d("slitina", "ARMADILLO_SCUTE", "&7Andezitová slitina", "&7Základ všech mechanických strojů", "&7Andezit + železné nugety"); d("mosaz", "RABBIT_HIDE", "&6Mosazný ingot", "&7Z mixéru: 2 měď + 3 zlaté nugety");
+        d("slitina", "ARMADILLO_SCUTE", "&7Strojní slitina", "&7Základ všech mechanických strojů", "&7Andezit + železné nugety"); d("mosaz", "RABBIT_HIDE", "&6Mosazný ingot", "&7Z mixéru: 2 měď + 3 zlaté nugety");
         d("bryle", "LEATHER_HORSE_ARMOR", "&6👓 Brýle inženýra", "&7Nasaď si je a podívej se na stroj:", "&7uvidíš otáčky, směr a zátěž");
         d("pebble", "FLINT", "&fDioritový kamínek", "&7Náboj do praku a kulometu");
         d("cannonball", "FLINT", "&fDioritová koule", "&8(náboj kanónu)");
@@ -119,6 +119,13 @@ public final class SvItems {
         d("uspavacka", "STICK", "&a💉 Uspávací puška", "&7Pravý klik = vystřelí uspávací šipku", "&7Shift = puškohled", "&7Velký dinosaurus potřebuje víc zásahů");
         d("sipka_uspavaci", "FLINT", "&aUspávací šipka", "&7Náboj do uspávací pušky");
         d("auto_dzip", "STICK", "&e&l🚙 Džíp do pravěku", "&7Klikni na zem a postavíš ho", "&7Místo pro 4 hráče"); d("auto_vyhlidka", "STICK", "&2&l🚙 Vyhlídkové auto", "&7Klikni na zem a postavíš ho", "&7Prosklená střecha, místo pro 4 hráče");
+        d("auto_sport", "STICK", "&c&l🏎 Sportovní auto", "&7Klikni na zem a postavíš ho", "&7Nejrychlejší na silnici", "&7Místo pro 2 hráče");
+        d("auto_pickup", "STICK", "&9&l🛻 Pickup", "&7Klikni na zem a postavíš ho", "&7Vzadu má korbu na &f27 &7věcí", "&7Klikni na auto zezadu a otevřeš ji", "&7Místo pro 2 hráče");
+        d("auto_bugina", "STICK", "&6&l🏜 Bugina", "&7Klikni na zem a postavíš ho", "&7Velká kola, prudce zatáčí", "&7Místo pro 2 hráče");
+        d("auto_policie", "STICK", "&9&l🚓 Policejní auto", "&7Klikni na zem a postavíš ho", "&7Mezerník = siréna a majáky", "&7Místo pro 4 hráče");
+        d("auto_taxi", "STICK", "&e&l🚕 Taxi", "&7Klikni na zem a postavíš ho", "&7Sveze tebe a 3 kamarády");
+        d("auto_formule", "STICK", "&a&l🏁 Formule", "&7Klikni na zem a postavíš ho", "&7Úplně nejrychlejší auto", "&7Místo jen pro řidiče");
+        d("brana", "STICK", "&6&l🦖 Brána pravěkého parku", "&710 bloků široká, 9 vysoká", "&7Sama se otevře tobě a kamarádům", "&7Klikni na zem = postavíš ji");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     static { Nabytek.register(); }
@@ -201,6 +208,7 @@ public final class SvItems {
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "shaft", 8, new String[]{"C", "I", "C"}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         RecipeChoice sl = new RecipeChoice.MaterialChoice(Material.ARMADILLO_SCUTE), ms = new RecipeChoice.MaterialChoice(Material.RABBIT_HIDE), pr = new RecipeChoice.MaterialChoice(new java.util.ArrayList<>(org.bukkit.Tag.PLANKS.getValues())), fe = new RecipeChoice.MaterialChoice(Material.IRON_INGOT), cu = new RecipeChoice.MaterialChoice(Material.COPPER_INGOT);
+        shaped(pl, Kolej.ID, 4, new String[]{"I", "I"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "slitina", 2, new String[]{"AN", "NA"}, 'A', new RecipeChoice.MaterialChoice(Material.ANDESITE), 'N', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET));
         shaped(pl, "ozub_male", 2, new String[]{" P ", "PSP", " P "}, 'P', pr, 'S', sl); shaped(pl, "ozub_velke", 1, new String[]{"PPP", "PSP", "PPP"}, 'P', pr, 'S', sl);
         shaped(pl, "klika", 1, new String[]{"PP", " S"}, 'P', pr, 'S', sl); shaped(pl, "vodni_kolo", 1, new String[]{"LPL", "PSP", "LPL"}, 'L', new RecipeChoice.MaterialChoice(new java.util.ArrayList<>(org.bukkit.Tag.LOGS.getValues())), 'P', pr, 'S', sl);

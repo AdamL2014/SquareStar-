@@ -27,7 +27,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.*;
 
 /**
- * Pravidla survivalu: svět 6000×6000, PvP jen v jedné třetině (x &gt; 1000) ve vzduchu,
+ * Pravidla survivalu: svět 6000×6000, hranice PvP zóny (x &lt; 0),
  * ochrana parcel, hlavy po výbuchu nabitého creepera, elitní moby a boss v dungeonu.
  */
 public final class SvZones implements Listener {
@@ -67,26 +67,17 @@ public final class SvZones implements Listener {
         loadHeads();
     }
 
-    /** obří hranice světa; PvP zóna je pruh x &gt; PVP_X (třetina šířky) */
+    /** obří hranice světa; PvP zóna je západní polovina (SvLife.pvpZone) */
     public void apply(World w) {
         WorldBorder b = w.getWorldBorder(); b.setCenter(0, 0); b.setSize(BORDER); b.setWarningDistance(48);
     }
 
     // ---------------- PvP zóna ----------------
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void pvp(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof Player v) || !SvSurvival.SURV.equals(v.getWorld().getName())) return;
-        Player a = e.getDamager() instanceof Player p ? p : e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
-        if (a == null || a == v) return;
-        if (v.getLocation().getX() > PVP_X && a.getLocation().getX() > PVP_X) return;
-        if (Math.abs(v.getLocation().getX()) <= 50 && Math.abs(v.getLocation().getZ()) <= 50 && Math.abs(a.getLocation().getX()) <= 50 && Math.abs(a.getLocation().getZ()) <= 50) return;   // PvP u fontány (spawn město)
-        e.setCancelled(true);
-        U.bar(a, "&a🛡 Tady je bezpečná zóna &8| &7PvP je jen za červenou hranicí &c⚔ &7(x > " + PVP_X + ")");
-    }
+    // kdo koho smí zranit, rozhoduje jen SvLife.pvp (západní polovina x < 0, město u kašny a PvP pátek)
+    static boolean town(Location l) { return Math.abs(l.getX()) <= 50 && Math.abs(l.getZ()) <= 50; }
     @EventHandler public void cross(PlayerMoveEvent e) {
-        if (!e.hasChangedBlock()) return;
-        if (!SvSurvival.SURV.equals(e.getTo().getWorld().getName())) return;
-        boolean f = e.getFrom().getX() > PVP_X, t = e.getTo().getX() > PVP_X;
+        if (!e.hasChangedBlock() || !SvSurvival.SURV.equals(e.getTo().getWorld().getName()) || town(e.getTo()) || SvLife.pvpDay()) return;
+        boolean f = SvLife.pvpZone(e.getFrom().getX()), t = SvLife.pvpZone(e.getTo().getX());
         if (f != t) { Player p = e.getPlayer(); if (t) { U.title(p, "&c&l⚔ PvP ZÓNA", "&7Tady se smí bojovat hráč proti hráči!"); p.playSound(p, Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.6f); }
             else { U.title(p, "&a&l🛡 BEZPEČNÁ ZÓNA", "&7PvP je vypnuté"); p.playSound(p, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.4f); } }
     }
@@ -96,9 +87,9 @@ public final class SvZones implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             World w = p.getWorld(); Location l = p.getLocation();
             if (SvSurvival.SURV.equals(w.getName())) {
-                double dx = PVP_X - l.getX();
-                if (Math.abs(dx) < 50) for (int z = -20; z <= 20; z += 4) for (int y = -4; y <= 14; y += 3)
-                    p.spawnParticle(Particle.DUST, PVP_X + 0.5, l.getY() + y, l.getZ() + z, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.RED, 2.2f));
+                double dx = l.getX();
+                if (Math.abs(dx) < 50 && !town(l) && !SvLife.pvpDay()) for (int z = -20; z <= 20; z += 4) for (int y = -4; y <= 14; y += 3)
+                    p.spawnParticle(Particle.DUST, 0, l.getY() + y, l.getZ() + z, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.RED, 2.2f));
                 if (Math.abs(l.getX()) < 40 && Math.abs(l.getZ()) < 40) { int y = ex.hubY(w);
                     p.spawnParticle(Particle.FALLING_WATER, 0.5, y + 8.6, 0.5, 14, 1.2, 0.1, 1.2, 0);
                     p.spawnParticle(Particle.SPLASH, 0.5, y + 6.3, 0.5, 10, 1.0, 0.1, 1.0, 0.1);

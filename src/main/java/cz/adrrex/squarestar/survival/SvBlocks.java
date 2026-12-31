@@ -54,8 +54,8 @@ public final class SvBlocks implements Listener {
     private static final Map<String, List<Part>> PARTS = Map.of(
             "drill", List.of(new Part("drill_top", 0, 8, 0, 'z', 7.5f), BACK),
             "crusher", List.of(new Part("crusher_roll", -3, 14.6f, 0, 'z', 3.4f), new Part("crusher_roll", 3, 14.6f, 0, 'z', -3.4f), BACK),
-            "press", List.of(new Part("press_head", 0, 8, 0, 'P', 0), BACK), "mixer", List.of(new Part("mixer_whisk", 0, 8, 0, 'M', 5), BACK),
-            "motor", List.of(new Part("motor_wheel", 0, 8, 0, 'x', 6), new Part("motor_shaft", -4.4f, 17, 0, 'z', 7), BACK),
+            "press", List.of(new Part("press_head", 0, 8, 0, 'P', 0), new Part("lis_pist", 0, 8, 0, 'D', 0), BACK), "mixer", List.of(new Part("mixer_whisk", 0, 8, 0, 'y', 5), new Part("metla", 0, 8, 0, 'M', 5), BACK),
+            "motor", List.of(new Part("motor_wheel", 0, 6.6f, 0, 'x', 6), new Part("motor_shaft", -3.4f, 16, 0, 'z', 7), BACK),
             "boiler", List.of(new Part("boiler_lid", 0, 8, 0, 'B', 0)), "assembler", List.of(new Part("assembler_arm", 0, 8, 0, 'S', 0), BACK));
     /** pohyblivý díl nábytku: střed otáčení v pixelech, osa (x/y/z, S = vysune se dopředu) a o kolik při otevření (stupně / pixely) */
     private record NP(String model, float x, float y, float z, char axis, float open) { }
@@ -223,15 +223,16 @@ public final class SvBlocks implements Listener {
     private static Transformation pose(CB c, Part p) {
         Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)); Vector3f v = new Vector3f(-p.x / 16, (p.y - 8) / 16, -p.z / 16); float a = c.spin * p.speed;
         switch (p.move) {
-            case 'P' -> v.y += (c.run ? c.low ? new float[]{0, 0, -15.2f, -15.2f}[c.step & 3] : new float[]{0, 0, -1.4f, -1.4f}[c.step & 3] : 0) / 16;   // nahoru, počkat, dolů, počkat
-            case 'M' -> v.y += (c.low ? c.run ? -12 : -2 : 13) / 16f;   // metla sjede do kádě; bez kádě je schovaná ve skříni
+            case 'P' -> v.y += (c.run ? new float[]{2.4f, 2.4f, -1.1f, -1.1f}[c.step & 3] : 0) / 16;   // nahoru, počkat, dolů, počkat
+            case 'M' -> v.y += (c.low ? c.run ? -12 : -2 : 0) / 16f;   // metla sjede do kádě; bez kádě je schovaná ve skříni
+            case 'D' -> v.y += c.low && c.run ? new float[]{0, 0, -15.2f, -15.2f}[c.step & 3] / 16 : 0;   // píst na stolek pod lisem
             case 'B' -> v.y += c.run && (c.step & 1) == 1 ? 0.7f / 16 : 0;
             case 'S' -> { }
             default -> { }
         }
         q.transform(v);
         switch (p.move) { case 'x' -> q.rotateX(a); case 'y', 'M' -> q.rotateY(a); case 'z' -> q.rotateZ(a); case 'H' -> { return new Transformation(new Vector3f(), rod(c.face.getOppositeFace(), c.rpm == 0 ? 0 : (float) ((Bukkit.getCurrentTick() % 1_728_000) / 1200.0 * c.rpm % 1 * Math.PI * 2)), new Vector3f(1, 1, 1), new Quaternionf()); } case 'S' -> q.rotateY(c.run ? new float[]{-0.6f, -0.6f, 0.6f, 0.6f}[c.step & 3] : 0); default -> { } }
-        return new Transformation(v, q, new Vector3f(1, 1, 1), new Quaternionf());
+        return new Transformation(v, q, new Vector3f((p.move == 'D' || p.move == 'M') && !c.low ? .001f : 1), new Quaternionf());   // bez stolku nebo kádě není píst vidět
     }
 
     // ---------------- hřídel ----------------
@@ -265,6 +266,7 @@ public final class SvBlocks implements Listener {
 
     /** hřídele, které mají zrovna pohon (počítá je síť strojů jednou za vteřinu) */
     private static Map<Block, Float> live = new HashMap<>();
+    static float rpm(Block b) { return live.getOrDefault(b, 0f); }
     static void power(Map<Block, Float> now) { for (Block b : live.keySet()) if (!now.containsKey(b)) { CB c = loaded(b); if (c != null) { c.run = false; c.rpm = 0; } } live = now; for (var e : now.entrySet()) { CB c = loaded(e.getKey()); if (c != null) c.rpm = e.getValue(); } }
     private static CB loaded(Block b) { return b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4) ? at(b) : null; }
     /** posune všechno, co má pohon: díly strojů, hřídele a živé textury */
@@ -277,7 +279,7 @@ public final class SvBlocks implements Listener {
             List<Part> ps = PARTS.get(c.id); if (ps == null || !run && !was || c.parts.size() != ps.size()) continue;
             c.low = PARTS.get(c.id).get(0).move == 'P' || c.id.equals("mixer") ? ms.low(m) : false; if (c.id.equals("press") && c.low) run = c.run = ms.pressBusy(m);
             c.step++; if (run) c.spin += STEP / 20f * Math.max(.25f, Math.min(1.6f, Math.abs(c.rpm) / 32));
-            for (int i = 0; i < ps.size(); i++) move(c.parts.get(i), pose(c, ps.get(i)), ps.get(i).move == 'P' && (c.step & 3) == 2 ? 2 : STEP);
+            for (int i = 0; i < ps.size(); i++) move(c.parts.get(i), pose(c, ps.get(i)), (ps.get(i).move == 'P' || ps.get(i).move == 'D') && (c.step & 3) == 2 ? 2 : STEP);
         }
         for (Block b : live.keySet()) {
             CB c = loaded(b); if (c != null && AX.containsKey(c.id) && !c.parts.isEmpty()) { c.run = true; move(c.parts.get(0), spin(b, c, AX.get(c.id)), STEP); continue; } if (c == null || !c.id.equals("shaft") || c.parts.size() != c.dirs.size()) continue;

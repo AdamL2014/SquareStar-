@@ -70,3 +70,7 @@ jantar_ruda|Jantarová ruda|ruda|17|zombie|STONE
 marsovska_panel|Marsovský panel|zakladna|16|zombie|IRON_BLOCK
 marsovska_mrizka|Marsovská mřížka|zakladna|16|skeleton|IRON_BLOCK
 marsovska_svetlo|Marsovský panel se světlem|zakladna|16|creeper|IRON_BLOCK
+silnice_hladka|Silnice|park|17|skeleton|BLACK_CONCRETE
+silnice_cara|Silnice s čárou|park|17|creeper|BLACK_CONCRETE
+silnice_zluta|Silnice se žlutou čárou|park|17|dragon|BLACK_CONCRETE
+kolej|Směrovač|park|18|zombie|BLACK_CONCRETE

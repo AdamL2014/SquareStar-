@@ -134,7 +134,7 @@ public final class Park implements Listener {
         if (!(m instanceof Enemy) && k == null && sv.life.denied(p, m.getLocation())) { U.bar(p, "&c🏡 Tohle zvíře patří na cizí pozemek"); return; } if (asleep(m)) { U.bar(p, "&7💤 Už spí"); return; } if (awake.getOrDefault(m.getUniqueId(), 0) > now) { U.bar(p, "&eTeď je moc rozzuřený, uspávačka na něj chvíli nezabírá"); return; }
         int need = need(m); int[] d = dose.computeIfAbsent(m.getUniqueId(), u -> new int[2]); if (now - d[1] > 600) d[0] = 0; d[0]++; d[1] = now;
         if (d[0] < need) { m.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 120, d[0] - 1, false, false)); U.bar(p, "&a💉 Zásah &f" + d[0] + "/" + need + " &7– ještě " + (need - d[0]) + "×"); if (k != null) Dino.say(m, "hurt", .8f); return; }
-        dose.remove(m.getUniqueId()); sleep(m, k == null ? 400 : switch (k) { case "d_trex" -> 180; case "d_brachio", "d_trike" -> 320; default -> 400; }); U.bar(p, k != null && !k.equals("d_trex") ? "&a💤 Spí! &7Pravým klikem mu vezmi vzorek" : "&a💤 Spí!");
+        dose.remove(m.getUniqueId()); sleep(m, k == null ? 400 : switch (k) { case "d_trex" -> 180; case "d_brachio", "d_trike" -> 320; default -> 400; }); U.bar(p, k != null && !k.equals("d_trex") ? "&a💤 Spí! &7Pravý klik = vzorek, &fjídlo v ruce &7= ochočíš ho" : "&a💤 Spí! &7Krm ho a ochočíš si ho");
     }
     private void sleep(LivingEntity m, int ticks) { Sleep s = new Sleep(); s.start = Bukkit.getCurrentTick(); s.end = s.start + ticks; NAPS.put(m.getUniqueId(), s); m.addScoreboardTag(NAP); if (m instanceof Mob b) { b.setTarget(null); b.getPathfinder().stopPathfinding(); b.setAware(false); } m.setVelocity(new Vector(0, 0, 0)); zzz(m); }
     private void wake(LivingEntity m) { NAPS.remove(m.getUniqueId()); fresh(m); awake.put(m.getUniqueId(), Bukkit.getCurrentTick() + ("d_trex".equals(Dino.kind(m)) ? 500 : 60)); }
@@ -155,6 +155,7 @@ public final class Park implements Listener {
     }
     /** vzorek ze spícího divokého dinosaura: jantar do kořisti a při lovu se počítá jako odchycený */
     @EventHandler(priority = EventPriority.LOW) public void sample(PlayerInteractEntityEvent e) {
+        if (e.getHand() == EquipmentSlot.HAND && e.getRightClicked() instanceof LivingEntity q && asleep(q) && Dino.kind(q) != null && Dino.I != null && Dino.I.lure(e.getPlayer(), q)) { e.setCancelled(true); return; }
         if (e.getHand() != EquipmentSlot.HAND || !(e.getRightClicked() instanceof LivingEntity m) || !asleep(m) || Dino.kind(m) == null || m.getScoreboardTags().contains(SAMPLE) || Dino.I == null) return; e.setCancelled(true); m.addScoreboardTag(SAMPLE); Dino.I.sample(e.getPlayer(), m); snd(m.getLocation(), "zasah", 1, 16);
     }
     public void shutdown() { for (Block b : new ArrayList<>(open.keySet())) close(b); for (UUID u : new ArrayList<>(NAPS.keySet())) if (Bukkit.getEntity(u) instanceof LivingEntity m) wake(m); }

@@ -191,6 +191,18 @@ public final class Dino implements Listener {
             for (Player p : x.alive()) { double e = p.getLocation().distance(c); if (Math.abs(e - r) < 1 && p.isOnGround()) { p.damage(dmg, m); p.setVelocity(p.getLocation().toVector().subtract(c.toVector()).setY(0).normalize().multiply(.7).setY(.55)); } } }, 22 + k * 2); }
     }
     /** vzorek ze spícího dinosaura */
+    /** ochočení: spícího divokého dinosaura krmíš tím, co má rád; po posledním soustu ho máš ve vejci */
+    private final Map<UUID, int[]> fed = new HashMap<>();
+    private static final Set<Material> MEAT = Set.of(Material.BEEF, Material.PORKCHOP, Material.CHICKEN, Material.MUTTON, Material.RABBIT), FISH = Set.of(Material.COD, Material.SALMON, Material.TROPICAL_FISH), GREEN = Set.of(Material.WHEAT, Material.SWEET_BERRIES, Material.APPLE, Material.CARROT, Material.FERN, Material.LARGE_FERN, Material.MELON_SLICE);
+    boolean lure(Player p, LivingEntity m) {
+        ItemStack h = p.getInventory().getItemInMainHand(); Material t = h.getType(); if (m.getScoreboardTags().contains(TAME) || h.isEmpty() || SvItems.id(h) != null || !MEAT.contains(t) && !FISH.contains(t) && !GREEN.contains(t)) return false; String k = kind(m), g = k.startsWith("d_raptor") ? "raptor" : k.substring(2);
+        if (g.equals("brachio")) { U.bar(p, "&7Brachiosaurus je na ochočení moc velký"); return true; } Set<Material> likes = g.equals("ptero") ? FISH : g.equals("trike") ? GREEN : MEAT; int need = switch (g) { case "raptor" -> 8; case "ptero" -> 14; case "trike" -> 16; default -> 32; };
+        if (!likes.contains(t)) { U.bar(p, "&eTohle mu nechutná. &7Dej mu " + (likes == FISH ? "&frybu" : likes == GREEN ? "&fpšenici, jablko, mrkev nebo bobule" : "&fsyrové maso")); return true; }
+        int[] f = fed.computeIfAbsent(m.getUniqueId(), u -> new int[1]); f[0]++; if (p.getGameMode() != GameMode.CREATIVE) h.setAmount(h.getAmount() - 1); p.swingMainHand(); Location l = m.getLocation().add(0, .7, 0); m.getWorld().playSound(l, Sound.ENTITY_GENERIC_EAT, 1, g.equals("trex") ? .6f : 1); m.getWorld().spawnParticle(Particle.ITEM, l, 8, .25, .2, .25, .05, new ItemStack(t));
+        int bars = 10 * f[0] / need; U.bar(p, "&d❤ Důvěra &a" + "▌".repeat(bars) + "&8" + "▌".repeat(10 - bars) + " &7" + f[0] + "/" + need); if (f[0] < need) return true;
+        fed.remove(m.getUniqueId()); m.getWorld().spawnParticle(Particle.HEART, l, 14, .7, .6, .7); m.getWorld().playSound(l, Sound.ENTITY_PLAYER_LEVELUP, 1, 1.3f); give(p, SvItems.item("vejce_" + g, 1)); say(m, "idle", 1); U.title(p, "&a&lOchočeno!", "&7Dinosaurus se schoval do vejce. Doma ho vylíhni."); p.sendMessage(U.c("&a🦖 Ochočil sis dinosaura! &7Vejce máš v inventáři."));
+        for (Ex x : trips()) if (x.mobs.contains(m) && x.kind.equals("lov") && !x.pick) x.have++; m.getWorld().spawnParticle(Particle.POOF, l, 30, .8, .6, .8, .03); m.remove(); return true;
+    }
     void sample(Player p, LivingEntity m) {
         Ex x = runs.get(p.getUniqueId()); if (x == null || !x.mobs.contains(m)) { give(p, SvItems.item("supina", 1)); U.bar(p, "&a🧬 Vzorek odebrán: &f1× šupina"); return; } int[] b = bank(p); b[0]++; p.getPersistentDataContainer().set(BANK, PersistentDataType.INTEGER_ARRAY, b); String k = kind(m); boolean small = k.startsWith("d_raptor") || k.equals("d_ptero"); U.bar(p, "&a🧬 Vzorek odebrán: &6+1 jantar" + (small ? " &7a dinosaurus je odchycený" : ""));
         if (!small) return; m.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, m.getLocation().add(0, .5, 0), 16, .5, .4, .5); if (x.kind.equals("lov") && !x.pick) { x.have++; for (Player o : x.all()) o.playSound(o, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .7f, 1.3f); } Bukkit.getScheduler().runTaskLater(pl, () -> { if (m.isValid()) { m.getWorld().spawnParticle(Particle.POOF, m.getLocation().add(0, .4, 0), 14, .5, .3, .5, .02); m.remove(); } }, 14);
@@ -272,7 +284,7 @@ public final class Dino implements Listener {
     private static double bite(String k) { return switch (k) { case "d_trike" -> 9; case "d_trex" -> 16; case "d_ptero" -> 6; default -> 7; }; }
     private void added(Entity e) { if (e instanceof LivingEntity m && m.getScoreboardTags().contains(TAME)) { tame.put(m.getUniqueId(), m); if (m instanceof Mob b) Bukkit.getMobGoals().removeAllGoals(b); } }
     @EventHandler public void add(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) { added(e.getEntity()); }
-    @EventHandler public void gone(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent e) { tame.remove(e.getEntity().getUniqueId()); ROAR.remove(e.getEntity().getUniqueId()); }
+    @EventHandler public void gone(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent e) { fed.remove(e.getEntity().getUniqueId()); tame.remove(e.getEntity().getUniqueId()); ROAR.remove(e.getEntity().getUniqueId()); }
     private static String own(LivingEntity m) { return m.getPersistentDataContainer().get(OWNER, PersistentDataType.STRING); }
     private static Player owner(LivingEntity m) { String s = own(m); return s == null ? null : Bukkit.getPlayer(UUID.fromString(s)); }
     private static int lvl(LivingEntity m) { return m.getPersistentDataContainer().getOrDefault(LVL, PersistentDataType.INTEGER, 1); }

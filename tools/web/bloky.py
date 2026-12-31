@@ -126,6 +126,31 @@ S = [('quartz', 12, 'QUARTZ_BLOCK', [('dlazdice', 'Quartzové dlaždice', tiles(
      ('jantar', 17, 'STONE', [('ruda', 'Jantarová ruda', amber())]), ('marsovska', 16, 'IRON_BLOCK', [('panel', 'Marsovský panel', panel('d96a35')), ('mrizka', 'Marsovská mřížka', vent('d96a35')), ('svetlo', 'Marsovský panel se světlem', strip('d96a35', 'ffd24f'))])]
 for g, n, mat, l in S:
     for k, (i, nm, im) in enumerate(l): B.append((f'{g}_{i}', nm, 'ruda' if n == 17 else 'kamen' if n < 15 else 'zakladna', n, k, im, (6, 10) if i == 'svetlo' else (3, 13) if i == 'obrazovka' else None, mat))
+# silnice a směrovač (kolej pro auta): nota 18-24 = tvar, nástroj = vypnuto / zapnuto / zastávka; čte je Kolej.java
+def asfalt(seed=9): r = np.random.RandomState(seed); return hx('3f4147') + r.randint(-6, 7, (16, 16, 1)) + (r.rand(16, 16, 1) < .06) * 16
+def cara(b, c, x0, x1, y0=0, y1=16): o = b.copy(); o[y0:y1, x0:x1] = hx(c) + np.random.RandomState(4).randint(-9, 6, (y1 - y0, x1 - x0, 1)); return o
+for k, (i, nm, im) in enumerate([('hladka', 'Silnice', asfalt()), ('cara', 'Silnice s čárou', cara(asfalt(), 'e8e4da', 7, 9, 2, 14)), ('zluta', 'Silnice se žlutou čárou', cara(asfalt(), 'e8b02e', 7, 9))]): B.append((f'silnice_{i}', nm, 'park', 17, k + 1, im, None, 'BLACK_CONCRETE'))
+B.append(('kolej', 'Směrovač', 'park', 18, 0, asfalt(), None, 'BLACK_CONCRETE'))
+def kolej(sh, on, stop):
+    o = asfalt(); g = np.zeros((16, 16), bool); S = [(-1, 0, 2), (-1, 1, 3)]; E = [(0, 2), (1, 3), (0, 1), (1, 2), (2, 3), (3, 0), None][sh]
+    def d(y, x):
+        a, b = abs(x - 7.5), abs(y - 7.5)
+        if sh == 0: return a
+        if sh == 1: return b
+        if sh == 6: return min(a, b)
+        cx, cy = {2: (15.5, -.5), 3: (15.5, 15.5), 4: (-.5, 15.5), 5: (-.5, -.5)}[sh]; return abs(math.hypot(x - cx, y - cy) - 8)
+    for y in range(16):
+        for x in range(16):
+            q = d(y, x)
+            if q < 1: o[y, x] = hx('8dffa0') if on else hx('2b5a3a'); g[y, x] = on
+            elif q < 2: o[y, x] = hx('22242a')
+            elif q < 3: o[y, x] = hx('c9ced6') * (.92 if (x + y) % 4 == 0 else 1)
+            elif q < 4: o[y, x] = hx('6f747d')
+    if stop:
+        for y in range(16):
+            for x in range(16):
+                if (x if sh == 0 else y) in (0, 1, 14, 15): o[y, x] = hx('f5b81e') if ((y if sh == 0 else x) // 4) % 2 else hx('26262c')
+    return o
 T = R + 'squarestar/textures/block/dek/'; os.makedirs(T, exist_ok=True); MO = R + 'squarestar/models/block/dek/'; os.makedirs(MO, exist_ok=True); IT = R + 'squarestar/items/'
 state = {}
 for b in B:
@@ -141,12 +166,32 @@ for b in B:
         m = {'parent': 'minecraft:block/block', 'textures': {'t': t, 'p': 'squarestar:block/dek/' + i.split('_')[0] + '_panel', 'particle': t}, 'elements': el}
     else: m = {'parent': 'minecraft:block/cube_all', 'textures': {'all': t}}
     json.dump(m, open(MO + i + '.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:block/dek/' + i}}, open(IT + 'dek_' + i + '.json', 'w')); state[(HEADS[k], n)] = i
+KO = {}
+for h, i in (('piglin', 'cara'), ('custom_head', 'zluta')):   # stejná čára otočená na druhou stranu
+    json.dump({'parent': 'minecraft:block/cube_all', 'textures': {'all': 'squarestar:block/dek/silnice_' + i + '2'}}, open(MO + f'silnice_{i}2.json', 'w')); Image.open(T + f'silnice_{i}.png').rotate(90).save(T + f'silnice_{i}2.png'); KO[(h, 17)] = f'silnice_{i}2'
+for sh in range(7):
+    for h in range(4):
+        on, stop = h & 1, h >> 1
+        if stop and sh > 1: KO[(HEADS[h], 18 + sh)] = f'kolej_{sh}_{on}'; continue
+        i = f'kolej_{sh}_{h}'; im = kolej(sh, on, stop); Image.fromarray(cl(im).astype(np.uint8)).save(T + i + '.png'); t = 'squarestar:block/dek/' + i; side = 'squarestar:block/dek/silnice_hladka'; F = ('north', 'south', 'east', 'west', 'down', 'up')
+        el = [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {f: {'texture': '#t' if f == 'up' else '#s', 'cullface': f} for f in F}}]
+        if on:   # svítící jádro: řádky zelených pixelů těsně nad povrchem (nota-blok neumí průhlednou texturu)
+            q = np.all(np.abs(im - hx('8dffa0')) < 1, axis=2)
+            for y in range(16):
+                x = 0
+                while x < 16:
+                    if not q[y, x]: x += 1; continue
+                    x0 = x
+                    while x < 16 and q[y, x]: x += 1
+                    el.append({'from': [x0, 16.01, y], 'to': [x, 16.01, y + 1], 'light_emission': 15, 'shade': False, 'faces': {'up': {'uv': [x0, y, x, y + 1], 'texture': '#t', 'cullface': 'up'}}})
+        json.dump({'parent': 'minecraft:block/block', 'textures': {'t': t, 's': side, 'particle': side}, 'elements': el}, open(MO + i + '.json', 'w')); KO[(HEADS[h], 18 + sh)] = i
+json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:block/dek/kolej_0_1'}}, open(IT + 'dek_kolej.json', 'w')); state.update(KO)
 first = {b[3]: b[0] for b in reversed(B) if b[4] == 0}
 INS = ['harp', 'basedrum', 'snare', 'hat', 'bass', 'flute', 'bell', 'guitar', 'chime', 'xylophone', 'iron_xylophone', 'cow_bell', 'didgeridoo', 'bit', 'banjo', 'pling'] + HEADS
 f = R + 'minecraft/blockstates/note_block.json'; old = {k: v for k, v in json.load(open(f))['variants'].items() if 'squarestar:' in v['model'] and '/dek/' not in v['model'] and k.endswith('powered=false')}; vs = {}
 for ins in INS:
     for n in range(25):
-        k = f'instrument={ins},note={n},powered='; vs[k + 'false'] = old.get(k + 'false', {'model': 'minecraft:block/note_block'}); d = state.get((ins, n)) or first.get(n); vs[k + 'true'] = {'model': 'squarestar:block/dek/' + d if d else 'minecraft:block/note_block'}
+        k = f'instrument={ins},note={n},powered='; vs[k + 'false'] = old.get(k + 'false', {'model': 'minecraft:block/note_block'}); d = state.get((ins, n)) or (f'kolej_{n - 18}_0' if n >= 18 else first.get(n)); vs[k + 'true'] = {'model': 'squarestar:block/dek/' + d if d else 'minecraft:block/note_block'}
 json.dump({'variants': vs}, open(f, 'w'))
 open(os.path.join(HERE, '../../src/main/resources/bloky.txt'), 'w').write('\n'.join('|'.join((b[0], b[1], b[2], str(b[3]), HEADS[b[4]], b[7])) for b in B))
 print(len(B), 'bloků,', len(vs), 'stavů')

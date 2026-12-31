@@ -81,14 +81,22 @@ public final class Nabytek implements Listener {
     private static final Map<String, String[]> EXTRA = new LinkedHashMap<>();
     static {
         EXTRA.put("uspavacka", new String[]{"park", "IRON_INGOT:6,#PLANKS:3,SPYGLASS:1,REDSTONE:2", "1"}); EXTRA.put("sipka_uspavaci", new String[]{"park", "IRON_NUGGET:4,FEATHER:2,GLASS_BOTTLE:1,FERMENTED_SPIDER_EYE:1", "8"});
+        EXTRA.put("brana", new String[]{"park", "STONE_BRICKS:64,DARK_OAK_LOG:32,#PLANKS:48,IRON_INGOT:24,BONE_BLOCK:4,CAMPFIRE:2", "1"});
+        EXTRA.put("auto_sport", new String[]{"park", "IRON_BLOCK:7,COAL_BLOCK:3,GLASS_PANE:4,LEATHER:4,REDSTONE_BLOCK:4,RED_DYE:4", "1"});
+        EXTRA.put("auto_pickup", new String[]{"park", "IRON_BLOCK:7,COAL_BLOCK:3,GLASS_PANE:4,LEATHER:4,REDSTONE_BLOCK:2,CHEST:2,BLUE_DYE:4", "1"});
+        EXTRA.put("auto_bugina", new String[]{"park", "IRON_BLOCK:5,COAL_BLOCK:4,LEATHER:4,REDSTONE_BLOCK:3,ORANGE_DYE:4", "1"});
+        EXTRA.put("auto_policie", new String[]{"park", "IRON_BLOCK:7,COAL_BLOCK:3,GLASS_PANE:6,LEATHER:6,REDSTONE_BLOCK:3,NOTE_BLOCK:1,LAPIS_BLOCK:1", "1"});
+        EXTRA.put("auto_taxi", new String[]{"park", "IRON_BLOCK:7,COAL_BLOCK:3,GLASS_PANE:6,LEATHER:6,REDSTONE_BLOCK:2,YELLOW_DYE:6", "1"});
+        EXTRA.put("auto_formule", new String[]{"park", "IRON_BLOCK:9,COAL_BLOCK:5,LEATHER:2,REDSTONE_BLOCK:6,DIAMOND:8,LIME_DYE:4", "1"});
         EXTRA.put("auto_dzip", new String[]{"park", "IRON_BLOCK:6,COAL_BLOCK:3,GLASS_PANE:4,LEATHER:8,REDSTONE_BLOCK:2", "1"}); EXTRA.put("auto_vyhlidka", new String[]{"park", "IRON_BLOCK:8,COAL_BLOCK:3,GLASS:12,LEATHER:8,REDSTONE_BLOCK:2,GREEN_DYE:4", "1"});
     }
     /** zapíše nábytek a bloky mezi předměty survivalu (volá SvItems) */
     static void register() {
         for (F f : ALL.values()) { SvItems.BLOCK.put(f.id, -1); SvItems.DEF.put(f.id, new String[]{"TRIAL_SPAWNER", f.name, f.lore}); }
         try (var in = new BufferedReader(new InputStreamReader(Objects.requireNonNull(Nabytek.class.getResourceAsStream("/bloky.txt")), StandardCharsets.UTF_8))) {
-            for (String l; (l = in.readLine()) != null; ) { String[] a = l.split("\\|"); if (a.length < 6) continue; Dek d = new Dek("dek_" + a[0], a[1], a[2].equals("drevo") || a[2].equals("ruda") ? a[2] : "kamen", Integer.parseInt(a[3]), a[4], a[5]);
-                DEK.put(d.id, d); STATE.put(d.head + d.note, d.id); SvItems.BLOCK.put(d.id, -1); SvBlocks.FULL.add(d.id); SvItems.DEF.put(d.id, new String[]{"NOTE_BLOCK", "&f" + d.name, "&7Ozdobný blok"}); }
+            for (String l; (l = in.readLine()) != null; ) { String[] a = l.split("\\|"); if (a.length < 6) continue; Dek d = new Dek("dek_" + a[0], a[1], List.of("drevo", "ruda", "park").contains(a[2]) ? a[2] : "kamen", Integer.parseInt(a[3]), a[4], a[5]);
+                DEK.put(d.id, d); STATE.put(d.head + d.note, d.id); SvItems.BLOCK.put(d.id, -1); SvBlocks.FULL.add(d.id); SvItems.DEF.put(d.id, d.id.equals(Kolej.ID) ? new String[]{"NOTE_BLOCK", "&a&l⚡ Směrovač", "&7Kolej pro auta: zapusť ji do silnice", "&7Potřebuje &fproud &7(redstone nebo točící se stroj)", "&7Auta parku po ní jezdí &fsama", "&7Prázdná ruka + pravý klik = &e🚏 zastávka"} : new String[]{"NOTE_BLOCK", "&f" + d.name, "&7Ozdobný blok"}); }
+            for (int t = 18; t < 25; t++) for (String h : new String[]{"zombie", "skeleton", "creeper", "dragon"}) STATE.put(h + t, Kolej.ID); STATE.put("piglin17", "dek_silnice_cara"); STATE.put("custom_head17", "dek_silnice_zluta");
         } catch (Exception e) { Bukkit.getLogger().warning("bloky.txt: " + e); }
     }
     static org.bukkit.block.data.type.NoteBlock state(Dek d) { return (org.bukkit.block.data.type.NoteBlock) Bukkit.createBlockData("minecraft:note_block[instrument=" + d.head + ",note=" + d.note + ",powered=true]"); }
@@ -99,13 +107,13 @@ public final class Nabytek implements Listener {
     static Material photo(org.bukkit.block.data.BlockData b) { String id = b instanceof org.bukkit.block.data.type.NoteBlock n ? dek(n) : null; return id == null ? null : Material.valueOf(DEK.get(id).base); }
     public static boolean is(String id) { return id != null && id.startsWith("nab_"); }
     /** v čem se blok vyrobí a kolik kusů z jednoho */
-    private static String cost(Dek d) { return switch (d.base) { case "QUARTZ_BLOCK" -> "QUARTZ_BLOCK|POLISHED_DIORITE"; case "POLISHED_BLACKSTONE" -> "POLISHED_BLACKSTONE|POLISHED_DEEPSLATE"; case "CALCITE" -> "CALCITE|POLISHED_ANDESITE"; default -> d.base; } + ":1"; }
-    private static int out(Dek d) { return d.base.equals("IRON_BLOCK") ? 16 : 1; }
+    private static String cost(Dek d) { if (d.id.equals(Kolej.ID)) return "IRON_INGOT:2"; return switch (d.base) { case "QUARTZ_BLOCK" -> "QUARTZ_BLOCK|POLISHED_DIORITE"; case "POLISHED_BLACKSTONE" -> "POLISHED_BLACKSTONE|POLISHED_DEEPSLATE"; case "CALCITE" -> "CALCITE|POLISHED_ANDESITE"; default -> d.base; } + ":1"; }
+    private static int out(Dek d) { if (d.id.equals(Kolej.ID)) return 4; if (d.id.startsWith("dek_silnice")) return 2; return d.base.equals("IRON_BLOCK") ? 16 : 1; }
 
     Nabytek(SquareStar p) {
         pl = p; Bukkit.getPluginManager().registerEvents(this, p); Bukkit.getScheduler().runTaskTimer(p, SvBlocks::sway, 60, 30);
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("ss_sed")) e.remove();
-        for (Dek d : DEK.values()) { if (d.cat.equals("ruda")) continue; NamespacedKey k = new NamespacedKey(p, "rez_" + d.id); Bukkit.removeRecipe(k); List<Material> l = new ArrayList<>(); for (String s : cost(d).split(":")[0].split("\\|")) l.add(Material.valueOf(s)); Bukkit.addRecipe(new StonecuttingRecipe(k, SvItems.item(d.id, out(d)), new RecipeChoice.MaterialChoice(l))); }
+        for (Dek d : DEK.values()) { if (d.cat.equals("ruda") || d.id.equals(Kolej.ID)) continue; NamespacedKey k = new NamespacedKey(p, "rez_" + d.id); Bukkit.removeRecipe(k); List<Material> l = new ArrayList<>(); for (String s : cost(d).split(":")[0].split("\\|")) l.add(Material.valueOf(s)); Bukkit.addRecipe(new StonecuttingRecipe(k, SvItems.item(d.id, out(d)), new RecipeChoice.MaterialChoice(l))); }
     }
 
     // ---------------- pokládání ----------------

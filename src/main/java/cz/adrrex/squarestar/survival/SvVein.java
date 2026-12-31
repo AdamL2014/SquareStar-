@@ -15,7 +15,7 @@ import org.bukkit.inventory.meta.Damageable;
 import java.util.*;
 
 /**
- * Tree Capitator: sekerou pokácíš celý strom naráz (skrčený = jen jeden blok).
+ * Tree Capitator: skrčený (Shift) se sekerou pokácíš celý strom naráz, bez Shiftu jen jeden blok.
  * Vein Miner: skrčený s krumpáčem vytěžíš celou žílu rudy.
  * Každý blok jde přes normální rozbití (ochrana rezidencí, odměny, opotřebení nástroje platí).
  */
@@ -38,7 +38,7 @@ public class SvVein implements Listener {
         if (!SvSurvival.is(b.getWorld()) || p.getGameMode() != GameMode.SURVIVAL) return;
         ItemStack tool = p.getInventory().getItemInMainHand(); String t = tool.getType().name();
         List<Block> todo;
-        if (t.endsWith("_AXE") && log(b.getType()) && !p.isSneaking()) {
+        if (t.endsWith("_AXE") && log(b.getType()) && p.isSneaking()) {
             todo = flood(b, x -> x.getType() == b.getType(), MAX_LOGS, true);
             if (!natural(todo)) return;   // jen opravdový strom (má listí), ne trámy domu
         } else if (t.endsWith("_PICKAXE") && ore(b.getType()) && p.isSneaking()) {
