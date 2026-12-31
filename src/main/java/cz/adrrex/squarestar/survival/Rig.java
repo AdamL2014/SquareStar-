@@ -34,10 +34,11 @@ final class Rig {
         return m;
     }
     static String kind(String sp) {
+        if (sp.startsWith("d_")) return sp.startsWith("d_raptor") || sp.equals("d_trex") ? "dino2" : sp.equals("d_ptero") ? "ptero" : "dino4";
         return sp.startsWith("chicken") ? "chicken" : sp.contains("spider") ? "spider" : sp.equals("creeper") ? "creeper" : sp.equals("zombie") || sp.equals("husk") || sp.equals("skeleton") ? "biped" : "quad";
     }
     /** délka nohy – podle ní se počítá fáze kroku, aby nohy neklouzaly */
-    static float stride(String sp) { return switch (kind(sp)) { case "biped" -> 3.3f; case "quad" -> sp.startsWith("pig") ? 6f : 3.4f; case "chicken" -> 8f; case "creeper" -> 6f; default -> 5f; }; }
+    static float stride(String sp) { return switch (kind(sp)) { case "biped" -> 3.3f; case "quad" -> sp.startsWith("pig") ? 6f : 3.4f; case "chicken" -> 8f; case "creeper" -> 6f; case "dino2" -> sp.equals("d_trex") ? 1.5f : 3.1f; case "dino4" -> sp.equals("d_brachio") ? 1.1f : 3.6f; case "ptero" -> 1; default -> 5f; }; }
 
     static float sin(double a) { return (float) Math.sin(a); }
     static float cos(double a) { return (float) Math.cos(a); }
@@ -55,13 +56,13 @@ final class Rig {
     /** out[i] = poloha pivotu kosti (jednotky modelu), natočení a měřítko */
     static void pose(String sp, List<Bone> bones, In in, Out[] out) {
         P p = new P(); String k = kind(sp);
-        switch (k) { case "biped" -> biped(sp, in, p); case "quad" -> quad(sp, in, p); case "chicken" -> chicken(in, p); case "creeper" -> creeper(in, p); default -> spider(in, p); }
+        switch (k) { case "biped" -> biped(sp, in, p); case "quad" -> quad(sp, in, p); case "chicken" -> chicken(in, p); case "creeper" -> creeper(in, p); case "dino2" -> dino2(sp.equals("d_trex"), in, p); case "dino4" -> dino4(sp.equals("d_brachio"), in, p); case "ptero" -> ptero(in, p); default -> spider(in, p); }
         // společné: zásah = trhnutí dozadu, zatáčení = náklon, smrt = pád na bok
         float hurt = in.hurt * in.hurt; float[] root = p.g("root");
         root[0] += 0.16f * hurt; root[2] += cl(in.turn, -1, 1) * 0.10f; root[5] += 1.5f * hurt;
         float d = ease(in.death); float side = (in.seed & 1) == 0 ? 1 : -1;
         Vector3f rootPos = new Vector3f(root[3], root[4], root[5]); Quaternionf rootRot = new Quaternionf();
-        if (d > 0) { float b = d >= 1 ? 0 : 0, half = k.equals("biped") || k.equals("creeper") ? 2f : k.equals("chicken") ? 3 : k.equals("spider") ? 0 : 5;
+        if (d > 0) { float b = d >= 1 ? 0 : 0, half = k.equals("biped") || k.equals("creeper") ? 2f : k.equals("chicken") ? 3 : k.equals("spider") ? 0 : sp.equals("d_trex") ? 9 : sp.equals("d_brachio") ? 15 : sp.equals("d_trike") ? 10 : 5;
             if (k.equals("spider")) rootPos.y += 0; else if (k.equals("biped")) { rootRot.rotateX(1.5f * d * side); rootPos.y += half * d; } else { rootRot.rotateZ(1.5f * d * side); rootPos.y += half * d + b; } }
         rootRot.rotateY(root[1]).rotateX(root[0]).rotateZ(root[2]);
         Quaternionf[] wr = new Quaternionf[bones.size()]; Vector3f[] wp = new Vector3f[bones.size()];
@@ -166,5 +167,46 @@ final class Rig {
         p.r("abdomen", -0.10f - 0.05f * sin(t * 0.08) - 0.15f * rear, -sin(in.phase) * 0.10f * a, 0); p.s("abdomen", 1 + 0.02f * sin(t * 0.08), 1 + 0.02f * sin(t * 0.08), 1);
         p.r("head", -in.headPitch * 0.7f + 0.03f * sin(t * 0.13), -in.headYaw * 0.8f, 0);
         if (in.hurt > 0) p.r("body", 0.15f * in.hurt, 0, 0.1f * in.hurt);
+    }
+
+    // ---------------- dinosauři na dvou nohách (raptor, T-Rex) ----------------
+    private static void dino2(boolean big, In in, P p) {
+        float a = in.amp, t = in.t * (big ? 0.6f : 1) + in.seed * 13, s = sin(in.phase), c = cos(in.phase), run = ease((a - 0.6f) * 2.5f), br = sin(t * 0.07);
+        for (int i = 0; i < 2; i++) { String n = i == 0 ? "R" : "L"; float sg = i == 0 ? 1 : -1, sw = s * sg, up = Math.max(0, c * sg) * a;
+            p.r("leg" + n, sw * (big ? 0.52f : 0.72f) * a + up * 0.45f, 0, 0); p.r("shin" + n, -up * 1.0f - 0.05f, 0, 0); p.r("foot" + n, up * 0.75f - sw * 0.35f * a - (sw < 0 ? 0.25f * a * -sw : 0), 0, 0);
+            p.r("arm" + n, 0.1f + 0.12f * sin(t * 0.13 + i) + 0.25f * a * -sw, 0, sg * (0.05f + 0.03f * br)); }
+        p.o("root", 0, -Math.abs(s) * (big ? 1.8f : 0.9f) * a + (big ? 0.6f : 0.4f) * a, 0);                                     // těžký krok
+        p.r("body", 0.05f * br * (1 - a) - 0.10f * run, s * 0.09f * a, c * (big ? 0.06f : 0.04f) * a); p.s("body", 1 + 0.015f * br, 1 + 0.02f * br, 1);
+        float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.18f, 0.8f, 1) : 0, sniff = (1 - a) * bump(t % 220, 0, 25, 80, 105);
+        p.r("neck", 0.10f * br * (1 - a) - 0.32f * sniff + 0.30f * roar + 0.12f * run + (in.aggro ? -0.12f : 0), -in.headYaw * 0.45f - s * 0.07f * a, 0);
+        p.r("head", -in.headPitch * 0.7f - 0.05f * br + 0.20f * sniff + 0.28f * roar + sin(in.phase * 2) * 0.05f * a + (in.aggro ? 0.10f : 0), -in.headYaw * 0.55f, sin(t * 0.04) * 0.08f * (1 - a) + roar * sin(in.t * 1.7) * 0.05f);
+        float jaw = 0.04f + (in.aggro ? 0.16f + 0.08f * sin(t * 0.3) : 0.03f * Math.max(0, br)) + 0.75f * roar + 0.18f * sniff * Math.max(0, sin(t * 0.5));
+        if (in.atk >= 0) { float w = bump(in.atk, 0, 0.28f, 0.36f, 0.48f), h = bump(in.atk, 0.34f, 0.50f, 0.62f, 1);              // zakloní se, vyrazí a sklapne čelisti
+            p.r("body", 0.18f * w - 0.30f * h, 0, 0); p.r("neck", 0.40f * w - 0.55f * h, 0, 0); p.r("head", 0.15f * w + 0.35f * h, 0, 0); p.o("root", 0, 0, (big ? 3f : 2f) * w - (big ? 9f : 6f) * h); jaw += 0.85f * w - 0.2f * h; for (String n : new String[]{"R", "L"}) p.r("arm" + n, 0.5f * w + 0.7f * h, 0, 0); }
+        p.r("jaw", -Math.max(0, jaw), 0, 0);
+        for (int i = 1; i <= 3; i++) p.r("tail" + i, -0.05f * run + 0.05f * sin(t * 0.06 - i * 0.6) + 0.10f * roar * (i == 1 ? -1 : 0.4f), sin(t * 0.05 - i * 0.7) * 0.13f * (1 - a * 0.5f) - sin(in.phase - i * 0.5) * 0.13f * a - in.turn * 0.22f, 0);
+        if (in.air) { p.r("legR", 0.5f, 0, 0); p.r("legL", 0.2f, 0, 0); p.r("shinR", -0.7f, 0, 0); p.r("shinL", -0.5f, 0, 0); p.r("tail1", 0.25f, 0, 0); }
+        if (in.hurt > 0) { p.r("neck", 0.25f * in.hurt, 0.2f * in.hurt, 0); p.r("jaw", -0.35f * in.hurt, 0, 0); }
+        if (in.death > 0) { p.r("legR", 0.4f * in.death, 0, 0); p.r("legL", -0.3f * in.death, 0, 0); p.r("neck", -0.3f * in.death, 0, 0); p.r("jaw", -0.4f * in.death, 0, 0); }
+    }
+    // ---------------- triceratops a brachiosaurus ----------------
+    private static void dino4(boolean giant, In in, P p) {
+        float a = in.amp, t = in.t * (giant ? 0.45f : 0.8f) + in.seed * 17, br = sin(t * 0.07), run = giant ? 0 : ease((a - 0.7f) * 3); String[] n = {"FR", "FL", "BR", "BL"}; float[] walk = {0, (float) Math.PI, (float) Math.PI * 1.25f, (float) Math.PI * 0.25f};
+        for (int i = 0; i < 4; i++) { float ph = in.phase + walk[i], s = sin(ph), up = Math.max(0, cos(ph)) * a; p.r("leg" + n[i], s * (giant ? 0.30f : 0.50f) * a + up * 0.2f, 0, 0); p.r("shin" + n[i], -up * (giant ? 0.45f : 0.8f), 0, 0); }
+        p.o("body", 0, Math.abs(sin(in.phase)) * (giant ? 0.8f : 0.6f) * a + (giant ? 0.5f : 0.2f) * br, 0); p.r("body", 0.02f * sin(in.phase * 2) * a, 0, sin(in.phase) * 0.04f * a); p.s("body", 1 + 0.012f * br, 1 + 0.012f * br, 1);
+        float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.2f, 0.8f, 1) : 0, g = ease(in.graze);
+        if (giant) { float eat = bump(t % 300, 40, 90, 190, 240); for (int i = 1; i <= 3; i++) p.r("neck" + i, -0.12f + 0.05f * sin(t * 0.05 - i * 0.5) - 0.20f * eat * (i > 1 ? 1 : 0.4f) + 0.08f * roar, -in.headYaw * 0.3f + sin(t * 0.03 - i * 0.4) * 0.09f, 0); p.r("head", 0.30f + 0.25f * eat - in.headPitch * 0.4f, -in.headYaw * 0.3f, 0); p.r("jaw", -0.06f - eat * 0.16f * (1 + sin(t * 0.5)) - 0.5f * roar, 0, 0); }
+        else { p.r("head", -in.headPitch * 0.7f * (1 - g) - 0.42f * g - 0.16f * run + 0.04f * br + 0.3f * roar + sin(in.phase * 2) * 0.05f * a, -in.headYaw * 0.8f, sin(t * 0.05) * 0.05f); p.r("jaw", -0.05f - g * 0.14f * (1 + sin(t * 0.6)) - 0.55f * roar, 0, 0); }
+        if (in.atk >= 0) { float w = bump(in.atk, 0, 0.28f, 0.36f, 0.48f), h = bump(in.atk, 0.34f, 0.50f, 0.62f, 1); p.r("head", -0.45f * w + 0.55f * h, 0, 0); p.r("body", -0.06f * w + 0.10f * h, 0, 0); p.o("root", 0, 0, 2.5f * w - 7f * h); }   // nabere rohy zespodu
+        for (int i = 1; i <= 3; i++) p.r("tail" + i, 0.04f + 0.03f * sin(t * 0.06 - i * 0.6), sin(t * 0.06 - i * 0.7) * 0.14f - sin(in.phase - i * 0.5) * 0.08f * a - in.turn * 0.15f, 0);
+        if (in.hurt > 0) p.r("head", 0.25f * in.hurt, 0, 0.12f * in.hurt);
+    }
+    // ---------------- pteranodon ----------------
+    private static void ptero(In in, P p) {
+        float t = in.t + in.seed * 9, glide = ease(cl(in.vy * -4 + 0.35f * sin(t * 0.02) + 0.3f, 0, 1)), f = t * 0.34f, fl = sin(f) * (1 - glide * 0.85f);     // střídá mávání a plachtění
+        p.r("wingR", 0, 0, 0.62f * fl + 0.10f); p.r("wingL", 0, 0, -0.62f * fl - 0.10f); float w2 = (sin(f - 1.0) * 0.55f - 0.12f) * (1 - glide * 0.8f); p.r("handR", 0, 0, w2); p.r("handL", 0, 0, -w2);
+        p.o("body", 0, -fl * 1.8f, 0); p.r("body", 0.06f * cos(f) * (1 - glide) - cl(in.headPitch, -0.7f, 0.7f) * 0.7f, 0, in.turn * 0.55f); p.r("head", 0.06f * sin(t * 0.09) - in.headPitch * 0.2f, -in.headYaw * 0.5f, 0);
+        float roar = in.fuse > 0 ? bump(in.fuse, 0, 0.2f, 0.8f, 1) : 0, at = in.atk < 0 ? 0 : bump(in.atk, 0, 0.3f, 0.5f, 0.8f); p.r("jaw", -0.05f - 0.55f * Math.max(roar, at) - (in.aggro ? 0.15f : 0), 0, 0); p.r("legR", 0.15f * sin(f + 1) - 0.6f * at, 0, 0); p.r("legL", 0.15f * sin(f + 1.4) - 0.6f * at, 0, 0);
+        if (in.hurt > 0) p.r("body", 0.3f * in.hurt, 0, 0.3f * in.hurt);
     }
 }

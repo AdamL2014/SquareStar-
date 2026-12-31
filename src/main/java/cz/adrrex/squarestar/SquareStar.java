@@ -181,6 +181,7 @@ public final class SquareStar extends JavaPlugin {
         bind("tpsurvive", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) survival.life.tpAsk(p, args.length > 0 ? args[0] : null); return true; }, null);
         bind("ostrovy", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) lobby.islesMenu(p); return true; }, null);
         duel = new Duel(this); bind("duel", duel, duel);
+        bind("pravek", (snd, cmd, lbl, args) -> { if (snd instanceof Player p && survival != null && survival.dino != null) survival.dino.command(p, args); return true; }, null);
         bind("nabytek", (snd, cmd, lbl, args) -> { if (snd instanceof Player p && survival != null) cz.adrrex.squarestar.survival.Nabytek.open(p, "sezeni", 0); return true; }, null);
         bind("mobil", (snd, cmd, lbl, args) -> { if (snd instanceof Player p && survival != null) survival.mobil.command(p, args); return true; }, null);
         bind("otocit", (snd, cmd, lbl, args) -> { if (snd instanceof Player p) flip.toggle(p); return true; }, null);
@@ -256,7 +257,7 @@ public final class SquareStar extends JavaPlugin {
         if (flip != null) try { flip.stop(); } catch (Exception ignored) { }
         if (intro != null) try { intro.shutdown(); } catch (Exception ignored) { }
         if (survival != null) try { survival.saveAll(); } catch (Exception ignored) { }
-        if (survival != null && survival.mobil != null) survival.mobil.shutdown(); if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (discord != null) discord.shutdown(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) { if (survival.zoo != null) survival.zoo.shutdown(); if (survival.vehicles != null) survival.vehicles.shutdown(); if (survival.structures != null) survival.structures.shutdown(); survival.machines.shutdown(); } }
+        if (survival != null && survival.mobil != null) survival.mobil.shutdown(); if (survival != null && survival.dino != null) survival.dino.shutdown(); if (tunnel != null) tunnel.stop(); if (web != null) web.stop(); if (discord != null) discord.shutdown(); if (skins != null) skins.shutdown(); if (games != null) games.stopAll(); if (stats != null) stats.save(); I18n.save(); if (survival != null) { if (survival.zoo != null) survival.zoo.shutdown(); if (survival.vehicles != null) survival.vehicles.shutdown(); if (survival.structures != null) survival.structures.shutdown(); survival.machines.shutdown(); } }
 
     private void bind(String name, org.bukkit.command.CommandExecutor ex, org.bukkit.command.TabCompleter tc) {
         var c = getCommand(name);

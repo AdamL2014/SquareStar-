@@ -306,6 +306,7 @@ public final class Machines implements Listener {
         Block b = e.getBlock(); Location l = b.getLocation().add(0.5, 0.5, 0.5);
         if (e.getPlayer().getGameMode() == GameMode.CREATIVE) { M m = at(b); if (m != null) remove(m); return; }
         switch (id) {
+            case "dek_jantar_ruda" -> { b.getWorld().dropItemNaturally(l, SvItems.item("jantar", 1 + (Math.random() < .35 ? 1 : 0))); e.setExpToDrop(5); }
             case "meteorit_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("meteorit_raw", 1 + (Math.random() < 0.3 ? 1 : 0))); e.setExpToDrop(4); }
             case "titan_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("titan_raw", 1)); e.setExpToDrop(3); }
             case "uran_ore" -> { b.getWorld().dropItemNaturally(l, SvItems.item("uran_raw", 1)); e.setExpToDrop(5); }

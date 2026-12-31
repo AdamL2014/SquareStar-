@@ -3,9 +3,9 @@ Obrázky v tools/web/app vykresluje tools/npc3d/mobil.py z opravdových 3D model
 import json, math, os, sys
 from PIL import Image
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app')
-NAMES = ['zpravy', 'fotak', 'selfie', 'galerie', 'emoty', 'hry', 'svitilna', 'info', 'clovek']
+NAMES = ['zpravy', 'fotak', 'selfie', 'galerie', 'emoty', 'hry', 'svitilna', 'info', 'clovek', 'pravek', 'vejce', 'vylepseni', 'krmeni', 'rekordy']
 # střed záře, okraj, barva pruhu
-COL = {'zpravy': ('4fae7a', '0c2a1c', '1f8a3f'), 'fotak': ('6fa8e8', '10244a', '2a5fc0'), 'selfie': ('e87fc0', '3c1030', 'b0307f'), 'galerie': ('5a8ab8', '14283e', 'c06a1a'), 'emoty': ('a86ad8', '2a1248', 'b88a14'), 'hry': ('7a5ae8', '180c3a', '5a28b8'), 'svitilna': ('34466e', '070a16', '2c3a5c'), 'info': ('e0905a', '3c1c10', '1a7f7f'), 'clovek': ('6a8ad8', '141e44', '3a56b0')}
+COL = {'pravek': ('e08a4a', '3a1408', 'b0401a'), 'vejce': ('7ab85a', '142a10', '3f8a2a'), 'vylepseni': ('b878e0', '241040', '6a2fb0'), 'krmeni': ('6ab0a0', '10302c', '1f8a78'), 'rekordy': ('6aa8e8', '102448', 'c08a14'), 'zpravy': ('4fae7a', '0c2a1c', '1f8a3f'), 'fotak': ('6fa8e8', '10244a', '2a5fc0'), 'selfie': ('e87fc0', '3c1030', 'b0307f'), 'galerie': ('5a8ab8', '14283e', 'c06a1a'), 'emoty': ('a86ad8', '2a1248', 'b88a14'), 'hry': ('7a5ae8', '180c3a', '5a28b8'), 'svitilna': ('34466e', '070a16', '2c3a5c'), 'info': ('e0905a', '3c1c10', '1a7f7f'), 'clovek': ('6a8ad8', '141e44', '3a56b0')}
 def rgb(h): return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 def load(n, h, w=999):
     m = Image.open(f'{A}/{n}.png').convert('RGBA'); k = min(h / m.height, w / m.width); return m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)

@@ -119,6 +119,13 @@ s=n('sporak'); s.box(-8,0,-8,16,15,16,V('smoker_side','smoker_top',edge=0,front=
 s=n('umyvadlo'); s.box(-3,0,-1,6,10,6,V('quartz_pillar','quartz_pillar_top')); s.box(-7,10,-6,14,2,13,QU); s.box(-7,12,-6,14,3,2,QU); s.box(-7,12,3,14,3,4,QU); s.box(-7,12,-4,2,3,7,QU); s.box(5,12,-4,2,3,7,QU); s.box(-5,12,-4,10,1.6,7,V('water_still',mul='#3f76e4',edge=0)); s.box(-1,15,4,2,4,2,COP); s.box(-1,17,1,2,2,3,COP)
 s=n('zachod'); s.box(-6,0,-6,12,7,13,V('spruce_planks')); s.box(-6,7,-6,12,1,4,OAK) ; s.box(-6,7,1,12,1,6,OAK); s.box(-6,7,-2,3,1,3,OAK); s.box(3,7,-2,3,1,3,OAK); s.box(-3,6.5,-2,6,.6,3,V('water_still',mul='#3f76e4',edge=0)); s.box(-6,8,5,12,8,2,OAK(rot=1)); s.box(-1,11,4.5,2,2,1,IRO(edge=0)); s.box(4,8,2,2,2,2,WWOOL)
 s=n('truhlar'); s.sym(5,0,-8,3,12,3,LSP); s.sym(5,0,5,3,12,3,LSP); s.box(-7,3,-7,14,2,14,SPR); s.box(-8,12,-8,16,4,16,V('crafting_table_side','oak_planks')); s.box(-6,16,-5,9,.5,2,V('iron_block',mul='#c8c8d0',edge=0),up=lambda t,w,h,_:[put(t,x,1,'#8a8a92') for x in range(0,w,2)]); s.box(3,16,-5,3,1,2,DOK(edge=0)); s.box(1,16,1,1,1,6,LDK); s.box(-1,16,0,5,2,2,IRO(mul='#9a9aa4')); s.box(-6,16,1,5,.4,5,V('cartography_table_top',ox=8,oy=2,edge=0)); s.box(-5,5,-5,5,5,10,LOK(rot=0)); s.box(1,5,-4,4,4,8,V('barrel_side','barrel_top'))
+# --- stroj času (dva bloky vysoký) ---
+AM=V('amethyst_block',edge=0,glow=1); PD=V('polished_deepslate'); s=n('casostroj'); s.box(-8,0,-8,16,3,16,PD); s.box(-7,3,-7,14,2,14,V('cut_copper')); PO=V('nether_portal',edge=0,glow=1); PO.por=1
+s.sym(5,5,-2,3,20,4,V('copper_block')); s.box(-8,25,-2,16,4,4,V('copper_block')); s.sym(4.5,8,-3,4,2,6,GOL); s.sym(4.5,20,-3,4,2,6,GOL); s.box(-5,5,-.5,10,20,1,PO); s.box(-3,27,-3,6,5,6,PD); s.box(-2,28,-3.5,4,3,1,V('white_concrete',edge=0),north=lambda t,w,h,_:[put(t,1,0,'#22232b'),put(t,1,1,'#22232b'),put(t,2,1,'#c02a1e')]); s.sym(5.5,5,-7,2,4,2,AM); s.sym(5.5,5,5,2,5,2,AM); s.sym(6,3,-8.4,1,1,1,V('redstone_block',edge=0)); s.box(-1,3,-8.4,2,2,1,GOL)
+def portal(i,b,sd,k,t):
+    if getattr(b[6],'por',0): a=van('nether_portal'); f=(k*2)%32; h,w=t.shape[:2]; [put(t,x,y,a[f*16+y%16,x%16,:3]*np.array([.75,1.5,1.25])) for y in range(h) for x in range(w)]; t[...,3]=255; t[...,:3]=np.clip(t[...,:3],0,255)
+    return t
+LIVE['casostroj']=(16,portal,3)
 # --- postele (celé obalí obyčejnou postel, na které se opravdu spí) ---
 def bed(s,frame,h=3,two=1):
     s.box(-8.15,h,-8.2,16.3,6-h,32.2,frame); s.box(-8.1,6,-8.15,16.2,3.2,32.1,WWOOL); s.box(-8.4,5,-8.45,16.8,4.6,21.5,CL); s.box(-8.4,9.3,9,16.8,.7,4,WWOOL)
@@ -144,9 +151,19 @@ for s in N:
 mm=lambda x:{'type':'minecraft:model','model':f'squarestar:item/nab/nab_{x}'}
 json.dump({'model':{'type':'minecraft:composite','models':[mm('stul')]+[{'type':'minecraft:condition','property':'minecraft:custom_model_data','index':k,'on_true':{'type':'minecraft:empty'},'on_false':mm(f'stul_noha{k}')} for k in range(4)]}},open(f'{RP}/items/nab_stul.json','w'))
 f=f'{RP}/models/item/nab/nab_stul.json'; g=json.load(open(f))['display']; g['gui']={'rotation':[25,205,0],'scale':[.6]*3}; [ (lambda q,p:(q.update(display=g),json.dump(q,open(p,'w'))))(json.load(open(p)),p) for p in [f]+[f'{RP}/models/item/nab/nab_stul_noha{k}.json' for k in range(4)]]
+# ---------- věci z pravěku ----------
+SM=[]; 
+def it(id,**k): q=It(id,K=1,disp=D(ITEM,**k)); q.maxs=1.6; SM.append(q); return q
+AMB=V('honey_block_top',edge=0,glow=1); q=it('jantar'); q.box(-3,1,-3,6,8,6,AMB); q.box(-4,2,-2,8,6,4,AMB(ox=3)); q.box(-2,0,-4,4,7,8,AMB(oy=4)); q.box(-1,4,-4.6,2,1,1,BLA(edge=0)); q.box(-2,5,-4.6,1,1,1,BLA(edge=0)); q.box(1,5,-4.6,1,1,1,BLA(edge=0))
+SC=V('green_glazed_terracotta' if 0 else 'moss_block',mul='#9ad08a'); q=it('supina'); q.box(-4,2,-1,8,7,2,SC); q.box(-3,0,-1,6,2,2,SC(oy=5)); q.box(-3,9,-1,6,1,2,SC); q.box(-2,3,-1.8,4,5,1,V('lime_terracotta',edge=0)); q.box(-1,1,-1.6,2,8,1,V('green_terracotta',edge=0))
+TO=V('bone_block_side'); q=it('zub'); q.box(-3,8,-2,6,4,4,V('terracotta')); q.box(-2.5,4,-1.5,5,4,3,TO); q.box(-2,1,-1,4,3,2,TO(oy=4)); q.box(-1,-2,-.5,2,3,1,TO(ox=5))
+for k,(a,b_) in {'raptor':('#8fbf6a','green_concrete'),'trike':('#c8b088','brown_concrete'),'ptero':('#e0a878','orange_concrete'),'trex':('#b08a6a','red_concrete')}.items():
+    E=V('white_terracotta',mul=a); q=it('vejce_'+k); q.box(-4,0,-4,8,2,8,E); q.box(-5,2,-5,10,6,10,E(ox=2)); q.box(-4,8,-4,8,3,8,E(oy=3)); q.box(-3,11,-3,6,2,6,E(ox=5)); SP=V(b_,edge=0); [q.box(x,y,-5.3,2,2,1,SP) for x,y in((-3,5),(1,3),(2,6))]; [q.box(-5.3,y,z,1,2,2,SP) for y,z in((3,-2),(6,1))]; [q.box(4.3,y,z,1,2,2,SP) for y,z in((3,1),(5,-3))]; q.box(-1,8,-4.3,2,2,1,SP)
+for q in SM: q.write()
 print(len(N),'modelů')
 if PREV:
     import view2; from PIL import ImageDraw
+    ids=[] ; view2.sheet(['nab_casostroj' if 0 else 'jantar','supina','zub','vejce_raptor','vejce_trike','vejce_ptero','vejce_trex'],'/tmp/npc3d/sm.png',cols=7,S=150)
     ids=[s.id for s in N if 'noha' not in s.id and s.id not in('nab_pohovka_l','nab_pohovka_r','nab_lampa','nab_lampicka','nab_lustr','nab_krb','nab_televize')]; S=190; C=7; o=Image.new('RGB',(C*S,-(-len(ids)//C)*S))
     for i,q in enumerate(ids): o.paste(view2.gui('squarestar:item/nab/'+q,S,(58,56,70)).convert('RGB'),(i%C*S,i//C*S)); ImageDraw.Draw(o).text((i%C*S+4,i//C*S+S-12),q[4:],fill=(255,230,120))
     o.save(sys.argv[2])

@@ -106,8 +106,14 @@ public final class I18n implements Translator {
             if (m.hasLore()) { java.util.List<Component> l = new java.util.ArrayList<>(); boolean lc = false;
                 for (Component c : java.util.Objects.requireNonNull(m.lore())) { if (has(c)) { Component r = render(c, loc); if (r == null) { wait = true; l.add(c); } else { l.add(r); lc = true; } } else l.add(c); }
                 if (lc) { m.lore(l); ch = true; } }
-            if (ch && !wait) it.setItemMeta(m);
+            if (ch && !wait) { it.setItemMeta(m); if (i < 36) join(inv, i); }
         }
+    }
+    /** právě sebraný předmět se kvůli textu nesložil se stejnými v inventáři – po přeložení ho k nim přidáme */
+    private static void join(org.bukkit.inventory.PlayerInventory inv, int i) {
+        var it = inv.getItem(i); if (it == null) return; int left = it.getAmount();
+        for (int j = 0; j < 36 && left > 0; j++) { var o = j == i ? null : inv.getItem(j); if (o == null || o.getAmount() >= o.getMaxStackSize() || !o.isSimilar(it)) continue; int n = Math.min(left, o.getMaxStackSize() - o.getAmount()); inv.setItem(j, o.asQuantity(o.getAmount() + n)); left -= n; }
+        if (left != it.getAmount()) inv.setItem(i, left == 0 ? null : it.asQuantity(left));
     }
     /** přeloží text podle jazyka zvoleného na serveru (ne podle jazyka hry) – tabule se tak už nepřeloží špatně */
     public static Component fix(Component c, org.bukkit.entity.Player p) {

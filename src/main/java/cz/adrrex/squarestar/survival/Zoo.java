@@ -43,7 +43,7 @@ public final class Zoo implements Listener {
 
     Zoo(SquareStar pl) {
         this.pl = pl; Map<String, List<Rig.Bone>> r = Map.of();
-        try (InputStream in = pl.getResource("zoo.txt")) { r = Rig.load(in); } catch (Exception e) { pl.getLogger().warning("zoo.txt: " + e); }
+        try (InputStream in = pl.getResource("zoo.txt"); InputStream in2 = pl.getResource("dino.txt")) { r = new HashMap<>(Rig.load(in)); r.putAll(Rig.load(in2)); } catch (Exception e) { pl.getLogger().warning("zoo.txt: " + e); }
         rigs = r; max = pl.getConfig().getInt("animace.max-mobu", 18);
         Bukkit.getPluginManager().registerEvents(this, pl);
         if (!pl.getConfig().getBoolean("animace.mobi", true)) return;
@@ -53,6 +53,7 @@ public final class Zoo implements Listener {
 
     // ---------------- kdo má dostat animace ----------------
     private String species(LivingEntity m) {
+        String dn = Dino.kind(m); if (dn != null) return rigs.containsKey(dn) ? dn : null;
         String s = switch (m.getType()) {
             case ZOMBIE -> "zombie"; case HUSK -> "husk"; case SKELETON -> "skeleton"; case CREEPER -> ((Creeper) m).isPowered() ? null : "creeper"; case SPIDER -> "spider"; case CAVE_SPIDER -> "cave_spider"; case SHEEP -> "sheep";
             case COW -> ((Cow) m).getVariant() == Cow.Variant.WARM ? "cow_warm" : ((Cow) m).getVariant() == Cow.Variant.COLD ? "cow_cold" : "cow";
@@ -63,7 +64,7 @@ public final class Zoo implements Listener {
     }
     private boolean fits(LivingEntity m) {
         if (!m.isValid() || m.getVehicle() != null || m.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY)) return false;
-        boolean ours = live.containsKey(m.getUniqueId());
+        boolean ours = live.containsKey(m.getUniqueId()); if (Dino.kind(m) != null) return true;
         for (String t : m.getScoreboardTags()) if ((t.startsWith("ss_") || t.startsWith("sv_")) && !t.equals(TAG)) return false;   // bossové, elity a NPC mají vlastní vzhled
         if (!ours && (m.isInvisible() || !m.getPassengers().isEmpty())) return false;
         if (ours) for (Entity e : m.getPassengers()) if (!e.getScoreboardTags().contains("ss_zoopart")) return false;
@@ -76,11 +77,11 @@ public final class Zoo implements Listener {
         for (World w : Bukkit.getWorlds()) { if (!SvSurvival.is(w) || w.getPlayers().isEmpty()) continue;
             List<Location> bed = new ArrayList<>(); for (Player p : w.getPlayers()) if (Ranks.bedrock(p)) bed.add(p.getLocation());
             for (Player p : w.getPlayers()) { if (Ranks.bedrock(p)) continue; Location l = p.getLocation();
-                for (Entity e : p.getNearbyEntities(FAR, 24, FAR)) {
+                for (Entity e : p.getNearbyEntities(64, 40, 64)) {
                     if (!(e instanceof LivingEntity m) || species(m) == null) continue;
-                    double d = e.getLocation().distance(l); if (d > (live.containsKey(e.getUniqueId()) ? FAR : NEAR)) continue;
+                    double d = e.getLocation().distance(l); if (d > (Dino.kind(m) != null ? 72 : live.containsKey(e.getUniqueId()) ? FAR : NEAR)) continue;
                     if (bed.stream().anyMatch(b -> b.distanceSquared(e.getLocation()) < 60 * 60) || !fits(m)) continue;
-                    want.merge(m, live.containsKey(e.getUniqueId()) ? d - 4 : d, Math::min); } } }
+                    want.merge(m, Dino.kind(m) != null ? d / 3 : live.containsKey(e.getUniqueId()) ? d - 4 : d, Math::min); } } }
         List<LivingEntity> best = want.entrySet().stream().sorted(Map.Entry.comparingByValue()).limit(max).map(Map.Entry::getKey).toList();
         Set<UUID> keep = new HashSet<>(); for (LivingEntity m : best) keep.add(m.getUniqueId());
         for (Live l : new ArrayList<>(live.values())) if (l.death < 0 && (!keep.contains(l.m.getUniqueId()) || !l.sp.equals(species(l.m)))) detach(l);
@@ -103,7 +104,7 @@ public final class Zoo implements Listener {
             Set1 q = new Set1(); q.sp = s; q.bones = rigs.get(s); int n = q.bones.size(); q.out = new Rig.Out[n]; q.d = new ItemDisplay[n]; q.look = new String[n];
             for (int i = 0; i < n; i++) { q.out[i] = new Rig.Out(); String b = q.bones.get(i).name; if (b.equals("headb")) { q.blink = i; continue; } if (b.equals("head")) q.head = i;
                 q.d[i] = display(m, part(s, b, 0xFFFFFF)); q.look[i] = b + 0xFFFFFF; m.addPassenger(q.d[i]); }
-            q.d[0].setShadowRadius(sp.startsWith("chicken") ? 0.3f : sp.equals("spider") ? 0.8f : 0.5f); q.d[0].setShadowStrength(1);
+            q.d[0].setShadowRadius(sp.startsWith("d_") ? (sp.equals("d_ptero") ? 0.6f : sp.equals("d_brachio") ? 3 : sp.startsWith("d_raptor") ? 0.6f : 1.6f) : sp.startsWith("chicken") ? 0.3f : sp.equals("spider") ? 0.8f : 0.5f); q.d[0].setShadowStrength(1);
             l.sets.add(q); }
         Location a = m.getLocation(); l.x = a.getX(); l.y = a.getY(); l.z = a.getZ(); l.yaw = m.getBodyYaw(); l.last = Bukkit.getCurrentTick() - 1;
         m.addScoreboardTag(TAG); m.setInvisible(true); live.put(m.getUniqueId(), l);
@@ -116,7 +117,7 @@ public final class Zoo implements Listener {
         if (l.hand != null) l.hand.remove();
         if (l.m.isValid()) { restore(l.m); for (Player p : l.m.getTrackedBy()) bare(p, l.m, false); }
     }
-    private static void restore(LivingEntity m) { m.removeScoreboardTag(TAG); m.setInvisible(false); }
+    private static void restore(LivingEntity m) { m.removeScoreboardTag(TAG); m.setInvisible(Dino.kind(m) != null); }
     /** věc v ruce by u neviditelného moba visela ve vzduchu – kreslí ji model (jen vzhled u hráče, mob ji má dál) */
     private static void bare(Player p, LivingEntity m, boolean hide) {
         var eq = m.getEquipment(); if (eq == null || !(m instanceof Monster)) return;
@@ -141,6 +142,8 @@ public final class Zoo implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void died(EntityDeathEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null) l.death = Bukkit.getCurrentTick(); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void eat(EntityChangeBlockEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null) l.graze = Bukkit.getCurrentTick(); }
 
+    /** útok, který nevolá hra sama (kousnutí ochočeného dinosaura) */
+    void attack(Entity e) { Live l = live.get(e.getUniqueId()); if (l != null) l.atk = Bukkit.getCurrentTick(); }
     private void tick() {
         int now = Bukkit.getCurrentTick();
         for (Live l : new ArrayList<>(live.values())) {
@@ -154,16 +157,17 @@ public final class Zoo implements Listener {
         LivingEntity m = l.m; Rig.In in = l.in; Location a = m.getLocation(); int dt = Math.max(1, now - l.last); l.last = now;
         double dist = Math.hypot(a.getX() - l.x, a.getZ() - l.z), dy = (a.getY() - l.y) / dt; if (dist > 3) dist = 0; l.x = a.getX(); l.y = a.getY(); l.z = a.getZ();
         double scale = m.getAttribute(Attribute.SCALE) == null ? 1 : m.getAttribute(Attribute.SCALE).getValue();
-        boolean baby = m instanceof Ageable g && !g.isAdult(); float body = m.getBodyYaw();
+        boolean dino = l.sp.startsWith("d_"); if (dino) scale = Dino.size(m);
+        boolean baby = m instanceof Ageable g && !g.isAdult(); float body = l.sp.equals("d_ptero") ? a.getYaw() : m.getBodyYaw();
         if (l.sp.equals("cave_spider")) scale *= 0.7; else if (l.sp.equals("husk")) scale *= 1.0625; if (baby) scale *= 0.5;
-        float speed = (float) (dist / dt / (l.sp.startsWith("chicken") || baby ? 0.09 : 0.13)); l.sp2 += (Math.min(1.2f, speed) - l.sp2) * Math.min(1, 0.3f * dt);
+        float speed = (float) (dist / dt / (l.sp.startsWith("chicken") || baby ? 0.09 : l.sp.equals("d_brachio") ? 0.11 : dino ? 0.24 : 0.13)); l.sp2 += (Math.min(1.2f, speed) - l.sp2) * Math.min(1, 0.3f * dt);
         in.amp = l.death >= 0 ? 0 : Rig.cl(l.sp2, 0, 1); if (in.amp < 0.03f) in.amp = 0;
         in.phase = (float) ((in.phase + dist * Rig.stride(l.sp) / scale) % (Math.PI * 2)); in.t = now;
         in.headYaw = Rig.cl((float) Math.toRadians(wrap(a.getYaw() - body)), -1.3f, 1.3f); in.headPitch = (float) Math.toRadians(a.getPitch());
         in.turn += (Rig.cl(wrap(body - l.yaw) / dt / 9f, -1, 1) - in.turn) * 0.4f; l.yaw = body;
-        boolean fly = !m.isOnGround() && !m.isInWater() && Math.abs(dy) > 0.06 && !(m instanceof Spider); l.airT = fly ? l.airT + dt : 0; in.air = l.airT > 3;
+        boolean fly = !l.sp.equals("d_ptero") && !m.isOnGround() && !m.isInWater() && Math.abs(dy) > 0.06 && !(m instanceof Spider); l.airT = fly ? l.airT + dt : 0; in.air = l.airT > 3;
         in.hurt = Math.max(0, 1 - (now - l.hurt) / 9f); in.atk = now - l.atk < 12 ? (now - l.atk) / 12f : -1; in.death = l.death < 0 ? 0 : Math.min(1, (now - l.death) / 13f);
-        in.aggro = m instanceof Mob b && b.getTarget() != null; in.fuse = m instanceof Creeper c && c.getFuseTicks() > 0 ? Math.min(1, c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks())) : 0;
+        in.vy = (float) dy; in.aggro = m instanceof Mob b && b.getTarget() != null; in.fuse = dino ? Dino.roar(m, now) : m instanceof Creeper c && c.getFuseTicks() > 0 ? Math.min(1, c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks())) : 0;
         ItemStack held = m instanceof Monster && m.getEquipment() != null ? m.getEquipment().getItemInMainHand() : null;
         in.bow = in.aggro && held != null && held.getType() == Material.BOW;
         if (!(m instanceof Monster) && !baby) { int c = (now + in.seed * 97) % 700;       // když nic nedělá a stojí na trávě, pase se

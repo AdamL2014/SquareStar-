@@ -73,3 +73,8 @@ a_hry
 a_svitilna
 a_info
 a_clovek
+a_pravek
+a_vejce
+a_vylepseni
+a_krmeni
+a_rekordy

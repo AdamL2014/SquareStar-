@@ -66,6 +66,7 @@ zakladna_mrizka|Větrací mřížka|zakladna|15|skeleton|IRON_BLOCK
 zakladna_svetlo|Panel se světlem|zakladna|15|creeper|IRON_BLOCK
 zakladna_vystraha|Výstražný panel|zakladna|15|dragon|IRON_BLOCK
 zakladna_obrazovka|Panel s obrazovkou|zakladna|15|wither_skeleton|IRON_BLOCK
+jantar_ruda|Jantarová ruda|ruda|17|zombie|STONE
 marsovska_panel|Marsovský panel|zakladna|16|zombie|IRON_BLOCK
 marsovska_mrizka|Marsovská mřížka|zakladna|16|skeleton|IRON_BLOCK
 marsovska_svetlo|Marsovský panel se světlem|zakladna|16|creeper|IRON_BLOCK

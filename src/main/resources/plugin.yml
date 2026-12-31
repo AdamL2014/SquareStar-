@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.293
+version: 4.6.294
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -27,6 +27,9 @@ commands:
   duel:
     description: Duel s kamaradem nebo s botem
     aliases: [vyzvat]
+  pravek:
+    description: Stroj casu - vyprava k dinosaurum
+    aliases: [dino]
   nabytek:
     description: Truhlarska dilna - nabytek a ozdobne bloky
     aliases: [dilna]

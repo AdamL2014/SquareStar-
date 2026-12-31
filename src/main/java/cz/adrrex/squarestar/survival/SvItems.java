@@ -97,6 +97,10 @@ public final class SvItems {
         d("cutora", "DISC_FRAGMENT_5", "&b💧 Čutora", "&7Drž pravé tlačítko = napij se (6 doušků)", "&7Pravý klik na vodu = naplníš ji");
         d("hulka", "BREEZE_ROD", "&d✨ Kouzelná hůlka", "&7Pravý klik = kouzlo", "&7Levý klik do vzduchu = další kouzlo", "&7Shift + pravý klik = kniha kouzel");
         d("mobil", "MUSIC_DISC_5", "&b&l📱 Mobil", "&7Pravý klik = otevřít", "&7Zprávy, foťák, emoty, hry a svítilna");
+        d("jantar", "RESIN_CLUMP", "&6🍯 Jantar", "&7Z pravěku. Uvnitř spí pravěký komár", "&7Na vejce dinosaurů a vylepšení výbavy");
+        d("supina", "TURTLE_SCUTE", "&a🛡 Dinosauří šupina", "&7Padá z dinosaurů", "&7Na vylepšení výbavy");
+        d("zub", "FLINT", "&c🦷 Zub T-Rexe", "&7Jen od bosse každou 5. úroveň", "&7Na nejsilnější vylepšení");
+        for (String[] v : new String[][]{{"raptor", "&aVejce raptora"}, {"trike", "&2Vejce triceratopse"}, {"ptero", "&6Vejce pteranodona"}, {"trex", "&c&lVejce T-Rexe"}}) d("vejce_" + v[0], "CLAY_BALL", "🥚 " + v[1], "&7Pravý klik na zem = vylíhne se", "&7Bude tvůj a můžeš na něm jezdit");
         d("sling", "STICK", "&f🪨 Dioritový prak", "&7Drž pravé tlačítko = natáhni, pusť = výstřel", "&7Čím déle natahuješ, tím silněji");
         d("hammer", "STONE_AXE", "&f🔨 Dioritové kladivo", "&7Silný úder rozhodí moby kolem");
         d("grenade", "SNOWBALL", "&f💣 Dioritový granát", "&7Hoď ho – rozprskne se na ostré střepy", "&7Bloky neničí");

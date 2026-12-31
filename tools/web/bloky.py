@@ -107,6 +107,11 @@ def screen(c):
     for y in range(4, 12, 2):
         n = r.randint(3, 9); b[y, 3:3 + n] = hx(r.choice(['4be08a', '4bb8ff', 'ffb84b']))
     return b
+def amber():
+    o = van('stone'); a = van('honeycomb_block')
+    for x, y in ((3, 3), (4, 3), (3, 4), (4, 4), (5, 4), (10, 2), (11, 2), (11, 3), (12, 3), (7, 8), (8, 8), (7, 9), (8, 9), (9, 9), (8, 10), (2, 11), (3, 11), (3, 12), (12, 11), (13, 11), (12, 12), (13, 12), (11, 12)): o[y, x] = hx('f0a020') * (1.15 if (x + y) % 3 else .85)
+    for x, y in ((3, 3), (11, 2), (7, 8), (12, 11)): o[y, x] = hx('ffe08a')
+    return o
 B = []   # id, název, popis, skupina, nota, vzor, obrázek, svítící pruh
 for n, (w, cz) in enumerate(WOOD):
     p = van(w + '_planks')
@@ -118,9 +123,9 @@ S = [('quartz', 12, 'QUARTZ_BLOCK', [('dlazdice', 'Quartzové dlaždice', tiles(
      ('mramor', 13, 'CALCITE', [('hladky', 'Bílý mramor', mw), ('dlazdice', 'Mramorové dlaždice', tiles(mw, 8)), ('sachovnice', 'Mramorová šachovnice', check(mw, mb)), ('kazeta', 'Mramorová kazeta', frame(mw))]),
      ('cernymramor', 14, 'POLISHED_BLACKSTONE', [('hladky', 'Černý mramor', mb), ('dlazdice', 'Černé mramorové dlaždice', tiles(mb, 8, .6, .9, 1.15)), ('lamely', 'Černé mramorové lamely', louver(mb)), ('zlato', 'Černý mramor se zlatem', gold(mb))]),
      ('zakladna', 15, 'IRON_BLOCK', [('panel', 'Bílý panel základny', panel('dfe4ea')), ('mrizka', 'Větrací mřížka', vent('dfe4ea')), ('svetlo', 'Panel se světlem', strip('dfe4ea', '4fd2ff')), ('vystraha', 'Výstražný panel', hazard('dfe4ea')), ('obrazovka', 'Panel s obrazovkou', screen('c4cbd6'))]),
-     ('marsovska', 16, 'IRON_BLOCK', [('panel', 'Marsovský panel', panel('d96a35')), ('mrizka', 'Marsovská mřížka', vent('d96a35')), ('svetlo', 'Marsovský panel se světlem', strip('d96a35', 'ffd24f'))])]
+     ('jantar', 17, 'STONE', [('ruda', 'Jantarová ruda', amber())]), ('marsovska', 16, 'IRON_BLOCK', [('panel', 'Marsovský panel', panel('d96a35')), ('mrizka', 'Marsovská mřížka', vent('d96a35')), ('svetlo', 'Marsovský panel se světlem', strip('d96a35', 'ffd24f'))])]
 for g, n, mat, l in S:
-    for k, (i, nm, im) in enumerate(l): B.append((f'{g}_{i}', nm, 'kamen' if n < 15 else 'zakladna', n, k, im, (6, 10) if i == 'svetlo' else (3, 13) if i == 'obrazovka' else None, mat))
+    for k, (i, nm, im) in enumerate(l): B.append((f'{g}_{i}', nm, 'ruda' if n == 17 else 'kamen' if n < 15 else 'zakladna', n, k, im, (6, 10) if i == 'svetlo' else (3, 13) if i == 'obrazovka' else None, mat))
 T = R + 'squarestar/textures/block/dek/'; os.makedirs(T, exist_ok=True); MO = R + 'squarestar/models/block/dek/'; os.makedirs(MO, exist_ok=True); IT = R + 'squarestar/items/'
 state = {}
 for b in B:

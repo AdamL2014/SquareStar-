@@ -47,6 +47,7 @@ public final class Nabytek implements Listener {
         f("stul", "&6Stůl", "&7Víc stolů vedle sebe se &fspojí", "stoly", 'B', false, false, 0, 0, "", "#PLANKS:4");
         f("stolek", "&6Nízký stolek", "&7Se svíčkou a knížkou", "stoly", 'S', false, false, 0, 0, "", "#PLANKS:3,BOOK:1");
         f("psaci_stul", "&c🖥 Redstonový počítač", "&7Na obrazovce pořád něco běží", "stoly", 'B', false, false, 0, 0, "", "#PLANKS:4,IRON_INGOT:4,REDSTONE:4,GLASS_PANE:2");
+        f("casostroj", "&d&l⏳ Stroj času", "&7Pravý klik = výprava do &6pravěku\n&7Dva bloky vysoký", "stoly", 'B', true, false, 0, 0, "pravek", "DIAMOND_BLOCK:4,COPPER_BLOCK:4,AMETHYST_SHARD:8,CLOCK:1,REDSTONE_BLOCK:2");
         f("truhlar", "&e🔨 Truhlářský stůl", "&7Pravý klik = vyrobíš nábytek a ozdobné bloky", "stoly", 'B', false, false, 0, 0, "dilna", "#PLANKS:6,IRON_INGOT:2");
         f("nocni_stolek", "&6Noční stolek", "&7Zásuvky na 9 věcí", "uloziste", 'B', false, false, 9, 0, "", "#PLANKS:5,GOLD_NUGGET:2");
         f("skrin", "&6🚪 Skříň", "&7Dva bloky vysoká, vejde se 54 věcí", "uloziste", 'B', true, false, 54, 0, "", "#PLANKS:12,CHEST:2");
@@ -75,7 +76,7 @@ public final class Nabytek implements Listener {
     static void register() {
         for (F f : ALL.values()) { SvItems.BLOCK.put(f.id, -1); SvItems.DEF.put(f.id, new String[]{"TRIAL_SPAWNER", f.name, f.lore}); }
         try (var in = new BufferedReader(new InputStreamReader(Objects.requireNonNull(Nabytek.class.getResourceAsStream("/bloky.txt")), StandardCharsets.UTF_8))) {
-            for (String l; (l = in.readLine()) != null; ) { String[] a = l.split("\\|"); if (a.length < 6) continue; Dek d = new Dek("dek_" + a[0], a[1], a[2].equals("drevo") ? "drevo" : "kamen", Integer.parseInt(a[3]), a[4], a[5]);
+            for (String l; (l = in.readLine()) != null; ) { String[] a = l.split("\\|"); if (a.length < 6) continue; Dek d = new Dek("dek_" + a[0], a[1], a[2].equals("drevo") || a[2].equals("ruda") ? a[2] : "kamen", Integer.parseInt(a[3]), a[4], a[5]);
                 DEK.put(d.id, d); STATE.put(d.head + d.note, d.id); SvItems.BLOCK.put(d.id, -1); SvBlocks.FULL.add(d.id); SvItems.DEF.put(d.id, new String[]{"NOTE_BLOCK", "&f" + d.name, "&7Ozdobný blok"}); }
         } catch (Exception e) { Bukkit.getLogger().warning("bloky.txt: " + e); }
     }
@@ -93,7 +94,7 @@ public final class Nabytek implements Listener {
     Nabytek(SquareStar p) {
         pl = p; Bukkit.getPluginManager().registerEvents(this, p);
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("ss_sed")) e.remove();
-        for (Dek d : DEK.values()) { NamespacedKey k = new NamespacedKey(p, "rez_" + d.id); Bukkit.removeRecipe(k); List<Material> l = new ArrayList<>(); for (String s : cost(d).split(":")[0].split("\\|")) l.add(Material.valueOf(s)); Bukkit.addRecipe(new StonecuttingRecipe(k, SvItems.item(d.id, out(d)), new RecipeChoice.MaterialChoice(l))); }
+        for (Dek d : DEK.values()) { if (d.cat.equals("ruda")) continue; NamespacedKey k = new NamespacedKey(p, "rez_" + d.id); Bukkit.removeRecipe(k); List<Material> l = new ArrayList<>(); for (String s : cost(d).split(":")[0].split("\\|")) l.add(Material.valueOf(s)); Bukkit.addRecipe(new StonecuttingRecipe(k, SvItems.item(d.id, out(d)), new RecipeChoice.MaterialChoice(l))); }
     }
 
     // ---------------- pokládání ----------------
@@ -151,6 +152,7 @@ public final class Nabytek implements Listener {
             case "cas" -> { long t = (b.getWorld().getTime() + 6000) % 24000; U.bar(p, String.format("&6🕰 Je &f%d:%02d", t / 1000, t % 1000 * 60 / 1000)); p.playSound(b.getLocation(), Sound.BLOCK_BELL_USE, .4f, .7f); }
             case "voda" -> { if (pl.survival != null && Zizen.I != null) Zizen.I.tap(p, b.getLocation().add(.5, 1, .5)); }
             case "pec" -> { if (mine) furnace(p, b); else no(p); }
+            case "pravek" -> { if (Dino.I != null) Dino.I.menu(p); }
             case "dilna" -> open(p, "sezeni", 0);
             default -> { }
         }
@@ -257,8 +259,8 @@ public final class Nabytek implements Listener {
         if (it == null || SvItems.id(it) != null || !Machines.Lobbyless.tagless(it)) return false; Material m = it.getType();
         return switch (w) { case "#PLANKS" -> Tag.PLANKS.isTagged(m); case "#WOOL" -> Tag.WOOL.isTagged(m); case "#LEAVES" -> Tag.LEAVES.isTagged(m); default -> Arrays.asList(w.split("\\|")).contains(m.name()); };
     }
-    private static int count(Player p, String w) { int n = 0; for (ItemStack it : p.getInventory().getStorageContents()) if (fits(it, w)) n += it.getAmount(); return n; }
-    private static void take(Player p, String w, int n) {
+    static int count(Player p, String w) { int n = 0; for (ItemStack it : p.getInventory().getStorageContents()) if (fits(it, w)) n += it.getAmount(); return n; }
+    static void take(Player p, String w, int n) {
         for (int i = 0; i < 36 && n > 0; i++) { ItemStack it = p.getInventory().getItem(i); if (!fits(it, w)) continue; int t = Math.min(n, it.getAmount()); n -= t; if (w.equals("WATER_BUCKET")) { p.getInventory().setItem(i, new ItemStack(Material.BUCKET)); continue; } p.getInventory().setItem(i, it.getAmount() == t ? null : it.asQuantity(it.getAmount() - t)); }
     }
     @EventHandler public void click(InventoryClickEvent e) {

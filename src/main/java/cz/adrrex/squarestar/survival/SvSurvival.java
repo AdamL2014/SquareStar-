@@ -28,13 +28,14 @@ public final class SvSurvival implements Listener {
     final Rocket rocket;
     public SvExtras extras; public Zoo zoo;
     public SvZones zones;
+    public Dino dino;
     public SvLife life; public Rivers rivers;
     private final Random rnd = new Random();
 
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); mobil = new Mobil(pl); new Doly(pl); new Nabytek(pl); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
+        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); mobil = new Mobil(pl); new Doly(pl); new Nabytek(pl); dino = new Dino(pl, this); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí
@@ -103,7 +104,8 @@ public final class SvSurvival implements Listener {
     @EventHandler public void npcHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
         if (e.getEntity().getScoreboardTags().contains(NPC)) { e.setCancelled(true); if (e.getDamager() instanceof Player p) enter(p); }
     }
-    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET) || w.getName().equals(NETHER)); }
+    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET) || w.getName().equals(NETHER) || w.getName().equals(DINO)); }
+    public static final String DINO = "ss_dino";
     public static final String NETHER = "ss_nether";
     /** gravitace na planetách (null = normální logika serveru) */
     public static Double gravity(World w) {
@@ -120,6 +122,7 @@ public final class SvSurvival implements Listener {
             case MOON -> c.environment(World.Environment.NORMAL).generator(new Gen.Moon());   // ne END – tam by se spustil boj s drakem
             case VENUS -> c.environment(World.Environment.NETHER).generator(new Gen.Venus());
             case STATION, MARKET -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
+            case DINO -> c.environment(World.Environment.NORMAL).generator(new Gen.Dino());
             case NETHER -> c.environment(World.Environment.NETHER);
             default -> { c.environment(World.Environment.NORMAL);  }   // amplified = opravdové vysoké hory, hluboká údolí a řeky v nich
         }
@@ -135,6 +138,7 @@ public final class SvSurvival implements Listener {
             w.setDifficulty(Difficulty.NORMAL);
             w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
             final World pw = w; Bukkit.getScheduler().runTaskLater(pl, () -> pregen(pw), 100);
+        } else if (name.equals(DINO)) { w.setDifficulty(Difficulty.NORMAL); w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setGameRule(GameRule.MOB_GRIEFING, false); w.setGameRule(GameRule.KEEP_INVENTORY, true); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setTime(2500); w.setSpawnLocation(0, 90, 0);
         } else if (name.equals(NETHER)) { w.setDifficulty(Difficulty.NORMAL);
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);

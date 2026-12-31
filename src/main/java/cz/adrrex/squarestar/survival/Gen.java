@@ -77,6 +77,57 @@ public final class Gen {
         @Override Material liquid() { return Material.LAVA; } @Override int liquidY() { return 56; }
         @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.BASALT_DELTAS); }
     }
+    /** Pravěk: kopce, jezera, obří stromy, kapradí, kosti a jantarová ruda */
+    public static final class Dino extends ChunkGenerator {
+        static final int WATER = 62; private SimplexOctaveGenerator hill, spot;
+        private void noise(WorldInfo w) { if (hill != null) return; var a = new SimplexOctaveGenerator(w.getSeed(), 4); a.setScale(1 / 120.0); spot = new SimplexOctaveGenerator(w.getSeed() ^ 77, 2); spot.setScale(1 / 28.0); hill = a; }
+        synchronized int height(WorldInfo w, int x, int z) { noise(w); double n = hill.noise(x, z, .5, .5, true), h = 68 + n * 13; if (n > .45) h += (n - .45) * 60; return (int) Math.round(h); }
+        private synchronized double spot(WorldInfo w, int x, int z) { noise(w); return spot.noise(x, z, .5, .5, true); }
+        @Override public void generateNoise(WorldInfo w, Random rnd, int cx, int cz, ChunkData d) {
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                int wx = cx * 16 + x, wz = cz * 16 + z, h = height(w, wx, wz); double s = spot(w, wx, wz); d.setBlock(x, w.getMinHeight(), z, Material.BEDROCK);
+                d.setRegion(x, w.getMinHeight() + 1, z, x + 1, 0, z + 1, Material.DEEPSLATE); d.setRegion(x, 0, z, x + 1, h - 3, z + 1, Material.STONE);
+                Material top = h < WATER ? s > 0 ? Material.CLAY : Material.MUD : h == WATER ? Material.MUD : h > 92 ? Material.STONE : s > .42 ? Material.PODZOL : s < -.45 ? Material.MOSS_BLOCK : s < -.30 ? Material.COARSE_DIRT : Material.GRASS_BLOCK;
+                for (int y = h - 3; y <= h; y++) d.setBlock(x, y, z, y == h ? top : h > 92 ? Material.STONE : Material.DIRT);
+                for (int y = h + 1; y <= WATER; y++) d.setBlock(x, y, z, Material.WATER);
+            }
+        }
+        @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.JUNGLE); }
+        @Override public List<BlockPopulator> getDefaultPopulators(org.bukkit.World w) { return List.of(new OrePop("dek_jantar_ruda", 0.03, 30, 88), new Forest(this)); }
+        @Override public boolean shouldGenerateCaves() { return false; } @Override public boolean shouldGenerateDecorations() { return false; } @Override public boolean shouldGenerateMobs() { return false; } @Override public boolean shouldGenerateStructures() { return false; }
+    }
+    static final class Forest extends BlockPopulator {
+        private final Dino g; Forest(Dino g) { this.g = g; }
+        private static void set(LimitedRegion r, int x, int y, int z, BlockData d, boolean over) { if (r.isInRegion(x, y, z) && (over || r.getType(x, y, z).isAir())) r.setBlockData(x, y, z, d); }
+        private static BlockData leaf(Material m) { var l = (org.bukkit.block.data.type.Leaves) m.createBlockData(); l.setPersistent(true); return l; }
+        @Override public void populate(WorldInfo w, Random r, int cx, int cz, LimitedRegion reg) {
+            int bx = cx * 16, bz = cz * 16;
+            for (int i = r.nextInt(3); i > 0; i--) { int x = bx + r.nextInt(16), z = bz + r.nextInt(16), h = g.height(w, x, z); if (h <= Dino.WATER || h > 88 || Math.hypot(x, z) < 0) continue; if (r.nextInt(3) == 0) giant(reg, r, x, h, z); else cycad(reg, r, x, h, z); }
+            for (int i = 0; i < 46; i++) { int x = bx + r.nextInt(16), z = bz + r.nextInt(16), h = g.height(w, x, z), y = h + 1; if (h <= Dino.WATER || h > 90 || !reg.isInRegion(x, y + 1, z) || !reg.getType(x, y, z).isAir()) continue; Material b = reg.getType(x, h, z); if (b != Material.GRASS_BLOCK && b != Material.PODZOL && b != Material.MOSS_BLOCK) continue;
+                int k = r.nextInt(12); if (k < 4 && reg.getType(x, y + 1, z).isAir()) { var a = (org.bukkit.block.data.Bisected) Material.LARGE_FERN.createBlockData(); var c = (org.bukkit.block.data.Bisected) Material.LARGE_FERN.createBlockData(); c.setHalf(org.bukkit.block.data.Bisected.Half.TOP); reg.setBlockData(x, y, z, a); reg.setBlockData(x, y + 1, z, c); }
+                else reg.setBlockData(x, y, z, (k < 8 ? Material.FERN : k < 10 ? Material.SHORT_GRASS : b == Material.MOSS_BLOCK ? Material.MOSS_CARPET : k == 10 ? Material.BUSH : Material.FIREFLY_BUSH).createBlockData()); }
+            if (r.nextInt(40) == 0) bones(reg, r, w, bx + 8, bz + 8);
+            if (r.nextInt(9) == 0) { int x = bx + 8, z = bz + 8, h = g.height(w, x, z); if (h > Dino.WATER) for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int c = -1; c <= 2; c++) if (a * a + b * b + c * c * 1.6 < 5 + r.nextInt(2)) set(reg, x + a, h + c, z + b, (r.nextInt(9) == 0 ? SvItems.note("dek_jantar_ruda") : (r.nextInt(3) == 0 ? Material.MOSSY_COBBLESTONE : Material.STONE).createBlockData()), true); }
+        }
+        private void giant(LimitedRegion reg, Random r, int x, int h, int z) {
+            int n = 13 + r.nextInt(8); BlockData log = Material.JUNGLE_LOG.createBlockData(), lf = leaf(Material.JUNGLE_LEAVES);
+            for (int y = -1; y <= n; y++) for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) set(reg, x + a, h + y, z + b, log, true);
+            for (int[] q : new int[][]{{-1, 0}, {2, 1}, {0, -1}, {1, 2}}) for (int y = 0; y <= r.nextInt(3); y++) set(reg, x + q[0], h + y, z + q[1], log, true);
+            for (int[] l : new int[][]{{n - 3, 5}, {n - 2, 6}, {n - 1, 5}, {n, 4}, {n + 1, 2}}) for (int a = -l[1]; a <= l[1] + 1; a++) for (int b = -l[1]; b <= l[1] + 1; b++) { double d = Math.hypot(a - .5, b - .5); if (d < l[1] - .2 + (r.nextInt(3) == 0 ? .7 : 0) && r.nextInt(14) != 0) set(reg, x + a, h + l[0], z + b, lf, false); }
+        }
+        /** cykas: rovný kmen a na něm deštník převislých listů */
+        private void cycad(LimitedRegion reg, Random r, int x, int h, int z) {
+            int n = 4 + r.nextInt(6); BlockData log = Material.MANGROVE_LOG.createBlockData(), lf = leaf(r.nextInt(4) == 0 ? Material.FLOWERING_AZALEA_LEAVES : Material.AZALEA_LEAVES); for (int y = 0; y <= n; y++) set(reg, x, h + y, z, log, true); set(reg, x, h + n + 1, z, lf, false);
+            for (int[] q : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}) { int len = q[0] != 0 && q[1] != 0 ? 2 : 4; for (int k = 1; k <= len; k++) set(reg, x + q[0] * k, h + n + (k == 1 ? 1 : k == len ? -1 : 0), z + q[1] * k, lf, false); }
+        }
+        /** kostra obřího dinosaura */
+        private void bones(LimitedRegion reg, Random r, WorldInfo w, int x, int z) {
+            int h = g.height(w, x, z); if (h <= Dino.WATER) return; var y = (org.bukkit.block.data.Orientable) Material.BONE_BLOCK.createBlockData(); var ax = (org.bukkit.block.data.Orientable) Material.BONE_BLOCK.createBlockData(); ax.setAxis(org.bukkit.Axis.X); var az = (org.bukkit.block.data.Orientable) Material.BONE_BLOCK.createBlockData(); az.setAxis(org.bukkit.Axis.Z);
+            for (int k = -7; k <= 7; k++) set(reg, x + k, h + 4 - (Math.abs(k) > 5 ? 2 : 0), z, ax, true);
+            for (int k = -4; k <= 4; k += 2) for (int s : new int[]{-1, 1}) { set(reg, x + k, h + 4, z + s, az, true); for (int c = 1; c <= 3; c++) set(reg, x + k, h + c, z + 2 * s, y, true); }
+            for (int a = 8; a <= 10; a++) for (int b = -1; b <= 1; b++) for (int c = 1; c <= 3; c++) if (!(a == 9 && c == 2)) set(reg, x + a, h + c, z + b, y, true);
+        }
+    }
     /** vesmírná stanice: prázdný vesmír (stanici staví Sv) */
     public static final class Void extends ChunkGenerator {
         @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) { return fixed(Biome.THE_VOID); }
@@ -205,6 +256,7 @@ public final class Gen {
         }
     }
     static BlockData data(String id) {
+        if (id.startsWith("dek_")) return SvItems.note(id);
         org.bukkit.block.data.type.NoteBlock nb = (org.bukkit.block.data.type.NoteBlock) Material.NOTE_BLOCK.createBlockData();
         nb.setInstrument(org.bukkit.Instrument.BANJO); nb.setNote(new org.bukkit.Note(SvItems.BLOCK.get(id))); nb.setPowered(false);
         return nb;
