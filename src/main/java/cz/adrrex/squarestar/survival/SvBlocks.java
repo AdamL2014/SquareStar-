@@ -66,11 +66,17 @@ public final class SvBlocks implements Listener {
     /** pohne díly nábytku: k = 0 zavřeno, 1 otevřeno (může být i víc nebo míň – kyvadlo, točící se kolo) */
     static void swing(CB c, float k, int dur) { List<NP> l = NAB.get(c.id); if (l != null && c.parts.size() == l.size()) for (int i = 0; i < l.size(); i++) move(c.parts.get(i), part(c, l.get(i), k), dur); }
     /** nábytek, který se hýbe sám: kytka ve větru, lustr na řetězu, kolo stroje času */
+    /** tiché zvuky domácnosti; volá se každých 30 ticků */
+    private static void ambient(CB c, Block b, int n) {
+        Location l = b.getLocation().add(.5, .6, .5);
+        switch (c.id) { case "nab_hodiny" -> Zvuk.block(l, "hodiny", .35f, 9); case "nab_akvarium" -> { if (n % 3 == 0) Zvuk.block(l, "akvarium", .35f, 9); } case "nab_casostroj" -> { if (n % 2 == 0) Zvuk.block(l, "casostroj", .4f, 12); }
+            case "nab_lednice" -> { if (n % 8 < 4 && n % 2 == 0) Zvuk.block(l, "lednice", .3f, 7); } case "nab_televize" -> { if (c.on && n % 5 == 0) Zvuk.block(l, "televize", .4f, 12); } case "nab_krb" -> { if (c.on) b.getWorld().playSound(l, Sound.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.BLOCKS, .8f, 1); } default -> { } }
+    }
     private static final Map<CB, Block> ALIVE = new HashMap<>();
     static void sway() {
-        int n = Bukkit.getCurrentTick() / 30; for (var e : new ArrayList<>(ALIVE.entrySet())) { CB c = e.getKey(); Block b = e.getValue(); if (c.disp == null || !c.disp.isValid()) { ALIVE.remove(c); continue; } boolean near = false; for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 28 * 28) near = true; if (!near) continue;
+        int n = Bukkit.getCurrentTick() / 30; for (var e : new ArrayList<>(ALIVE.entrySet())) { CB c = e.getKey(); Block b = e.getValue(); if (c.disp == null || !c.disp.isValid()) { ALIVE.remove(c); continue; } boolean near = false; for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 28 * 28) near = true; if (!near) continue; ambient(c, b, n + (b.getX() * 7 + b.getZ() * 3 & 7));
             double w = Math.sin(n * 2.1 + b.getX()) * .7 + Math.sin(n * .9 + b.getZ()) * .5; if (c.id.equals("nab_casostroj")) swing(c, n * .5f % 4000, 30); else if (c.id.equals("nab_kvetinac")) swing(c, (float) w, 30);
-            else { Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)).rotateZ((float) Math.toRadians(w * 3.4)).rotateX((float) Math.toRadians(Math.cos(n * 1.7 + b.getZ()) * 2.2)); Vector3f top = new Vector3f(0, .5f, 0); move(c.disp, new Transformation(top.sub(q.transform(new Vector3f(0, .5f, 0))), q, new Vector3f(1, 1, 1), new Quaternionf()), 30); } }
+            else if (c.id.equals("nab_lustr")) { Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)).rotateZ((float) Math.toRadians(w * 3.4)).rotateX((float) Math.toRadians(Math.cos(n * 1.7 + b.getZ()) * 2.2)); Vector3f top = new Vector3f(0, .5f, 0); move(c.disp, new Transformation(top.sub(q.transform(new Vector3f(0, .5f, 0))), q, new Vector3f(1, 1, 1), new Quaternionf()), 30); } }
     }
     /** stroje, které mají za chodu živou texturu (jedoucí pás, plápolající oheň, blikající kontrolky) */
     private static final Set<String> LIVE = Set.of("conveyor", "motor", "boiler", "mixer", "assembler", "press", "battery", "solar");
@@ -189,7 +195,7 @@ public final class SvBlocks implements Listener {
         CB c = at(b); if (c == null) return;
         hide(c);
         if (c.id.equals(Nabytek.PART)) return;
-        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); for (NP p : NAB.getOrDefault(c.id, List.of())) { Transformation t = part(c, p, 0); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); } if (c.id.equals("nab_kvetinac") || c.id.equals("nab_lustr") || c.id.equals("nab_casostroj")) ALIVE.put(c, b); return; }
+        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); for (NP p : NAB.getOrDefault(c.id, List.of())) { Transformation t = part(c, p, 0); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); } if (c.id.equals("nab_kvetinac") || c.id.equals("nab_lustr") || c.id.equals("nab_casostroj") || c.id.equals("nab_hodiny") || c.id.equals("nab_akvarium") || c.id.equals("nab_televize") || c.id.equals("nab_krb") || c.id.equals("nab_lednice")) ALIVE.put(c, b); return; }
         if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Vector3f(), new Quaternionf().rotateY((float) Math.PI)); return; }
         if (c.id.equals("shaft")) { shaft(b, c); return; }
         c.disp = spawn(b, model(look(c)), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)));

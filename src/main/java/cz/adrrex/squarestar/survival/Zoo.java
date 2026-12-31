@@ -137,13 +137,13 @@ public final class Zoo implements Listener {
     public void shutdown() { for (Live l : new ArrayList<>(live.values())) detach(l); }
 
     // ---------------- co se s mobem děje ----------------
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hurt(EntityDamageEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null && e.getFinalDamage() > 0) l.hurt = Bukkit.getCurrentTick(); }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) { Live l = live.get(e.getDamager().getUniqueId()); if (l != null) l.atk = Bukkit.getCurrentTick(); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hurt(EntityDamageEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null && e.getFinalDamage() > 0) { l.hurt = Bukkit.getCurrentTick(); if (l.sp.startsWith("d_") && e.getFinalDamage() < l.m.getHealth()) Dino.say(l.m, "hurt", 1); } }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) { Live l = live.get(e.getDamager().getUniqueId()); if (l != null) { l.atk = Bukkit.getCurrentTick(); if (l.sp.startsWith("d_")) Dino.say(l.m, "bite", 1); } }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void died(EntityDeathEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null) l.death = Bukkit.getCurrentTick(); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void eat(EntityChangeBlockEvent e) { Live l = live.get(e.getEntity().getUniqueId()); if (l != null) l.graze = Bukkit.getCurrentTick(); }
 
     /** útok, který nevolá hra sama (kousnutí ochočeného dinosaura) */
-    void attack(Entity e) { Live l = live.get(e.getUniqueId()); if (l != null) l.atk = Bukkit.getCurrentTick(); }
+    void attack(Entity e) { Live l = live.get(e.getUniqueId()); if (l != null) { l.atk = Bukkit.getCurrentTick(); if (l.sp.startsWith("d_")) Dino.say(l.m, "bite", 1); } }
     private void tick() {
         int now = Bukkit.getCurrentTick();
         for (Live l : new ArrayList<>(live.values())) {
@@ -163,7 +163,9 @@ public final class Zoo implements Listener {
         if (l.sp.equals("cave_spider")) scale *= 0.7; else if (l.sp.equals("husk")) scale *= 1.0625; if (baby) scale *= 0.5;
         float speed = (float) (dist / dt / (l.sp.startsWith("chicken") || baby ? 0.09 : l.sp.equals("d_brachio") ? 0.11 : dino ? 0.24 : 0.13)); l.sp2 += (Math.min(1.2f, speed) - l.sp2) * Math.min(1, 0.3f * dt);
         in.amp = l.death >= 0 ? 0 : Rig.cl(l.sp2, 0, 1); if (in.amp < 0.03f) in.amp = 0;
-        in.phase = (float) ((in.phase + dist * Rig.stride(l.sp) / scale) % (Math.PI * 2)); in.t = now;
+        double was = in.phase + Math.PI / 2, go = dist * Rig.stride(l.sp) / scale;            // noha dopadne dvakrát za krok: v tu chvíli dupne
+        if (dino && l.death < 0) { if (l.sp.equals("d_ptero")) { double f = in.seed * 9; if (Math.floor((now + f) * .34 / Math.PI / 2) != Math.floor((now - dt + f) * .34 / Math.PI / 2)) Dino.say(m, "step", .7f); } else if (in.amp > .15 && m.isOnGround() && Math.floor((was + go) / Math.PI) != Math.floor(was / Math.PI)) Dino.say(m, "step", .35f + .5f * in.amp); }
+        in.phase = (float) ((in.phase + go) % (Math.PI * 2)); in.t = now;
         in.headYaw = Rig.cl((float) Math.toRadians(wrap(a.getYaw() - body)), -1.3f, 1.3f); in.headPitch = (float) Math.toRadians(a.getPitch());
         in.turn += (Rig.cl(wrap(body - l.yaw) / dt / 9f, -1, 1) - in.turn) * 0.4f; l.yaw = body;
         boolean fly = !l.sp.equals("d_ptero") && !m.isOnGround() && !m.isInWater() && Math.abs(dy) > 0.06 && !(m instanceof Spider); l.airT = fly ? l.airT + dt : 0; in.air = l.airT > 3;

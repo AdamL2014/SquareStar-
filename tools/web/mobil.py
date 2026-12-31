@@ -19,8 +19,9 @@ def bg(n):
 if __name__ == '__main__':
     R = sys.argv[1].rstrip('/') + '/assets/squarestar/'; f = R + 'font/hud.json'; j = json.load(open(f)); j['providers'] = [p for p in j['providers'] if 'pixel' not in p.get('file', '') and 'hud/app_' not in p.get('file', '')]
     for b in range(6):
-        Image.new('RGBA', (3 * 2 ** b, 3), (255, 255, 255, 255)).save(R + f'textures/font/hud/pixel{b}.png')
-        for r in range(3): j['providers'].append({'type': 'bitmap', 'file': f'squarestar:font/hud/pixel{b}.png', 'height': 3, 'ascent': 8 - r * 3, 'chars': [chr(0xE140 + r * 8 + b)]})
+        for r in range(3):       # ascent nesmí být větší než height (hra by zahodila celé písmo), proto má obrázek dole průhledné řádky
+            a = 8 - r * 3; h = max(3, a); m = Image.new('RGBA', (3 * 2 ** b, h)); m.paste((255, 255, 255, 255), (0, 0, m.width, 3)); m.save(R + f'textures/font/hud/pixel{b}_{r}.png')
+            j['providers'].append({'type': 'bitmap', 'file': f'squarestar:font/hud/pixel{b}_{r}.png', 'height': h, 'ascent': a, 'chars': [chr(0xE140 + r * 8 + b)]})
     for i, n in enumerate(NAMES):
-        load(n, 138).save(R + f'textures/font/hud/app_{n}.png'); j['providers'].append({'type': 'bitmap', 'file': f'squarestar:font/hud/app_{n}.png', 'height': 46, 'ascent': 8, 'chars': [chr(0xE160 + i)]})
+        m = load(n, 138); m = m if m.width <= 256 else m.resize((256, round(138 * 256 / m.width)), Image.LANCZOS); m.save(R + f'textures/font/hud/app_{n}.png'); j['providers'].append({'type': 'bitmap', 'file': f'squarestar:font/hud/app_{n}.png', 'height': 46, 'ascent': 8, 'chars': [chr(0xE160 + i)]})
     json.dump(j, open(f, 'w'))

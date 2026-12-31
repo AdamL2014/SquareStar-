@@ -150,7 +150,7 @@ public final class Nabytek implements Listener {
         e.setCancelled(true); String[] a = f.act.split(":");
         switch (a[0]) {
             case "svetlo", "ohen" -> { if (!mine) { no(p); return; } c.on = !c.on; light(b, c, c.on); SvBlocks.changed(b); p.swingMainHand(); b.getWorld().playSound(b.getLocation(), a[0].equals("ohen") ? c.on ? Sound.ITEM_FLINTANDSTEEL_USE : Sound.BLOCK_FIRE_EXTINGUISH : c.on ? Sound.BLOCK_COPPER_BULB_TURN_ON : Sound.BLOCK_COPPER_BULB_TURN_OFF, .8f, 1.1f); }
-            case "cas" -> { long t = (b.getWorld().getTime() + 6000) % 24000; U.bar(p, String.format("&6🕰 Je &f%d:%02d", t / 1000, t % 1000 * 60 / 1000)); p.playSound(b.getLocation(), Sound.BLOCK_BELL_USE, .4f, .7f); }
+            case "cas" -> { long t = (b.getWorld().getTime() + 6000) % 24000; U.bar(p, String.format("&6🕰 Je &f%d:%02d", t / 1000, t % 1000 * 60 / 1000)); Zvuk.block(b.getLocation().add(.5, 1, .5), "gong", .8f, 26); }
             case "voda" -> { if (pl.survival != null && Zizen.I != null) { stream(b, c); Zizen.I.tap(p, b.getLocation().add(.5, 1, .5)); } }
             case "pec" -> { if (mine) furnace(p, b); else no(p); }
             case "pravek" -> { if (Dino.I != null) Dino.I.menu(p); }

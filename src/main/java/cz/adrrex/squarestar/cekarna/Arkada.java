@@ -75,15 +75,17 @@ public final class Arkada {
         boolean press = space && !jumpHeld; jumpHeld = space; duck = down; if (press) jump = true;
         int now = up ? 1 : down ? 2 : left ? 3 : right ? 4 : 0; boolean fresh = now != 0 && now != last; last = now;
         if (mode == Mode.MENU) {
-            if (fresh && now <= 2) { sel = (sel + (now == 1 ? GAMES.length - 1 : 1)) % GAMES.length; snd(Sound.UI_BUTTON_CLICK, 1.6f); drawMenu(); texts(); }
+            if (fresh && now <= 2) { sel = (sel + (now == 1 ? GAMES.length - 1 : 1)) % GAMES.length; snd("hra.vyber", Sound.UI_BUTTON_CLICK, 1.6f); drawMenu(); texts(); }
             else if (press && wait <= 0) start(Mode.values()[sel + 1]);
         } else if (mode == Mode.HAD && fresh) turn(now); 
         if (dead && press && wait <= 0) start(mode);
     }
     /** Shift = zpátky do menu */
     private boolean shiftHeld; public void release() { shiftHeld = false; }                   // držený Shift platí jen jednou
-    public void back() { if (shiftHeld) return; shiftHeld = true; if (mode != Mode.MENU) menu(); else if (phone) close(); }
-    private void snd(Sound s, float pitch) { p.playSound(p, s, .6f, pitch); }
+    public void back() { if (shiftHeld) return; shiftHeld = true; if (mode != Mode.MENU) menu(); else if (phone) { snd("zavrit", Sound.UI_BUTTON_CLICK, 1); close(); } }
+    private static final NamespacedKey QUIET = new NamespacedKey("squarestar", "mobil_ticho");
+    /** mobil má vlastní zvuky (a jdou vypnout), automat a čekárna obyčejné z Minecraftu */
+    private void snd(String own, Sound s, float pitch) { if (!phone) p.playSound(p, s, .6f, pitch); else if (own != null && !p.getPersistentDataContainer().has(QUIET)) p.playSound(p, "squarestar:mobil." + own, SoundCategory.MASTER, .6f, 1); }
     private NamespacedKey best() { return new NamespacedKey("squarestar", "arkada_" + (mode == Mode.MENU ? sel : mode.ordinal() - 1)); }
     private int record() { return p.getPersistentDataContainer().getOrDefault(best(), PersistentDataType.INTEGER, 0); }
 
@@ -99,13 +101,13 @@ public final class Arkada {
         flush();
     }
     private void start(Mode m) {
-        mode = m; dead = false; score = 0; t = 0; wait = 5; jump = false; snd(Sound.BLOCK_NOTE_BLOCK_PLING, 1.6f); clear();
+        mode = m; dead = false; score = 0; t = 0; wait = 5; jump = false; snd("hra.start", Sound.BLOCK_NOTE_BLOCK_PLING, 1.6f); clear();
         switch (m) { case HAD -> { snake.clear(); for (int i = 0; i < 4; i++) snake.add(new int[]{8 - i, H / 2}); dx = 1; dy = 0; turns.clear(); food(); drawHad(); } case DINO -> { y = 0; vy = 0; obs.clear(); gap = 24; speed = 1; } case RAKETA -> { y = H / 2.0; vy = 0; obs.clear(); gap = 10; } default -> { } }
         texts();
     }
     private void over() {
-        dead = true; wait = 12; snd(Sound.ENTITY_GENERIC_EXPLODE, 1.6f); snd(Sound.BLOCK_NOTE_BLOCK_BASS, .6f);
-        boolean rec = score > record(); if (rec) { p.getPersistentDataContainer().set(best(), PersistentDataType.INTEGER, score); snd(Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f); }
+        dead = true; wait = 12; boolean rec = score > record(); if (!rec) snd("hra.konec", Sound.ENTITY_GENERIC_EXPLODE, 1.6f); snd(null, Sound.BLOCK_NOTE_BLOCK_BASS, .6f);
+        if (rec) { p.getPersistentDataContainer().set(best(), PersistentDataType.INTEGER, score); snd("hra.rekord", Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f); }
         fill(9, 7, 28, 10, 0); frame(9, 7, 28, 10, rec ? 4 : 3); word("KONEC", 13, 9, rec ? 4 : 3); texts();
     }
     private void menu() { mode = Mode.MENU; dead = false; score = 0; wait = 5; drawMenu(); texts(); }
@@ -148,7 +150,7 @@ public final class Arkada {
         while (!turns.isEmpty()) { int k = turns.poll(), nx = k == 3 ? -1 : k == 4 ? 1 : 0, ny = k == 1 ? -1 : k == 2 ? 1 : 0; if (nx == -dx && ny == -dy || nx == dx && ny == dy) continue; dx = nx; dy = ny; break; }
         int[] h = {snake.peekFirst()[0] + dx, snake.peekFirst()[1] + dy}; boolean eat = h[0] == apple[0] && h[1] == apple[1]; if (!eat) snake.pollLast();
         if (h[0] < 1 || h[1] < 1 || h[0] > W - 2 || h[1] > H - 2 || snake.stream().anyMatch(q -> q[0] == h[0] && q[1] == h[1])) { over(); return; }
-        snake.addFirst(h); if (eat) { score++; snd(Sound.ENTITY_GENERIC_EAT, 1.4f); snd(Sound.BLOCK_NOTE_BLOCK_BIT, 1 + Math.min(1, score * .03f)); food(); texts(); }
+        snake.addFirst(h); if (eat) { score++; snd("hra.jidlo", Sound.ENTITY_GENERIC_EAT, 1.4f); snd(null, Sound.BLOCK_NOTE_BLOCK_BIT, 1 + Math.min(1, score * .03f)); food(); texts(); }
         drawHad();
     }
     private void drawHad() { clear(); frame(0, 0, W, H, 8); int i = 0; for (int[] q : snake) set(q[0], q[1], i++ == 0 ? 4 : i % 4 < 2 ? 1 : 2); set(apple[0], apple[1], 3); }
@@ -157,8 +159,8 @@ public final class Arkada {
     private static final String[] DINO = {"  ###", "  #o#", "# ###", "#### ", " ### ", " # # "}, DUCK = {"      ###", "#######o#", " ########", " # #     "}, SHIP = {" *  ###  ", "** ##oo# ", " *  ###  "};
     private double y, vy, speed; private int gap; private final List<double[]> obs = new ArrayList<>();
     private void dino() {
-        int gr = H - 4; speed = Math.min(2.4, 1 + score / 260.0); if (++score % 100 == 0) snd(Sound.BLOCK_NOTE_BLOCK_BELL, 1.6f); if (score % 5 == 0) texts();
-        if (jump && y == 0) { vy = 2.05; snd(Sound.ENTITY_SLIME_JUMP_SMALL, 1.5f); }
+        int gr = H - 4; speed = Math.min(2.4, 1 + score / 260.0); if (++score % 100 == 0) snd("hra.bod", Sound.BLOCK_NOTE_BLOCK_BELL, 1.6f); if (score % 5 == 0) texts();
+        if (jump && y == 0) { vy = 2.05; snd("hra.skok", Sound.ENTITY_SLIME_JUMP_SMALL, 1.5f); }
         y += vy; vy -= duck ? .52 : .27; if (y <= 0) { y = 0; vy = 0; }
         if (--gap <= 0) { boolean bird = score > 220 && r.nextInt(4) == 0; obs.add(new double[]{W + 1, bird ? 1 : 0, bird ? 4 + r.nextInt(2) * 2 : 3 + r.nextInt(3)}); gap = (int) ((20 + r.nextInt(18)) / Math.sqrt(speed)) + 6; }
         clear(); for (int i = 0; i < W; i++) { set(i, gr, 8); if ((i * 7 + (int) (score * speed)) % 13 == 0) set(i, gr + 2, 8); }
@@ -173,11 +175,11 @@ public final class Arkada {
 
     // ---------------- raketka mezi asteroidy ----------------
     private void raketa() {
-        if (jump) { vy = -1.15; snd(Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.7f); } vy = Math.min(1.3, vy + .17); y += vy;
+        if (jump) { vy = -1.15; snd("hra.motor", Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.7f); } vy = Math.min(1.3, vy + .17); y += vy;
         if (--gap <= 0) { obs.add(new double[]{W, 3 + r.nextInt(H - 14), 0}); gap = Math.max(17, 24 - score / 6); }
         clear(); for (int i = 0; i < 16; i++) set(Math.floorMod(i * 23 - t / (2 + i % 3 * 2), W), (i * 7 + 2) % H, i % 3 == 0 ? 5 : 8);
         obs.removeIf(o -> --o[0] < -4); int sy = (int) Math.round(y); boolean hit = sy < 0 || sy > H - 3;
-        for (double[] o : obs) { int ox = (int) o[0], g = (int) o[1], op = Math.max(7, 9 - score / 15); fill(ox, 0, 3, g, 6); fill(ox, g + op, 3, H, 6); fill(ox - 1, g - 1, 5, 1, 4); fill(ox - 1, g + op, 5, 1, 4); if (o[2] == 0 && ox < 7) { o[2] = 1; score++; snd(Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.5f); texts(); } }
+        for (double[] o : obs) { int ox = (int) o[0], g = (int) o[1], op = Math.max(7, 9 - score / 15); fill(ox, 0, 3, g, 6); fill(ox, g + op, 3, H, 6); fill(ox - 1, g - 1, 5, 1, 4); fill(ox - 1, g + op, 5, 1, 4); if (o[2] == 0 && ox < 7) { o[2] = 1; score++; snd("hra.bod", Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.5f); texts(); } }
         for (int j = 0; j < 3; j++) for (int i = 2; i < 8; i++) if (SHIP[j].charAt(i) != ' ') { int Y = sy + j; if (Y >= 0 && Y < H && (px[Y][6 + i] == 6 || px[Y][6 + i] == 4)) hit = true; }
         sprite(SHIP, 6, sy, "#o*", 5, 7, vy < 0 ? 6 : 3); if (hit) over();
     }

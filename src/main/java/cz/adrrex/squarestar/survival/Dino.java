@@ -49,12 +49,15 @@ public final class Dino implements Listener {
     static String kind(LivingEntity m) { for (String t : m.getScoreboardTags()) if (t.startsWith(KIND)) return "d_" + t.substring(KIND.length()); return null; }
     static double size(LivingEntity m) { for (String t : m.getScoreboardTags()) if (t.startsWith(SIZE)) return Double.parseDouble(t.substring(SIZE.length())); return 1; }
     static float roar(LivingEntity m, int now) { int[] r = ROAR.get(m.getUniqueId()); return r == null || now > r[0] + r[1] ? 0 : (now - r[0]) / (float) r[1]; }
-    private static void sound(LivingEntity m, float vol) {
-        String k = kind(m); if (k == null) return; Location l = m.getLocation(); World w = l.getWorld();
-        switch (k) { case "d_trex" -> { w.playSound(l, Sound.ENTITY_RAVAGER_ROAR, vol * 2.4f, .55f); w.playSound(l, Sound.ENTITY_ENDER_DRAGON_GROWL, vol * 1.2f, .7f); } case "d_trike" -> w.playSound(l, Sound.ENTITY_HOGLIN_AMBIENT, vol, .55f);
-            case "d_brachio" -> w.playSound(l, Sound.ENTITY_SNIFFER_IDLE, vol * 2, .5f); case "d_ptero" -> w.playSound(l, Sound.ENTITY_PHANTOM_AMBIENT, vol * 1.5f, 1.3f); default -> { w.playSound(l, Sound.ENTITY_FOX_SCREECH, vol * .7f, 1.2f); w.playSound(l, Sound.ENTITY_PARROT_IMITATE_RAVAGER, vol, 1.1f); } }
+    /** hlas dinosaura: idle, roar, hurt, death, bite, step */
+    static void say(LivingEntity m, String what, float vol) {
+        String k = kind(m); if (k == null) return; String sp = k.startsWith("d_raptor") ? "raptor" : k.substring(2); double r = switch (what) { case "step", "bite" -> sp.equals("trex") || sp.equals("brachio") ? 36 : 22; case "hurt" -> 40; default -> sp.equals("brachio") ? 72 : sp.equals("raptor") ? 40 : 64; };
+        Sound b = what.equals("step") ? null : switch (sp) { case "trex" -> Sound.ENTITY_RAVAGER_ROAR; case "trike" -> Sound.ENTITY_HOGLIN_AMBIENT; case "brachio" -> Sound.ENTITY_SNIFFER_IDLE; case "ptero" -> Sound.ENTITY_PHANTOM_AMBIENT; default -> Sound.ENTITY_FOX_SCREECH; };
+        Zvuk.at(m.getLocation().add(0, m.getHeight() * .8, 0), "dino." + sp + "." + what, m.getScoreboardTags().contains(TAME) ? SoundCategory.NEUTRAL : SoundCategory.HOSTILE, vol, k.equals("d_raptor_modry") ? .86f : 1, r, b);
     }
-    private void shout(LivingEntity m, int dur) { ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), dur}); sound(m, 1); }
+    /** ozve se a otevře při tom tlamu */
+    private static void idle(LivingEntity m, float vol) { String k = kind(m); if (k == null) return; if (!k.equals("d_trex") && !ROAR.containsKey(m.getUniqueId())) ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), k.equals("d_brachio") ? 64 : k.equals("d_trike") ? 16 : 18}); say(m, "idle", vol); }
+    private void shout(LivingEntity m, int dur) { ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), dur}); say(m, "roar", 1); }
 
     // ---------------- divocí dinosauři ----------------
     private static void attr(LivingEntity m, Attribute a, double v) { var i = m.getAttribute(a); if (i != null) i.setBaseValue(v); }
@@ -121,12 +124,12 @@ public final class Dino implements Listener {
     private static String arrow(Player p, Location to) { double a = Math.toDegrees(Math.atan2(-(to.getX() - p.getX()), to.getZ() - p.getZ())) - p.getYaw(); return "⬆⬈➡⬊⬇⬋⬅⬉".substring((int) (Math.floorMod(Math.round(a / 45), 8)), (int) (Math.floorMod(Math.round(a / 45), 8)) + 1); }
 
     private void tick() {
-        ROAR.values().removeIf(r -> Bukkit.getCurrentTick() > r[0] + 200); follow();
+        ROAR.values().removeIf(r -> Bukkit.getCurrentTick() > r[0] + r[1]); follow();
         for (Ex x : new ArrayList<>(runs.values())) { if (x.c == null) continue; Player p = Bukkit.getPlayer(x.u); if (p == null || !p.getWorld().getName().equals(SvSurvival.DINO)) { end(x); continue; } if (p.isDead()) continue;
             x.mobs.removeIf(m -> !m.isValid()); if (x.pick) { bar(p, x); continue; } x.t += 10; int evil = 0;
-            for (LivingEntity m : new ArrayList<>(x.mobs)) { String k = kind(m); if (k == null) continue; double d = m.getLocation().distance(p.getLocation()); boolean bad = m instanceof Monster || m instanceof Phantom; if (rnd.nextInt(26) == 0) sound(m, .7f);
+            for (LivingEntity m : new ArrayList<>(x.mobs)) { String k = kind(m); if (k == null) continue; double d = m.getLocation().distance(p.getLocation()); boolean bad = m instanceof Monster || m instanceof Phantom; if (rnd.nextInt(24) == 0) idle(m, .8f);
                 if (!bad) continue; evil++; if (d > 70) { Location g = ground(p.getLocation(), 20, 30); if (g != null) m.teleport(g); continue; } if (m instanceof Mob b && b.getTarget() != p && p.getGameMode() == GameMode.SURVIVAL) b.setTarget(p);
-                if (k.startsWith("d_raptor") && d > 3.5 && d < 9 && m.isOnGround() && rnd.nextInt(5) == 0) { Vector v = p.getLocation().toVector().subtract(m.getLocation().toVector()).setY(0).normalize().multiply(.75); m.setVelocity(v.setY(.42)); ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), 16}); sound(m, .8f); }
+                if (k.startsWith("d_raptor") && d > 3.5 && d < 9 && m.isOnGround() && rnd.nextInt(5) == 0) { Vector v = p.getLocation().toVector().subtract(m.getLocation().toVector()).setY(0).normalize().multiply(.75); m.setVelocity(v.setY(.42)); ROAR.put(m.getUniqueId(), new int[]{Bukkit.getCurrentTick(), 16}); say(m, "roar", .7f); }
                 if (m == x.boss) boss(p, x, d); }
             int cap = switch (x.kind) { case "boss" -> x.half ? 2 : 0; case "prezij" -> 3 + Math.min(6, x.lvl / 3); case "hnizda" -> 3 + Math.min(4, x.lvl / 4); default -> 3 + Math.min(5, x.lvl / 3); };
             if (x.t > 60 && (x.wave -= 10) <= 0 && evil < cap + (x.kind.equals("boss") ? 1 : 0)) { x.wave = 50; Location g = ground(p.getLocation(), 14, 24); if (g != null) { String k = x.lvl >= 4 && rnd.nextInt(5) == 0 ? "ptero" : x.lvl >= 3 && rnd.nextInt(3) == 0 ? "raptor_modry" : "raptor"; if (k.equals("ptero")) g.add(0, 12, 0); x.mobs.add(wild(g, k, x.lvl)); } }
@@ -137,7 +140,7 @@ public final class Dino implements Listener {
         World w = Bukkit.getWorld(SvSurvival.DINO); if (w != null) for (Player p : w.getPlayers()) if (!runs.containsKey(p.getUniqueId()) && !p.isDead() && p.getGameMode() == GameMode.SURVIVAL && p.getTicksLived() > 20) home(p, .5);   // odpojil se uprostřed výpravy, nebo restart
     }
     private void boss(Player p, Ex x, double d) {
-        LivingEntity m = x.boss; double hp = m.getHealth() / m.getAttribute(Attribute.MAX_HEALTH).getValue(); if (m.getVelocity().setY(0).lengthSquared() > .003) m.getWorld().playSound(m.getLocation(), Sound.ENTITY_RAVAGER_STEP, 1.4f, .5f);
+        LivingEntity m = x.boss; double hp = m.getHealth() / m.getAttribute(Attribute.MAX_HEALTH).getValue();
         if (hp < .5 && !x.half) { x.half = true; U.title(p, "", "&cT-Rex přivolal smečku!"); shout(m, 44); for (int i = 0; i < 2 + x.lvl / 10; i++) { Location g = ground(m.getLocation(), 4, 9); if (g != null) x.mobs.add(wild(g, "raptor_modry", x.lvl)); } return; }
         if (x.t % (hp < .5 ? 110 : 160) != 0 || d > 22) return; shout(m, 40); Location l = m.getLocation(); double dmg = 6 * (1 + .06 * (x.lvl - 1));   // řev → dupnutí s tlakovou vlnou (dá se přeskočit)
         for (int k = 0; k < 9; k++) { int r = k + 2; Bukkit.getScheduler().runTaskLater(pl, () -> { if (!m.isValid()) return; Location c = m.getLocation(); if (r == 2) c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, .6f); for (int a = 0; a < 24; a++) { double q = a * Math.PI / 12; c.getWorld().spawnParticle(Particle.BLOCK, c.clone().add(Math.cos(q) * r, .15, Math.sin(q) * r), 3, .2, .05, .2, Material.DIRT.createBlockData()); }
@@ -197,7 +200,7 @@ public final class Dino implements Listener {
         int u = up(p.getInventory().getItemInMainHand()); if (u > 0 && SvSurvival.is(p.getWorld())) e.setDamage(e.getDamage() * (1 + .06 * u));
     }
     @EventHandler(priority = EventPriority.HIGH) public void death(EntityDeathEvent e) {
-        LivingEntity m = e.getEntity(); if (!m.getScoreboardTags().contains(WILD)) return; e.getDrops().clear(); String k = kind(m); boolean big = "d_trex".equals(k); e.setDroppedExp(big ? 120 : 8); sound(m, 1);
+        LivingEntity m = e.getEntity(); if (!m.getScoreboardTags().contains(WILD)) return; e.getDrops().clear(); String k = kind(m); boolean big = "d_trex".equals(k); e.setDroppedExp(big ? 120 : 8); say(m, "death", 1);
         if (rnd.nextInt(100) < (big ? 100 : "d_brachio".equals(k) ? 100 : 30)) e.getDrops().add(SvItems.item("supina", big ? 6 : "d_brachio".equals(k) ? 4 : 1));
         for (Ex x : runs.values()) if (x.mobs.contains(m)) { if (x.kind.equals("lov") && !x.pick) { x.have++; Player p = Bukkit.getPlayer(x.u); if (p != null) p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .7f, 1.3f); } }
     }
@@ -232,7 +235,7 @@ public final class Dino implements Listener {
     @EventHandler(priority = EventPriority.LOW) public void mount(PlayerInteractEntityEvent e) {
         if (!(e.getRightClicked() instanceof LivingEntity m) || !m.getScoreboardTags().contains(TAME)) return; e.setCancelled(true); if (e.getHand() != EquipmentSlot.HAND) return; Player p = e.getPlayer();
         if (!p.getUniqueId().toString().equals(own(m))) { U.bar(p, "&7Tenhle dinosaurus poslouchá jen svého pána"); return; }
-        if (p.isSneaking()) { give(p, pack(m)); return; } if (p.isInsideVehicle()) return; m.addPassenger(p); sound(m, .6f); U.bar(p, "d_ptero".equals(kind(m)) ? "&fW &7= letíš, kam se díváš  &8•  &fmezerník &7= nahoru  &8•  &fShift &7= dolů ze sedla" : "&fWASD &7= jízda  &8•  &fmezerník &7= skok  &8•  &flevý klik &7= útok");
+        if (p.isSneaking()) { give(p, pack(m)); return; } if (p.isInsideVehicle()) return; m.addPassenger(p); idle(m, .7f); U.bar(p, "d_ptero".equals(kind(m)) ? "&fW &7= letíš, kam se díváš  &8•  &fmezerník &7= nahoru  &8•  &fShift &7= dolů ze sedla" : "&fWASD &7= jízda  &8•  &fmezerník &7= skok  &8•  &flevý klik &7= útok");
     }
     @EventHandler public void off(EntityDismountEvent e) { if (e.getEntity() instanceof Player p && e.getDismounted() instanceof LivingEntity m && m.getScoreboardTags().contains(TAME)) { m.setGravity(true); if (!m.isOnGround()) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 140, 0, false, false, true)); } }
     private void ride() {
@@ -242,12 +245,12 @@ public final class Dino implements Listener {
             m.setGravity(true); double y = m.getVelocity().getY(); if (m.isInWater()) y = in.isJump() ? .22 : .04; else if (in.isJump() && m.isOnGround()) y = k.equals("d_trex") || k.equals("d_trike") ? .52 : .66; m.setVelocity(v.setY(y)); m.setFallDistance(0); }
     }
     private void follow() {
-        for (LivingEntity m : new ArrayList<>(tame.values())) { if (!m.isValid() || !(m instanceof Mob b)) continue; if (rnd.nextInt(60) == 0) sound(m, .5f); if (m.getPassengers().stream().anyMatch(q -> q instanceof Player)) continue; Player p = owner(m); if (p == null || p.getWorld() != m.getWorld()) { b.getPathfinder().stopPathfinding(); continue; }
+        for (LivingEntity m : new ArrayList<>(tame.values())) { if (!m.isValid() || !(m instanceof Mob b)) continue; if (rnd.nextInt(60) == 0) idle(m, .6f); if (m.getPassengers().stream().anyMatch(q -> q instanceof Player)) continue; Player p = owner(m); if (p == null || p.getWorld() != m.getWorld()) { b.getPathfinder().stopPathfinding(); continue; }
             double d = p.getLocation().distance(m.getLocation()); if (d > 6 && d < 40 && !p.isInsideVehicle()) b.getPathfinder().moveTo(p, d > 14 ? 1.5 : 1.1); else if (d < 5) b.getPathfinder().stopPathfinding(); if (m.getHealth() < m.getAttribute(Attribute.MAX_HEALTH).getValue()) m.setHealth(Math.min(m.getAttribute(Attribute.MAX_HEALTH).getValue(), m.getHealth() + .25)); }
     }
     private final Map<UUID, Integer> bit = new HashMap<>();
     @EventHandler public void swing(PlayerAnimationEvent e) {
-        Player p = e.getPlayer(); if (!(p.getVehicle() instanceof LivingEntity m) || !tame.containsKey(m.getUniqueId())) return; int now = Bukkit.getCurrentTick(); if (now - bit.getOrDefault(p.getUniqueId(), -99) < 13) return; bit.put(p.getUniqueId(), now); String k = kind(m); if (k == null) return; sv.zoo.attack(m); sound(m, .8f); double r = k.equals("d_trex") ? 5.5 : 4.2, dmg = bite(k) * (1 + .1 * (lvl(m) - 1));
+        Player p = e.getPlayer(); if (!(p.getVehicle() instanceof LivingEntity m) || !tame.containsKey(m.getUniqueId())) return; int now = Bukkit.getCurrentTick(); if (now - bit.getOrDefault(p.getUniqueId(), -99) < 13) return; bit.put(p.getUniqueId(), now); String k = kind(m); if (k == null) return; sv.zoo.attack(m); double r = k.equals("d_trex") ? 5.5 : 4.2, dmg = bite(k) * (1 + .1 * (lvl(m) - 1));
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (!m.isValid() || !p.isOnline()) return; Vector dir = p.getLocation().getDirection().setY(0).normalize(); Location c = m.getLocation(); SvArms.casting = true; try { for (Entity q : m.getNearbyEntities(r, 3, r)) if (q instanceof LivingEntity t && q != p && !(q instanceof Player) && !(q instanceof ArmorStand) && !q.getScoreboardTags().contains(TAME) && !(q instanceof Tameable a && a.isTamed()) && !(q instanceof Villager) && !(q instanceof WanderingTrader)) {
                 Vector to = t.getLocation().toVector().subtract(c.toVector()).setY(0); if (to.lengthSquared() > .1 && to.normalize().dot(dir) < .35) continue; if (!(t instanceof Enemy) && sv.life.denied(p, t.getLocation())) continue; t.damage(dmg, p); t.setVelocity(t.getVelocity().add(dir.clone().multiply(.5).setY(.25))); } } finally { SvArms.casting = false; } }, 5);
     }

@@ -40,17 +40,22 @@ public final class Karty {
     public record Btn(String label, Runnable click) { }
 
     /** otevře okno; false = nejde (Bedrock nebo chyba) a volající má použít náhradní menu */
+    private static final Set<UUID> PHONE = new HashSet<>();                              // čí okno právě patří mobilu (má vlastní zvuky)
+    /** okno mobilu: stejné karty, jen zvuky mobilu */
+    public static boolean phone(SquareStar pl, Player p, String title, String intro, List<Card> cards, List<String> notes, Btn left) { PHONE.add(p.getUniqueId()); try { return open(pl, p, title, intro, cards, notes, left); } finally { PHONE.remove(p.getUniqueId()); } }
+    private static void click(Player p, boolean ph, String name, float vol, float pitch) { if (ph) cz.adrrex.squarestar.survival.Zvuk.phone(p, name); else p.playSound(p, Sound.UI_BUTTON_CLICK, vol, pitch); }
     public static boolean open(SquareStar pl, Player p, String title, String intro, List<Card> cards, List<String> notes, Btn left) {
+        boolean ph = PHONE.contains(p.getUniqueId());
         if (Ranks.bedrock(p)) return false;
         try {
             List<DialogBody> body = new ArrayList<>();
             if (intro != null) body.add(DialogBody.plainMessage(text(p, intro), 360));
             body.add(DialogBody.plainMessage(grid(pl, p, cards), 460));
             if (!notes.isEmpty()) { Component t = Component.empty(); for (int i = 0; i < notes.size(); i++) t = (i == 0 ? t : t.append(Component.newline())).append(text(p, notes.get(i))); body.add(DialogBody.plainMessage(t, 420)); }
-            ActionButton close = ActionButton.create(text(p, "&fZavřít"), null, 120, null);
-            DialogType type = left == null ? DialogType.notice(close) : DialogType.confirmation(ActionButton.create(text(p, left.label), null, 150, DialogAction.customClick((v, a) -> run(pl, p, left.click), once())), close);
+            ActionButton close = ActionButton.create(text(p, "&fZavřít"), null, 120, ph ? DialogAction.customClick((v, a) -> run(pl, p, () -> click(p, true, "zavrit", 1, 1)), once()) : null);
+            DialogType type = left == null ? DialogType.notice(close) : DialogType.confirmation(ActionButton.create(text(p, left.label), null, 150, DialogAction.customClick((v, a) -> run(pl, p, () -> { if (ph) click(p, true, "zpet", 1, 1); left.click.run(); }), once())), close);
             Dialog d = Dialog.create(f -> f.empty().base(DialogBase.builder(text(p, title)).canCloseWithEscape(true).body(body).build()).type(type));
-            p.showDialog(d); p.playSound(p, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f); return true;
+            p.showDialog(d); if (!ph) click(p, false, "", 0.6f, 1.4f); return true;
         } catch (Throwable t) { pl.getLogger().warning("Okno s kartami: " + t); return false; }
     }
     private static ClickCallback.Options once() { return ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build(); }
@@ -59,10 +64,11 @@ public final class Karty {
     private static Component text(Player p, String s) { return I18n.fix(U.c(Lang.t(p, s)), p); }
 
     private static Component grid(SquareStar pl, Player p, List<Card> cards) {
+        boolean ph = PHONE.contains(p.getUniqueId());
         int n = cards.size(), cols = n > 6 ? 4 : n == 4 ? 2 : Math.min(3, n);
         List<ClickEvent> click = new ArrayList<>(); List<Component> name = new ArrayList<>(), tip = new ArrayList<>(), badge = new ArrayList<>();
         for (Card c : cards) {
-            click.add(ClickEvent.callback(a -> run(pl, p, () -> { p.playSound(p, Sound.UI_BUTTON_CLICK, 0.7f, 1.2f); c.click.run(); }), once()));
+            click.add(ClickEvent.callback(a -> run(pl, p, () -> { click(p, ph, "klik", 0.7f, 1.2f); c.click.run(); }), once()));
             name.add(fit(text(p, "&f" + c.name))); badge.add(c.badge == null ? null : text(p, c.badge));
             Component t = text(p, "&f&l" + c.name); if (c.tip != null) for (String l : c.tip.split("\n")) t = Component.text().append(t).append(Component.newline()).append(text(p, l)).build();
             tip.add(t);
