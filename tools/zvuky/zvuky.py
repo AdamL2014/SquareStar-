@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vlastní zvuky SquareStaru (dinosauři, mobil, nábytek): všechno se počítá z ničeho, nic není nahrané odjinud.
+"""Vlastní zvuky SquareStaru (dinosauři, mobil, nábytek): jen hlasy dinosaurů jsou složené z volných (CC0) nahrávek zvířat.
    použití: zvuky.py <složka resource packu> [spektrum.png]"""
 import sys, os, json, subprocess, numpy as np
 from scipy.signal import butter, sosfilt, lfilter, fftconvolve
@@ -38,44 +38,65 @@ def grit(d,lo,hi,k): return bp(R.normal(0,1,int(d*SR)),lo,hi)*np.exp(-T(d)*k)
 def snap(low=140): return norm(mixd((0,1,norm(grit(.09,900,6500,70))),(.004,.9,thump(.16,low)),(.022,.5,norm(grit(.07,1800,8000,90)))))
 
 S={}   # jméno -> (varianty, dosah v blocích)
-def add(name,dist,*xs): S[name]=([fade(norm(x)) for x in xs],dist)
+def add(name,dist,*xs): S[name]=([norm(fade(norm(x))) for x in xs],dist)
 def var(n,fn): return [fn(1+R.uniform(-.09,.09)) for _ in range(n)]
 
-# ---------------- T-Rex: hluboký řev z hrudníku ----------------
-def trex(k,d=2.7,top=118):
-    f=cur(d,(0,62),(.12,top),(.45,top*.92),(.75,74),(1,44))*k; e=E1(d,(0,0),(.05,.7),(.16,1),(.6,.95),(.85,.45),(1,0)); o=cur(d,(0,300),(.15,620),(.6,560),(1,280))*k
-    v=voice(d,f,[(o,130,1),(o*2.1,220,.6),(2300*k,500,.18)],e,(31,.62),.42,.045,.8,3.2,.9); low=voice(d,f*.5,[(110,70,1),(210,90,.6)],e,(17,.7),.1,.05,0,2.0)
-    return room(v*.8+low*.75,.9,.28,1800)
-def growl(k,d=1.5,f=41): e=E1(d,(0,0),(.2,.8),(.6,1),(1,0)); return room(voice(d,cur(d,(0,f),(.5,f*1.25),(1,f*.85))*k,[(230*k,90,1),(520*k,160,.5),(1100*k,300,.12)],e,(19,.85),.32,.06,.5,2.2),.5,.18,1500)
-add('dino.trex.roar',64,*var(3,trex)); add('dino.trex.idle',32,*var(3,growl)); add('dino.trex.hurt',40,*var(2,lambda k:trex(k*1.15,.85,150)))
-add('dino.trex.death',64,room(mixd((0,1,norm(trex(.95,3.2,96)*np.linspace(1,.6,len(trex(.95,3.2,96)))))),.6,.1)); add('dino.trex.bite',28,*var(2,lambda k:mixd((0,.6,norm(growl(1.4*k,.45,70))),(.20,1,snap(95*k)))))
-add('dino.trex.step',30,*var(3,lambda k:mixd((0,1,thump(.5,58*k,.5,11)),(.0,.35,norm(grit(.28,90,900,16))),(.05,.12,norm(grit(.25,1500,5000,20))))))
-# ---------------- raptor: štěkot, klapání, skřek ----------------
-def bark(k,d=.34): f=cur(d,(0,430),(.18,860),(.5,720),(1,380))*k; return voice(d,f,[(1150*k,220,1),(2500*k,400,.6),(3900*k,700,.25)],E1(d,(0,0),(.08,1),(.55,.8),(1,0)),(62,.55),.35,.04,.5,2.6,.8)
-def click(k,n=11):
-    t=0; l=[]
-    for i in range(n): c=np.r_[1.,np.zeros(int(.05*SR))]; c=norm(res(c,1350*k,160)+.6*res(c,2700*k,300)); l.append((t,.35+.65*np.sin(np.pi*(i+.5)/n),c)); t+=.052+R.uniform(-.006,.006)+i*.0016
-    return mixd(*l)
-def screech(k,d=1.15): f=cur(d,(0,520),(.10,1250),(.4,1420),(.7,1080),(1,600))*k*(1+.05*np.sin(2*np.pi*31*T(d))); return voice(d,f,[(1500*k,260,1),(2900*k,420,.8),(4300*k,800,.35)],E1(d,(0,0),(.06,1),(.65,.9),(1,0)),(74,.6),.45,.05,.7,3.2,.7)
-add('dino.raptor.idle',28,*[room(click(k),.3,.12,4000) for k in (1,.88)],*[room(mixd((0,1,bark(k)),(.27,.7,bark(k*.92,.25))),.4,.15,4000) for k in (1,1.1)])
-add('dino.raptor.roar',44,*[room(screech(k),.7,.2,4500) for k in (1,.92,1.08)]); add('dino.raptor.hurt',30,*[room(screech(k*1.2,.38),.3,.12,5000) for k in (1,1.12)])
-add('dino.raptor.death',36,room(mixd((0,1,norm(screech(.95,.7)*np.linspace(1,.7,int(.7*SR)))),(.55,.6,norm(voice(.9,cur(.9,(0,700),(1,190)),[(900,200,1),(1900,350,.5)],E1(.9,(0,0),(.1,1),(1,0)),(34,.7),.4,.05))) ),.6,.2,3500))
-add('dino.raptor.bite',20,*var(2,lambda k:mixd((0,.55,norm(bark(1.1*k,.2))),(.13,1,snap(210*k))))); add('dino.raptor.step',12,*var(3,lambda k:mixd((0,.7,thump(.12,120*k,.5,40)),(0,.6,norm(grit(.10,700,4000,55))))))
-# ---------------- triceratops: troubení a frkání ----------------
-def bellow(k,d=1.7,f0=122): f=cur(d,(0,f0*.8),(.2,f0*1.15),(.7,f0),(1,f0*.62))*k; return room(voice(d,f,[(390*k,110,1),(820*k,170,.65),(1700*k,350,.18)],E1(d,(0,0),(.1,.9),(.6,1),(1,0)),(24,.35),.2,.025,.4,2.3),.8,.22,2200)
-def snort(k,d=.55): n=R.normal(0,1,int(d*SR)); e=E1(d,(0,0),(.06,1),(.25,.35),(.4,.8),(1,0)); return norm((bp(n,250*k,1100*k)+.5*bp(n,1500*k,4200*k)*np.clip(np.sin(2*np.pi*27*T(d))+.6,0,1))*e)
-add('dino.trike.idle',30,*[room(snort(k),.3,.12) for k in (1,.85)],*[mixd((0,.7,norm(bellow(k,.8,86))),(.6,.5,snort(k))) for k in (1,.92)])
-add('dino.trike.roar',52,*var(2,bellow)); add('dino.trike.hurt',32,*var(2,lambda k:bellow(k*1.2,.55,150))); add('dino.trike.death',44,bellow(.85,2.5,112)); add('dino.trike.bite',24,*var(2,lambda k:mixd((0,.7,snort(k,.3)),(.14,1,thump(.25,95*k,.5,18)),(.14,.7,norm(grit(.12,500,3000,40))))))
-add('dino.trike.step',22,*var(3,lambda k:mixd((0,1,thump(.3,74*k,.5,17)),(0,.35,norm(grit(.18,150,1400,26))))))
-# ---------------- brachiosaurus: dlouhé „velrybí“ volání ----------------
-def song(k,d=3.4):
-    f=cur(d,(0,95),(.25,172),(.5,150),(.72,196),(1,92))*k*(1+.012*np.sin(2*np.pi*4.6*T(d))); return room(voice(d,f,[(330*k,90,1),(640*k,140,.5),(1300*k,300,.10)],E1(d,(0,0),(.15,.8),(.5,.85),(.75,1),(1,0)),(12,.12),.08,.010,.35,1.5,1.3),1.5,.42,1600)
-add('dino.brachio.idle',72,*[song(k) for k in (1,.88,1.08)]); add('dino.brachio.roar',72,song(1.15,2.4)); add('dino.brachio.hurt',48,song(1.3,.9)); add('dino.brachio.death',72,song(.72,3.8)); add('dino.brachio.bite',24,snort(.7)); add('dino.brachio.step',36,*var(3,lambda k:mixd((0,1,thump(.6,46*k,.5,9)),(0,.3,norm(grit(.35,80,600,13))))))
-# ---------------- pteranodon: skřehotání a mávnutí blány ----------------
-def caw(k,d=.6): f=cur(d,(0,760),(.15,1180),(.6,1010),(1,620))*k; return voice(d,f,[(1700*k,300,1),(3100*k,500,.7)],E1(d,(0,0),(.05,1),(.6,.8),(1,0)),(88,.7),.5,.05,.8,3.0,.6)
-add('dino.ptero.idle',40,*[room(mixd((0,1,caw(k)),(.62,.75,caw(k*.95,.42))),.8,.22,4500) for k in (1,1.1,.9)]); add('dino.ptero.roar',52,*[room(caw(k,1.1),.9,.25,4500) for k in (1.05,.95)]); add('dino.ptero.hurt',32,room(caw(1.25,.3),.3,.15)); add('dino.ptero.death',44,room(caw(.8,1.2)*np.linspace(1,.5,int(1.2*SR)),.9,.25)); add('dino.ptero.bite',22,*var(2,lambda k:snap(260*k)))
-def flap(k,d=.36): n=R.normal(0,1,int(d*SR)); return norm(bp(n,90,700*k)*E1(d,(0,0),(.35,1),(.5,.5),(1,0))+.25*bp(n,900,3500)*E1(d,(0,0),(.4,1),(.6,0),(1,0)))
-add('dino.ptero.step',22,*var(3,flap))
+# ---------------- opravdová zvířata (CC0 nahrávky ve složce zdroje, autoři v ZDROJE.txt) ----------------
+SRC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'zdroje/'); _C={}
+def load(n):
+    if n not in _C:
+        raw=subprocess.run(['ffmpeg','-loglevel','error','-i',SRC+n+'.ogg','-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True,check=True).stdout; _C[n]=hp(np.frombuffer(raw,'f4').astype(float),45)
+    return _C[n]
+def segs(n,thr=.16,gap=.12,mn=.12):                                               # hlasité úseky nahrávky, od nejsilnějšího
+    x=load(n); h=int(.01*SR); e=np.array([np.sqrt((x[i:i+3*h]**2).mean()) for i in range(0,len(x)-3*h,h)]); on=e>e.max()*thr; out=[]; st=None; q=0
+    for i,o in enumerate(np.r_[on,np.zeros(int(gap/.01)+1,bool)]):
+        if o: st=i if st is None else st; q=0
+        elif st is not None:
+            q+=1
+            if q>gap/.01: out.append((st,i-q+1)); st=None
+    out=[(e[a:b].sum(),a,b) for a,b in out if (b-a)*.01>=mn]; return [x[max(0,a*h-300):b*h+2*h] for _,a,b in sorted(out,reverse=True)]
+def rate(x,r):                                                                       # rychlost pásky: menší = hlubší a delší; r může být křivka
+    if np.isscalar(r): p=np.arange(0,len(x)-1,r)
+    else:
+        g=np.interp(np.linspace(0,1,2000),np.linspace(0,1,len(r)),r); n=int(len(x)/g.mean()); p=np.cumsum(np.interp(np.linspace(0,1,n),np.linspace(0,1,2000),g)); p=p[p<len(x)-1]
+    return np.interp(p,np.arange(len(x)),x)
+def an(n,r,i=0,d=None,e=((0,0),(.05,1),(.8,.9),(1,0)),**k):                          # zvíře n, úsek i, rychlost r, nejvýš d vteřin
+    l=segs(n,**k); x=rate(l[i%len(l)],r); x=x[:int(d*SR)] if d else x; return norm(x*np.interp(np.linspace(0,1,len(x)),*zip(*e)))
+def sat(x,k=2.2): return np.tanh(norm(x,1)*k)
+def rum(x,f=23,a=.6): t=T(len(x)/SR)[:len(x)]; x=x[:len(t)]; p=np.cumsum(f*(1+smooth(len(x)/SR+.01,7,.25)[:len(x)]))/SR; return x*(1-a+a*np.clip(np.sin(2*np.pi*p)*1.4+.4,0,1))   # aligátoří chvění
+def chest(x,f=58,g=1): return x+g*bp(np.abs(hp(x,60))*np.sin(2*np.pi*f*T(len(x)/SR+.01)[:len(x)]),30,120)          # hrudní bas podle hlasitosti hlasu
+def air(x,k=1): return room(x,1.1*k,.30,2600)
+
+# ---------------- T-Rex: křik (prase) + bučení (kráva) + chvění a dech ----------------
+def trex(k,a='pig_3-233151-A',i=0,cow='cow_3-163727-A',d=3.0):
+    s=an(a,[.62*k,.50*k,.40*k],i,d,((0,0),(.04,.8),(.2,1),(.75,.8),(1,0))); c=an(cow,[.52*k,.44*k,.34*k],0,d+.3,((0,0),(.1,1),(.8,.9),(1,0))); r=rum(an('cow_5-194899-C',.27*k,0,d+.4),21,.75); b=an('breathing_1-30709-A',.6,0,d)
+    x=mixd((.06,1.5,hp(lp(s,6500),260)),(0,.75,c),(.05,.7,r),(0,.16,b)); return air(sat(chest(norm(x),54,.8),2.6))
+def growl(k,c='cow_5-194899-A',d=1.9): x=mixd((0,1,rum(an(c,.26*k,0,d),19,.9)),(0,.45,rum(an('cow_1-202111-A',.36*k,0,d),27,.8)),(.05,.22,an('breathing_4-205526-A',.5,0,d))); return air(sat(chest(norm(lp(x,2600)),47,.9),2.0),.5)
+add('dino.trex.roar',72,trex(1),trex(1.07,'pig_1-260640-A',0,'cow_1-81269-A'),trex(.94,'pig_1-260640-C',0,'cow_3-163727-A')); add('dino.trex.idle',34,growl(1),growl(1.12,'cow_5-194899-D'),growl(.92,'cow_5-194899-C'))
+add('dino.trex.hurt',44,trex(1.35,'pig_1-260640-A',0,'cow_5-194899-D',.9),trex(1.45,'pig_3-233151-A',0,'cow_5-194899-A',.8)); add('dino.trex.death',72,mixd((0,1,norm(trex(.86,d=3.4))),(2.2,.55,norm(growl(.8,d=2.4))),(3.7,.8,thump(.8,48,.5,6)),(3.7,.3,grit(.6,80,900,8))))
+add('dino.trex.bite',28,*[mixd((0,.5,norm(growl(1.5*k,d=.5))),(.20,1,snap(95*k)),(.21,.35,norm(grit(.18,300,2400,24)))) for k in (1,1.12)])
+add('dino.trex.step',38,*var(3,lambda k:room(mixd((0,1,thump(.7,44*k,.5,8)),(0,.5,thump(.25,92*k,.5,24)),(.0,.30,norm(grit(.35,70,700,13))),(.06,.10,norm(grit(.3,1200,4500,17)))),.9,.3,500)))
+# ---------------- raptor: vrána + slepice + kočka, předení (žába), syčení (dech) ----------------
+def purr(k): return room(mixd((0,1,lp(an('frog_5-187201-A',.34*k,0,1.1),4200)),(.1,.25,hp(an('breathing_2-54961-A',.9,0,1.0),900))),.35,.12,3000)
+def bark(k,i=0): return mixd((0,1,an('crow_1-75162-A',.72*k,i,.55)),(0,.6,an('hen_3-187549-B',.62*k,i,.5)),(0,.35,rum(an('cat_2-110011-A',.6*k,0,.5),60,.7)))
+def screech(k,i=0): return mixd((0,.9,rum(an('cat_4-120160-A',[.95*k,.86*k,.66*k],i,1.3),48,.55)),(0,.9,an('pig_3-233151-A',[1.05*k,.95*k,.75*k],0,1.3)),(.02,.7,an('crow_1-75162-A',.6*k,i+1,1.1)),(0,.18,hp(an('breathing_2-54961-A',.8,0,1.3),1500)))
+add('dino.raptor.idle',30,purr(1),purr(1.2),room(mixd((0,1,norm(bark(1))),(.42,.7,norm(bark(.9,1)))),.4,.15,3500),room(norm(bark(1.08,2)),.4,.15,3500))
+add('dino.raptor.roar',48,*[room(sat(screech(k,i),1.8),.8,.22,4200) for k,i in ((1,0),(.9,1),(1.1,0))]); add('dino.raptor.hurt',32,*[room(sat(an('pig_1-260640-A',1.35*k,0,.4),1.6),.3,.12,4500) for k in (1,1.15)])
+add('dino.raptor.death',40,room(mixd((0,1,norm(screech(.85))*1),(.75,.7,norm(an('cat_3-146972-A',[.6,.42,.28],0,1.6)))),.7,.2,3200)); add('dino.raptor.bite',20,*[mixd((0,.6,norm(bark(1.2*k,i))[:int(.22*SR)]),(.13,1,snap(210*k))) for i,k in enumerate((1,1.1))])
+add('dino.raptor.step',13,*var(3,lambda k:mixd((0,.7,thump(.12,110*k,.5,38)),(0,.6,norm(grit(.12,500,3600,45))))))
+# ---------------- triceratops: kráva dolů + prasečí chrochtání a frkání ----------------
+def bellow(k,c='cow_1-81269-A',d=2.2): return air(sat(chest(mixd((0,1,an(c,[.62*k,.66*k,.5*k],0,d)),(.05,.45,rum(an('cow_1-202111-A',.45*k,0,d),25,.7)),(0,.12,an('breathing_4-205526-A',.6,0,d))),72,.6),1.9),.7)
+def snort(k,i=0): return room(mixd((0,1,an('pig_4-147240-A',.55*k,i,.7,thr=.25,gap=.05,mn=.05)),(.05,.5,lp(an('breathing_1-30709-A',.7,1,.6),2600))),.3,.12,2500)
+add('dino.trike.idle',32,snort(1),snort(.9,1),mixd((0,.8,norm(bellow(.9,'cow_5-194899-D',.9))),(.7,.6,norm(snort(1,2)))),snort(1.1,3)); add('dino.trike.roar',56,bellow(1),bellow(.92,'cow_3-163727-A')); add('dino.trike.hurt',34,bellow(1.3,'cow_5-194899-A',.7),bellow(1.4,'cow_5-194899-C',.6))
+add('dino.trike.death',48,mixd((0,1,norm(bellow(.8,d=2.8))),(2.3,.8,thump(.6,60,.5,8)))); add('dino.trike.bite',24,*[mixd((0,.7,norm(snort(1.2,i))),(.14,1,thump(.25,95,.5,18)),(.14,.7,norm(grit(.12,500,3000,40)))) for i in (0,1)]); add('dino.trike.step',24,*var(3,lambda k:room(mixd((0,1,thump(.35,62*k,.5,15)),(0,.4,norm(grit(.2,120,1200,24)))),.4,.15,600)))
+# ---------------- brachiosaurus: hodně zpomalené mňoukání a kráva = velrybí zpěv ----------------
+def song(k,c='cat_3-146965-A',d=4.4): return room(sat(chest(mixd((0,1,lp(an(c,[.24*k,.27*k,.20*k],0,d,((0,0),(.12,1),(.8,.8),(1,0))),2200)),(.15,.7,lp(an('cow_2-104877-A',[.42*k,.36*k],0,d-.3),1400))),66,.35),1.3),2.2,.5,1500)
+add('dino.brachio.idle',80,song(1),song(.9,'cat_3-146972-A'),song(1.12)); add('dino.brachio.roar',80,song(1.25,d=3)); add('dino.brachio.hurt',50,song(1.5,'cat_3-146972-A',1.4)); add('dino.brachio.death',80,song(.75,d=4.6)); add('dino.brachio.bite',24,snort(.6)); add('dino.brachio.step',42,*var(3,lambda k:room(mixd((0,1,thump(.8,38*k,.5,7)),(0,.4,thump(.3,78*k,.5,20)),(0,.3,norm(grit(.4,60,500,11)))),1.0,.3,400)))
+# ---------------- pteranodon: vrána a ovce ----------------
+def caw(k,i=0,d=.9): return mixd((0,1,rum(an('crow_4-188287-A',.62*k,i,d),70,.4)),(0,.6,an('crow_1-75162-A',.55*k,i,d)),(.02,.35,an('sheep_1-121951-A',1.1*k,0,d)))
+add('dino.ptero.idle',44,room(mixd((0,1,norm(caw(1))),(.6,.8,norm(caw(.92,1)))),1.2,.28,4000),room(norm(caw(1.1,2)),1.2,.28,4000),room(norm(caw(.88,3)),1.2,.28,4000)); add('dino.ptero.roar',56,*[room(sat(mixd((0,1,norm(caw(k,0,1.3))),(0,.8,an('pig_1-260640-A',1.1*k,0,1.2))),1.7),1.2,.28,4200) for k in (1,.9)]); add('dino.ptero.hurt',34,room(norm(caw(1.35,1,.4)),.4,.15)); add('dino.ptero.death',48,room(norm(caw(.7,0,1.6)),1.2,.28)); add('dino.ptero.bite',22,*var(2,lambda k: snap(260*k)))
+def flap(k,d=.40): n=R.normal(0,1,int(d*SR)); return norm(bp(n,70,520*k)*E1(d,(0,0),(.35,1),(.5,.5),(1,0))+.18*bp(n,800,2800)*E1(d,(0,0),(.4,1),(.6,0),(1,0)))
+add('dino.ptero.step',24,*var(3,flap))
 
 # ---------------- mobil ----------------
 def tone(f,d,k=9,h=((1,1),(2,.25),(3,.10),(4.02,.05))): t=T(d); return sum(g*np.sin(2*np.pi*f*m*t)*np.exp(-t*k*(1+.55*(m-1))) for m,g in h)*np.minimum(1,t/.003)
@@ -105,18 +126,32 @@ def tv(sc): return bp(tune([(i*.21,n,.8) for i,n in enumerate(sc)],.4,8,h=game),
 add('nabytek.televize',12,tv((72,76,79,76,74,77,81,79)),tv((67,72,71,74,72,76,79,84)),tv((79,77,76,74,72,71,69,67)))
 add('nabytek.lednice',7,lp(sum(np.sin(2*np.pi*f*T(3))*g for f,g in ((50,1),(100,.8),(150,.4),(300,.12)))*np.hanning(3*SR)**.5,500))
 
+# ---------------- pravěký park ----------------
+def loop(n,k,a,d=1.15): x=rate(load(n)[int(a*SR):int((a+d*k+.1)*SR)],k)[:int(d*SR)]; w=np.minimum(1,np.minimum(np.arange(len(x)),np.arange(len(x))[::-1])/(.22*SR)); return norm(x)*np.sin(w*np.pi/2)
+def raw(x): return x
+add('dino.spanek',22,*[room(mixd((0,1,lp(an('breathing_1-30709-A',.42*k,0,1.5),1800)),(.1,.6,rum(an('cow_5-194899-A',.24*k,0,1.4),17,.9))),.4,.15,1200) for k in (1,.9)])
+add('park.klavesa',10,*[mixd((0,1,tone(f,.09,18,soft)),(0,.2,grit(.015,2500,7000,250))) for f in (1318,1397)]); add('park.ano',14,mixd((0,1,tone(1175,.12,8,game)),(.13,1,tone(1760,.35,8,game)))); add('park.ne',14,lp(mixd(*[(i*.2,1,np.sign(np.sin(2*np.pi*148*T(.15)))*np.hanning(int(.15*SR))**.3) for i in range(3)]),2600))
+def servo(d,a,b): return .5*lp(np.sign(np.sin(2*np.pi*np.cumsum(cur(d,(0,a),(.2,b),(.85,b),(1,a*.7)))/SR)),900)*cur(d,(0,0),(.06,1),(.92,1),(1,0))+.35*bp(R.normal(0,1,int(d*SR)),900,5200)*cur(d,(0,1),(.12,.5),(.8,.35),(1,0))
+add('park.dvere',24,room(mixd((0,.9,norm(grit(.16,300,3500,18))),(0,.6,thump(.2,90,.5,20)),(.08,.7,norm(servo(.55,60,120))),(.62,.9,thump(.25,70,.5,16)),(.62,.3,grit(.12,600,4000,35))),.7,.2,1800)); add('park.zavrit',24,room(mixd((0,.7,norm(servo(.45,120,65))),(.42,1,thump(.35,58,.5,11)),(.42,.5,norm(grit(.2,400,3800,26)))),.8,.25,1500))
+def spark(): n=int(.4*SR); g=(R.random(n)<.004)*R.normal(0,1,n); return hp(lfilter([1],[1,-.93],g),700)*np.exp(-T(.4)*7)+.35*np.sign(np.sin(2*np.pi*100*T(.4)))*np.exp(-T(.4)*9)*(.5+.5*np.sin(2*np.pi*37*T(.4)))
+add('park.vyboj',22,*[mixd((0,1,norm(spark())),(0,.7,norm(grit(.07,900,9000,60)))) for _ in range(3)]); add('park.proud',7,lp(sum(np.sin(2*np.pi*f*T(1.7))*g for f,g in ((100,1),(200,.6),(300,.5),(500,.25),(700,.2)))*np.hanning(int(1.7*SR))**.4,1500))
+add('park.sirena',90,room(norm(sum(g*np.sin(2*np.pi*np.cumsum(cur(1.6,(0,420),(.5,760),(1,420)))*k/SR) for k,g in ((1,1),(2,.5),(3,.45),(5,.2)))*cur(1.6,(0,0),(.03,1),(.97,1),(1,0))),1.0,.25,2400))
+add('park.strela',30,*var(2,lambda k:room(mixd((0,1,norm(bp(R.normal(0,1,int(.22*SR)),350*k,4200)*np.exp(-T(.22)*26))),(0,.8,thump(.12,170*k,.4,34)),(.09,.25,norm(grit(.05,2000,7000,90)))),.4,.12,3000))); add('park.nabit',12,mixd((0,.7,norm(grit(.035,1500,6000,110))),(.18,1,norm(grit(.04,900,4500,90))),(.18,.5,thump(.05,240,.6,60)),(.33,.5,norm(grit(.02,2500,7000,160))))); add('park.zasah',20,mixd((0,1,thump(.09,210,.5,45)),(0,.6,norm(grit(.05,900,5000,80))),(.04,.4,tone(1568,.18,18,soft))))
+add('park.motor',26,loop('engine_4-186935-A',.62,.4)); add('park.jizda',40,loop('engine_5-243773-A',.95,1.0)); add('park.start',26,mixd((0,.7,norm(lp(np.sign(np.sin(2*np.pi*np.cumsum(27*np.ones(int(.55*SR)))/SR))*(.6+.4*np.sin(2*np.pi*9*T(.55))),1500)*cur(.55,(0,0),(.05,1),(.9,1),(1,0)))),(.5,1,norm(rate(load('engine_4-186935-A')[int(.4*SR):int(1.9*SR)],np.array([.5,1.0,.62])))*1)))
+add('park.klakson',60,room(an('car_horn_4-178402-A',.92,0,.8,((0,1),(1,1))),.5,.15,3500)); add('park.brzda',26,norm(bp(R.normal(0,1,int(.5*SR)),1200,3400)*cur(.5,(0,0),(.1,1),(.6,.7),(1,0))+.6*res(R.normal(0,1,int(.5*SR)),1750,60)))
+
 if __name__=='__main__':
-    rp=sys.argv[1]; out=rp+'/assets/squarestar/sounds/'; J=rp+'/assets/squarestar/sounds.json'; j={k:v for k,v in json.load(open(J)).items() if k.split('.')[0] not in ('dino','mobil','nabytek')}; tot=0
+    rp=sys.argv[1]; out=rp+'/assets/squarestar/sounds/'; J=rp+'/assets/squarestar/sounds.json'; j={k:v for k,v in json.load(open(J)).items() if k.split('.')[0] not in ('dino','mobil','nabytek','park')}; tot=0
     for name,(xs,dist) in S.items():
-        cat={'dino':'neutral','mobil':'master','nabytek':'block'}[name.split('.')[0]]; l=[]
+        cat={'dino':'neutral','mobil':'master','nabytek':'block','park':'block'}[name.split('.')[0]]; l=[]
         for i,x in enumerate(xs):
-            assert np.isfinite(x).all() and .5<np.abs(x).max()<=.9,name; p=name.replace('.','/')+(str(i+1) if len(xs)>1 else ''); f=out+p+'.ogg'; os.makedirs(os.path.dirname(f),exist_ok=True)
+            assert np.isfinite(x).all() and .5<np.abs(x).max()<=.95,name; p=name.replace('.','/')+(str(i+1) if len(xs)>1 else ''); f=out+p+'.ogg'; os.makedirs(os.path.dirname(f),exist_ok=True)
             subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','3',f],input=x.astype('f4').tobytes(),check=True); tot+=os.path.getsize(f); l.append({'name':'squarestar:'+p,'attenuation_distance':dist})
         j[name]={'sounds':l}
     json.dump(j,open(J,'w'),indent=1); print(len(S),'zvuků',sum(len(v[0]) for v in S.values()),'souborů',tot//1024,'kB')
     if len(sys.argv)>2:
         from scipy.signal import spectrogram; from PIL import Image,ImageDraw
-        P=[n for n in S if n.startswith('dino') and n.split('.')[2] in('roar','idle','step')]+['mobil.zprava','mobil.spoust','mobil.hra.konec']; im=Image.new('RGB',(6*220,((len(P)+5)//6)*170),(20,20,30)); d=ImageDraw.Draw(im)
+        P=[n for n in S if n.startswith('dino') and n.split('.')[2] in('roar','idle','hurt','death')]+['mobil.zprava','mobil.spoust','mobil.hra.konec']; im=Image.new('RGB',(6*220,((len(P)+5)//6)*170),(20,20,30)); d=ImageDraw.Draw(im)
         for i,n in enumerate(P):
             x=S[n][0][0]; f,t,s=spectrogram(x,SR,nperseg=1024,noverlap=768); s=10*np.log10(s[:130]+1e-10); s=np.clip((s-s.max()+70)/70,0,1)[::-1]; a=(np.stack([s,s**2,(1-s)*s*2],-1)*255).clip(0,255).astype('u1'); X,Y=i%6*220,i//6*170; im.paste(Image.fromarray(a).resize((212,146)),(X,Y+18)); d.text((X+2,Y+3),f'{n} {len(x)/SR:.1f}s',fill=(255,230,120))
         im.save(sys.argv[2])

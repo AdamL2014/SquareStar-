@@ -62,6 +62,10 @@ public final class Nabytek implements Listener {
         f("akvarium", "&b🐠 Akvárium", "&7Rybičky v něm opravdu plavou", "dekorace", 'B', false, false, 0, 0, "", "GLASS:4,WATER_BUCKET:1,SAND:1");
         f("kvetinac", "&a🪴 Velká kytka", "&7Hodí se do každého rohu", "dekorace", 'B', false, false, 0, 0, "", "FLOWER_POT:1,#LEAVES:3");
         f("hodiny", "&6🕰 Kyvadlové hodiny", "&7Dva bloky vysoké\n&7Pravý klik = kolik je hodin", "dekorace", 'B', true, false, 0, 0, "cas", "#PLANKS:6,CLOCK:1");
+        f("dvere_kod", "&b🔢 Dveře na kód", "&7Dva bloky vysoké, otevřou se jen na &f4místný kód\n&7Víc dveří vedle sebe = &fširoký vchod\n&7Tři špatné pokusy spustí maják", "park", 'B', true, false, 0, 0, "kod", "IRON_INGOT:8,REDSTONE:4,STONE_BUTTON:4,GLASS_PANE:2");
+        f("plot", "&e⚡ Elektrický plot", "&7Dva bloky vysoký, zadrží i &fT-Rexe\n&7Pravý klik = zapnout / vypnout proud", "park", 'B', true, false, 0, 0, "proud", "IRON_INGOT:3,COPPER_INGOT:2,REDSTONE:1");
+        f("majak", "&c🚨 Výstražný maják", "&7Pravý klik = siréna a červené světlo\n&7Spustí se i po třech špatných kódech", "park", 'B', false, false, 0, 0, "svetlo:12", "IRON_INGOT:3,REDSTONE:3,GLASS:1,NOTE_BLOCK:1");
+        f("lihen", "&6🥚 Líheň", "&7Vyhřívaná vejce jako v laboratoři\n&7Pravý klik = rozsvítit / zhasnout", "park", 'B', false, false, 0, 0, "svetlo:11", "IRON_INGOT:4,GLASS:3,HAY_BLOCK:1,REDSTONE:2");
         f("linka", "&fKuchyňská linka", "&7Skříňka na 27 věcí", "kuchyn", 'B', false, false, 27, 0, "", "#PLANKS:4,STONE:3,CHEST:1");
         f("drez", "&fDřez", "&7Naplní &fčutoru, lahev i kýbl\n&7Prázdná ruka = napiješ se", "kuchyn", 'B', false, false, 0, 0, "voda", "#PLANKS:3,STONE:2,IRON_INGOT:2,WATER_BUCKET:1");
         f("sporak", "&fSporák", "&7Pravý klik = pec", "kuchyn", 'B', false, false, 0, 0, "pec", "IRON_INGOT:4,FURNACE:1");
@@ -72,6 +76,12 @@ public final class Nabytek implements Listener {
         f("postel_kralovska", "&e👑 Královská postel", "&7Postel s nebesy\n" + dye, "postele", 'P', false, true, 0, 0, "", "#PLANKS:4,#WOOL:8,GOLD_INGOT:4");
         f("postel_raketa", "&c🚀 Postel raketa", "&7Usni a leť ke hvězdám\n" + dye, "postele", 'P', false, true, 0, 0, "", "IRON_INGOT:4,#WOOL:5,RED_DYE:1");
         f("postel_kapsle", "&b🛸 Spací kapsle", "&7Jako na vesmírné stanici\n" + dye, "postele", 'P', false, true, 0, 0, "", "IRON_INGOT:6,#WOOL:4,GLASS:2");
+    }
+    /** věci, které nejsou bloky, ale vyrábějí se taky na Truhlářském stole: druh, cena, kolik kusů */
+    private static final Map<String, String[]> EXTRA = new LinkedHashMap<>();
+    static {
+        EXTRA.put("uspavacka", new String[]{"park", "IRON_INGOT:6,#PLANKS:3,SPYGLASS:1,REDSTONE:2", "1"}); EXTRA.put("sipka_uspavaci", new String[]{"park", "IRON_NUGGET:4,FEATHER:2,GLASS_BOTTLE:1,FERMENTED_SPIDER_EYE:1", "8"});
+        EXTRA.put("auto_dzip", new String[]{"park", "IRON_BLOCK:6,COAL_BLOCK:3,GLASS_PANE:4,LEATHER:8,REDSTONE_BLOCK:2", "1"}); EXTRA.put("auto_vyhlidka", new String[]{"park", "IRON_BLOCK:8,COAL_BLOCK:3,GLASS:12,LEATHER:8,REDSTONE_BLOCK:2,GREEN_DYE:4", "1"});
     }
     /** zapíše nábytek a bloky mezi předměty survivalu (volá SvItems) */
     static void register() {
@@ -114,6 +124,7 @@ public final class Nabytek implements Listener {
         if (id.equals("nab_stul")) face = BlockFace.NORTH;
         SvBlocks.furniture(b, o, id, face, col, f.host);
         b.getWorld().playSound(b.getLocation().add(.5, .5, .5), Sound.BLOCK_WOOD_PLACE, 1, .8f);
+        if (f.act.equals("kod")) Park.placed(p, b);
         if (f.act.startsWith("svetlo") || f.act.startsWith("ohen")) U.bar(p, "&e💡 " + f.name + " &7– pravým klikem zapneš");
     }
     /** hlavní blok nábytku (z horní půlky skříně i z hlavy postele) */
@@ -121,6 +132,7 @@ public final class Nabytek implements Listener {
     /** zboření: vrátí nábytek i s barvou a věci, které v něm byly */
     static boolean broken(BlockBreakEvent e) {
         Block b = master(e.getBlock()); SvBlocks.CB c = b == null ? null : SvBlocks.at(b); if (c == null || !is(c.id) || c.id.equals(PART)) return false;
+        if (Park.locked(e.getPlayer(), b)) { e.setCancelled(true); return true; } Park.forget(b);
         Location l = b.getLocation().add(.5, .5, .5); List<ItemStack> in = empty(b);
         if (e.getPlayer().getGameMode() != GameMode.CREATIVE) in.add(item(c)); for (ItemStack it : in) if (it != null && !it.getType().isAir()) b.getWorld().dropItemNaturally(l, it);
         stand(b); remove(b, e.getBlock()); return true;
@@ -149,6 +161,8 @@ public final class Nabytek implements Listener {
         if (f.act.isEmpty()) { if (!hand.getType().isBlock() || hand.getType().isAir()) e.setCancelled(true); return; }
         e.setCancelled(true); String[] a = f.act.split(":");
         switch (a[0]) {
+            case "kod" -> Park.I.door(p, b, mine);
+            case "proud" -> { if (!mine) { no(p); return; } toggle(b, c); p.swingMainHand(); b.getWorld().playSound(b.getLocation(), Sound.BLOCK_LEVER_CLICK, 1, c.on ? .7f : .5f); if (c.on) Park.snd(b.getLocation().add(.5, 1, .5), "vyboj", .5f, 16); for (Block x : line(b, c)) { SvBlocks.CB q = SvBlocks.at(x); if (q.on != c.on) toggle(x, q); } U.bar(p, c.on ? "&e⚡ Plot je pod proudem" : "&7Proud je vypnutý"); }
             case "svetlo", "ohen" -> { if (!mine) { no(p); return; } c.on = !c.on; light(b, c, c.on); SvBlocks.changed(b); p.swingMainHand(); b.getWorld().playSound(b.getLocation(), a[0].equals("ohen") ? c.on ? Sound.ITEM_FLINTANDSTEEL_USE : Sound.BLOCK_FIRE_EXTINGUISH : c.on ? Sound.BLOCK_COPPER_BULB_TURN_ON : Sound.BLOCK_COPPER_BULB_TURN_OFF, .8f, 1.1f); }
             case "cas" -> { long t = (b.getWorld().getTime() + 6000) % 24000; U.bar(p, String.format("&6🕰 Je &f%d:%02d", t / 1000, t % 1000 * 60 / 1000)); Zvuk.block(b.getLocation().add(.5, 1, .5), "gong", .8f, 26); }
             case "voda" -> { if (pl.survival != null && Zizen.I != null) { stream(b, c); Zizen.I.tap(p, b.getLocation().add(.5, 1, .5)); } }
@@ -157,6 +171,11 @@ public final class Nabytek implements Listener {
             case "dilna" -> open(p, "sezeni", 0);
             default -> { }
         }
+    }
+    static void toggle(Block b, SvBlocks.CB c) { c.on = !c.on; light(b, c, c.on); SvBlocks.changed(b); }
+    /** celý souvislý plot (zapíná se najednou) */
+    private static List<Block> line(Block b, SvBlocks.CB c) {
+        Set<Block> seen = new LinkedHashSet<>(List.of(b)); Deque<Block> q = new ArrayDeque<>(List.of(b)); while (!q.isEmpty() && seen.size() < 200) { Block x = q.poll(); for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -2; dy <= 2; dy++) { Block n = x.getRelative(dx, dy, dz); if (!b.getWorld().isChunkLoaded(n.getX() >> 4, n.getZ() >> 4)) continue; SvBlocks.CB k = SvBlocks.at(n); if (k != null && k.id.equals(c.id) && seen.add(n)) q.add(n); } } return new ArrayList<>(seen);
     }
     /** proud vody z kohoutku */
     private static void stream(Block b, SvBlocks.CB c) {
@@ -243,7 +262,7 @@ public final class Nabytek implements Listener {
     static final class Dilna implements InventoryHolder { Inventory inv; String cat; int page; final Map<Integer, String> slot = new HashMap<>(); @Override public Inventory getInventory() { return inv; } }
     private static final String[][] CAT = {{"sezeni", "&6&lSezení", "nab_pohovka"}, {"stoly", "&6&lStoly", "nab_stul"}, {"uloziste", "&6&lSkříně a police", "nab_skrin"}, {"svetla", "&e&lSvětla", "nab_lampicka_on"}, {"dekorace", "&b&lDekorace", "nab_televize_on"},
             {"kuchyn", "&f&lKuchyň a koupelna", "nab_drez"}, {"postele", "&d&lPostele", "nab_postel_raketa"}, {"drevo", "&6&lDřevěné bloky", "dek_oak_parkety"}, {"kamen", "&f&lQuartz, mramor a základna", "dek_quartz_zlato"}};
-    private static List<String> list(String cat) { List<String> l = new ArrayList<>(); for (F f : ALL.values()) if (f.cat.equals(cat)) l.add(f.id); for (Dek d : DEK.values()) if (d.cat.equals(cat)) l.add(d.id); return l; }
+    private static List<String> list(String cat) { List<String> l = new ArrayList<>(); for (F f : ALL.values()) if (f.cat.equals(cat)) l.add(f.id); for (Dek d : DEK.values()) if (d.cat.equals(cat)) l.add(d.id); for (var e : EXTRA.entrySet()) if (e.getValue()[0].equals(cat)) l.add(e.getKey()); return l; }
     private static boolean near(Player p) { Block o = p.getLocation().getBlock(); for (int x = -5; x <= 5; x++) for (int y = -3; y <= 3; y++) for (int z = -5; z <= 5; z++) { Block b = o.getRelative(x, y, z); if (b.getType() == Material.BARRIER && "nab_truhlar".equals(SvItems.blockId(b))) return true; } return false; }
     static ItemStack icon(String model, String name, String... lore) { ItemStack it = U.item(Material.PAPER, 1, name, lore); ItemMeta m = it.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", model)); it.setItemMeta(m); return it; }
     public static void open(Player p, String cat, int page) {
@@ -258,10 +277,11 @@ public final class Nabytek implements Listener {
         for (int i = 0; i < n; i++) { String id = l.get(h.page * 36 + i); int row = i / 9, in = Math.min(9, n - row * 9), s = 9 + (rows < 3 ? 9 : 0) + row * 9 + (in < 9 && rows == 1 ? (9 - in) / 2 : 0) + i % 9; h.inv.setItem(s, offer(p, id, near)); h.slot.put(s, id); }
         if (pages > 1) { h.inv.setItem(45, U.item(Material.ARROW, 1, "&e⬅ Předchozí strana")); h.inv.setItem(52, U.item(Material.ARROW, 1, "&eDalší strana ➡", "&7" + (h.page + 1) + " / " + pages)); }
         h.inv.setItem(49, near ? U.item(Material.WRITABLE_BOOK, 1, "&aKlik &7= vyrobíš 1×", "&aShift + klik &7= vyrobíš 8×", "", "&7Ozdobné bloky vyrobíš i na &fřezačce kamene") : icon("nab_truhlar", "&e🔨 Postav si Truhlářský stůl", "&72× železo nahoře, prkna pod tím", "&7a vedle něj můžeš vyrábět"));
+        { boolean me = h.cat.equals("park"); ItemStack it = icon("nab_majak_on", "&c&l🦖 Pravěký park", me ? "&a▶ Právě otevřeno" : "&eDveře na kód, elektrický plot, uspávačka a auta"); if (me) { var m = it.getItemMeta(); m.setEnchantmentGlintOverride(true); it.setItemMeta(m); } h.inv.setItem(47, it); }
         h.inv.setItem(53, Gui.closeButton());
     }
-    private static String need(String id) { F f = ALL.get(id); return f != null ? f.cost : cost(DEK.get(id)); }
-    private static int made(String id) { Dek d = DEK.get(id); return d == null ? 1 : out(d); }
+    private static String need(String id) { if (EXTRA.containsKey(id)) return EXTRA.get(id)[1]; F f = ALL.get(id); return f != null ? f.cost : cost(DEK.get(id)); }
+    private static int made(String id) { if (EXTRA.containsKey(id)) return Integer.parseInt(EXTRA.get(id)[2]); Dek d = DEK.get(id); return d == null ? 1 : out(d); }
     private static ItemStack offer(Player p, String id, boolean near) {
         ItemStack it = SvItems.item(id, made(id)); ItemMeta m = it.getItemMeta(); List<net.kyori.adventure.text.Component> l = m.hasLore() ? new ArrayList<>(m.lore()) : new ArrayList<>(); l.add(U.c("")); boolean all = true;
         for (String c : need(id).split(",")) { String[] q = c.split(":"); int have = count(p, q[0]), n = Integer.parseInt(q[1]); boolean ok = have >= n; all &= ok; net.kyori.adventure.text.Component name = q[0].startsWith("#") ? U.c("&f" + switch (q[0]) { case "#PLANKS" -> "jakákoliv prkna"; case "#WOOL" -> "jakákoliv vlna"; default -> "jakékoliv listí"; }) : net.kyori.adventure.text.Component.translatable(Material.valueOf(q[0].split("\\|")[0]).translationKey(), net.kyori.adventure.text.format.NamedTextColor.WHITE);
@@ -279,7 +299,7 @@ public final class Nabytek implements Listener {
     @EventHandler public void click(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder() instanceof Dilna h) || !(e.getWhoClicked() instanceof Player p)) return; e.setCancelled(true); int s = e.getRawSlot(); if (s < 0 || s >= 53) return;
         if (e.getClick() == ClickType.DOUBLE_CLICK) return;
-        if (s < 9) { open(p, CAT[s][0], 0); return; } List<String> l = list(h.cat); if (l.size() > 36 && (s == 45 || s == 52)) { open(p, h.cat, h.page + (s == 45 ? -1 : 1)); return; }
+        if (s < 9) { open(p, CAT[s][0], 0); return; } if (s == 47) { open(p, "park", 0); return; } List<String> l = list(h.cat); if (l.size() > 36 && (s == 45 || s == 52)) { open(p, h.cat, h.page + (s == 45 ? -1 : 1)); return; }
         String id = h.slot.get(s); if (id == null) return; if (!near(p)) { U.msg(p, "&cPostav si poblíž &eTruhlářský stůl&c. Recept je v knize receptů."); p.playSound(p, Sound.ENTITY_VILLAGER_NO, .7f, 1); return; }
         int made = 0; loop: for (int i = 0; i < (e.isShiftClick() ? 8 : 1); i++) { String[] cs = need(id).split(","); for (String c : cs) { String[] q = c.split(":"); if (count(p, q[0]) < Integer.parseInt(q[1])) break loop; } for (String c : cs) { String[] q = c.split(":"); take(p, q[0], Integer.parseInt(q[1])); } made++; }
         if (made == 0) { p.playSound(p, Sound.ENTITY_VILLAGER_NO, .7f, 1); return; }

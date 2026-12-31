@@ -125,7 +125,36 @@ def portal(i,b,sd,k,t):
     return t
 LIVE['casostroj']=(16,portal,3)
 PARTS_={}
-OWN={'skrin':['d_skrin0','d_skrin1'],'linka':['d_linka0','d_linka1'],'drez':['d_linka0','d_linka1'],'lednice':['d_lednice0','d_lednice1'],'nocni_stolek':['d_suplik0','d_suplik1'],'knihovna':['d_kniha'],'truhlar':['d_kladivo'],'casostroj':['d_kolo'],'kvetinac':['d_listy'],'zachod':['d_vicko']}
+OWN={'skrin':['d_skrin0','d_skrin1'],'linka':['d_linka0','d_linka1'],'drez':['d_linka0','d_linka1'],'lednice':['d_lednice0','d_lednice1'],'nocni_stolek':['d_suplik0','d_suplik1'],'knihovna':['d_kniha'],'truhlar':['d_kladivo'],'casostroj':['d_kolo'],'kvetinac':['d_listy'],'zachod':['d_vicko'],'dvere_kod':['d_dvere0','d_dvere1']}
+# --- pravěký park ---
+HZ=lambda t,w,h,_: [put(t,x,y,'#e8b820' if (x+y)//2%2 else '#26262c') for x in range(w) for y in range(h)]
+CON=V('light_gray_concrete'); GRC=V('gray_concrete'); s=n('dvere_kod'); s.sym(6.5,0,-4,1.5,32,8,GRC); s.box(-6.5,30,-4,13,2,8,GRC); s.box(-6.5,30.4,-4.3,13,1.2,8.6,V('yellow_concrete',edge=0),north=HZ,south=HZ)
+def keyp(t,w,h,_): rc(t,0,0,w,h,'#23262e'); rc(t,0,0,w,1,'#58e07a'); [put(t,x,y,'#c9d2de') for x in range(w) for y in range(2,h)]
+for z in(-4.8,4): s.box(6.4,13,z,1.6,6,.8,GRC(edge=0),north=keyp,south=keyp)
+s.box(-7.6,24,-4.6,1.2,2,9.2,V('redstone_block',edge=0,glow=1))
+for v in('','_on'):
+    s=n('plot'+v); s.sym(6.5,0,-1.5,1.5,32,3,V('iron_block',mul='#6d727c')); s.box(-8,0,-2.5,16,2,5,CON); W1=V('iron_block',mul='#c9d4e0',edge=0) if not v else V('light_blue_concrete',mul='#d8f6ff',edge=0,glow=1); W1.wire=1
+    for y in(6,11,16,21,26,30): s.box(-6.5,y,-.5,13,1,1,W1); s.sym(6,y-.5,-2,1,2,4,V('yellow_concrete',edge=0))
+    if not v: s.box(-3,14,-1.2,6,6,1,V('yellow_concrete'),north=art(['......','..kk..','.kk...','.kkkk.','..kk..','.kk...'],{'k':'#26262c'}))
+    else: s.box(-3,14,-1.2,6,6,1,V('yellow_concrete',glow=1,edge=0),north=art(['......','..rr..','.rr...','.rrrr.','..rr..','.rr...'],{'r':'#d8281e'}))
+def zap(i,b,sd,k,t):
+    if getattr(b[6],'wire',0):
+        h,w=t.shape[:2]
+        if w>4: q=(k*3+int(b[1])*5)%(w*2); [put(t,x,y,'#ffffff') for x in range(max(0,q-2),min(w,q+1)) for y in range(h)]
+    return t
+LIVE['plot_on']=(8,zap,2)
+for v in('','_on'):
+    s=n('majak'+v); s.box(-5,0,-5,10,3,10,GRC); s.box(-4,3,-4,8,1,8,V('iron_block',mul='#8a8a92')); RL=V('red_stained_glass' if 0 else 'redstone_block',edge=0,glow=1 if v else 0,mul='#ff9a8a' if v else '#b06a64'); RL.bea=1; s.box(-3,4,-3,6,6,6,RL); s.box(-4,10,-4,8,1,8,GRC); s.sym(3,4,-3.6,.8,6,.8,V('iron_block',edge=0)); s.sym(3,4,2.8,.8,6,.8,V('iron_block',edge=0)); s.box(-2,1,-7,4,3,2,V('iron_block',mul='#9a9aa4')); s.box(-3,.4,-8.4,6,4.4,1.4,V('light_gray_concrete'),north=lambda t,w,h,_:rc(t,1,1,w-2,h-2,'#26262c'))
+def beac(i,b,sd,k,t):
+    if getattr(b[6],'bea',0) and sd in('north','east','south','west'):
+        j=('north','east','south','west').index(sd); f=max(0,math.cos((k/8*4-j)*math.pi/2)); t[...,:3]=np.clip(t[...,:3]*(.55+.9*f)+f*70,0,255)
+    return t
+LIVE['majak_on']=(8,beac,1)
+for v in('','_on'):
+    s=n('lihen'+v); s.box(-8,0,-7,16,6,14,CON); s.box(-7,1,-7.5,14,3,1,GRC(edge=0),north=lambda t,w,h,_:[rc(t,1,1,5,1,'#ffb03a'),put(t,8,1,'#58e07a'),put(t,10,1,'#e04a3a'),put(t,12,1,'#58b8ff')]); s.box(-7,6,-6,14,1,12,V('hay_block_side',edge=0)); EG=V('white_terracotta',mul='#c8b088')
+    for x,z,c in((-5,-3,'#8fbf6a'),(0,1,'#e0a878'),(3,-4,'#b08a6a')): E_=V('white_terracotta',mul=c); s.box(x,7,z,3,4,3,E_); s.box(x+.5,11,z+.5,2,1,2,E_)
+    s.sym(7,6,-7,1,9,1,GRC); s.sym(7,6,6,1,9,1,GRC); s.box(-8,15,-7,16,2,14,GRC); s.box(-6,14.4,-5,12,.8,10,V('shroomlight',edge=0,glow=1) if v else V('orange_terracotta',edge=0)); s.sym(7.4,6,-6,.3,9,12,V('light_blue_stained_glass',edge=0)); s.box(-7,6,6.3,14,9,.3,V('light_blue_stained_glass',edge=0))
+
 # --- pohyblivé díly: střed otáčení je uprostřed modelu (0, 8, 0) ---
 def part(id,px,py,pz):
     q=n(id); q.b=[]; q.full=[]; q.pv=(px,py,pz); o=q.box
@@ -141,6 +170,9 @@ q=part('d_kladivo',4,16,7); q.box(1,16,1,1,1,6,LDK); q.box(-1,16,0,5,2,2,IRO(mul
 q=part('d_kolo',0,29,-4); [q.box(a,b-.0,-4.4,w,h,.8,GOL(edge=0),r) for a,b,w,h,r in((-3,28,6,2,None),(-1,26,2,6,None),(-3,28,6,2,('z',45,(0,29,-4))),(-1,26,2,6,('z',45,(0,29,-4))))]; q.box(-2,27,-4.8,4,4,1.4,V('copper_block',edge=0)); q.box(-.6,28.4,-5.2,1.2,1.2,1,V('redstone_block',edge=0))
 q=part('d_listy',0,9,0); q.box(-1,8,-1,2,5,2,V('jungle_log')); LV=V('flowering_azalea_leaves',edge=0); q.box(-6,12,-5,11,8,11,LV); q.box(-4,20,-3,7,4,7,LV(ox=5,oy=3)); q.box(3,14,-7,5,5,6,LV(ox=2,oy=7))
 q=part('d_vicko',0,7.5,5); q.box(-5,8,-4,10,1,9,SPR); q=part('d_proud',0,21,0); q.box(-.5,15,0,1,6,1,V('water_still',mul='#5a9cff',edge=0))
+DVL=V('iron_block',mul='#aab2bd')
+for k,x in((0,-6.5),(1,0)):
+    q=part(f'd_dvere{k}',0,8,0); q.box(x,0,-1.5,6.5,30,3,DVL); q.box(x,13,-1.8,6.5,3,3.6,V('yellow_concrete',edge=0),north=HZ,south=HZ); q.box(x+1.5,20,-1.7,3.5,6,3.4,V('light_blue_concrete',mul='#9fd8e8',edge=0)); q.box(5.0 if k else -6,4,-1.8,1,6,3.6,V('iron_block',mul='#6d727c',edge=0))
 # --- postele (celé obalí obyčejnou postel, na které se opravdu spí) ---
 def bed(s,frame,h=3,two=1):
     s.box(-8.15,h,-8.2,16.3,6-h,32.2,frame); s.box(-8.1,6,-8.15,16.2,3.2,32.1,WWOOL); s.box(-8.4,5,-8.45,16.8,4.6,21.5,CL); s.box(-8.4,9.3,9,16.8,.7,4,WWOOL)
@@ -186,6 +218,61 @@ def shine(i,b,sd,k,t):
     if b[6].glow: t[...,:3]*=1+.10*math.sin(k*math.pi/8)
     return t
 for q in SM: q.write(frames=16,fx=shine,ft=3)
+# ---------- auta (K=1, předek = -z, server je kreslí 1,35x větší) a uspávačka ----------
+CARS=[]
+def car(id,**k): q=It(id,K=1,disp=D(ITEM,gui=rs((22,215,0),.6),**k)); q.maxs=1.4; CARS.append(q); return q
+BK=V('black_concrete',edge=0); GR=V('gray_concrete'); KO=V('iron_block',mul='#7c828c'); LT=V('sea_lantern',ox=5,oy=5,edge=0,glow=1); RT=V('redstone_block',edge=0,glow=1); SK=V('brown_wool'); GLZ=V('light_blue_stained_glass',edge=0)
+def claw(c):                                                                       # tři škrábance od drápů
+    def f(t,w,h,_):
+        for k in range(3):
+            for y in range(h):
+                x=w//2-5+k*4+y//2
+                if 1<=y<h-1: put(t,x,y,c); put(t,x+1,y,c)
+    return f
+q=car('auto_kolo'); q.oct(-2.5,5,5,BK,ax='x',cy=8); q.oct(-2.9,5.8,3,V('iron_block',mul='#b9c0ca'),ax='x',cy=8); q.oct(-3.2,6.4,1.1,KO,ax='x',cy=8)
+for a in(0,45): 
+    for x,y in((-2.6,12.6),(-2.6,2.6)): q.box(x,y,-.8,5.2,.8,1.6,GR(edge=0),('x',a,(0,8,0)))
+    for z in(4.6,-5.4): q.box(-2.6,7.2,z,5.2,1.6,.8,GR(edge=0),('x',a,(0,8,0)))
+q=car('auto_volant'); [q.box(x,y,-.5,w,h,1,BK) for x,y,w,h in((-3,10.5,6,1),(-3,4.5,6,1),(-3.5,5,1,6),(2.5,5,1,6),(-3,7.5,6,1))]; q.box(-1,7,-.8,2,2,1.4,KO)
+def chassis(q,B,ST,top):
+    q.box(-7,3,-21,14,3,42,GR); q.box(-10,4,-24,20,3,2,KO); q.box(-10,4,21,20,3,2,KO); q.sym(6,2.6,-24,2,3,2,V('red_concrete',edge=0))
+    q.box(-7,6,-22,14,8,16,B); q.box(-6,14,-21,12,1,14,B,up=claw(ST)); q.box(-5,7,-22.6,10,5,1,BK,north=lambda t,w,h,_:[rc(t,x,1,1,h-2,'#c9ced6') for x in range(1,w,2)]); q.sym(5,8,-22.8,2,3,1,LT); q.sym(5,6.4,-22.7,2,1,1,V('orange_concrete',edge=0,glow=1))
+    for z in(-20,8.5): q.sym(7,11,z,4,1.4,12,GR); q.sym(9.8,8,z,1.2,3,1.4,GR); q.sym(9.8,8,z+10.6,1.2,3,1.4,GR)
+    q.sym(7,4,-7.5,3,1.4,15,KO); q.box(-7,6,-6,14,1.2,27,GR); q.sym(7,6,-6,1.6,top-6,14,B,east=claw(ST),west=claw(ST)); q.sym(7,8,8,1.6,top-8,13,B); q.box(-8.6,6,20,17.2,top-6,1.6,B); q.sym(6.4,9,21.2,1.8,3,.8,RT)
+    q.box(-7,11,-7,14,4,3,BK); q.box(1.5,12.4,-4.4,4,1.4,.5,LT(glow=1,mul='#8fe0a0')); q.sym(8.6,14,-6,2.4,2,1,KO)
+    for z in(-1.5,10):
+        q.sym(1,7.2,z,5.4,2.6,5.4,SK); q.sym(1,9.8,z+4.4,5.4,8,1.8,SK); q.sym(2,17.8,z+4.6,3.4,2.2,1.4,SK)
+SAND=V('white_concrete',mul='#e2cfa4'); q=car('auto_dzip'); chassis(q,SAND,'#b8321e',13); F=('x',14,(0,14,-6)); q.sym(6.4,14,-6.6,1.2,10,1,KO,F); q.box(-7.6,23,-6.6,15.2,1.2,1,KO,F); q.box(-6.4,15,-6.3,12.8,8,.3,GLZ,F)
+q.sym(6.6,13,6.6,1.6,14,1.6,KO); q.sym(6.6,13,18.6,1.6,14,1.6,KO); q.box(-8.2,27,6.6,16.4,1.5,1.6,KO); q.box(-8.2,27,18.6,16.4,1.5,1.6,KO); q.sym(6.6,27,8,1.6,1.4,11,KO)
+for x in(-7,-3,1,5): q.box(x,28.5,5.8,2.4,2.4,2,BK); q.box(x+.3,28.8,5.4,1.8,1.8,.6,LT)
+q.oct(21.6,2.3,4,BK,ax='z',cy=10); q.oct(21.9,2.05,2,KO,ax='z',cy=10); q.box(-8.6,13,9,3,4,7,V('green_wool')); q.box(6,13,12,3,3,5,V('barrel_side','barrel_top'))
+TUR=V('white_concrete',mul='#4f8f5a'); OR='#f0a020'; q=car('auto_vyhlidka'); chassis(q,TUR,OR,15); F=('x',18,(0,15,-6)); q.sym(6.6,15,-6.4,1.4,10,1.2,TUR,F); q.box(-6.8,15.4,-6,13.6,8.6,.3,GLZ,F)
+for z in(5.6,20): q.sym(7,15,z,1.4,9,1.4,TUR)
+q.sym(7.5,15,-3.4,.4,9,9.4,GLZ); q.sym(7.5,15,7,.4,9,13,GLZ); q.box(-7,15,20.6,14,8,.4,GLZ); q.sym(5,24,-3.6,3.6,1.6,25,TUR); q.box(-5,24,-3.6,10,1.6,4,TUR); q.box(-5,24,17.4,10,1.6,4,TUR)
+q.box(-5,25.6,.4,10,3,17,GLZ); q.sym(4.4,25.6,.2,.8,3.2,17.4,KO); q.box(-5,28.4,.2,10,.6,.8,KO); q.box(-5,28.4,16.8,10,.6,.8,KO); q.sym(6.4,25.6,-3,1.6,1.6,3,LT)
+q.sym(8.62,8,-5,.2,2,26,V('orange_concrete',edge=0)); q.oct(21.6,2.3,4,BK,ax='z',cy=10); q.oct(21.9,2.05,2,KO,ax='z',cy=10); q.box(-2,14.9,-21.2,4,.4,2,V('orange_concrete',edge=0))
+GD={'firstperson_righthand':rs((0,4,0),.62,(1.6,3.4,-1.2)),'firstperson_lefthand':rs((0,-4,0),.62,(1.6,3.4,-1.2)),'thirdperson_righthand':rs((80,0,0),.72,(0,1.6,-2.4)),'thirdperson_lefthand':rs((80,0,0),.72,(0,1.6,-2.4)),'gui':rs((18,235,12),.8),'ground':rs((0,0,0),.5,(0,2,0)),'fixed':rs((0,90,0),.9),'head':rs((0,0,0),.8,(0,12,0))}
+def gun(id,oy=0): q=It(id,K=.5,disp={a:dict(b) for a,b in GD.items()}); q.oy=oy; q.maxs=1.4; CARS.append(q); return q
+WO=V('stripped_dark_oak_log',rot=1); ST_=V('iron_block',mul='#5c626c'); q=gun('uspavacka',6)
+q.box(-1.5,6,-34,3,3,30,ST_); q.box(-2,5.6,-36,4,4,3,BK); q.box(-2,3,-22,4,3.4,18,WO); q.box(-2.5,4,-6,5,6,14,ST_); q.box(-2,1,6,4,6,6,WO,('x',-14,(0,5,6))); q.box(-2,1,11,4,8,13,WO,('x',-6,(0,6,11))); q.box(-2.2,.4,23.4,4.4,9,2,V('orange_concrete')); q.box(-1.2,-3,1,2.4,7,3.4,WO,('x',-18,(0,3,2))); q.box(-.5,.4,-3.4,1,.8,5,ST_); q.box(-.5,1.6,-1.2,1,2.4,.8,BK)
+q.box(-1.5,12,-9,3,3,16,BK); q.box(-2,11.6,-12,4,4,3.4,BK); q.box(-2,11.6,6,4,4,3,BK); q.box(-1.2,12.4,-12.4,2.4,2.4,.6,V('light_blue_concrete',edge=0,glow=1)); [q.box(-1,10,z,2,2,2,ST_) for z in(-6,3)]
+q.box(2.4,5,-4,2,3,9,V('light_blue_stained_glass',edge=0)); q.box(2.8,5.5,-3.4,1.2,2,7.6,V('lime_concrete',edge=0,glow=1)); q.box(-1.8,6.5,-28,3.6,2,3,V('orange_concrete',edge=0))
+q=gun('sipka_uspavaci'); q.disp['gui']=rs((20,235,30),.8); q.box(-.5,7.5,-14,1,1,8,V('iron_block',edge=0)); q.box(-1.5,6.5,-6,3,3,9,V('light_blue_stained_glass',edge=0)); q.box(-1,7,-5,2,2,7,V('lime_concrete',edge=0,glow=1)); q.box(-2,6,3,4,4,2,ST_); q.box(-2,7.5,5,4,1,5,V('orange_wool',edge=0)); q.box(-.5,6,5,1,4,5,V('orange_wool',edge=0))
+for d in range(10):      # klávesy číselného zámku
+    q=It(f'klavesa_{d}',K=1,disp=D(ITEM,gui=rs((0,180,0),1))); q.maxs=1.0; CARS.append(q)
+    q.box(-8,0,-1,16,16,2,V('gray_concrete',edge=2)); DG={'0':'757','1':'262','2':'0','3':'0'}
+    P5=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'][d]
+    q.box(-7,1,-2,14,14,1,V('light_gray_concrete'),north=lambda t,w,h,_,P5=P5:[rc(t,4+i%3*2,2+i//3*2,2,2,'#20242c') for i in range(15) if P5[i]=='1'])
+for id,c,A in(('klavesa_c','red_concrete',['x.....x','.x...x.','..x.x..','...x...','..x.x..','.x...x.','x.....x']),('klavesa_ok','lime_concrete',['.......','......x','.....x.','x...x..','.x.x...','..x....','.......'])):
+    q=It(id,K=1,disp=D(ITEM,gui=rs((0,180,0),1))); q.maxs=1.0; CARS.append(q); q.box(-8,0,-1,16,16,2,V('gray_concrete',edge=2)); q.box(-7,1,-2,14,14,1,V(c),north=lambda t,w,h,_,A=A:[rc(t,x+3,y+3,2 if x<6 else 1,1,'#ffffff') for y,r in enumerate(A) for x,ch in enumerate(r) if ch=='x'])
+for v,c in((0,'#1a2a1e'),(1,'#5dff8a'),(2,'#ff5a4a')):
+    q=It(f'zamek_{v}',K=1,disp=D(ITEM,gui=rs((0,180,0),1))); q.maxs=1.0; CARS.append(q); q.box(-8,0,-1,16,16,2,V('black_concrete',edge=0)); q.box(-7,2,-1.6,14,12,1,V('black_concrete',edge=0,mul='#ffffff'),north=lambda t,w,h,_,c=c:[rc(t,0,0,w,h,'#101a14'),rc(t,w//2-2,h//2-2,4,4,c)])
+def base(q):                    # tělo zvlášť (kola a volant kreslí server), do inventáře celé auto
+    t=car(q.id+'_telo'); t.b=list(q.b)
+    for x in(-9.3,9.3):
+        for z in(-14,14.5): q.oct(x-2.4,4.8,5,BK,ax='x',cy=5,cz=z); q.oct(x-2.7,5.4,3,V('iron_block',mul='#b9c0ca'),ax='x',cy=5,cz=z)
+for q in [c for c in CARS if c.id in('auto_dzip','auto_vyhlidka')]: base(q)
+for q in CARS: q.write(sub='auto')
 print(len(N),'modelů')
 if PREV:
     import view2; from PIL import ImageDraw

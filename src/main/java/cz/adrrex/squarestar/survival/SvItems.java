@@ -105,6 +105,9 @@ public final class SvItems {
         d("hammer", "STONE_AXE", "&f🔨 Dioritové kladivo", "&7Silný úder rozhodí moby kolem");
         d("grenade", "SNOWBALL", "&f💣 Dioritový granát", "&7Hoď ho – rozprskne se na ostré střepy", "&7Bloky neničí");
         d("diorite_shield", "SHIELD", "&f🛡 Dioritový štít", "&7Odolnější než obyčejný štít");
+        d("uspavacka", "STICK", "&a💉 Uspávací puška", "&7Pravý klik = vystřelí uspávací šipku", "&7Shift = puškohled", "&7Velký dinosaurus potřebuje víc zásahů");
+        d("sipka_uspavaci", "FLINT", "&aUspávací šipka", "&7Náboj do uspávací pušky");
+        d("auto_dzip", "STICK", "&e&l🚙 Džíp do pravěku", "&7Klikni na zem a postavíš ho", "&7Místo pro 4 hráče"); d("auto_vyhlidka", "STICK", "&2&l🚙 Vyhlídkové auto", "&7Klikni na zem a postavíš ho", "&7Prosklená střecha, místo pro 4 hráče");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     static { Nabytek.register(); }

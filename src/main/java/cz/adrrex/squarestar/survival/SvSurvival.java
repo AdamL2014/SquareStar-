@@ -28,14 +28,14 @@ public final class SvSurvival implements Listener {
     final Rocket rocket;
     public SvExtras extras; public Zoo zoo;
     public SvZones zones;
-    public Dino dino;
+    public Dino dino; public Park park; public Auta auta;
     public SvLife life; public Rivers rivers;
     private final Random rnd = new Random();
 
     public SvSurvival(SquareStar pl) {
         I = this; this.pl = pl;
         SvItems.recipes(pl);
-        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); mobil = new Mobil(pl); new Doly(pl); new Nabytek(pl); dino = new Dino(pl, this); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
+        new SvBox(pl); plans = new Plans(pl, this); new SvBlocks(pl); new SvTiny(pl); new SvArms(pl); new Zare(pl); new Zizen(pl); new Magie(pl); mobil = new Mobil(pl); new Doly(pl); new Nabytek(pl); dino = new Dino(pl, this); park = new Park(pl, this); auta = new Auta(pl, this); machines = new Machines(pl); rocket = new Rocket(pl); extras = new SvExtras(pl, this); zones = new SvZones(pl, this, extras); life = new SvLife(pl, this);
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(this, pl); pm.registerEvents(machines, pl); pm.registerEvents(rocket, pl);
         for (String wn : new String[]{SURV, MOON, VENUS, STATION}) try { world(wn); } catch (Exception ex) { pl.getLogger().warning("Svet " + wn + ": " + ex); }   // načíst hned, než se kdo připojí

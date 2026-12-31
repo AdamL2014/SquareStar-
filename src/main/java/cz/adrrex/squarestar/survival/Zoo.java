@@ -169,7 +169,7 @@ public final class Zoo implements Listener {
         in.headYaw = Rig.cl((float) Math.toRadians(wrap(a.getYaw() - body)), -1.3f, 1.3f); in.headPitch = (float) Math.toRadians(a.getPitch());
         in.turn += (Rig.cl(wrap(body - l.yaw) / dt / 9f, -1, 1) - in.turn) * 0.4f; l.yaw = body;
         boolean fly = !l.sp.equals("d_ptero") && !m.isOnGround() && !m.isInWater() && Math.abs(dy) > 0.06 && !(m instanceof Spider); l.airT = fly ? l.airT + dt : 0; in.air = l.airT > 3;
-        in.hurt = Math.max(0, 1 - (now - l.hurt) / 9f); in.atk = now - l.atk < 12 ? (now - l.atk) / 12f : -1; in.death = l.death < 0 ? 0 : Math.min(1, (now - l.death) / 13f);
+        in.hurt = Math.max(0, 1 - (now - l.hurt) / 9f); in.atk = now - l.atk < 12 ? (now - l.atk) / 12f : -1; float nap = l.death < 0 ? Park.nap(m, now) : 0; in.death = l.death < 0 ? nap * .97f : Math.min(1, (now - l.death) / 13f);
         in.vy = (float) dy; in.aggro = m instanceof Mob b && b.getTarget() != null; in.fuse = dino ? Dino.roar(m, now) : m instanceof Creeper c && c.getFuseTicks() > 0 ? Math.min(1, c.getFuseTicks() / (float) Math.max(1, c.getMaxFuseTicks())) : 0;
         ItemStack held = m instanceof Monster && m.getEquipment() != null ? m.getEquipment().getItemInMainHand() : null;
         in.bow = in.aggro && held != null && held.getType() == Material.BOW;
@@ -177,7 +177,7 @@ public final class Zoo implements Listener {
             boolean grass = l.sp.startsWith("chicken") || a.getBlock().getRelative(0, -1, 0).getType() == Material.GRASS_BLOCK;
             float g = now - l.graze < 40 ? Rig.bump(now - l.graze, 0, 6, 32, 40) : grass ? Rig.bump(c, 60, 72, 190, 204) : 0; in.graze += (g * (1 - Math.min(1, in.amp * 4)) * (in.hurt > 0 ? 0 : 1) - in.graze) * Math.min(1, 0.35f * dt); }
         else in.graze = 0;
-        boolean blink = l.death >= 0 && now - l.death > 8 || (now + in.seed * 31) % 83 < 4 || in.hurt > 0.5f, red = in.hurt > 0 || l.death >= 0;
+        boolean blink = nap > .4f || l.death >= 0 && now - l.death > 8 || (now + in.seed * 31) % 83 < 4 || in.hurt > 0.5f, red = in.hurt > 0 || l.death >= 0;
         Quaternionf yaw = new Quaternionf().rotateY((float) (Math.PI - Math.toRadians(body))), flip = new Quaternionf().rotateY((float) Math.PI); float k = (float) scale;
         for (Set1 q : l.sets) {
             int col = 0xFFFFFF; boolean show = true;

@@ -1,0 +1,31 @@
+Nahrávky zvířat použité na hlasy dinosaurů. Všechny jsou CC0 (volné dílo), pocházejí z freesound.org přes ESC-50 (K. J. Piczak).
+
+breathing_1-30709-A.ogg: breath.wav (http://www.freesound.org/people/UncleSigmund/sounds/30709/) by UncleSigmund
+breathing_2-54961-A.ogg: Breath Human Sci.wav (http://www.freesound.org/people/cidchili/sounds/54961/) by cidchili
+breathing_4-205526-A.ogg: Breathing.mp3 (http://www.freesound.org/people/movethemoon/sounds/205526/) by movethemoon
+cat_2-110011-A.ogg: cat meow (http://www.freesound.org/people/tuberatanka/sounds/110011/) by tuberatanka
+cat_3-146965-A.ogg: catHowling2.wav (http://www.freesound.org/people/Zabuhailo/sounds/146965/) by Zabuhailo
+cat_3-146972-A.ogg: catAttack.wav (http://www.freesound.org/people/Zabuhailo/sounds/146972/) by Zabuhailo
+cat_4-120160-A.ogg: Cat Wants Food (http://www.freesound.org/people/Oneirophile/sounds/120160/) by Oneirophile
+cow_1-202111-A.ogg: Two bulls singing in the desert of Arizona (http://www.freesound.org/people/felix.blume/sounds/202111/) by felix.blume
+cow_1-81269-A.ogg: ambience-Blaafarveverket 02-090721.wav (http://www.freesound.org/people/ra_gun/sounds/81269/) by ra_gun
+cow_2-104877-A.ogg: Cows muing.wav (http://www.freesound.org/people/Kulanen/sounds/104877/) by Kulanen
+cow_3-163727-A.ogg: Cow mooing in south of France (Limousin) (http://www.freesound.org/people/felix.blume/sounds/163727/) by felix.blume
+cow_5-194899-A.ogg: Distressed Mother Cow and Calves.wav (http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+cow_5-194899-C.ogg: Distressed Mother Cow and Calves.wav (http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+cow_5-194899-D.ogg: Distressed Mother Cow and Calves.wav (http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+crow_1-75162-A.ogg: crow.wav (http://www.freesound.org/people/nigelcoop/sounds/75162/) by nigelcoop
+crow_4-188287-A.ogg: crow 1 (http://www.freesound.org/people/pepv/sounds/188287/) by pepv
+frog_5-187201-A.ogg: file0306_pond_frog_bird_3.wav (http://www.freesound.org/people/maphill/sounds/187201/) by maphill
+hen_3-187549-B.ogg: Chickens in the hen house, in a farm in the south of Patagonia (http://www.freesound.org/people/felix.blume/sounds/187549/) by felix.blume
+hen_4-197103-A.ogg: Chickens & Hens (http://www.freesound.org/people/musicradiocreative/sounds/197103/) by musicradiocreative
+pig_1-260640-A.ogg: Pig Squealing.mp3 (http://www.freesound.org/people/TheAcidRomance/sounds/260640/) by TheAcidRomance
+pig_1-260640-C.ogg: Pig Squealing.mp3 (http://www.freesound.org/people/TheAcidRomance/sounds/260640/) by TheAcidRomance
+pig_2-158746-A.ogg: A pig grunting, grumbling and falling asleep (France, Limousin) (http://www.freesound.org/people/felix.blume/sounds/158746/) by felix.blume
+pig_3-233151-A.ogg: Pig - Scream 5 - 96kHz.wav (http://www.freesound.org/people/JarredGibb/sounds/233151/) by JarredGibb
+pig_4-147240-A.ogg: Two pigs by the river, grunting and squealing. Iruya, Northwest Argentina.  (http://www.freesound.org/people/MatiasEzcurra/sounds/147240/) by MatiasEzcurra
+sheep_1-121951-A.ogg: sheep pasture.wav (http://www.freesound.org/people/odilonmarcenaro/sounds/121951/) by odilonmarcenaro
+sheep_5-200329-B.ogg: Sheep_in_field.aiff (http://www.freesound.org/people/zwier/sounds/200329/) by zwier
+engine_4-186935-A.ogg: engine_idle_loop.wav (http://www.freesound.org/people/ReadeOnly/sounds/186935/) by ReadeOnly
+engine_5-243773-A.ogg: Diesel-drive2.wav (http://www.freesound.org/people/fastson/sounds/243773/) by fastson
+car_horn_4-178402-A.ogg: honk2.mp3 (http://www.freesound.org/people/genel/sounds/178402/) by genel

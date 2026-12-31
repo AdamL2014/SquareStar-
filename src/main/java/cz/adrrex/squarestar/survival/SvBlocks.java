@@ -59,20 +59,24 @@ public final class SvBlocks implements Listener {
             "nab_skrin", List.of(new NP("nab_d_skrin0", -7, 8, -6.5f, 'y', 105), new NP("nab_d_skrin1", 7, 8, -6.5f, 'y', -105)), "nab_linka", List.of(new NP("nab_d_linka0", -7, 8, -7.5f, 'y', 100), new NP("nab_d_linka1", 7, 8, -7.5f, 'y', -100)), "nab_drez", List.of(new NP("nab_d_linka0", -7, 8, -7.5f, 'y', 0), new NP("nab_d_linka1", 7, 8, -7.5f, 'y', 0)),
             "nab_lednice", List.of(new NP("nab_d_lednice0", -7, 8, -6.5f, 'y', 110), new NP("nab_d_lednice1", -7, 24, -6.5f, 'y', 85)), "nab_nocni_stolek", List.of(new NP("nab_d_suplik0", 0, 3, -6, 'S', 5), new NP("nab_d_suplik1", 0, 7, -6, 'S', 7)), "nab_knihovna", List.of(new NP("nab_d_kniha", 0, 2, 0, 'S', 5)),
             "nab_truhlar", List.of(new NP("nab_d_kladivo", 4, 16, 7, 'x', -38)), "nab_casostroj", List.of(new NP("nab_d_kolo", 0, 29, -4, 'z', 180)), "nab_kvetinac", List.of(new NP("nab_d_listy", 0, 9, 0, 'z', 4)), "nab_zachod", List.of(new NP("nab_d_vicko", 0, 7.5f, 5, 'x', -100)));
+    private static final List<NP> DOOR = List.of(new NP("nab_d_dvere0", 0, 8, 0, 'X', -6), new NP("nab_d_dvere1", 0, 8, 0, 'X', 6));   // rozjedou se do stran
+    private static List<NP> parts(String id) { return id.equals("nab_dvere_kod") ? DOOR : NAB.get(id); }
     private static Transformation part(CB c, NP p, float k) {
-        Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)); Vector3f v = new Vector3f(-p.x / 16, (p.y - 8) / 16, -p.z / 16); if (p.axis == 'S') v.z += p.open * k / 16; q.transform(v); float a = (float) Math.toRadians(p.open * k);
+        Quaternionf q = new Quaternionf().rotateY(-yaw(c.face)); Vector3f v = new Vector3f(-p.x / 16, (p.y - 8) / 16, -p.z / 16); if (p.axis == 'S') v.z += p.open * k / 16; else if (p.axis == 'X') v.x -= p.open * k / 16; q.transform(v); float a = (float) Math.toRadians(p.open * k);
         switch (p.axis) { case 'x' -> q.rotateX(a); case 'y' -> q.rotateY(a); case 'z' -> q.rotateZ(a); default -> { } } return new Transformation(v, q, new Vector3f(1, 1, 1), new Quaternionf());
     }
     /** pohne díly nábytku: k = 0 zavřeno, 1 otevřeno (může být i víc nebo míň – kyvadlo, točící se kolo) */
-    static void swing(CB c, float k, int dur) { List<NP> l = NAB.get(c.id); if (l != null && c.parts.size() == l.size()) for (int i = 0; i < l.size(); i++) move(c.parts.get(i), part(c, l.get(i), k), dur); }
+    static void swing(CB c, float k, int dur) { List<NP> l = parts(c.id); if (l != null && c.parts.size() == l.size()) for (int i = 0; i < l.size(); i++) move(c.parts.get(i), part(c, l.get(i), k), dur); }
     /** nábytek, který se hýbe sám: kytka ve větru, lustr na řetězu, kolo stroje času */
     /** tiché zvuky domácnosti; volá se každých 30 ticků */
     private static void ambient(CB c, Block b, int n) {
         Location l = b.getLocation().add(.5, .6, .5);
         switch (c.id) { case "nab_hodiny" -> Zvuk.block(l, "hodiny", .35f, 9); case "nab_akvarium" -> { if (n % 3 == 0) Zvuk.block(l, "akvarium", .35f, 9); } case "nab_casostroj" -> { if (n % 2 == 0) Zvuk.block(l, "casostroj", .4f, 12); }
-            case "nab_lednice" -> { if (n % 8 < 4 && n % 2 == 0) Zvuk.block(l, "lednice", .3f, 7); } case "nab_televize" -> { if (c.on && n % 5 == 0) Zvuk.block(l, "televize", .4f, 12); } case "nab_krb" -> { if (c.on) b.getWorld().playSound(l, Sound.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.BLOCKS, .8f, 1); } default -> { } }
+            case "nab_lednice" -> { if (n % 8 < 4 && n % 2 == 0) Zvuk.block(l, "lednice", .3f, 7); } case "nab_televize" -> { if (c.on && n % 5 == 0) Zvuk.block(l, "televize", .4f, 12); } case "nab_plot" -> { if (c.on && n % 2 == 0) Park.snd(l, "proud", .3f, 7); } case "nab_majak" -> { if (c.on) Park.snd(l, "sirena", .8f, 60); } case "nab_krb" -> { if (c.on) b.getWorld().playSound(l, Sound.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.BLOCKS, .8f, 1); } default -> { } }
     }
     private static final Map<CB, Block> ALIVE = new HashMap<>();
+    /** načtený nábytek jednoho druhu */
+    static List<Map.Entry<CB, Block>> alive(String id) { List<Map.Entry<CB, Block>> l = new ArrayList<>(); for (var e : ALIVE.entrySet()) if (e.getKey().id.equals(id) && e.getKey().disp != null && e.getKey().disp.isValid()) l.add(Map.entry(e.getKey(), e.getValue())); return l; }
     static void sway() {
         int n = Bukkit.getCurrentTick() / 30; for (var e : new ArrayList<>(ALIVE.entrySet())) { CB c = e.getKey(); Block b = e.getValue(); if (c.disp == null || !c.disp.isValid()) { ALIVE.remove(c); continue; } boolean near = false; for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 28 * 28) near = true; if (!near) continue; ambient(c, b, n + (b.getX() * 7 + b.getZ() * 3 & 7));
             double w = Math.sin(n * 2.1 + b.getX()) * .7 + Math.sin(n * .9 + b.getZ()) * .5; if (c.id.equals("nab_casostroj")) swing(c, n * .5f % 4000, 30); else if (c.id.equals("nab_kvetinac")) swing(c, (float) w, 30);
@@ -148,7 +152,7 @@ public final class SvBlocks implements Listener {
         String m = c.id; var d = io.papermc.paper.datacomponent.item.CustomModelData.customModelData(); if (c.col >= 0) d.addColor(Color.fromRGB(c.col));
         if (m.equals("nab_pohovka")) { boolean r = mate(b, c, right(c.face)), l = mate(b, c, right(c.face).getOppositeFace()); m += r && l ? "_m" : r ? "_l" : l ? "_r" : ""; }
         else if (m.equals("nab_stul")) { boolean n = mate(b, c, BlockFace.NORTH), e = mate(b, c, BlockFace.EAST), s = mate(b, c, BlockFace.SOUTH), w = mate(b, c, BlockFace.WEST); d.addFlags(List.of(n || e, s || e, s || w, n || w)); }
-        else if (NAB.containsKey(m)) m += "_telo"; else if (c.on) m += "_on";
+        else if (parts(m) != null) m += "_telo"; else if (c.on) m += "_on";
         ItemStack it = model(m); it.setData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA, d.build()); return it;
     }
     private static BlockFace right(BlockFace f) { return switch (f) { case NORTH -> BlockFace.EAST; case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; default -> BlockFace.NORTH; }; }
@@ -195,7 +199,7 @@ public final class SvBlocks implements Listener {
         CB c = at(b); if (c == null) return;
         hide(c);
         if (c.id.equals(Nabytek.PART)) return;
-        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); for (NP p : NAB.getOrDefault(c.id, List.of())) { Transformation t = part(c, p, 0); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); } if (c.id.equals("nab_kvetinac") || c.id.equals("nab_lustr") || c.id.equals("nab_casostroj") || c.id.equals("nab_hodiny") || c.id.equals("nab_akvarium") || c.id.equals("nab_televize") || c.id.equals("nab_krb") || c.id.equals("nab_lednice")) ALIVE.put(c, b); return; }
+        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); if (parts(c.id) != null) for (NP p : parts(c.id)) { Transformation t = part(c, p, 0); c.parts.add(spawn(b, model(p.model), t.getTranslation(), t.getLeftRotation())); } if (c.id.equals("nab_kvetinac") || c.id.equals("nab_lustr") || c.id.equals("nab_casostroj") || c.id.equals("nab_hodiny") || c.id.equals("nab_akvarium") || c.id.equals("nab_televize") || c.id.equals("nab_krb") || c.id.equals("nab_lednice") || c.id.equals("nab_plot") || c.id.equals("nab_majak")) ALIVE.put(c, b); return; }
         if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Vector3f(), new Quaternionf().rotateY((float) Math.PI)); return; }
         if (c.id.equals("shaft")) { shaft(b, c); return; }
         c.disp = spawn(b, model(look(c)), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)));
@@ -291,7 +295,7 @@ public final class SvBlocks implements Listener {
         Map<Integer, CB> m = chunk(w, c.getX(), c.getZ());
         for (int k : new ArrayList<>(m.keySet())) {
             Block b = c.getBlock(k >> 4 & 15, (k >> 8) - 2048, k & 15);
-            if (!host(b.getType())) { clear(b); continue; }
+            Park.repair(b, m.get(k).id); if (!host(b.getType())) { clear(b); continue; }
             CB x = m.get(k); if (x.disp == null || !x.disp.isValid()) show(b);
         }
     }
@@ -320,6 +324,7 @@ public final class SvBlocks implements Listener {
     @EventHandler(ignoreCancelled = true) public void start(BlockDamageEvent e) {
         Player p = e.getPlayer(); Block b = e.getBlock(); CB own = at(b), c = own != null && own.id.equals(Nabytek.PART) ? at(b.getRelative(own.face)) : own;
         if (c == null || p.getGameMode() != GameMode.SURVIVAL || Tag.BEDS.isTagged(b.getType())) return;
+        if (Park.locked(p, Nabytek.master(b))) { e.setCancelled(true); return; }
         String tool = p.getInventory().getItemInMainHand().getType().name();
         int need = tool.endsWith("_PICKAXE") || tool.endsWith("_AXE") ? tool.startsWith("NETHERITE") || tool.startsWith("DIAMOND") ? 8 : 13 : Nabytek.is(c.id) ? 14 : 26;
         Object[] me = {b}; dig.put(p.getUniqueId(), me); BlockData bd = look(c.id).createBlockData(); int[] t = {0}, miss = {0};
