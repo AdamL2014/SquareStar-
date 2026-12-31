@@ -92,6 +92,17 @@ public final class SvItems {
         b("cannon", 28, "&f💥 Dioritový kanón", "&7Díl vozidla – &flevý klik&7 za jízdy vystřelí kouli", "&7Náboje: pravý klik na vozidlo s &fdioritem");
         b("machinegun", 29, "&f🔫 Kulomet", "&7Díl vozidla – &flevý klik&7 = dávka kamínků", "&7Potřebuje pohon • náboje: &fdioritové kamínky");
         b("shaft", 30, "&f⚙ Hřídel", "&7Vede pohon mezi stroji a točí se", "&7V zatáčce se z ní sama stane převodovka");
+        b("ozub_male", -1, "&6⚙ Malé ozubené kolo", "&7Vedle sebe se kola točí opačně", "&7S velkým kolem mění otáčky &f1 : 2");
+        b("ozub_velke", -1, "&6⚙ Velké ozubené kolo", "&7Zapadá do malého kola &fšikmo &7(přes roh)", "&7Velké točí malým &f2× rychleji");
+        b("klika", -1, "&e✋ Ruční klika", "&7Drž pravé tlačítko a točíš", "&7Pro začátek stačí na jeden stroj");
+        b("vodni_kolo", -1, "&9💧 Vodní kolo", "&7Točí ho tekoucí voda, zadarmo a pořád", "&7Pomalé: &f8 ot/min&7, zrychli ho koly");
+        b("vetrnik", -1, "&f🌬 Větrník", "&7Potřebuje oblohu a volno 5×5 před sebou", "&f16 ot/min &7a dost síly na víc strojů");
+        b("vetrak", -1, "&f🌀 Větrák", "&7Odfoukne věci i moby", "&7Skrz &6lávu &7peče, skrz &bvodu &7pere");
+        b("depo", -1, "&7▭ Odkládací stolek", "&7Polož na něj věc, o 2 bloky výš dej &flis");
+        b("kad", -1, "&7⬓ Káď", "&7Vhoď suroviny, o 2 bloky výš dej &fmixér");
+        b("nasypka", -1, "&6⏷ Násypka", "&7Shift + klik na truhlu, stolek nebo káď", "&7Pravý klik = vydává ven / sbírá dovnitř");
+        d("slitina", "ARMADILLO_SCUTE", "&7Andezitová slitina", "&7Základ všech mechanických strojů", "&7Andezit + železné nugety"); d("mosaz", "RABBIT_HIDE", "&6Mosazný ingot", "&7Z mixéru: 2 měď + 3 zlaté nugety");
+        d("bryle", "LEATHER_HORSE_ARMOR", "&6👓 Brýle inženýra", "&7Nasaď si je a podívej se na stroj:", "&7uvidíš otáčky, směr a zátěž");
         d("pebble", "FLINT", "&fDioritový kamínek", "&7Náboj do praku a kulometu");
         d("cannonball", "FLINT", "&fDioritová koule", "&8(náboj kanónu)");
         d("cutora", "DISC_FRAGMENT_5", "&b💧 Čutora", "&7Drž pravé tlačítko = napij se (6 doušků)", "&7Pravý klik na vodu = naplníš ji");
@@ -132,7 +143,7 @@ public final class SvItems {
         if (id.equals("cutora")) Zizen.fill(it, 0);
         if (SvArms.ARMS.containsKey(id)) SvArms.finish(it, id);
         // helma se na hlavě ukáže jako 3D model (bez vzhledu železné zbroje)
-        if (id.equals("oxygen_helmet")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
+        if (id.equals("oxygen_helmet") || id.equals("bryle")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
         if (id.equals("diorite_shield")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE, 1000);
         return it;
     }
@@ -189,6 +200,12 @@ public final class SvItems {
         shaped(pl, "steer", 1, new String[]{" G ", "IRI", " I "}, 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REPEATER));
         shaped(pl, "cable", 8, new String[]{"WWW", "CCC", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.BLACK_WOOL), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "shaft", 8, new String[]{"C", "I", "C"}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        RecipeChoice sl = new RecipeChoice.MaterialChoice(Material.ARMADILLO_SCUTE), ms = new RecipeChoice.MaterialChoice(Material.RABBIT_HIDE), pr = new RecipeChoice.MaterialChoice(new java.util.ArrayList<>(org.bukkit.Tag.PLANKS.getValues())), fe = new RecipeChoice.MaterialChoice(Material.IRON_INGOT), cu = new RecipeChoice.MaterialChoice(Material.COPPER_INGOT);
+        shaped(pl, "slitina", 2, new String[]{"AN", "NA"}, 'A', new RecipeChoice.MaterialChoice(Material.ANDESITE), 'N', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET));
+        shaped(pl, "ozub_male", 2, new String[]{" P ", "PSP", " P "}, 'P', pr, 'S', sl); shaped(pl, "ozub_velke", 1, new String[]{"PPP", "PSP", "PPP"}, 'P', pr, 'S', sl);
+        shaped(pl, "klika", 1, new String[]{"PP", " S"}, 'P', pr, 'S', sl); shaped(pl, "vodni_kolo", 1, new String[]{"LPL", "PSP", "LPL"}, 'L', new RecipeChoice.MaterialChoice(new java.util.ArrayList<>(org.bukkit.Tag.LOGS.getValues())), 'P', pr, 'S', sl);
+        shaped(pl, "vetrnik", 1, new String[]{"WPW", "PSP", "WPW"}, 'W', new RecipeChoice.MaterialChoice(Material.WHITE_WOOL), 'P', pr, 'S', sl); shaped(pl, "vetrak", 1, new String[]{"SCS", "CIC", "SCS"}, 'S', sl, 'C', cu, 'I', fe);
+        shaped(pl, "depo", 1, new String[]{"S", "P"}, 'S', sl, 'P', pr); shaped(pl, "kad", 1, new String[]{"S S", "SSS"}, 'S', sl); shaped(pl, "nasypka", 2, new String[]{"M M", " C "}, 'M', ms, 'C', cu); shaped(pl, "bryle", 1, new String[]{" L ", "GMG"}, 'L', new RecipeChoice.MaterialChoice(Material.LEATHER), 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'M', ms);
         shaped(pl, "plan", 1, new String[]{"PPP", "PBP"}, 'P', new RecipeChoice.MaterialChoice(Material.PAPER), 'B', new RecipeChoice.MaterialChoice(Material.BLUE_DYE));
         shaped(pl, "drill", 1, new String[]{"III", "IDI", " C "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'D', new RecipeChoice.MaterialChoice(Material.DIAMOND), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT));
         shaped(pl, "coupler", 2, new String[]{" C ", "IHI", " C "}, 'C', new RecipeChoice.MaterialChoice(Material.IRON_CHAIN), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'H', new RecipeChoice.MaterialChoice(Material.TRIPWIRE_HOOK));
@@ -225,12 +242,14 @@ public final class SvItems {
     }
     /** recept -> potřebné vesmírné suroviny (id -> počet), hlídá se při craftění */
     public static final Map<String, Map<String, Integer>> NEED = new java.util.HashMap<>();
+    /** suroviny v receptech, za kterými je náš předmět (značku hlídá Machines.craft) */
+    static final Map<Material, String> MARK = Map.of(Material.ECHO_SHARD, "meteorit_plate", Material.NETHER_BRICK, "titan_ingot", Material.ARMADILLO_SCUTE, "slitina", Material.RABBIT_HIDE, "mosaz");
     /** pec: materiál -> id vesmírné suroviny, kterou smí tavit */
     public static final Map<Material, String> SMELT = new java.util.HashMap<>();
     private static void shaped(SquareStar pl, String out, int n, String[] shape, Object... keys) {
         Map<String, Integer> need = new java.util.HashMap<>();
         for (String row : shape) for (char c : row.toCharArray()) for (int i = 0; i < keys.length; i += 2) if ((Character) keys[i] == c && keys[i + 1] instanceof RecipeChoice.MaterialChoice mc) {
-            Material m = mc.getChoices().get(0); String id = m == Material.ECHO_SHARD ? "meteorit_plate" : m == Material.NETHER_BRICK ? "titan_ingot" : null;
+            Material m = mc.getChoices().get(0); String id = MARK.get(m);
             if (id != null) need.merge(id, 1, Integer::sum); }
         NEED.put("sv_" + out, need);
         NamespacedKey k = new NamespacedKey(pl, "sv_" + out);
