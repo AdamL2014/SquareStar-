@@ -61,7 +61,7 @@ public final class SvLife implements Listener {
         boolean has(int x, int z) { return x == cx && z == cz || extra.contains(key(x, z)); }
         /** všechny chunky rezidence */
         List<int[]> chunks() { List<int[]> l = new ArrayList<>(); l.add(new int[]{cx, cz}); for (long k : extra) l.add(new int[]{(int) (k >> 32), (int) k}); return l; }
-        boolean allowed(UUID u) { return owner.equals(u) || members.contains(u); }
+        boolean allowed(UUID u) { return owner.equals(u) || members.contains(u) || !banned.contains(u) && Kral.shares(owner, u); }
     }
     static long key(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
     private static final class MapHolder implements InventoryHolder {
@@ -78,7 +78,7 @@ public final class SvLife implements Listener {
 
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
-        Bukkit.getPluginManager().registerEvents(this, pl);
+        Bukkit.getPluginManager().registerEvents(this, pl); kral = new Kral(pl, this);
         borderTask = Bukkit.getScheduler().runTaskTimer(pl, () -> { borderTick(); cornerTick(); }, 40, 10); Bukkit.getScheduler().runTaskTimer(pl, this::pvpTick, 60, 100);
         
     }
@@ -114,6 +114,12 @@ public final class SvLife implements Listener {
     // ---------------- pomocné ----------------
     private static String t(Player p, String cs, String en) { return Lang.en(p) ? en : cs; }
     private static String selName(Player p, String key) { try { Sel s = Sel.valueOf(key); return t(p, s.cs, s.en); } catch (Exception e) { return key; } }
+    public final Kral kral;
+    /** domov hráče i když není online */
+    Location homeAt(UUID u) { Plot pt = plots.get(u); World w = sv.world(SvSurvival.SURV); return pt == null || w == null ? null : homeOf(w, pt); }
+    private static Color edge(Plot pt, boolean mine) { int k = Kral.color(pt.owner); return Color.fromRGB(k >= 0 ? k : mine ? 0x55FF55 : 0xFFAA00); }
+    /** soused ze stejného království: mezi nimi se hranice nekreslí */
+    private boolean joined(Plot pt, int x, int z) { if (pt.has(x, z)) return true; if (Kral.of(pt.owner) == null) return false; for (Plot o : plots.values()) if (o != pt && o.has(x, z)) return Kral.same(pt.owner, o.owner); return false; }
     public Plot plotOf(UUID u) { return plots.get(u); }
     /** rezidence, do které patří poloha (jen svět survivalu) */
     boolean isPlot(int cx, int cz) { return taken(plots.values(), cx, cz); }
@@ -481,9 +487,9 @@ public final class SvLife implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) { if (!SvSurvival.SURV.equals(p.getWorld().getName()) || picking.containsKey(p.getUniqueId())) continue;
             int pcx = p.getLocation().getBlockX() >> 4, pcz = p.getLocation().getBlockZ() >> 4;
             for (Plot pt : plots.values()) for (int[] ch : pt.chunks()) { if (Math.abs(ch[0] - pcx) > 1 || Math.abs(ch[1] - pcz) > 1) continue;
-                boolean mine = pt.allowed(p.getUniqueId()); var dust = new Particle.DustOptions(mine ? Color.fromRGB(0x55FF55) : Color.fromRGB(0xFFAA00), 1.4f);
+                boolean mine = pt.allowed(p.getUniqueId()); var dust = new Particle.DustOptions(edge(pt, mine), 1.4f);
                 for (int i = 0; i <= 16; i += 2) for (int[] e : new int[][]{{i, 0}, {i, 16}, {0, i}, {16, i}}) {
-                    if (e[1] == 0 && pt.has(ch[0], ch[1] - 1) || e[1] == 16 && pt.has(ch[0], ch[1] + 1) || e[0] == 0 && pt.has(ch[0] - 1, ch[1]) || e[0] == 16 && pt.has(ch[0] + 1, ch[1])) continue;   // vnitřní hrana mezi vlastními chunky
+                    if (e[1] == 0 && joined(pt, ch[0], ch[1] - 1) || e[1] == 16 && joined(pt, ch[0], ch[1] + 1) || e[0] == 0 && joined(pt, ch[0] - 1, ch[1]) || e[0] == 16 && joined(pt, ch[0] + 1, ch[1])) continue;   // vnitřní hrana mezi vlastními chunky
                     int x = ch[0] * 16 + e[0], z = ch[1] * 16 + e[1]; if (Math.abs(x - p.getLocation().getX()) > 24 || Math.abs(z - p.getLocation().getZ()) > 24) continue;
                     double y = p.getWorld().getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1.2;
                     p.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, dust); } } }
@@ -503,7 +509,7 @@ public final class SvLife implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) { if (!SvSurvival.SURV.equals(p.getWorld().getName()) || picking.containsKey(p.getUniqueId())) continue;
             Location pl0 = p.getLocation();
             for (Plot pt : plots.values()) { boolean mine = pt.allowed(p.getUniqueId());
-                var dust = new Particle.DustOptions(mine ? Color.fromRGB(0x55FF55) : Color.fromRGB(0xFFAA00), 2.0f);
+                var dust = new Particle.DustOptions(edge(pt, mine), 2.0f);
                 for (int[] c : corners(pt)) { if (Math.abs(c[0] - pl0.getX()) > 64 || Math.abs(c[1] - pl0.getZ()) > 64) continue;
                     double y = p.getWorld().getHighestBlockAt(c[0], c[1], HeightMap.MOTION_BLOCKING_NO_LEAVES).getY() + 1;
                     for (double h = 0; h <= 8; h += 0.5) p.spawnParticle(Particle.DUST, c[0], y + h, c[1], 1, 0, 0, 0, 0, dust);
@@ -517,7 +523,7 @@ public final class SvLife implements Listener {
         Player p = e.getPlayer(); Plot pt = plotAt(e.getTo());
         if (pt != null && pt.banned.contains(p.getUniqueId()) && !bypass(p)) {   // zabanovaný dovnitř nesmí
             e.setTo(e.getFrom()); U.bar(p, t(p, "&c⛔ Majitel ti zakázal vstup do této rezidence.", "&c⛔ The owner banned you from this residence.")); return; }
-        if (pt != null) U.bar(p, t(p, "&6🏡 Rezidence &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")", "&6🏡 Residence of &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")"));
+        if (pt != null) { String kr = Kral.label(pt.owner); Plot od = plotAt(e.getFrom()); if (kr != null && (od == null || !Kral.same(od.owner, pt.owner))) U.title(p, kr, t(p, "&7Vstupuješ do království", "&7Entering the kingdom")); U.bar(p, (kr == null ? "" : kr + " &8• ") + t(p, "&6🏡 Rezidence &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")", "&6🏡 Residence of &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")")); }
         else if (buyable(p, cx, cz) == null) { Plot m = plots.get(p.getUniqueId()); int pr = price(m);
             U.bar(p, t(p, "&e🏡 Tenhle chunk můžeš přikoupit za &6" + pr + " " + COIN + " &8| &e/rez koupit", "&e🏡 You can buy this chunk for &6" + pr + " " + COIN + " &8| &e/rez buy")); }
         else if (plotAt(e.getFrom()) != null) U.bar(p, t(p, "&a🌍 Divočina – biom &f" + biomeName(p, e.getTo()), "&a🌍 Wilderness – biome &f" + biomeName(p, e.getTo())));
@@ -538,6 +544,7 @@ public final class SvLife implements Listener {
         switch (sub) {
             case "mapa", "map", "vyber" -> openMap(p);
             case "home", "domov", "dom" -> goHome(p);
+            case "kralovstvi", "spojit", "kingdom" -> kral.cmd(p, a.length > 1 ? Arrays.copyOfRange(a, 1, a.length) : new String[0]);
             case "info" -> {
                 Plot at = plotAt(p.getLocation()); Plot x = at != null ? at : mine;
                 if (x == null) { U.msg(p, t(p, "&7Nemáš rezidenci. &e/rez mapa", "&7You have no residence. &e/rez map")); return; }
@@ -562,7 +569,7 @@ public final class SvLife implements Listener {
                         ? new String[]{"&e/rez map &7– choose a biome / your residence", "&e/rez home &7– teleport home", "&e/rez add|remove <player> &7– share", "&e/rez ban|unban <player> &7– ban a nuisance",
                                 "&e/rez info &7– about this residence", "&e/rez buy &7– buy the chunk you stand in (next to your residence)", "&e/tpsurvive <player> &7– ask to teleport to a player", "&e/rez accept|deny &7– answer a request"}
                         : new String[]{"&e/rez mapa &7– výběr biomu / tvoje rezidence", "&e/rez domov &7– teleport domů", "&e/rez add|remove <hráč> &7– sdílení", "&e/rez ban|unban <hráč> &7– zákaz pro otravu",
-                                "&e/rez info &7– informace o rezidenci", "&e/rez koupit &7– přikoupit chunk, ve kterém stojíš (vedle tvé rezidence)", "&e/tpsurvive <hráč> &7– žádost o teleport k hráči", "&e/rez accept|deny &7– odpověď na žádost"}) U.msg(p, l);
+                                "&e/rez info &7– informace o rezidenci", "&6/kralovstvi &7– 👑 spoj rezidence s kamarády do království", "&e/rez koupit &7– přikoupit chunk, ve kterém stojíš (vedle tvé rezidence)", "&e/tpsurvive <hráč> &7– žádost o teleport k hráči", "&e/rez accept|deny &7– odpověď na žádost"}) U.msg(p, l);
             }
         }
     }
@@ -574,6 +581,7 @@ public final class SvLife implements Listener {
         Plot at = plotAt(p.getLocation());
         if (at == null) l.add("&7🏞 " + (en ? "Wilderness" : "Divočina"));
         else l.add("&6🏡 &f" + (at.owner.equals(p.getUniqueId()) ? (en ? "Your residence" : "Tvoje rezidence") : (en ? "Residence " : "Rezidence ") + "&e" + at.ownerName));
+        String zem = Kral.label(p.getUniqueId()); if (zem != null) l.add(zem);
         Plot mine = plots.get(p.getUniqueId());
         l.add(mine == null ? "&7🏠 " + (en ? "No residence: &e/rez map" : "Bez rezidence: &e/rez mapa") : "&e🏠 &f" + (en ? "Home " : "Domov ") + "&e" + (mine.extra.size() + 1) + (en ? " chunks" : " chunků") + " &8• &7" + selName(p, mine.biome));
         return l;
@@ -588,9 +596,10 @@ public final class SvLife implements Listener {
         if (m == null) return t(p, "Nejdřív si vyber rezidenci: /rez mapa", "Pick a residence first: /rez map");
         if (!SvSurvival.SURV.equals(p.getWorld().getName())) return t(p, "Chunky se kupují jen v survivalu.", "Chunks can only be bought in survival.");
         if (m.has(cx, cz)) return t(p, "Tenhle chunk už je tvůj.", "This chunk is already yours.");
-        if (m.extra.size() >= MAX_EXTRA) return t(p, "Máš už maximum chunků (" + (MAX_EXTRA + 1) + ").", "You already have the maximum (" + (MAX_EXTRA + 1) + " chunks).");
+        int max = MAX_EXTRA + Kral.land(m.owner); if (m.extra.size() >= max) return t(p, "Máš už maximum chunků (" + (max + 1) + ").", "You already have the maximum (" + (max + 1) + " chunks).");
+        for (Plot o : plots.values()) if (o != m && o.has(cx, cz)) return t(p, "Tenhle chunk už patří hráči " + o.ownerName + ".", "This chunk belongs to " + o.ownerName + ".");
         if (!(m.has(cx + 1, cz) || m.has(cx - 1, cz) || m.has(cx, cz + 1) || m.has(cx, cz - 1))) return t(p, "Chunk musí sousedit s tvou rezidencí.", "The chunk must border your residence.");
-        for (Plot o : plots.values()) { if (o == m) continue; for (int[] c : o.chunks()) if (Math.abs(c[0] - cx) <= 1 && Math.abs(c[1] - cz) <= 1) return t(p, "Moc blízko cizí rezidence.", "Too close to someone else's residence."); }
+        for (Plot o : plots.values()) { if (o == m || Kral.same(o.owner, m.owner)) continue; for (int[] c : o.chunks()) if (Math.abs(c[0] - cx) <= 1 && Math.abs(c[1] - cz) <= 1) return t(p, "Moc blízko cizí rezidence.", "Too close to someone else's residence."); }
         return null;
     }
     private void buy(Player p, boolean confirmed) {

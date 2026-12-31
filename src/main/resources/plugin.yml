@@ -1,5 +1,5 @@
 name: SquareStar
-version: 4.6.302
+version: 4.6.303
 main: cz.adrrex.squarestar.SquareStar
 api-version: '1.21.11'
 author: AdrrexStudio
@@ -22,6 +22,9 @@ commands:
   rezidence:
     description: Rezidence v survivalu (/rez mapa|home|add|ban|info)
     aliases: [rez, res, residence, pozemek]
+  kralovstvi:
+    description: Království – spoj rezidence s kamarády
+    aliases: [kral, kingdom]
   ostrovy:
     description: Ostrovy miniher v survivalu
   duel:
