@@ -43,10 +43,10 @@ public final class Nabytek implements Listener {
         f("kreslo", "&6🛋 Křeslo", "&7Pravý klik = sedneš si\n" + dye, "sezeni", 'S', false, true, 0, .45, "", "#PLANKS:2,#WOOL:4");
         f("pohovka", "&6🛋 Pohovka", "&7Víc pohovek vedle sebe se &fspojí\n" + dye, "sezeni", 'S', false, true, 0, .45, "", "#PLANKS:2,#WOOL:3");
         f("barovka", "&6🪑 Barová židle", "&7Pravý klik = sedneš si\n" + dye, "sezeni", 'B', false, true, 0, .82, "", "IRON_INGOT:2,#WOOL:1");
-        f("zidle_herni", "&d🎮 Herní židle", "&7Pravý klik = sedneš si\n" + dye, "sezeni", 'S', false, true, 0, .5, "", "IRON_INGOT:3,#WOOL:3,LEATHER:1");
+        f("zidle_herni", "&e🚀 Velitelské křeslo", "&7Pravý klik = sedneš si\n" + dye, "sezeni", 'S', false, true, 0, .5, "", "IRON_INGOT:4,#WOOL:3,COPPER_INGOT:2,REDSTONE:2");
         f("stul", "&6Stůl", "&7Víc stolů vedle sebe se &fspojí", "stoly", 'B', false, false, 0, 0, "", "#PLANKS:4");
-        f("stolek", "&6Konferenční stolek", "&7S knížkou a hrnkem", "stoly", 'S', false, false, 0, 0, "", "#PLANKS:3,BOOK:1");
-        f("psaci_stul", "&b🖥 Herní počítač", "&7Obrazovka je živá", "stoly", 'B', false, false, 0, 0, "", "#PLANKS:4,IRON_INGOT:4,REDSTONE:4,GLASS_PANE:2");
+        f("stolek", "&6Nízký stolek", "&7Se svíčkou a knížkou", "stoly", 'S', false, false, 0, 0, "", "#PLANKS:3,BOOK:1");
+        f("psaci_stul", "&c🖥 Redstonový počítač", "&7Na obrazovce pořád něco běží", "stoly", 'B', false, false, 0, 0, "", "#PLANKS:4,IRON_INGOT:4,REDSTONE:4,GLASS_PANE:2");
         f("truhlar", "&e🔨 Truhlářský stůl", "&7Pravý klik = vyrobíš nábytek a ozdobné bloky", "stoly", 'B', false, false, 0, 0, "dilna", "#PLANKS:6,IRON_INGOT:2");
         f("nocni_stolek", "&6Noční stolek", "&7Zásuvky na 9 věcí", "uloziste", 'B', false, false, 9, 0, "", "#PLANKS:5,GOLD_NUGGET:2");
         f("skrin", "&6🚪 Skříň", "&7Dva bloky vysoká, vejde se 54 věcí", "uloziste", 'B', true, false, 54, 0, "", "#PLANKS:12,CHEST:2");
@@ -56,7 +56,7 @@ public final class Nabytek implements Listener {
         f("lampicka", "&e💡 Lampička", "&7Pravý klik = rozsvítit / zhasnout\n" + dye, "svetla", 'B', false, true, 0, 0, "svetlo:13", "TORCH:1,#WOOL:1,CLAY_BALL:2");
         f("lustr", "&e💡 Lustr", "&7Dej ho pod strop\n&7Pravý klik = rozsvítit / zhasnout", "svetla", 'B', false, false, 0, 0, "svetlo:15", "TORCH:4,GOLD_INGOT:1");
         f("krb", "&6🔥 Krb", "&7Pravý klik = zapálit / uhasit", "svetla", 'B', false, false, 0, 0, "ohen:14", "COBBLESTONE:8,#PLANKS:2,COAL:2");
-        f("televize", "&b📺 Televize", "&7Pravý klik = zapnout / vypnout", "dekorace", 'B', false, false, 0, 0, "svetlo:7", "IRON_INGOT:4,REDSTONE:4,GLASS_PANE:3,#PLANKS:2");
+        f("televize", "&6📺 Stará televize", "&7Pravý klik = zapnout / vypnout", "dekorace", 'B', false, false, 0, 0, "svetlo:7", "IRON_INGOT:4,REDSTONE:4,GLASS_PANE:3,#PLANKS:2");
         f("akvarium", "&b🐠 Akvárium", "&7Rybičky v něm opravdu plavou", "dekorace", 'B', false, false, 0, 0, "", "GLASS:4,WATER_BUCKET:1,SAND:1");
         f("kvetinac", "&a🪴 Velká kytka", "&7Hodí se do každého rohu", "dekorace", 'B', false, false, 0, 0, "", "FLOWER_POT:1,#LEAVES:3");
         f("hodiny", "&6🕰 Kyvadlové hodiny", "&7Dva bloky vysoké\n&7Pravý klik = kolik je hodin", "dekorace", 'B', true, false, 0, 0, "cas", "#PLANKS:6,CLOCK:1");
@@ -64,8 +64,8 @@ public final class Nabytek implements Listener {
         f("drez", "&fDřez", "&7Naplní &fčutoru, lahev i kýbl\n&7Prázdná ruka = napiješ se", "kuchyn", 'B', false, false, 0, 0, "voda", "#PLANKS:3,STONE:2,IRON_INGOT:2,WATER_BUCKET:1");
         f("sporak", "&fSporák", "&7Pravý klik = pec", "kuchyn", 'B', false, false, 0, 0, "pec", "IRON_INGOT:4,FURNACE:1");
         f("umyvadlo", "&fUmyvadlo", "&7Naplní &fčutoru, lahev i kýbl\n&7Prázdná ruka = napiješ se", "kuchyn", 'B', false, false, 0, 0, "voda", "QUARTZ_BLOCK|POLISHED_DIORITE:2,IRON_INGOT:1,WATER_BUCKET:1");
-        f("zachod", "&fZáchod", "&7Pravý klik = sedneš si 🚽", "kuchyn", 'S', false, false, 0, .45, "", "QUARTZ_BLOCK|POLISHED_DIORITE:3,IRON_INGOT:1");
-        f("postel_moderni", "&b🛏 Moderní postel", "&7Spí se v ní normálně\n" + dye, "postele", 'P', false, true, 0, 0, "", "#PLANKS:4,#WOOL:5");
+        f("zachod", "&fZáchod", "&7Pravý klik = sedneš si 🚽", "kuchyn", 'S', false, false, 0, .45, "", "#PLANKS:5,IRON_INGOT:1");
+        f("postel_moderni", "&6🛏 Postel s čalouněním", "&7Spí se v ní normálně\n" + dye, "postele", 'P', false, true, 0, 0, "", "#PLANKS:4,#WOOL:5");
         f("postel_drevena", "&6🛏 Dřevěná postel", "&7Spí se v ní normálně\n" + dye, "postele", 'P', false, true, 0, 0, "", "#PLANKS:8,#WOOL:4");
         f("postel_kralovska", "&e👑 Královská postel", "&7Postel s nebesy\n" + dye, "postele", 'P', false, true, 0, 0, "", "#PLANKS:4,#WOOL:8,GOLD_INGOT:4");
         f("postel_raketa", "&c🚀 Postel raketa", "&7Usni a leť ke hvězdám\n" + dye, "postele", 'P', false, true, 0, 0, "", "IRON_INGOT:4,#WOOL:5,RED_DYE:1");

@@ -319,7 +319,7 @@ public final class SvBlocks implements Listener {
     }
     /** materiál pro částice, zvuk a pro hráče na Bedrocku (ti ItemDisplay nevidí) */
     private static Material look(String id) {
-        if (id.startsWith("nab_")) return id.contains("lednice") || id.contains("umyvadlo") || id.contains("zachod") || id.contains("raketa") || id.contains("kapsle") ? Material.QUARTZ_BLOCK : id.contains("krb") ? Material.STONE_BRICKS : id.contains("kreslo") || id.contains("pohovka") ? Material.ORANGE_WOOL : Material.OAK_PLANKS;
+        if (id.startsWith("nab_")) return id.contains("lednice") || id.contains("umyvadlo") || id.contains("raketa") || id.contains("kapsle") ? Material.QUARTZ_BLOCK : id.contains("krb") ? Material.STONE_BRICKS : id.contains("kreslo") || id.contains("pohovka") ? Material.ORANGE_WOOL : Material.OAK_PLANKS;
         return switch (id) { case "seat" -> Material.RED_WOOL; case "wheel" -> Material.BLACK_CONCRETE; case "cable", "boiler", "burner" -> Material.COPPER_BLOCK; case "motor", "drill", "steer", "cannon", "machinegun" -> Material.SPRUCE_PLANKS;
             case "solar" -> Material.LAPIS_BLOCK; case "cockpit" -> Material.LIGHT_BLUE_STAINED_GLASS; case "wing", "propeller", "rotor" -> Material.STRIPPED_OAK_WOOD; case "launchpad" -> Material.YELLOW_CONCRETE; case "battery" -> Material.LIME_CONCRETE; default -> Material.IRON_BLOCK; };
     }
