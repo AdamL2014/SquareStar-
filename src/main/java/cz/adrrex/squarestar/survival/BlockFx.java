@@ -60,7 +60,7 @@ final class BlockFx implements Listener {
     }
     private static boolean poppable(Block b, BlockData d) {
         Material m = d.getMaterial(); String n = m.name();
-        if (m.isAir() || b.isLiquid() || m == Material.BARRIER || m == Material.LIGHT || m == Material.STRUCTURE_VOID || m.hasGravity() && !b.getRelative(BlockFace.DOWN).isSolid()) return false;
+        if (m.isAir() || b.isLiquid() || m == Material.PETRIFIED_OAK_SLAB || m == Material.BARRIER || m == Material.LIGHT || m == Material.STRUCTURE_VOID || m.hasGravity() && !b.getRelative(BlockFace.DOWN).isSolid()) return false;
         // tyhle si klient pamatuje i s obsahem (text, vzor, hlava), schovat je nejde
         var st = b.getState(false); if (st instanceof org.bukkit.block.TileState && !(st instanceof org.bukkit.block.Container && !(st instanceof org.bukkit.block.ShulkerBox) || st instanceof org.bukkit.block.EnderChest || n.equals("JUKEBOX") || n.equals("ENCHANTING_TABLE"))) return false;
         // květiny a tráva stojí v Minecraftu náhodně posunuté, model by poskočil do strany

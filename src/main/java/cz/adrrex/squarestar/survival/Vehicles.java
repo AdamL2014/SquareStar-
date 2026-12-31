@@ -150,7 +150,7 @@ public final class Vehicles implements Listener {
     private static boolean rs(World w) { return w.getName().equals("ss_redstone"); }
     private boolean ok(Block b) {
         Material t = b.getType();
-        if (t == Material.BARRIER && SvItems.blockId(b) == null) return false;
+        if (t == Material.BARRIER && SvItems.blockId(b) == null || Nabytek.is(SvItems.blockId(b))) return false;
         if (rs(b.getWorld()) && b.getY() <= 64) return false;   // podlaha pozemku
         if (t.isAir() || NATURAL.contains(t) || b.isLiquid()) return false;
         if (b.getState() instanceof org.bukkit.block.TileState && SvItems.blockId(b) == null) return false;   // truhly apod. ne

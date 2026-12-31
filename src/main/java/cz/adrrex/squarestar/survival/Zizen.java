@@ -80,6 +80,16 @@ public final class Zizen implements Listener {
     }
 
     // ---------------- čutora ----------------
+    static Zizen I; { I = this; }
+    /** kohoutek: naplní čutoru, lahev nebo kýbl; s prázdnou rukou se hráč napije */
+    void tap(Player p, Location l) {
+        ItemStack h = p.getInventory().getItemInMainHand(); l.getWorld().spawnParticle(Particle.SPLASH, l, 12, .12, .05, .12, 0);
+        if (SvItems.is(h, "cutora")) { if (sips(h) < SIPS) { fill(h, SIPS); p.getInventory().setItemInMainHand(h); } U.bar(p, "&b💧 Čutora je plná"); p.getWorld().playSound(l, Sound.ITEM_BOTTLE_FILL, 1, .8f); return; }
+        ItemStack out = h.getType() == Material.BUCKET ? new ItemStack(Material.WATER_BUCKET) : null;
+        if (h.getType() == Material.GLASS_BOTTLE) { out = new ItemStack(Material.POTION); var m = (org.bukkit.inventory.meta.PotionMeta) out.getItemMeta(); m.setBasePotionType(org.bukkit.potion.PotionType.WATER); out.setItemMeta(m); }
+        if (out != null) { h.setAmount(h.getAmount() - 1); for (ItemStack x : p.getInventory().addItem(out).values()) p.getWorld().dropItem(p.getLocation(), x); p.getWorld().playSound(l, Sound.ITEM_BUCKET_FILL, .8f, 1.2f); return; }
+        if (active(p) && get(p) < MAX) { drink(p, 3); return; } p.getWorld().playSound(l, Sound.BLOCK_WATER_AMBIENT, .8f, 1.6f);
+    }
     static int sips(ItemStack it) { return SIPS - it.getDataOrDefault(DataComponentTypes.DAMAGE, 0); }
     /** plnost ukazuje proužek na předmětu; prázdná čutora nejde pít */
     static void fill(ItemStack it, int n) {

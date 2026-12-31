@@ -1,0 +1,71 @@
+oak_parkety|Dubové parkety|drevo|0|zombie|OAK_PLANKS
+oak_palubky|Dubové palubky|drevo|0|skeleton|OAK_PLANKS
+oak_kazeta|Dubová kazeta|drevo|0|creeper|OAK_PLANKS
+oak_mozaika|Dubová mozaika|drevo|0|dragon|OAK_PLANKS
+spruce_parkety|Smrkové parkety|drevo|1|zombie|SPRUCE_PLANKS
+spruce_palubky|Smrkové palubky|drevo|1|skeleton|SPRUCE_PLANKS
+spruce_kazeta|Smrková kazeta|drevo|1|creeper|SPRUCE_PLANKS
+spruce_mozaika|Smrková mozaika|drevo|1|dragon|SPRUCE_PLANKS
+birch_parkety|Březové parkety|drevo|2|zombie|BIRCH_PLANKS
+birch_palubky|Březové palubky|drevo|2|skeleton|BIRCH_PLANKS
+birch_kazeta|Březová kazeta|drevo|2|creeper|BIRCH_PLANKS
+birch_mozaika|Březová mozaika|drevo|2|dragon|BIRCH_PLANKS
+jungle_parkety|Tropické parkety|drevo|3|zombie|JUNGLE_PLANKS
+jungle_palubky|Tropické palubky|drevo|3|skeleton|JUNGLE_PLANKS
+jungle_kazeta|Tropická kazeta|drevo|3|creeper|JUNGLE_PLANKS
+jungle_mozaika|Tropická mozaika|drevo|3|dragon|JUNGLE_PLANKS
+acacia_parkety|Akáciové parkety|drevo|4|zombie|ACACIA_PLANKS
+acacia_palubky|Akáciové palubky|drevo|4|skeleton|ACACIA_PLANKS
+acacia_kazeta|Akáciová kazeta|drevo|4|creeper|ACACIA_PLANKS
+acacia_mozaika|Akáciová mozaika|drevo|4|dragon|ACACIA_PLANKS
+dark_oak_parkety|Tmavě dubové parkety|drevo|5|zombie|DARK_OAK_PLANKS
+dark_oak_palubky|Tmavě dubové palubky|drevo|5|skeleton|DARK_OAK_PLANKS
+dark_oak_kazeta|Tmavě dubová kazeta|drevo|5|creeper|DARK_OAK_PLANKS
+dark_oak_mozaika|Tmavě dubová mozaika|drevo|5|dragon|DARK_OAK_PLANKS
+mangrove_parkety|Mangrovníkové parkety|drevo|6|zombie|MANGROVE_PLANKS
+mangrove_palubky|Mangrovníkové palubky|drevo|6|skeleton|MANGROVE_PLANKS
+mangrove_kazeta|Mangrovníková kazeta|drevo|6|creeper|MANGROVE_PLANKS
+mangrove_mozaika|Mangrovníková mozaika|drevo|6|dragon|MANGROVE_PLANKS
+cherry_parkety|Třešňové parkety|drevo|7|zombie|CHERRY_PLANKS
+cherry_palubky|Třešňové palubky|drevo|7|skeleton|CHERRY_PLANKS
+cherry_kazeta|Třešňová kazeta|drevo|7|creeper|CHERRY_PLANKS
+cherry_mozaika|Třešňová mozaika|drevo|7|dragon|CHERRY_PLANKS
+pale_oak_parkety|Bledě dubové parkety|drevo|8|zombie|PALE_OAK_PLANKS
+pale_oak_palubky|Bledě dubové palubky|drevo|8|skeleton|PALE_OAK_PLANKS
+pale_oak_kazeta|Bledě dubová kazeta|drevo|8|creeper|PALE_OAK_PLANKS
+pale_oak_mozaika|Bledě dubová mozaika|drevo|8|dragon|PALE_OAK_PLANKS
+bamboo_parkety|Bambusové parkety|drevo|9|zombie|BAMBOO_PLANKS
+bamboo_palubky|Bambusové palubky|drevo|9|skeleton|BAMBOO_PLANKS
+bamboo_kazeta|Bambusová kazeta|drevo|9|creeper|BAMBOO_PLANKS
+bamboo_mozaika|Bambusová mozaika|drevo|9|dragon|BAMBOO_PLANKS
+crimson_parkety|Karmínové parkety|drevo|10|zombie|CRIMSON_PLANKS
+crimson_palubky|Karmínové palubky|drevo|10|skeleton|CRIMSON_PLANKS
+crimson_kazeta|Karmínová kazeta|drevo|10|creeper|CRIMSON_PLANKS
+crimson_mozaika|Karmínová mozaika|drevo|10|dragon|CRIMSON_PLANKS
+warped_parkety|Pokřivené parkety|drevo|11|zombie|WARPED_PLANKS
+warped_palubky|Pokřivené palubky|drevo|11|skeleton|WARPED_PLANKS
+warped_kazeta|Pokřivená kazeta|drevo|11|creeper|WARPED_PLANKS
+warped_mozaika|Pokřivená mozaika|drevo|11|dragon|WARPED_PLANKS
+quartz_dlazdice|Quartzové dlaždice|kamen|12|zombie|QUARTZ_BLOCK
+quartz_sachovnice|Quartzová šachovnice|kamen|12|skeleton|QUARTZ_BLOCK
+quartz_lamely|Quartzové lamely|kamen|12|creeper|QUARTZ_BLOCK
+quartz_mozaika|Quartzová mozaika|kamen|12|dragon|QUARTZ_BLOCK
+quartz_plastev|Quartzové šestiúhelníky|kamen|12|wither_skeleton|QUARTZ_BLOCK
+quartz_kazeta|Quartzová kazeta|kamen|12|piglin|QUARTZ_BLOCK
+quartz_zlato|Quartz se zlatem|kamen|12|custom_head|QUARTZ_BLOCK
+mramor_hladky|Bílý mramor|kamen|13|zombie|CALCITE
+mramor_dlazdice|Mramorové dlaždice|kamen|13|skeleton|CALCITE
+mramor_sachovnice|Mramorová šachovnice|kamen|13|creeper|CALCITE
+mramor_kazeta|Mramorová kazeta|kamen|13|dragon|CALCITE
+cernymramor_hladky|Černý mramor|kamen|14|zombie|POLISHED_BLACKSTONE
+cernymramor_dlazdice|Černé mramorové dlaždice|kamen|14|skeleton|POLISHED_BLACKSTONE
+cernymramor_lamely|Černé mramorové lamely|kamen|14|creeper|POLISHED_BLACKSTONE
+cernymramor_zlato|Černý mramor se zlatem|kamen|14|dragon|POLISHED_BLACKSTONE
+zakladna_panel|Bílý panel základny|zakladna|15|zombie|IRON_BLOCK
+zakladna_mrizka|Větrací mřížka|zakladna|15|skeleton|IRON_BLOCK
+zakladna_svetlo|Panel se světlem|zakladna|15|creeper|IRON_BLOCK
+zakladna_vystraha|Výstražný panel|zakladna|15|dragon|IRON_BLOCK
+zakladna_obrazovka|Panel s obrazovkou|zakladna|15|wither_skeleton|IRON_BLOCK
+marsovska_panel|Marsovský panel|zakladna|16|zombie|IRON_BLOCK
+marsovska_mrizka|Marsovská mřížka|zakladna|16|skeleton|IRON_BLOCK
+marsovska_svetlo|Marsovský panel se světlem|zakladna|16|creeper|IRON_BLOCK

@@ -103,6 +103,7 @@ public final class SvItems {
         d("diorite_shield", "SHIELD", "&f🛡 Dioritový štít", "&7Odolnější než obyčejný štít");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
+    static { Nabytek.register(); }
     private static void d(String id, String mat, String name, String... lore) { DEF.put(id, new String[]{mat, name, String.join("\n", lore)}); }
     private static void b(String id, int note, String name, String... lore) { BLOCK.put(id, note); DEF.put(id, new String[]{SvBlocks.FULL.contains(id) ? "NOTE_BLOCK" : "TRIAL_SPAWNER", name, String.join("\n", lore)}); }
 
@@ -143,6 +144,7 @@ public final class SvItems {
 
     // ---------------- vlastní bloky ----------------
     static NoteBlock note(String id) {
+        if (Nabytek.DEK.get(id) != null) return Nabytek.state(Nabytek.DEK.get(id));
         NoteBlock nb = (NoteBlock) Material.NOTE_BLOCK.createBlockData();
         int n = BLOCK.get(id); nb.setInstrument(n >= 25 ? Instrument.BIT : Instrument.BANJO); nb.setNote(new Note(n % 25)); nb.setPowered(false);
         return nb;
@@ -154,8 +156,10 @@ public final class SvItems {
     }
     /** id vlastního bloku, nebo null */
     public static String blockId(Block b) {
-        if (b.getType() == Material.BARRIER) { SvBlocks.CB c = SvBlocks.at(b); return c == null ? null : c.id; }
-        if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb) || nb.getInstrument() != Instrument.BANJO && nb.getInstrument() != Instrument.BIT) return null;
+        if (SvBlocks.host(b.getType())) { SvBlocks.CB c = SvBlocks.at(b); return c == null ? null : c.id; }
+        if (b.getType() != Material.NOTE_BLOCK || !(b.getBlockData() instanceof NoteBlock nb)) return null;
+        if (nb.isPowered()) return Nabytek.dek(nb);
+        if (nb.getInstrument() != Instrument.BANJO && nb.getInstrument() != Instrument.BIT) return null;
         int n = nb.getNote().getId() + (nb.getInstrument() == Instrument.BIT ? 25 : 0);
         for (var e : BLOCK.entrySet()) if (e.getValue() == n) return e.getKey();
         return null;
@@ -189,6 +193,7 @@ public final class SvItems {
         shaped(pl, "rocket_engine", 1, new String[]{"IBI", "IFI", "N N"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_BLOCK), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'N', new RecipeChoice.MaterialChoice(Material.NETHERITE_SCRAP));
         shaped(pl, "hull_plate", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "cockpit", 1, new String[]{"GGG", "GSG", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'S', new RecipeChoice.ExactChoice(item("seat", 1)), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "nab_truhlar", 1, new String[]{"II", "PP", "PP"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'P', new RecipeChoice.MaterialChoice(org.bukkit.Tag.PLANKS));
         shaped(pl, "pebble", 4, new String[]{"D"}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE));
         shaped(pl, "cutora", 1, new String[]{" I ", "L L", "LLL"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
         shaped(pl, "hulka", 1, new String[]{" AA", " GA", "S  "}, 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'S', new RecipeChoice.MaterialChoice(Material.STICK));

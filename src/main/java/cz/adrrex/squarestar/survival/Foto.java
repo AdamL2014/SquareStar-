@@ -42,7 +42,7 @@ public final class Foto {
     private static BufferedImage skin(Body b) { if (b.url == null) return null; return SKIN.computeIfAbsent(b.id, u -> { try { var c = b.url.openConnection(); c.setConnectTimeout(2500); c.setReadTimeout(2500); try (var in = c.getInputStream()) { return ImageIO.read(in); } } catch (Exception e) { return new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); } }); }
 
     // ---------------- focení ----------------
-    private static final class Scene { ChunkSnapshot[] ch; int cx, cz, r, min, max; Vector o, f, u, s; double day, sunset; boolean flash; int time; boolean space, venus, nether; List<Body> bodies = new ArrayList<>(); }
+    private static final class Scene { ChunkSnapshot[] ch; int cx, cz, r, min, max; Vector o, f, u, s; double day, sunset; boolean flash; Map<Long, Material> furn = new HashMap<>(); int time; boolean space, venus, nether; List<Body> bodies = new ArrayList<>(); }
 
     /** je před hráčem dost místa, aby se na selfie vešel? */
     public static boolean room(Player p) { var h = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), 1.7); return h == null; }
@@ -57,6 +57,7 @@ public final class Foto {
             double len = Math.hypot(x, z); if (len > s.r + .3 || !w.isChunkLoaded(s.cx + x, s.cz + z)) continue;
             if (len > 1.6 && ff.lengthSquared() > .15 && (x * ff.getX() + z * ff.getZ()) / len / ff.length() < .55) continue;      // chunky za zády nejsou potřeba
             s.ch[(x + s.r) * n + z + s.r] = w.getChunkAt(s.cx + x, s.cz + z).getChunkSnapshot(false, false, false); }
+        SvBlocks.around(p, s.furn);
         s.time = (int) (w.getTime() % 24000); int t = s.time; s.day = t < 12000 ? 1 : t < 13800 ? 1 - (t - 12000) / 1800.0 : t < 22200 ? 0 : (t - 22200) / 1800.0; s.sunset = t > 11000 && t < 13800 ? 1 - Math.abs(t - 12400) / 1400.0 : t > 22000 ? 1 - Math.abs(t - 23000) / 1000.0 : 0; s.sunset = Math.max(0, s.sunset);
         s.space = w.getName().equals(SvSurvival.MOON) || w.getName().equals(SvSurvival.STATION); s.venus = w.getName().equals(SvSurvival.VENUS); s.nether = w.getName().equals(SvSurvival.NETHER); if (w.hasStorm()) s.day *= .75;
         for (Entity q : w.getNearbyEntities(new Location(w, s.o.getX(), s.o.getY(), s.o.getZ()), 40, 30, 40)) {
@@ -83,7 +84,7 @@ public final class Foto {
             ChunkSnapshot c = y < s.min || y >= s.max ? null : chunk(s, x, z);
             if (c != null) { Material m = c.getBlockType(x & 15, y, z & 15);
                 if (m == Material.WATER) { if (water == 0) water = t + .001; }
-                else if (!m.isAir()) { Look l = LOOK.get(m); if (l != null) {
+                else if (!m.isAir()) { Material as = m == Material.NOTE_BLOCK ? Nabytek.photo(c.getBlockData(x & 15, y, z & 15)) : SvBlocks.host(m) ? s.furn.get(org.bukkit.block.Block.getBlockKey(x, y, z)) : null; Look l = LOOK.get(as == null ? m : as); if (l != null) {
                     if (l.full) { if (t > 0) { double hx = ox + dx * t - x, hy = oy + dy * t - y, hz = oz + dz * t - z; int q = face == 1 ? l.top[cell(hx, hz)] : l.side[cell(face == 0 ? hz : hx, 1 - hy)]; if (q >= 0) { col = q; hit = t; } } }
                     else if (l.cross) { double hl = Math.hypot(dx, dz); if (hl > .05) { double tt = ((x + .5 - ox) * dx + (z + .5 - oz) * dz) / (hl * hl), hy = oy + dy * tt - y, uu = ((ox + dx * tt - x - .5) * -dz + (oz + dz * tt - z - .5) * dx) / hl + .5; if (tt > 0 && hy > 0 && hy < 1 && uu > 0 && uu < 1) { int q = l.side[cell(uu, 1 - hy)]; if (q >= 0) { col = q; hit = tt; face = 1; } } } }
                     else { float y0 = l.box[1], y1 = l.box[4]; if (Tag.SLABS.isTagged(m) && c.getBlockData(x & 15, y, z & 15) instanceof Slab b) { if (b.getType() == Slab.Type.DOUBLE) { y0 = 0; y1 = 1; } else if (b.getType() == Slab.Type.TOP) { y0 = .5f; y1 = 1; } }

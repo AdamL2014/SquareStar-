@@ -286,6 +286,7 @@ public final class Machines implements Listener {
         String id = SvItems.id(e.getItemInHand());
         Block b = e.getBlockPlaced();
         if (id != null && SvItems.BLOCK.containsKey(id)) {
+            if (Nabytek.is(id)) { Nabytek.place(e, id); return; }
             BlockFace face = SvBlocks.facing(e.getPlayer(), id);
             if (id.equals("shaft")) { BlockFace f = e.getBlockAgainst().getFace(b); if (f != null && f != BlockFace.SELF) face = f; }
             SvItems.place(b, id, face);
@@ -301,7 +302,7 @@ public final class Machines implements Listener {
     }
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void brk(BlockBreakEvent e) {
         String id = SvItems.blockId(e.getBlock()); if (id == null) return;
-        e.setDropItems(false);
+        e.setDropItems(false); if (Nabytek.is(id)) return;   // vrátí Nabytek.broken, až je jisté, že to nikdo nezrušil
         Block b = e.getBlock(); Location l = b.getLocation().add(0.5, 0.5, 0.5);
         if (e.getPlayer().getGameMode() == GameMode.CREATIVE) { M m = at(b); if (m != null) remove(m); return; }
         switch (id) {
@@ -322,8 +323,8 @@ public final class Machines implements Listener {
     @EventHandler public void note(NotePlayEvent e) { if (SvItems.blockId(e.getBlock()) != null) e.setCancelled(true); }
     @EventHandler public void piston(BlockPistonExtendEvent e) { for (Block b : e.getBlocks()) if (SvItems.blockId(b) != null) { e.setCancelled(true); return; } }
     @EventHandler public void pistonR(BlockPistonRetractEvent e) { for (Block b : e.getBlocks()) if (SvItems.blockId(b) != null) { e.setCancelled(true); return; } }
-    @EventHandler public void boom(EntityExplodeEvent e) { e.blockList().removeIf(b -> at(b) != null); }
-    @EventHandler public void boom2(BlockExplodeEvent e) { e.blockList().removeIf(b -> at(b) != null); }
+    @EventHandler public void boom(EntityExplodeEvent e) { Nabytek.boom(e.blockList()); e.blockList().removeIf(b -> at(b) != null); }
+    @EventHandler public void boom2(BlockExplodeEvent e) { Nabytek.boom(e.blockList()); e.blockList().removeIf(b -> at(b) != null); }
 
     // ---------------- používání strojů ----------------
     @EventHandler public void fresh(org.bukkit.event.player.PlayerJoinEvent e) { SvItems.fresh(e.getPlayer().getInventory()); }
@@ -336,6 +337,7 @@ public final class Machines implements Listener {
         if (id == null || e.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) return;   // cizí pozemek
         Player p = e.getPlayer(); ItemStack hand = p.getInventory().getItemInMainHand();
         if (p.isSneaking() && !SvItems.is(hand, "wrench")) return;   // shift = postavit blok vedle
+        if (Nabytek.is(id)) { Nabytek.use(e, b); return; }
         M m = at(b);
         // s blokem v ruce se staví dál, stroj se neotevírá (kromě suroviny, kterou zrovna bere)
         if (hand.getType().isBlock() && !hand.getType().isAir() && (m == null || accepts(m, hand) == null) && !(m != null && hand.getType() == Material.COAL_BLOCK && (m.type.equals("motor") || m.type.equals("boiler")))) return;

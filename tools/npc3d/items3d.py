@@ -37,7 +37,7 @@ class It:
         return s
     def write(s,name=None,items=True,sub='i3d',frames=1,fx=None,ft=2):
         """frames>1: animovaná textura; fx(i,box,strana,k,t) upraví dlaždici pro snímek k"""
-        nm=name or s.id; W=64 if len(s.b)<40 else 128; x=y=rh=0; cache={}; tl=[]
+        nm=name or s.id; W=64 if len(s.b)<40 and max(max(b[3:6]) for b in s.b)<=64 else 128; x=y=rh=0; cache={}; tl=[]
         for i,b in enumerate(s.b):
             for sd in DIRS:
                 f=1; tw,th=[max(1,int(round(v*f))) for v in dims(sd,b[3],b[4],b[5])]; t=b[6].tex(tw,th,sd)

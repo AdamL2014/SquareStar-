@@ -35,12 +35,14 @@ public final class SvBlocks implements Listener {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN};
     private static final NamespacedKey DATA = U.key("sv_blocks"), MIG = U.key("sv_blocks_v2");
     /** tyto bloky jsou plné kostky – zůstávají jako nota-bloky */
-    static final Set<String> FULL = Set.of("meteorit_ore", "titan_ore", "uran_ore");
+    static final Set<String> FULL = new HashSet<>(Set.of("meteorit_ore", "titan_ore", "uran_ore"));
+    /** pevné bloky, na kterých může stát náš model (nábytek má i půldesku a postel) */
+    static boolean host(Material m) { return m == Material.BARRIER || m == Material.PETRIFIED_OAK_SLAB || Tag.BEDS.isTagged(m); }
     /** díly, které míří tam, kam se dívá hráč; ostatní (stroje) se čelem otočí k hráči */
     private static final Set<String> FORWARD = Set.of("conveyor", "drill", "wheel", "seat", "steer", "cockpit", "propeller", "wing", "rotor", "cannon", "machinegun", "rocket_engine", "burner", "coupler", "cable");
 
     static final class CB {
-        final String id; BlockFace face; ItemDisplay disp; final List<ItemDisplay> parts = new ArrayList<>(); float spin; int step; boolean run; String mask = ""; List<BlockFace> dirs = List.of();
+        final String id; BlockFace face; ItemDisplay disp; final List<ItemDisplay> parts = new ArrayList<>(); float spin; int step; boolean run; String mask = ""; List<BlockFace> dirs = List.of(); int col = -1, lit = -1; boolean on;
         CB(String id, BlockFace face) { this.id = id; this.face = face; }
     }
     /** pohyblivý díl stroje: model, střed otáčení (jednotky modelu), druh pohybu (x/y/z = točí se, P = lis, B = poklička, S = rameno) a rychlost v radiánech za vteřinu */
@@ -66,7 +68,7 @@ public final class SvBlocks implements Listener {
         // blok zmizel jinak než těžbou (/fill, WorldEdit…) → uklidit i jeho model
         Bukkit.getScheduler().runTaskTimer(p, () -> { for (World w : Bukkit.getWorlds()) { var m = ALL.get(w.getUID()); if (m == null) continue;
             for (var c : new ArrayList<>(m.entrySet())) { int cx = (int) (long) c.getKey(), cz = (int) (c.getKey() >> 32); if (c.getValue().isEmpty() || !w.isChunkLoaded(cx, cz)) continue;
-                for (int k : new ArrayList<>(c.getValue().keySet())) { Block b = w.getBlockAt(cx << 4 | k >> 4 & 15, (k >> 8) - 2048, cz << 4 | k & 15); if (b.getType() != Material.BARRIER) clear(b); } } } }, 40, 40);
+                for (int k : new ArrayList<>(c.getValue().keySet())) { Block b = w.getBlockAt(cx << 4 | k >> 4 & 15, (k >> 8) - 2048, cz << 4 | k & 15); if (!host(b.getType())) { clear(b); continue; } CB x = at(b); if (x != null && x.id.equals(Nabytek.PART) && at(b.getRelative(x.face)) == null) { clear(b); b.setType(Material.AIR, false); } } } } }, 40, 40);
     }
 
     // ---------------- data ----------------
@@ -78,17 +80,17 @@ public final class SvBlocks implements Listener {
             c = new HashMap<>(); m.put(key, c);
             String s = w.getChunkAt(cx, cz).getPersistentDataContainer().get(DATA, PersistentDataType.STRING);
             if (s != null) for (String e : s.split(";")) { String[] q = e.split(",");
-                if (q.length == 3 && SvItems.BLOCK.containsKey(q[1])) try { c.put(Integer.parseInt(q[0]), new CB(q[1], BlockFace.valueOf(q[2]))); } catch (IllegalArgumentException ignored) {} }
+                if (q.length >= 3 && (SvItems.BLOCK.containsKey(q[1]) || q[1].equals(Nabytek.PART))) try { CB x = new CB(q[1], BlockFace.valueOf(q[2])); if (q.length >= 6) { x.col = Integer.parseInt(q[3]); x.on = q[4].equals("1"); x.lit = Integer.parseInt(q[5]); } c.put(Integer.parseInt(q[0]), x); } catch (IllegalArgumentException ignored) {} }
         }
         return c;
     }
     private static void store(Block b) {
         Chunk ch = b.getChunk(); Map<Integer, CB> c = chunk(b.getWorld(), ch.getX(), ch.getZ()); StringBuilder s = new StringBuilder();
-        for (var e : c.entrySet()) { if (s.length() > 0) s.append(';'); s.append(e.getKey()).append(',').append(e.getValue().id).append(',').append(e.getValue().face.name()); }
+        for (var e : c.entrySet()) { if (s.length() > 0) s.append(';'); s.append(e.getKey()).append(',').append(e.getValue().id).append(',').append(e.getValue().face.name()); CB x = e.getValue(); if (x.col >= 0 || x.on || x.lit >= 0) s.append(',').append(x.col).append(',').append(x.on ? 1 : 0).append(',').append(x.lit); }
         if (s.length() == 0) ch.getPersistentDataContainer().remove(DATA); else ch.getPersistentDataContainer().set(DATA, PersistentDataType.STRING, s.toString());
     }
     static CB at(Block b) {
-        if (b.getType() != Material.BARRIER || !on(b.getWorld())) return null;
+        if (!host(b.getType()) || !on(b.getWorld())) return null;
         return chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).get(pos(b));
     }
     static BlockFace face(Block b) { CB c = at(b); return c == null ? BlockFace.NORTH : c.face; }
@@ -103,6 +105,29 @@ public final class SvBlocks implements Listener {
         // jiný plugin / ochrana mohla položení zrušit
         Bukkit.getScheduler().runTask(pl, () -> { if (b.getType() != Material.BARRIER) clear(b); });
     }
+    /** nábytek: b = hlavní blok, o = druhý blok (horní půlka skříně, hlava postele) */
+    static void furniture(Block b, Block o, String id, BlockFace face, int col, char h) {
+        clear(b); if (o != null) clear(o); BlockFace head = face.getOppositeFace();
+        if (h == 'P') for (Block x : new Block[]{b, o}) { var d = (org.bukkit.block.data.type.Bed) Material.WHITE_BED.createBlockData(); d.setFacing(head); d.setPart(x == b ? org.bukkit.block.data.type.Bed.Part.FOOT : org.bukkit.block.data.type.Bed.Part.HEAD); x.setBlockData(d, false); }
+        else { b.setType(h == 'S' ? Material.PETRIFIED_OAK_SLAB : Material.BARRIER, false); if (o != null) o.setType(Material.BARRIER, false); }
+        CB c = new CB(id, face); c.col = col; chunk(b.getWorld(), b.getX() >> 4, b.getZ() >> 4).put(pos(b), c); store(b);
+        if (o != null) { chunk(o.getWorld(), o.getX() >> 4, o.getZ() >> 4).put(pos(o), new CB(Nabytek.PART, o.getY() > b.getY() ? BlockFace.DOWN : face)); store(o); }
+        show(b); land(c); around(b); fallback(b, null); if (o != null) fallback(o, null);
+        Bukkit.getScheduler().runTask(pl, () -> { if (!host(b.getType())) Nabytek.remove(b, null); });
+    }
+    /** barva nebo zapnuto/vypnuto se změnilo */
+    static void changed(Block b) { CB c = at(b); if (c == null) return; store(b); if (c.disp != null) c.disp.setItemStack(furn(b, c)); bump(c); }
+    static void bump(CB c) { pose(c, new Vector3f(1.05f, .95f, 1.05f), 2); Bukkit.getScheduler().runTaskLater(pl, () -> pose(c, new Vector3f(1, 1, 1), 3), 3); }
+    /** model nábytku: spojené pohovky, nohy stolu, barva látky */
+    private static ItemStack furn(Block b, CB c) {
+        String m = c.id; var d = io.papermc.paper.datacomponent.item.CustomModelData.customModelData(); if (c.col >= 0) d.addColor(Color.fromRGB(c.col));
+        if (m.equals("nab_pohovka")) { boolean r = mate(b, c, right(c.face)), l = mate(b, c, right(c.face).getOppositeFace()); m += r && l ? "_m" : r ? "_l" : l ? "_r" : ""; }
+        else if (m.equals("nab_stul")) { boolean n = mate(b, c, BlockFace.NORTH), e = mate(b, c, BlockFace.EAST), s = mate(b, c, BlockFace.SOUTH), w = mate(b, c, BlockFace.WEST); d.addFlags(List.of(n || e, s || e, s || w, n || w)); }
+        else if (c.on) m += "_on";
+        ItemStack it = model(m); it.setData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA, d.build()); return it;
+    }
+    private static BlockFace right(BlockFace f) { return switch (f) { case NORTH -> BlockFace.EAST; case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; default -> BlockFace.NORTH; }; }
+    private static boolean mate(Block b, CB c, BlockFace f) { Block n = b.getRelative(f); CB o = loaded(n); return o != null && o.id.equals(c.id) && o.face == c.face; }
     private static BlockFace flat(BlockFace f) { return f == BlockFace.SOUTH || f == BlockFace.EAST || f == BlockFace.WEST ? f : BlockFace.NORTH; }
     /** hřídel nemá předek, jen osu */
     private static BlockFace axis(BlockFace f) { return f.getModY() != 0 ? BlockFace.UP : f.getModX() != 0 ? BlockFace.EAST : BlockFace.NORTH; }
@@ -114,7 +139,8 @@ public final class SvBlocks implements Listener {
     }
     private static void pose(CB c, Vector3f s, int dur) {
         List<ItemDisplay> l = new ArrayList<>(c.parts); if (c.disp != null) l.add(c.disp);
-        for (ItemDisplay d : l) if (d.isValid()) { Transformation t = d.getTransformation(); d.setInterpolationDuration(dur); d.setInterpolationDelay(0); d.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), s, t.getRightRotation())); }
+        if (c.disp != null && c.id.startsWith("nab_postel")) s = new Vector3f(s).mul(1.006f);   // o chlup větší než opravdová postel uvnitř
+        for (ItemDisplay d : l) if (d.isValid()) { Transformation t = d.getTransformation(); d.setInterpolationDuration(dur); d.setInterpolationDelay(0); d.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), new Vector3f(s), t.getRightRotation())); }
     }
     /** zapomene blok a jeho model (samotný blok nemění) */
     static void clear(Block b) {
@@ -123,7 +149,7 @@ public final class SvBlocks implements Listener {
         hide(c); store(b); Bukkit.getScheduler().runTask(pl, () -> around(b));
     }
     static void turn(Block b) {
-        CB c = at(b); if (c == null) return;
+        CB c = at(b); if (c == null || c.id.equals(Nabytek.PART)) return;
         if (c.id.equals("shaft")) { c.face = c.face == BlockFace.NORTH ? BlockFace.EAST : c.face == BlockFace.EAST ? BlockFace.UP : BlockFace.NORTH; store(b); show(b); return; }
         c.face = switch (c.face) { case NORTH -> BlockFace.EAST; case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; default -> BlockFace.NORTH; };
         store(b); show(b);
@@ -143,6 +169,8 @@ public final class SvBlocks implements Listener {
     private static void show(Block b) {
         CB c = at(b); if (c == null) return;
         hide(c);
+        if (c.id.equals(Nabytek.PART)) return;
+        if (Nabytek.is(c.id)) { c.disp = spawn(b, furn(b, c), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face))); if (c.id.startsWith("nab_postel")) pose(c, new Vector3f(1, 1, 1), 0); return; }
         if (c.id.equals("cable")) { c.disp = spawn(b, cable(b), new Vector3f(), new Quaternionf().rotateY((float) Math.PI)); return; }
         if (c.id.equals("shaft")) { shaft(b, c); return; }
         c.disp = spawn(b, model(look(c)), new Vector3f(), new Quaternionf().rotateY(-yaw(c.face)));
@@ -192,10 +220,11 @@ public final class SvBlocks implements Listener {
     private static void around(Block b) {
         for (BlockFace s : SIDES) { Block n = b.getRelative(s); if (!n.getWorld().isChunkLoaded(n.getX() >> 4, n.getZ() >> 4)) continue;
             CB c = at(n); if (c == null) continue;
+            if ((c.id.equals("nab_pohovka") || c.id.equals("nab_stul")) && c.disp != null) c.disp.setItemStack(furn(n, c));
             if (c.id.equals("cable") && c.disp != null) c.disp.setItemStack(cable(n));
             if (c.id.equals("shaft")) { List<BlockFace> j = new ArrayList<>(); for (BlockFace f : SIDES) if (joins(n.getRelative(f))) j.add(f); if (!j.toString().equals(c.mask) || c.parts.isEmpty()) show(n); } }
     }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void gone(BlockBreakEvent e) { clear(e.getBlock()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void gone(BlockBreakEvent e) { if (Nabytek.broken(e)) return; clear(e.getBlock()); }
 
     /** hřídele, které mají zrovna pohon (počítá je síť strojů jednou za vteřinu) */
     private static Set<Block> live = new HashSet<>();
@@ -237,7 +266,7 @@ public final class SvBlocks implements Listener {
         Map<Integer, CB> m = chunk(w, c.getX(), c.getZ());
         for (int k : new ArrayList<>(m.keySet())) {
             Block b = c.getBlock(k >> 4 & 15, (k >> 8) - 2048, k & 15);
-            if (b.getType() != Material.BARRIER) { clear(b); continue; }
+            if (!host(b.getType())) { clear(b); continue; }
             CB x = m.get(k); if (x.disp == null || !x.disp.isValid()) show(b);
         }
     }
@@ -246,7 +275,7 @@ public final class SvBlocks implements Listener {
         Machines ms = SvSurvival.I == null ? null : SvSurvival.I.machines; if (ms == null) return;
         c.getPersistentDataContainer().set(MIG, PersistentDataType.BYTE, (byte) 1);
         boolean any = false;
-        for (var e : SvItems.BLOCK.entrySet()) if (!FULL.contains(e.getKey()) && c.contains(SvItems.note(e.getKey()))) { any = true; break; }
+        for (var e : SvItems.BLOCK.entrySet()) if (e.getValue() >= 0 && !FULL.contains(e.getKey()) && c.contains(SvItems.note(e.getKey()))) { any = true; break; }
         if (!any) return;
         World w = c.getWorld(); ChunkSnapshot s = c.getChunkSnapshot(false, false, false); int n = 0;
         for (int y = w.getMinHeight(); y < w.getMaxHeight(); y++) {
@@ -264,18 +293,19 @@ public final class SvBlocks implements Listener {
     // ---------------- těžba (bariéru hra sama rozbít neumí) ----------------
     private final Map<UUID, Object[]> dig = new HashMap<>();
     @EventHandler(ignoreCancelled = true) public void start(BlockDamageEvent e) {
-        Player p = e.getPlayer(); Block b = e.getBlock(); CB c = at(b);
-        if (c == null || p.getGameMode() != GameMode.SURVIVAL) return;
+        Player p = e.getPlayer(); Block b = e.getBlock(); CB own = at(b), c = own != null && own.id.equals(Nabytek.PART) ? at(b.getRelative(own.face)) : own;
+        if (c == null || p.getGameMode() != GameMode.SURVIVAL || Tag.BEDS.isTagged(b.getType())) return;
         String tool = p.getInventory().getItemInMainHand().getType().name();
-        int need = tool.endsWith("_PICKAXE") || tool.endsWith("_AXE") ? tool.startsWith("NETHERITE") || tool.startsWith("DIAMOND") ? 8 : 13 : 26;
-        Object[] me = {b}; dig.put(p.getUniqueId(), me); BlockData bd = look(c.id).createBlockData(); int[] t = {0};
+        int need = tool.endsWith("_PICKAXE") || tool.endsWith("_AXE") ? tool.startsWith("NETHERITE") || tool.startsWith("DIAMOND") ? 8 : 13 : Nabytek.is(c.id) ? 14 : 26;
+        Object[] me = {b}; dig.put(p.getUniqueId(), me); BlockData bd = look(c.id).createBlockData(); int[] t = {0}, miss = {0};
         Bukkit.getScheduler().runTaskTimer(pl, task -> {
-            if (dig.get(p.getUniqueId()) != me || !p.isOnline() || at(b) != c || !b.equals(p.getTargetBlockExact(7))) { task.cancel(); dig.remove(p.getUniqueId(), me); pulse(c, 1f); return; }
+            miss[0] = b.equals(p.getTargetBlockExact(7)) ? 0 : miss[0] + 1;   // při lagu dorazí pohled o chvilku později než úder
+            if (dig.get(p.getUniqueId()) != me || !p.isOnline() || at(b) != own || miss[0] > 4) { task.cancel(); dig.remove(p.getUniqueId(), me); pulse(c, 1f); return; }
             t[0]++;
             if (t[0] % 4 == 1) { b.getWorld().playSound(b.getLocation().add(0.5, 0.5, 0.5), bd.getSoundGroup().getHitSound(), 0.5f, 0.8f); pulse(c, 0.94f); }
             else if (t[0] % 4 == 3) pulse(c, 1f);
             b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.6, 0.5), 2, 0.3, 0.3, 0.3, bd);
-            if (t[0] < need) return;
+            if (t[0] < need || miss[0] > 0) return;
             task.cancel(); dig.remove(p.getUniqueId(), me);
             b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 30, 0.3, 0.3, 0.3, bd);
             b.getWorld().playSound(b.getLocation().add(0.5, 0.5, 0.5), bd.getSoundGroup().getBreakSound(), 1f, 0.8f);
@@ -289,16 +319,22 @@ public final class SvBlocks implements Listener {
     }
     /** materiál pro částice, zvuk a pro hráče na Bedrocku (ti ItemDisplay nevidí) */
     private static Material look(String id) {
+        if (id.startsWith("nab_")) return id.contains("lednice") || id.contains("umyvadlo") || id.contains("zachod") || id.contains("raketa") || id.contains("kapsle") ? Material.QUARTZ_BLOCK : id.contains("krb") ? Material.STONE_BRICKS : id.contains("kreslo") || id.contains("pohovka") ? Material.ORANGE_WOOL : Material.OAK_PLANKS;
         return switch (id) { case "seat" -> Material.RED_WOOL; case "wheel" -> Material.BLACK_CONCRETE; case "cable", "boiler", "burner" -> Material.COPPER_BLOCK; case "motor", "drill", "steer", "cannon", "machinegun" -> Material.SPRUCE_PLANKS;
             case "solar" -> Material.LAPIS_BLOCK; case "cockpit" -> Material.LIGHT_BLUE_STAINED_GLASS; case "wing", "propeller", "rotor" -> Material.STRIPPED_OAK_WOOD; case "launchpad" -> Material.YELLOW_CONCRETE; case "battery" -> Material.LIME_CONCRETE; default -> Material.IRON_BLOCK; };
     }
     private static void fallback(Block b, Player only) {
         Bukkit.getScheduler().runTaskLater(pl, () -> { CB c = at(b); if (c == null) return;
-            for (Player p : only == null ? b.getWorld().getPlayers() : List.of(only)) if (p.isOnline() && p.getWorld() == b.getWorld() && Ranks.bedrock(p)) p.sendBlockChange(b.getLocation(), look(c.id).createBlockData()); }, 3);
+            for (Player p : only == null ? b.getWorld().getPlayers() : List.of(only)) if (p.isOnline() && p.getWorld() == b.getWorld() && Ranks.bedrock(p) && !Tag.BEDS.isTagged(b.getType())) p.sendBlockChange(b.getLocation(), look(c.id).createBlockData()); }, 3);
     }
     @EventHandler public void sent(PlayerChunkLoadEvent e) {
         if (!on(e.getWorld()) || !Ranks.bedrock(e.getPlayer())) return;
         Chunk c = e.getChunk(); for (int k : chunk(e.getWorld(), c.getX(), c.getZ()).keySet()) fallback(c.getBlock(k >> 4 & 15, (k >> 8) - 2048, k & 15), e.getPlayer());
     }
-    static void shutdown() { for (var w : ALL.values()) for (var c : w.values()) for (CB x : c.values()) hide(x); ALL.clear(); }
+    /** pro foťák v mobilu: naše 3D bloky v okolí a čím je nahradit (key bloku -> materiál) */
+    static void around(Player p, Map<Long, Material> out) {
+        var m = ALL.get(p.getWorld().getUID()); if (m == null) return; int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4;
+        for (int x = cx - 3; x <= cx + 3; x++) for (int z = cz - 3; z <= cz + 3; z++) { var c = m.get(Chunk.getChunkKey(x, z)); if (c != null) for (var e : c.entrySet()) if (!e.getValue().id.equals(Nabytek.PART)) out.put(Block.getBlockKey(x << 4 | e.getKey() >> 4 & 15, (e.getKey() >> 8) - 2048, z << 4 | e.getKey() & 15), look(e.getValue().id)); }
+    }
+    static void shutdown() { Nabytek.shutdown(); for (var w : ALL.values()) for (var c : w.values()) for (CB x : c.values()) hide(x); ALL.clear(); }
 }
