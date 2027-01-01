@@ -32,7 +32,7 @@ public final class SvTemple implements Listener {
     private static final int R = 8, H = 9;           // poloměr místnosti, výška
     private final SquareStar pl; private final Random r = new Random();
     private static final NamespacedKey MUT = U.key("tmut"), MINI = U.key("tmini"), TID = U.key("temple_id"), NUKE_D = U.key("nuke_display");
-    static final class Temple { String id; Location c; int state; int wave; List<UUID> mobs = new ArrayList<>(); BossBar bar; long resetAt; boolean adv; }
+    static final class Temple { String id; Location c; int state; int wave; List<UUID> mobs = new ArrayList<>(); BossBar bar; long resetAt; boolean adv; Object bomb; }
     private final Map<String, Temple> temples = new HashMap<>();
 
     SvTemple(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); load();
@@ -95,11 +95,15 @@ public final class SvTemple implements Listener {
     private void tnt(Temple t) {
         World w = t.c.getWorld(); Location c = t.c.clone().add(0.5, 0, 0.5);
         for (Entity e : c.getNearbyEntities(3, 4, 3)) if (t.id.equals(e.getPersistentDataContainer().get(TID, PersistentDataType.STRING))) e.remove();
-        w.spawn(c, BlockDisplay.class, d -> { d.setBlock(Material.TNT.createBlockData());
-            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(-1.5f, 0, -1.5f), new org.joml.AxisAngle4f(), new org.joml.Vector3f(3f), new org.joml.AxisAngle4f()));
-            d.getPersistentDataContainer().set(TID, PersistentDataType.STRING, t.id); d.setPersistent(true); });
+        bomb(t);
         w.spawn(c, Interaction.class, i -> { i.setInteractionWidth(3.1f); i.setInteractionHeight(3.1f); i.setResponsive(true);
             i.getPersistentDataContainer().set(TID, PersistentDataType.STRING, t.id); i.setPersistent(true); });
+    }
+
+    /** reaktorová bomba uprostřed chrámu (3D model s animací); starší chrámy měly zvětšené TNT, to se při načtení vymění */
+    private void bomb(Temple t) {
+        if (t.state == 2 || Kostra.stands(t.bomb)) return; Location c = t.c.clone().add(.5, 0, .5); for (Entity e : c.getNearbyEntities(3, 4, 3)) if (e instanceof BlockDisplay && t.id.equals(e.getPersistentDataContainer().get(TID, PersistentDataType.STRING))) e.remove();
+        t.bomb = Kostra.place(c, "bomba", 2f);
     }
 
     // ---------------- souboj ----------------
@@ -115,12 +119,12 @@ public final class SvTemple implements Listener {
         if (e.getEntity() instanceof Interaction i && i.getPersistentDataContainer().has(TID) && e.getDamager() instanceof Player) { Temple t = temples.get(i.getPersistentDataContainer().get(TID, PersistentDataType.STRING)); if (t != null && t.state == 0) start(t); }
     }
     private void start(Temple t) {
-        t.state = 1; t.wave = 0; World w = t.c.getWorld();
+        t.state = 1; t.wave = 0; World w = t.c.getWorld(); Kostra.act(t.bomb, "rev"); w.playSound(t.c, Sound.BLOCK_BEACON_POWER_SELECT, 2f, .5f);
         for (int dy = 0; dy < 3; dy++) for (int dx = -1; dx <= 1; dx++) w.getBlockAt(t.c.getBlockX() + dx, t.c.getBlockY() + dy, t.c.getBlockZ() - R - 1).setType(Material.IRON_BARS, true);
         w.playSound(t.c, Sound.BLOCK_IRON_DOOR_CLOSE, 2f, 0.5f); w.playSound(t.c, Sound.AMBIENT_CAVE, 2f, 0.6f);
         t.bar = BossBar.bossBar(U.c("&2☢ Vlna 1 / 3"), 1f, BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_6);
         for (Player p : players(t)) { p.showBossBar(t.bar); p.sendTitle("§2☢ Probudil jsi je…", "§7Přežij 3 vlny mutantních creeperů", 10, 50, 15); }
-        Bukkit.getScheduler().runTaskLater(pl, () -> wave(t), 60);
+        t.adv = true; Bukkit.getScheduler().runTaskLater(pl, () -> { t.adv = false; if (t.state == 1) wave(t); }, 60);
     }
     private List<Player> players(Temple t) { List<Player> l = new ArrayList<>(); for (Player p : t.c.getWorld().getPlayers()) if (at(p.getLocation()) == t) l.add(p); return l; }
     private void wave(Temple t) {
@@ -135,10 +139,10 @@ public final class SvTemple implements Listener {
     private Creeper mutant(Temple t, boolean giant) {
         World w = t.c.getWorld(); Location l = t.c.clone().add(r.nextInt(2 * R - 3) - R + 2 + 0.5, 0.1, r.nextInt(2 * R - 3) - R + 2 + 0.5);
         if (Math.abs(l.getX() - t.c.getX()) < 2.5 && Math.abs(l.getZ() - t.c.getZ()) < 2.5) l.add(4, 0, 0);
-        return w.spawn(l, Creeper.class, c -> {
+        Creeper out = w.spawn(l, Creeper.class, c -> {
             c.getPersistentDataContainer().set(MUT, PersistentDataType.STRING, t.id + (giant ? ":g" : ""));
             c.customName(U.c(giant ? "&4&l☢ Obří mutant" : "&2☢ Mutantní creeper")); c.setCustomNameVisible(true);
-            c.addScoreboardTag("ss_skin:mutant"); c.setRemoveWhenFarAway(false); c.setMaxFuseTicks(Integer.MAX_VALUE);
+            c.addScoreboardTag(Kostra.TAG); c.setRemoveWhenFarAway(false); c.setMaxFuseTicks(Integer.MAX_VALUE);
             double hp = giant ? 300 : 40;
             c.getAttribute(Attribute.MAX_HEALTH).setBaseValue(hp); c.setHealth(hp);
             c.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(giant ? 0.24 : 0.3);
@@ -146,12 +150,14 @@ public final class SvTemple implements Listener {
             if (giant) c.getAttribute(Attribute.SCALE).setBaseValue(3.2);
             w.spawnParticle(Particle.SCULK_SOUL, l.clone().add(0, 1, 0), 25, 0.4, 0.8, 0.4, 0.03);
         });
+        Kostra.dress(out, giant ? "obr" : "skret", giant ? 1.85f : 1.3f); if (giant) Kostra.act(out, "rev"); return out;
     }
     @EventHandler public void noBoom(ExplosionPrimeEvent e) { if (e.getEntity().getPersistentDataContainer().has(MUT)) e.setCancelled(true); }
     private void tick() {
         long now = System.currentTimeMillis();
         for (Temple t : temples.values()) {
             if (t.state == 2 && now > t.resetAt) { t.state = 0; if (t.c.getWorld() != null && t.c.isChunkLoaded()) tnt(t); }
+            if (t.state != 2 && t.c.getWorld() != null && t.c.isChunkLoaded() && t.c.getWorld().getPlayers().stream().anyMatch(p -> p.getLocation().distanceSquared(t.c) < 70 * 70)) bomb(t);
             if (t.state != 1) continue;
             List<Player> ps = players(t);
             if (ps.isEmpty()) { end(t, false); continue; }
@@ -193,7 +199,7 @@ public final class SvTemple implements Listener {
     }
     /** postaví se, zařve, dupne – tlaková vlna */
     private void slam(Creeper c, boolean g) {
-        MobSkins.trigger(c);
+        Kostra.act(c, "uder");
         c.getWorld().playSound(c.getLocation(), Sound.ENTITY_WARDEN_ROAR, 1.2f, g ? 0.7f : 1.5f);
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (!c.isValid()) return;
             Location l = c.getLocation(); double rad = g ? 6 : 3.5;
@@ -204,7 +210,8 @@ public final class SvTemple implements Listener {
         }, 15);
     }
     private Player nearest(List<Player> ps, Location l) { Player b = null; double d = 1e9; for (Player p : ps) { if (p.getGameMode() == GameMode.SPECTATOR) continue; double x = p.getLocation().distanceSquared(l); if (x < d) { d = x; b = p; } } return b; }
-    private void throwMini(Creeper c, Player tg, int n) {
+    private void throwMini(Creeper c, Player tg, int n) { Kostra.act(c, "hod"); Bukkit.getScheduler().runTaskLater(pl, () -> { if (c.isValid() && tg.isValid() && tg.getWorld() == c.getWorld()) hurl(c, tg, n); }, n > 1 ? 13 : 10); }
+    private void hurl(Creeper c, Player tg, int n) {
         for (int k = 0; k < n; k++) {
             Location from = c.getEyeLocation();
             TNTPrimed tn = c.getWorld().spawn(from, TNTPrimed.class, x -> { x.setFuseTicks(34 + r.nextInt(10)); x.setYield(1.6f); x.setSource(c);
@@ -213,8 +220,9 @@ public final class SvTemple implements Listener {
             v.normalize().multiply(Math.min(1.1, 0.25 + d * 0.07)).setY(0.35 + d * 0.02).add(new Vector(r.nextGaussian() * .08, 0, r.nextGaussian() * .08));
             tn.setVelocity(v);
             // malinké TNT
-            c.getWorld().spawn(from, ItemDisplay.class, d2 -> { d2.setItemStack(new ItemStack(Material.TNT)); d2.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f(), new org.joml.Vector3f(0.4f), new org.joml.AxisAngle4f()));
-                tn.addPassenger(d2); });
+            ItemDisplay d2 = Kostra.prop(from, "minibomba_telo", 1.1f, 4); tn.addPassenger(d2); int[] spin = {0};
+            Bukkit.getScheduler().runTaskTimer(pl, q -> { if (!d2.isValid() || !tn.isValid()) { d2.remove(); q.cancel(); return; } d2.setInterpolationDelay(0); d2.setInterpolationDuration(4); d2.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotateY(spin[0] * .4f).rotateX(++spin[0] * 1.3f), new org.joml.Vector3f(1.1f), new org.joml.Quaternionf()));
+                d2.getWorld().spawnParticle(Particle.SMOKE, d2.getLocation().add(0, .3, 0), 2, .05, .05, .05, .01); }, 1, 4);
             tn.setInvisible(true);
         }
         c.getWorld().playSound(c.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.6f);
@@ -244,7 +252,7 @@ public final class SvTemple implements Listener {
         for (UUID u : t.mobs) { Entity en = Bukkit.getEntity(u); if (en != null) en.remove(); } t.mobs.clear();
         for (int dy = 0; dy < 3; dy++) for (int dx = -1; dx <= 1; dx++) w.getBlockAt(t.c.getBlockX() + dx, t.c.getBlockY() + dy, t.c.getBlockZ() - R - 1).setType(Material.AIR, true);
         if (t.bar != null) for (Player p : Bukkit.getOnlinePlayers()) p.hideBossBar(t.bar);
-        if (win) { for (Player p : players(t)) p.sendTitle("§a☢ Chrám vyčištěn!", "§7Seber odměny", 10, 50, 15);
+        if (win) { Kostra.gone(t.bomb); t.bomb = null; w.spawnParticle(Particle.BLOCK, t.c.clone().add(.5, 1.5, .5), 160, 1, 1, 1, 0, Material.REDSTONE_BLOCK.createBlockData()); for (Player p : players(t)) p.sendTitle("§a☢ Chrám vyčištěn!", "§7Seber odměny", 10, 50, 15);
             for (Entity e : t.c.clone().add(0.5, 0, 0.5).getNearbyEntities(3, 4, 3)) if (t.id.equals(e.getPersistentDataContainer().get(TID, PersistentDataType.STRING))) e.remove();
             w.playSound(t.c, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f); }
     }

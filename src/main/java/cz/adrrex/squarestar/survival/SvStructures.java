@@ -377,7 +377,7 @@ public final class SvStructures implements Listener {
             LivingEntity m = switch (s.t) {
                 case LOD -> w.spawn(l, Zombie.class, z -> { suit(z, "&f☠ Ztracený člen posádky", 34, 5); z.setAdult(); z.getEquipment().setHelmet(new ItemStack(Material.GLASS)); z.getEquipment().setChestplate(leather(Color.fromRGB(0xF0F0F0))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xD62828))); });
                 case LEVIATAN -> w.spawn(l, Pillager.class, z -> { suit(z, "&6☠ Pouštní bandita", 30, 5); z.setCanJoinRaid(false); });
-                case LEDOVA -> w.spawn(l, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 30, 5); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); });
+                case LEDOVA -> w.spawn(l, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 30, 5); z.addScoreboardTag(Kostra.TAG); });
                 case OBSERVATOR -> w.spawn(l, Stray.class, z -> { suit(z, "&9☠ Hvězdný učenec", 30, 5); Color c = Color.fromRGB(0x24346B); z.getEquipment().setHelmet(leatherH(c)); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setLeggings(leatherL(c)); });
                 case MLYN -> w.spawn(l, IronGolem.class, z -> { suit(z, "&7⚙ Splašený stroj", 60, 6); attr(z, Attribute.SCALE, .75); z.setPlayerCreated(false); angry.add(z.getUniqueId()); });
                 case STROM -> w.spawn(l, Bogged.class, z -> { suit(z, "&a☠ Lesní strážce", 32, 5); Color c = Color.fromRGB(0x3E7A2C); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setHelmet(new ItemStack(Material.FLOWERING_AZALEA)); });
@@ -390,7 +390,8 @@ public final class SvStructures implements Listener {
                 case PYRAMIDA -> w.spawn(l, Husk.class, z -> { suit(z, "&e☠ Mumie", 38, 6); z.setAdult(); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0xE8DDB5))); z.getEquipment().setChestplate(leather(Color.fromRGB(0xE8DDB5))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xE8DDB5))); });
                 default -> w.spawn(l, Zombie.class, z -> { suit(z, "&a☢ Ozářený hlídač", 40, 7); z.setAdult(); z.getEquipment().setChestplate(leather(Color.fromRGB(0x7CFF4F))); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0x7CFF4F))); z.setGlowing(true); });
             };
-            if (arm != null && !(m instanceof Pillager) && m.getEquipment() != null) { m.getEquipment().setItemInMainHand(SvArms.prop(arm)); m.getEquipment().setItemInMainHandDropChance(0); }   // v ruce drží zbraň své stavby
+            if (s.t == T.LEDOVA && m instanceof Mob q) Kostra.dress(q, "ledovak", 1.02f);
+            else if (arm != null && !(m instanceof Pillager) && m.getEquipment() != null) { m.getEquipment().setItemInMainHand(SvArms.prop(arm)); m.getEquipment().setItemInMainHandDropChance(0); }   // v ruce drží zbraň své stavby
             m.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); m.setPersistent(false);
         }
         for (Location l : marks(s, "voda")) w.spawn(l, Drowned.class, z -> { suit(z, "&3☠ Hlídač hlubin", 34, 6); z.setAdult(); if (r.nextInt(3) == 0) z.getEquipment().setItemInMainHand(new ItemStack(Material.TRIDENT)); z.getEquipment().setItemInMainHandDropChance(0); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); z.setPersistent(false); });
@@ -413,9 +414,9 @@ public final class SvStructures implements Listener {
     // ---------------- bossové ----------------
     private void fight(Site s, Location l) {
         World w = l.getWorld(); boolean ice = s.t == T.LEDOVA; Boss f = new Boss(); s.fight = f;
-        LivingEntity e = ice ? w.spawn(l, Stray.class, z -> { suit(z, "&b&l❄ Ledový král", 220, 9); attr(z, Attribute.SCALE, 1.9); z.getEquipment().setHelmet(new ItemStack(Material.DIAMOND_HELMET)); z.getEquipment().setChestplate(dye(Material.LEATHER_CHESTPLATE, Color.fromRGB(0x9ADCFF))); z.getEquipment().setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD)); z.getEquipment().setItemInMainHandDropChance(0); attr(z, Attribute.MOVEMENT_SPEED, 0.27); })
-                : w.spawn(l, IronGolem.class, z -> { suit(z, "&2&l🗿 Strážce kolosu", 300, 14); attr(z, Attribute.SCALE, 1.8); z.setPlayerCreated(false); attr(z, Attribute.MOVEMENT_SPEED, 0.27); });
-        attr(e, Attribute.KNOCKBACK_RESISTANCE, 1); e.setRemoveWhenFarAway(false); e.setPersistent(false); e.getPersistentDataContainer().set(BOSS, PersistentDataType.STRING, s.id); f.e = e;
+        LivingEntity e = ice ? w.spawn(l, Stray.class, z -> { suit(z, "&b&l❄ Ledový král", 220, 9); attr(z, Attribute.SCALE, 1.9); z.addScoreboardTag(Kostra.TAG); attr(z, Attribute.MOVEMENT_SPEED, 0.27); })
+                : w.spawn(l, IronGolem.class, z -> { suit(z, "&2&l🗿 Strážce kolosu", 300, 14); attr(z, Attribute.SCALE, 1.8); z.addScoreboardTag(Kostra.TAG); z.setPlayerCreated(false); attr(z, Attribute.MOVEMENT_SPEED, 0.27); });
+        attr(e, Attribute.KNOCKBACK_RESISTANCE, 1); e.setRemoveWhenFarAway(false); e.setPersistent(false); e.getPersistentDataContainer().set(BOSS, PersistentDataType.STRING, s.id); f.e = e; Kostra.dress((Mob) e, ice ? "kral" : "strazce", ice ? 1.5f : 1.75f); Kostra.act(e, "rev");
         f.bar = BossBar.bossBar(U.c(ice ? "&b&l❄ LEDOVÝ KRÁL" : "&2&l🗿 STRÁŽCE KOLOSU"), 1f, ice ? BossBar.Color.BLUE : BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10);
         w.playSound(l, ice ? Sound.ENTITY_WITHER_SPAWN : Sound.ENTITY_WARDEN_EMERGE, 1.2f, ice ? 1.6f : 0.7f);
         w.spawnParticle(ice ? Particle.SNOWFLAKE : Particle.EXPLOSION, l.clone().add(0, 1.5, 0), ice ? 120 : 6, 1, 1.5, 1, 0.1);
@@ -437,39 +438,43 @@ public final class SvStructures implements Listener {
         List<Location> home = marks(s, "boss"); if (!home.isEmpty() && home.get(0).distance(me) > s.rad + 6) f.e.teleport(home.get(0));   // neuteče od stavby
         boolean ice = s.t == T.LEDOVA; int k = f.tick % 9;
         if (ice) {
-            if (k == 3) for (Player p : ps) for (int i = 0; i < (hp < .5 ? 4 : 2); i++) spike(p.getLocation().add(i == 0 ? 0 : r.nextGaussian() * 2.5, 0, i == 0 ? 0 : r.nextGaussian() * 2.5), f.e);
+            if (k == 3) Kostra.act(f.e, "kouzlo"); if (k == 3) for (Player p : ps) for (int i = 0; i < (hp < .5 ? 4 : 2); i++) spike(p.getLocation().add(i == 0 ? 0 : r.nextGaussian() * 2.5, 0, i == 0 ? 0 : r.nextGaussian() * 2.5), f.e);
             if (k == 7 && tg.getLocation().distance(me) < 8) wave(f.e, 6.5, 6, true);
-            if (hp < .5 && !f.half) { f.half = true; for (int i = 0; i < 3; i++) { Location q = me.clone().add(r.nextInt(5) - 2, 0, r.nextInt(5) - 2); if (!q.getBlock().isPassable()) q = me; w.spawn(q, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 24, 4); z.setPersistent(false); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id + ":m"); }); }
+            if (hp < .5 && !f.half) { f.half = true; Kostra.act(f.e, "rev"); for (int i = 0; i < 3; i++) { Location q = me.clone().add(r.nextInt(5) - 2, 0, r.nextInt(5) - 2); if (!q.getBlock().isPassable()) q = me; Stray help = w.spawn(q, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 24, 4); z.addScoreboardTag(Kostra.TAG); z.setPersistent(false); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id + ":m"); }); Kostra.dress(help, "ledovak", 1.02f); }
                 for (Player p : ps) U.title(p, "&b❄", "&7Král volá stráž!"); }
         } else {
             if (k == 2 && tg.getLocation().distance(me) < 9) wave(f.e, 7, 9, false);
             if (k == 6 && tg.getLocation().distance(me) > 5) rock(f.e, tg);
-            if (hp < .4 && !f.half) { f.half = true; attr(f.e, Attribute.MOVEMENT_SPEED, 0.34); w.playSound(me, Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.5f); for (Player p : ps) U.title(p, "&2🗿", "&7Strážce zuří – je rychlejší!"); }
+            if (hp < .4 && !f.half) { f.half = true; Kostra.act(f.e, "rev"); attr(f.e, Attribute.MOVEMENT_SPEED, 0.34); w.playSound(me, Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.5f); for (Player p : ps) U.title(p, "&2🗿", "&7Strážce zuří – je rychlejší!"); }
         }
     }
     /** ledový rampouch: vteřinu předem se sype sníh, pak spadne */
     private void spike(Location at, LivingEntity src) {
         World w = at.getWorld(); Location c = at.clone(); int h = 0; while (h < 12 && !c.getBlock().getType().isSolid()) { c.subtract(0, 1, 0); h++; } c.setY(c.getBlockY() + 1.05);
         for (int i = 0; i < 4; i++) Bukkit.getScheduler().runTaskLater(pl, () -> { for (int k = 0; k < 14; k++) { double a = k / 14.0 * Math.PI * 2; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * 1.6, .1, Math.sin(a) * 1.6), 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(0x7FD8FF), 1.3f)); } w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 3, 0), 8, .6, 1.5, .6, 0); }, i * 6L);
-        BlockDisplay d = w.spawn(c.clone().add(0, 9, 0), BlockDisplay.class, x -> { x.setBlock(Material.PACKED_ICE.createBlockData()); x.setPersistent(false); x.setTeleportDuration(5); x.setTransformation(new org.bukkit.util.Transformation(new Vector3f(-.4f, 0, -.4f), new Quaternionf(), new Vector3f(.8f, 2.4f, .8f), new Quaternionf())); });
+        ItemDisplay d = Kostra.prop(c.clone().add(0, 7, 0), "rampouch_telo", .01f, 5); float turn = r.nextFloat() * 6;   // rampouch nahoře vyroste a pak spadne
+        Bukkit.getScheduler().runTaskLater(pl, () -> { d.setInterpolationDelay(0); d.setInterpolationDuration(16); d.setTransformation(new org.bukkit.util.Transformation(new Vector3f(0, 1.2f, 0), new Quaternionf().rotateY(turn), new Vector3f(1.6f), new Quaternionf())); }, 2);
         Bukkit.getScheduler().runTaskLater(pl, () -> d.teleport(c), 22);
         Bukkit.getScheduler().runTaskLater(pl, () -> { d.remove(); w.playSound(c, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f); w.spawnParticle(Particle.BLOCK, c.clone().add(0, .6, 0), 40, .6, .6, .6, 0, Material.PACKED_ICE.createBlockData());
             for (Player p : w.getPlayers()) if (p.getLocation().distanceSquared(c) < 2.0 * 2.0) { p.damage(7, src.isValid() ? src : null); p.setFreezeTicks(Math.min(300, p.getFreezeTicks() + 160)); } }, 28);
     }
     private void wave(LivingEntity e, double rad, double dmg, boolean ice) {
-        World w = e.getWorld(); e.swingMainHand(); w.playSound(e.getLocation(), ice ? Sound.ENTITY_PLAYER_HURT_FREEZE : Sound.ENTITY_IRON_GOLEM_ATTACK, 1.4f, 0.5f);
+        World w = e.getWorld(); Kostra.act(e, "uder"); w.playSound(e.getLocation(), ice ? Sound.ENTITY_PLAYER_HURT_FREEZE : Sound.ENTITY_IRON_GOLEM_ATTACK, 1.4f, 0.5f);
         w.spawnParticle(ice ? Particle.SNOWFLAKE : Particle.CLOUD, e.getLocation().add(0, 3, 0), 30, .5, .5, .5, .02);
         Bukkit.getScheduler().runTaskLater(pl, () -> { if (!e.isValid()) return; Location l = e.getLocation(); w.playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, ice ? 1.7f : 0.8f);
             for (double q = 1.5; q <= rad; q += 1.6) for (int k = 0; k < 26; k++) { double a = k / 26.0 * Math.PI * 2; w.spawnParticle(ice ? Particle.SNOWFLAKE : Particle.CAMPFIRE_COSY_SMOKE, l.clone().add(Math.cos(a) * q, .25, Math.sin(a) * q), 1, 0, .1, 0, .01); }
             for (Player p : w.getPlayers()) { double d = p.getLocation().distance(l); if (d > rad || p.getGameMode() == GameMode.SPECTATOR) continue; p.damage(dmg, e); Vector v = p.getLocation().toVector().subtract(l.toVector()).setY(0); if (v.lengthSquared() < .01) v = new Vector(1, 0, 0); p.setVelocity(v.normalize().multiply(1.0).setY(.5)); if (ice) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1)); } }, 16);
     }
     private void rock(LivingEntity e, Player tg) {
-        World w = e.getWorld(); Location from = e.getEyeLocation(); w.playSound(from, Sound.ENTITY_IRON_GOLEM_REPAIR, 1f, 0.5f); e.swingMainHand();
-        FallingBlock f = w.spawn(from, FallingBlock.class, x -> { x.setBlockData(Material.MOSSY_COBBLESTONE.createBlockData()); x.setCancelDrop(true); x.setDropItem(false); x.setPersistent(false); });
+        World w = e.getWorld(); Location from = e.getEyeLocation(); w.playSound(from, Sound.ENTITY_IRON_GOLEM_REPAIR, 1f, 0.5f); Kostra.act(e, "hod"); Bukkit.getScheduler().runTaskLater(pl, () -> { if (e.isValid() && tg.isValid() && tg.getWorld() == w) hurl(e, tg); }, 13);
+    }
+    private void hurl(LivingEntity e, Player tg) {
+        World w = e.getWorld(); Location from = e.getEyeLocation();
+        FallingBlock f = w.spawn(from, FallingBlock.class, x -> { x.setBlockData(Material.BARRIER.createBlockData()); x.setCancelDrop(true); x.setDropItem(false); x.setPersistent(false); }); ItemDisplay stone = Kostra.prop(from, "balvan_telo", 1.7f, 3); f.addPassenger(stone);
         Vector v = tg.getLocation().toVector().subtract(from.toVector()); double d = v.length(); f.setVelocity(v.multiply(1 / Math.max(6, d) * Math.min(1.6, .35 + d * .055)).setY(.28 + d * .012));
         new org.bukkit.scheduler.BukkitRunnable() { int i; Location last = from; @Override public void run() {
             if (f.isValid()) last = f.getLocation(); boolean hit = !f.isValid() || ++i > 80; for (Player p : w.getPlayers()) if (p.getLocation().add(0, 1, 0).distanceSquared(last) < 3.2) hit = true;
-            if (!hit) return; cancel(); f.remove(); w.spawnParticle(Particle.BLOCK, last, 50, .7, .7, .7, 0, Material.MOSSY_COBBLESTONE.createBlockData()); w.playSound(last, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f);
+            if (!hit) { if (i % 3 == 0) { stone.setInterpolationDelay(0); stone.setInterpolationDuration(3); stone.setTransformation(new org.bukkit.util.Transformation(new Vector3f(), new Quaternionf().rotateX(i * .3f).rotateZ(i * .13f), new Vector3f(1.7f), new Quaternionf())); } return; } cancel(); stone.remove(); f.remove(); w.spawnParticle(Particle.BLOCK, last, 50, .7, .7, .7, 0, Material.MOSSY_COBBLESTONE.createBlockData()); w.playSound(last, Sound.BLOCK_STONE_BREAK, 1.5f, 0.5f);
             for (Player p : w.getPlayers()) if (p.getLocation().add(0, 1, 0).distanceSquared(last) < 7) p.damage(8, e.isValid() ? e : null); } }.runTaskTimer(pl, 1, 1);
     }
     private void bossDeath(EntityDeathEvent e) {
@@ -521,9 +526,10 @@ public final class SvStructures implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void fade(BlockFadeEvent e) { if (at(e.getBlock().getLocation()) != null) e.setCancelled(true); }
 
     // ---------------- příkazy pro adminy ----------------
-    /** /ss struktury = seznam; /ss struktura <typ> = postaví před tebou; /ss struktura tp <id> = přenese tě */
+    /** /ss struktury = seznam; /ss struktura <typ> = postaví před tebou; /ss struktura tp <id> = přenese tě; /ss struktura boss = probudí bosse stavby, ve které stojíš */
     public String cmd(Player p, String[] a) {
         if (a.length > 2 && a[1].equalsIgnoreCase("tp")) { for (Site s : sites) if (s.id.equalsIgnoreCase(a[2])) { World w = w(); int d = (int) s.rad + 4; w.getChunkAtAsync((s.x) >> 4, (s.z - d) >> 4).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> p.teleport(new Location(w, s.x + .5, w.getHighestBlockYAt(s.x, s.z - d) + 1, s.z - d + .5, 0, 0)))); return "&aPřenáším k " + s.id; } return "&cTakovou stavbu neznám. &7/ss struktury"; }
+        if (a.length > 1 && a[1].equalsIgnoreCase("boss")) { for (Site s : sites) if ((s.t == T.LEDOVA || s.t == T.KOLOS) && s.state == 2 && fighters(s).contains(p)) { if (s.fight != null) return "&cBoss už je vzhůru."; for (Location l : marks(s, "boss")) { if (s.t == T.KOLOS) l.setY(ground(l.getWorld(), l.getBlockX(), l.getBlockZ()) + 1); fight(s, l); return "&aBoss probuzen na " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ(); } } return "&cStoupni si do Ledové pevnosti nebo ke Kamennému kolosu."; }
         if (a.length > 1) { T t = T.of(a[1]); if (t == null) return "&cTypy: &7" + String.join(", ", Arrays.stream(T.values()).map(x -> x.id).toList()); if (!SvSurvival.SURV.equals(p.getWorld().getName())) return "&cStavět jde jen v survivalu.";
             Tpl q = tpl(t); if (q == null) return "&cChybí soubor stavby."; Site s = new Site(); s.id = t.id + "_" + Long.toString(System.currentTimeMillis() % 100000000, 36); s.t = t; s.rot = a.length > 2 ? Math.floorMod(Integer.parseInt(a[2]), 4) : r.nextInt(4);
             int x = p.getLocation().getBlockX(), z = p.getLocation().getBlockZ() + (int) q.rad + 14; World w = p.getWorld(); s.state = 1; sites.add(s); s.x = x; s.z = z;
