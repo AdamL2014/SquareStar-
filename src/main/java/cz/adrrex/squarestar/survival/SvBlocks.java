@@ -35,7 +35,7 @@ public final class SvBlocks implements Listener {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN};
     private static final NamespacedKey DATA = U.key("sv_blocks"), MIG = U.key("sv_blocks_v2");
     /** tyto bloky jsou plné kostky – zůstávají jako nota-bloky */
-    static final Set<String> FULL = new HashSet<>(Set.of("meteorit_ore", "titan_ore", "uran_ore"));
+    static final Set<String> FULL = new HashSet<>(Set.of("meteorit_ore", "titan_ore", "uran_ore", "medovec_ruda", "drobit_ruda"));
     /** pevné bloky, na kterých může stát náš model (nábytek má i půldesku a postel) */
     static boolean host(Material m) { return m == Material.BARRIER || m == Material.PETRIFIED_OAK_SLAB || Tag.BEDS.isTagged(m); }
     /** díly, které míří tam, kam se dívá hráč; ostatní (stroje) se čelem otočí k hráči */

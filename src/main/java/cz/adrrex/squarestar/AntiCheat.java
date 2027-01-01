@@ -135,7 +135,7 @@ public class AntiCheat implements Listener {
                     || p.getScoreboardTags().contains("ss_nofly_check")) { air.remove(u); continue; }
             Location l = p.getLocation(); Block feet = l.getBlock();
             boolean supported = feet.isLiquid() || feet.getRelative(0, -1, 0).isLiquid() || p.isClimbing() || p.isInPowderedSnow()
-                    || feet.getType() == Material.COBWEB || feet.getType() == Material.SCAFFOLDING || feet.getType() == Material.BUBBLE_COLUMN || nearSolid(l);
+                    || feet.getType() == Material.COBWEB || feet.getType() == Material.SCAFFOLDING || feet.getType() == Material.BUBBLE_COLUMN || nearSolid(l, Math.max(.35, p.getWidth() / 2 + .05));
             if (supported) { lastPos.put(u, l.clone()); air.remove(u); ground.put(u, l.clone()); continue; }
             Location last = lastPos.put(u, l.clone()); double dy = last != null && last.getWorld() == l.getWorld() ? l.getY() - last.getY() : 1;
             if (Math.abs(dy) > 0.06) { air.put(u, Math.max(0, air.getOrDefault(u, 0) - 2)); continue; }   // padá/skáče normálně
@@ -151,8 +151,8 @@ public class AntiCheat implements Listener {
         }
     }
     /** pod nohama (do 1,5 bloku) nebo hned vedle je blok s kolizí (i hlava, koberec, květináč, svíčka…) – stojí/šplhá/drží se hrany */
-    private static boolean nearSolid(Location l) {
-        for (double dx = -0.35; dx <= 0.35; dx += 0.35) for (double dz = -0.35; dz <= 0.35; dz += 0.35)
+    private static boolean nearSolid(Location l, double r) {
+        for (double dx = -r; dx <= r + .01; dx += r / 2) for (double dz = -r; dz <= r + .01; dz += r / 2)
             for (double dy = -1.5; dy <= 0.1; dy += 0.5) { Block b = l.clone().add(dx, dy, dz).getBlock(); if (b.getType().isSolid() || !b.isPassable() || !b.getCollisionShape().getBoundingBoxes().isEmpty()) return true; }
         return false;
     }
@@ -161,8 +161,9 @@ public class AntiCheat implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) public void hit(EntityDamageByEntityEvent e) {
         if (cz.adrrex.squarestar.survival.SvArms.casting || !(e.getDamager() instanceof Player p) || exempt(p) || p.getGameMode() == GameMode.CREATIVE) return;
         double reach = 3.0; var at = p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE); if (at != null) reach = at.getValue();
-        double dist = p.getEyeLocation().toVector().distance(e.getEntity().getBoundingBox().getCenter()) - e.getEntity().getWidth() / 2;
-        if (dist > reach + 1.6) { e.setCancelled(true); alert(p.getName() + " útočí na vzdálenost " + String.format(Locale.ROOT, "%.1f", dist) + " bloků (reach)"); return; }
+        var box = e.getEntity().getBoundingBox(); var eye = p.getEyeLocation().toVector();   // k nejbližšímu místu na těle, jinak by obří bossové byli vždycky „moc daleko“
+        double dist = eye.distance(new org.bukkit.util.Vector(Math.max(box.getMinX(), Math.min(box.getMaxX(), eye.getX())), Math.max(box.getMinY(), Math.min(box.getMaxY(), eye.getY())), Math.max(box.getMinZ(), Math.min(box.getMaxZ(), eye.getZ()))));
+        if (dist > reach + 1.2) { e.setCancelled(true); alert(p.getName() + " útočí na vzdálenost " + String.format(Locale.ROOT, "%.1f", dist) + " bloků (reach)"); return; }
         Deque<Long> c = clicks.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>()); long now = System.currentTimeMillis();
         while (!c.isEmpty() && now - c.peekFirst() > 1000) c.pollFirst(); c.addLast(now);
         if (c.size() > 20) { e.setCancelled(true); if (c.size() == 21) alert(p.getName() + " útočí víc než 20× za sekundu (autoclicker/killaura)"); }

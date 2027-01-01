@@ -43,6 +43,9 @@ public final class SvArms implements Listener {
         a("w_katana", "pagoda", "&c&lKatana mistra", 7, 2.2, 6, "bleskový výpad skrz nepřátele");
         a("w_gladius", "arena", "&6&lGladiátorský meč", 8, 1.8, 20, "bojový pokřik: síla a odolnost");
         a("w_duch", "dum", "&b&lDuší dýka", 6, 2.6, 8, "zmizíš a objevíš se nepříteli za zády");
+        a("w_kusadla", "obrov", "&a&lMravenčí kusadla", 7, 1.9, 7, "kousnutí: jed a omráčení");
+        a("w_pero", "obrov_boss", "&f&lPero Kvokny", 7, 1.7, 8, "vichr tě vynese a odfoukne moby");
+        a("w_delo", "mrnov_boss", "&b&lKapesní dělo", 5, 1.2, 4, "vystřelí dělovou kouli");
         a("w_chopes", "pyramida", "&e&lFaraonův chopeš", 9, 1.5, 11, "písečný vír přitáhne moby");
     }
     static void init() { }   // načtení třídy = zápis zbraní do seznamu předmětů
@@ -103,6 +106,7 @@ public final class SvArms implements Listener {
     private boolean cast(Player p, Arm x) {
         World w = p.getWorld(); Location o = p.getLocation(), eye = p.getEyeLocation(); Vector dir = eye.getDirection();
         switch (x.id) {
+            case "w_kusadla", "w_pero", "w_delo" -> { return Opak.I.cast(p, x.id); }
             case "w_plazma" -> {
                 var h = w.rayTraceBlocks(eye, dir, 22); double len = h == null ? 22 : h.getHitPosition().distance(eye.toVector()); Set<LivingEntity> got = new HashSet<>();
                 snd(o, Sound.ENTITY_WARDEN_SONIC_BOOM, .5f, 1.9f); snd(o, Sound.BLOCK_BEACON_POWER_SELECT, 1, 1.8f);

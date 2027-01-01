@@ -148,6 +148,14 @@ public final class SvItems {
         d("tel_flip", "PRISMARINE_SHARD", "&b&l📱 Flip", "&7Rozevírací telefon", "&eKlikni pravým a je tvůj");
         d("tel_ultra", "PRISMARINE_SHARD", "&b&l📱 Ultra", "&7Telefon s velkým displejem", "&eKlikni pravým a je tvůj");
         d("tel_fold", "PRISMARINE_SHARD", "&d&l📱 Fold", "&7Telefon se dvěma displeji", "&eKlikni pravým a je tvůj");
+        b("medovec_ruda", 48, "&6🍯 Medovcová ruda", "&7Z Obrova. Těž krumpáčem");
+        b("drobit_ruda", 49, "&b💎 Drobitová ruda", "&7Z Mrňova. Těž krumpáčem");
+        d("medovec", "PRISMARINE_CRYSTALS", "&6🍯 Medovec", "&7Ztuhlý med z Obrova", "&ePravý klik = na minutu se zmenšíš");
+        d("drobit", "PRISMARINE_CRYSTALS", "&b💎 Drobit", "&7Krystal z Mrňova", "&ePravý klik = na minutu jsi obr");
+        d("zlate_vejce", "PRISMARINE_SHARD", "&6&l🥚 Zlaté vejce", "&7Snesla ho Kvokna Veliká", "&7Patří k němu něco &ckrálovského");
+        d("pecet", "PRISMARINE_SHARD", "&c&l📜 Královská pečeť", "&7Vzdal se jí král Drobek", "&7Patří k ní něco &6zlatého");
+        d("houbomet", "PRISMARINE_SHARD", "&d&l🍄 Houbomet", "&7Pravý klik = vyber si, kam skočíš", "&aObrov&7, &bMrňov&7 nebo domů");
+        d("kral_koruna", "PRISMARINE_SHARD", "&e&l👑 Koruna krále Drobka", "&7Nasaď si ji na hlavu", "&e2× rychle Shift = přiběhne garda");
         d("powerbanka", "PRISMARINE_SHARD", "&a&l🔋 Powerbanka", "&7Dobije mobil o &f60 %", "&eKlikni pravým");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
@@ -173,7 +181,7 @@ public final class SvItems {
         if (id.equals("cutora")) Zizen.fill(it, 0);
         if (SvArms.ARMS.containsKey(id)) SvArms.finish(it, id);
         // helma se na hlavě ukáže jako 3D model (bez vzhledu železné zbroje)
-        if (id.equals("oxygen_helmet") || id.equals("bryle")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
+        if (id.equals("oxygen_helmet") || id.equals("bryle") || id.equals("kral_koruna")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD).build());
         if (id.equals("diorite_shield")) it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE, 1000);
         return it;
     }

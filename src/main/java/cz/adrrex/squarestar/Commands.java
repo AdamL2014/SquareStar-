@@ -84,6 +84,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             }
             case "intro" -> { if (p != null && pl.games.of(p) == null) pl.intro.play(p); }
             case "novyrok" -> { if (!admin(s)) return true; pl.marsFx.command(s, a.length > 1 ? a[1] : ""); }
+            case "opak" -> { if (!admin(s)) return true; if (pl.survival != null) pl.survival.opak.command(s, a.length > 1 ? a[1] : ""); }
             case "obdobi" -> { if (!admin(s)) return true; if (cz.adrrex.squarestar.survival.Obdobi.I != null) cz.adrrex.squarestar.survival.Obdobi.I.command(s, a.length > 1 ? a[1] : ""); }
             case "give" -> {
                 if (!admin(s)) return true;
@@ -181,8 +182,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("hry", "znovu", "join", "leave", "lobby", "lag", "top", "novinky", "pratele", "redstone", "jazyk"));
-            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince", "obdobi", "novyrok"));
+            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince", "obdobi", "novyrok", "opak"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("join")) out.addAll(names());
+        else if (a.length == 2 && a[0].equalsIgnoreCase("opak")) out.addAll(List.of("obrov", "mrnov", "domu", "boss", "bota", "poplach", "brouci"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("novyrok")) out.addAll(List.of("on", "off", "auto"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("obdobi")) out.addAll(List.of("jaro", "leto", "podzim", "zima", "auto"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) { out.addAll(pl.items.defs.keySet()); out.addAll(cz.adrrex.squarestar.survival.SvItems.DEF.keySet()); }
