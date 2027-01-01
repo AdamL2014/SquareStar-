@@ -225,26 +225,28 @@ def hand(t, k):
     put(nm, {'textures': tx, 'elements': E, 'display': dsp}); base = list(E)
     # ruka v rukavici: dlaň a předloktí za mobilem, prsty přes levou hranu, palec zprava nad displejem
     L, R, zb = {'fold': (16.5, -.5, 8.9), 'klasik': (12.4, 3.6, 9)}.get(t, (12.4, 3.6, 8.5)); w = L - R; fr = 6.55 if t == 'fold' else 7
-    def glove(press):
-        E[:] = [dict(e, light_emission=12) if any(q['texture'] == '#p' for q in e['faces'].values()) else e for e in base]
-        box(R + .6, .2, zb, L - 2.2, 8.2, zb + 2.3, '#r'); box(R + .2, .6, zb + .2, R + 1, 6.4, zb + 2, '#r')
-        for i in range(4):
-            y = .9 + i * 2.05; k = (.5, 0, .1, .6)[i]; box(L - 3, y, zb + .1, L + .9, y + 1.8, zb + 1.7, '#r'); box(L + .05, y + .05, fr - .4, L + 1.15, y + 1.75, zb + 1.5, '#r'); box(L - .2 + k * .6, y + .12, fr - .6, L + .95, y + 1.68, fr + .35, '#r')
-        ro = {'origin': [R, 3.5, 8], 'axis': 'z', 'angle': -44 if press else -14}; dz = .5 if press else -.3
-        box(R - 1.4, 1.2, fr + .2, R + .1, 5, zb + 1.8, '#r'); box(R - 1.3, 3.2, fr - 1.5 + dz, R + .5, 6.9, fr + .1 + dz, '#r', ro); box(R - 1.15, 6.9, fr - 1.4 + dz, R + .35, 9.3, fr + dz, '#r', ro)
-        arm = {'origin': [R + w / 2, 1, zb + 1], 'axis': 'z', 'angle': -16}; m = R + w / 2 - .6
-        box(m - 2.3, -2, zb - .9, m + 2.3, 1.6, zb + 3.1, '#r', arm); box(m - 2.7, -3.4, zb - 1.3, m + 2.7, -1.8, zb + 3.5, '#o', arm); box(m - 2.5, -15.5, zb - 1.1, m + 2.5, -3.4, zb + 3.3, '#r', arm); box(m - 2.6, -8, zb - 1.2, m + 2.6, -7.2, zb + 3.4, '#s', arm)
-        return list(E)
-    idle = dsp['firstperson_righthand']; up = {'rotation': [14, 183, 3], 'translation': [-4.6, 7.4, 2.2], 'scale': [q * 1.06 for q in idle['scale']]}
-    def pose(f, dy=0): d = {k: [round(x + (y - x) * f + (dy if k == 'translation' and i == 1 else 0), 3) for i, (x, y) in enumerate(zip(idle[k], up[k]))] for k in idle}; return {'firstperson_righthand': d, 'firstperson_lefthand': dict(d, rotation=[d['rotation'][0], -d['rotation'][1], -d['rotation'][2]])}
-    put(nm + '_h', {'textures': tx, 'elements': glove(False), 'display': {**dsp, **pose(0)}}); put(nm + '_hp', {'textures': tx, 'elements': glove(True), 'display': {**dsp, **pose(1, -.22)}})
-    FR = 12; ease = lambda x: 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2   # lehce přejede a dosedne
-    for i in range(1, FR + 1): put(f'{nm}_h{i}', {'parent': f'squarestar:item/i3d/{nm}_h', 'display': {**dsp, **pose(ease(i / FR))}})
-    M = lambda n: {'type': 'minecraft:model', 'model': f'squarestar:item/i3d/{n}'}; fps = ['firstperson_righthand', 'firstperson_lefthand']
+    E[:] = [dict(e, light_emission=12) if any(q['texture'] == '#p' for q in e['faces'].values()) else e for e in base]
+    for i in range(4):                                              # prsty objímají jen hranu, na displej nesahají
+        y = 1.1 + i * 1.9; k = (.35, 0, .1, .45)[i]; box(L - 3, y, zb + .1, L + .7, y + 1.7, zb + 1.7, '#r'); box(L - .1, y + .04, fr + .1, L + 1.3 - k * .6, y + 1.66, zb + 1.5, '#r'); box(L - .05, y + .1, fr - .5, L + .95 - k * .6, y + 1.6, fr + .2, '#r')
+    box(R + .6, .2, zb, L - 2.2, 8.2, zb + 2.3, '#r'); box(R - .9, .4, zb - .2, R + 1, 5.2, zb + 2, '#r')
+    th = lambda an: {'origin': [R, 4, 8], 'axis': 'z', 'angle': an}; box(R - 1.75, 2.2, fr + .1, R + .05, 5.6, zb + 1.5, '#r', th(5)); box(R - 1.6, 5.4, fr - .1, R + .02, 8.9, fr + 1.7, '#r', th(3))
+    arm = {'origin': [R + w / 2, 1, zb + 1], 'axis': 'z', 'angle': -12}; m = R + w / 2 - .4
+    box(m - 2.5, -2, zb - .9, m + 2.5, 1.6, zb + 3.1, '#r', arm); box(m - 2.9, -3.4, zb - 1.3, m + 2.9, -1.8, zb + 3.5, '#o', arm); box(m - 2.7, -15.8, zb - 1.1, m + 2.7, -3.4, zb + 3.3, '#r', arm); box(m - 2.8, -8, zb - 1.2, m + 2.8, -7.2, zb + 3.4, '#s', arm)
+    q0 = 1 if t != 'fold' else .7; idle = {'rotation': [8, 187, 3], 'translation': [-2.6, 5.6, .4], 'scale': [round(.86 * q0, 3)] * 3}
+    put(nm + '_h', {'textures': tx, 'elements': E, 'display': {**dsp, 'firstperson_righthand': idle, 'firstperson_lefthand': dict(idle, rotation=[8, -187, -3])}})
+    # otevřený mobil: ruka sedí přesně kolem displeje vpravo na obrazovce. Hg = výška obrazovky v bodech GUI (Full HD: měřítko 4 = 270)
+    M = lambda n: {'type': 'minecraft:model', 'model': f'squarestar:item/i3d/{n}'}; fps = ['firstperson_righthand', 'firstperson_lefthand']; FR = 8; ease = lambda x: 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2
     def item(n, m, swap): json.dump({'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context', 'cases': [{'when': fps, 'model': m}], 'fallback': M(nm)}, **({} if swap else {'hand_animation_on_swap': False})}, open(A_ + f'items/{n}.json', 'w'))
     cool = lambda e, fb: {'type': 'minecraft:range_dispatch', 'property': 'minecraft:cooldown', 'entries': [{'threshold': round(q, 4), 'model': M(x)} for q, x in e], 'fallback': M(fb)}
-    item(nm, M(nm + '_h'), True); item(nm + '_o', cool([(.0001 + (FR - i) / FR, f'{nm}_h{i}' if i else nm + '_h') for i in range(FR, -1, -1)], f'{nm}_h{FR}'), False)
-    item(nm + '_x', cool([(.0001 + i / FR, f'{nm}_h{i}' if i else nm + '_h') for i in range(FR + 1)], nm + '_h'), False); item(nm + '_t', cool([(.25, nm + '_hp')], f'{nm}_h{FR}'), False)
+    item(nm, M(nm + '_h'), True)
+    for g, Hg in ((4, 270), (3, 360), (2, 540), (6, 240)):
+        u = 2 * math.tan(math.radians(35)) * .72 / Hg; sc = (.95 if t == 'fold' else .96) * 144 * u / ((13.8 if t == 'fold' else 14) / 16); cx = Hg * 16 / 9 / 2 - 3 - 22 - (90 if t == 'fold' else 45)
+        up = {'rotation': [0, 180, 0], 'translation': [(cx * u - .56) * 16, (28 * u + .52) * 16, -(8 - {'klasik': 7.16, 'flip': 7.56, 'fold': 6.3}.get(t, 7.61)) * sc], 'scale': [sc] * 3}; v = '' if g == 4 else str(g); H = lambda i: f'{nm}_h{v}_{i}' if i else nm + '_h'
+        def pose(n, f, dy=0, k=1): d = {q: [round((x + (y - x) * f) * (k if q == 'scale' else 1) + (dy if q == 'translation' and i == 1 else 0), 3) for i, (x, y) in enumerate(zip(idle[q], up[q]))] for q in idle}; put(n, {'parent': f'squarestar:item/i3d/{nm}_h', 'display': {**dsp, 'firstperson_righthand': d, 'firstperson_lefthand': dict(d, rotation=[d['rotation'][0], -d['rotation'][1], -d['rotation'][2]])}})
+        for i in range(1, FR + 1): pose(H(i), ease(i / FR))
+        pose(H(FR) + 'p', 1, -.25, .985)
+        item(f'{nm}_o{v}', cool([(.0001 + (FR - i) / FR, H(i)) for i in range(FR, -1, -1)], H(FR)), False); item(f'{nm}_x{v}', cool([(.0001 + i / FR, H(i)) for i in range(FR + 1)], H(0)), False); item(f'{nm}_t{v}', cool([(.35, H(FR) + 'p')], H(FR)), False)
+for d_ in ('models/item/i3d/', 'items/'): [os.remove(A_ + d_ + f) for f in os.listdir(A_ + d_) if f.startswith('mobil') and f != 'mobil.json']
 for n, c in (('s', (54, 57, 61)), ('c', (10, 12, 18)), ('l', (240, 244, 250)), ('o', (232, 112, 40))): Image.new('RGBA', (16, 16), c + (255,)).save(A_ + f'textures/item/i3d/mobil_{n}_z.png')   # jen vlastní textury: míchat block/ a item/ v jednom modelu hra neumí
 G_ = Image.new('RGBA', (16, 16)); [G_.putpixel((x, y), tuple(int(c * (1 - .018 * ((x // 2 * 7 + y // 2 * 13) % 3) - .008 * y - (.14 if y in (0, 15) or x in (0, 15) else 0))) for c in (232, 236, 242)) + (255,)) for x in range(16) for y in range(16)]; G_.save(A_ + 'textures/item/i3d/mobil_r_z.png')
 for t in ('flip', 'ultra', 'fold'): json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/i3d/' + ('mobil' if t == 'ultra' else 'mobil_' + t)}}, open(A_ + f'items/tel_{t}.json', 'w'))
