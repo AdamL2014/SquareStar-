@@ -141,6 +141,7 @@ public final class SvItems {
         d("modul_cocka", "PRISMARINE_SHARD", "&a&l📱 Čočka", "&7Foťák umí zoom 10× a noční vidění", "&eKlikni pravým a vylepší mobil");
         d("modul_pamet", "PRISMARINE_SHARD", "&a&l📱 Paměťová karta", "&7Vejde se 80 fotek", "&eKlikni pravým a vylepší mobil");
         d("modul_zarovka", "PRISMARINE_SHARD", "&a&l📱 Silná žárovka", "&7Svítilna dosvítí třikrát dál", "&eKlikni pravým a vylepší mobil");
+        d("powerbanka", "PRISMARINE_SHARD", "&a&l🔋 Powerbanka", "&7Dobije mobil o &f60 %", "&eKlikni pravým");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     static { Nabytek.register(); }
@@ -246,6 +247,7 @@ public final class SvItems {
         shaped(pl, "cutora", 1, new String[]{" I ", "L L", "LLL"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
         shaped(pl, "hulka", 1, new String[]{" AA", " GA", "S  "}, 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD), 'G', new RecipeChoice.MaterialChoice(Material.GOLD_INGOT), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
         shaped(pl, "mobil", 1, new String[]{"III", "GRG", "IAI"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'G', new RecipeChoice.MaterialChoice(Material.GLASS_PANE), 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE), 'A', new RecipeChoice.MaterialChoice(Material.AMETHYST_SHARD));
+        shaped(pl, "powerbanka", 2, new String[]{"ICI", "RRR", "ICI"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'R', new RecipeChoice.MaterialChoice(Material.REDSTONE));
         shaped(pl, "sling", 1, new String[]{"S S", "LSL", " S "}, 'S', new RecipeChoice.MaterialChoice(Material.STICK), 'L', new RecipeChoice.MaterialChoice(Material.LEATHER));
         shaped(pl, "hammer", 1, new String[]{"DDD", "DSD", " S "}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'S', new RecipeChoice.MaterialChoice(Material.STICK));
         shaped(pl, "grenade", 2, new String[]{" I ", "DGD", " D "}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_NUGGET), 'D', new RecipeChoice.MaterialChoice(Material.DIORITE), 'G', new RecipeChoice.MaterialChoice(Material.GUNPOWDER));

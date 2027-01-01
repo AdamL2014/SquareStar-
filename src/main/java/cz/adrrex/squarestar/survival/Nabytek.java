@@ -58,6 +58,7 @@ public final class Nabytek implements Listener {
         f("lampicka", "&e💡 Lampička", "&7Pravý klik = rozsvítit / zhasnout\n" + dye, "svetla", 'B', false, true, 0, 0, "svetlo:13", "TORCH:1,#WOOL:1,CLAY_BALL:2");
         f("lustr", "&e💡 Lustr", "&7Dej ho pod strop\n&7Pravý klik = rozsvítit / zhasnout", "svetla", 'B', false, false, 0, 0, "svetlo:15", "TORCH:4,GOLD_INGOT:1");
         f("krb", "&6🔥 Krb", "&7Pravý klik = zapálit / uhasit", "svetla", 'B', false, false, 0, 0, "ohen:14", "COBBLESTONE:8,#PLANKS:2,COAL:2");
+        f("nabijecka", "&a🔌 Bezdrátová nabíječka", "&7Nabíjí mobil všem do &f4 bloků", "dekorace", 'B', false, false, 0, 0, "", "IRON_INGOT:2,COPPER_INGOT:3,REDSTONE:4,GLASS_PANE:1");
         f("televize", "&6📺 Stará televize", "&7Pravý klik = zapnout / vypnout", "dekorace", 'B', false, false, 0, 0, "svetlo:7", "IRON_INGOT:4,REDSTONE:4,GLASS_PANE:3,#PLANKS:2");
         f("akvarium", "&b🐠 Akvárium", "&7Rybičky v něm opravdu plavou", "dekorace", 'B', false, false, 0, 0, "", "GLASS:4,WATER_BUCKET:1,SAND:1");
         f("kvetinac", "&a🪴 Velká kytka", "&7Hodí se do každého rohu", "dekorace", 'B', false, false, 0, 0, "", "FLOWER_POT:1,#LEAVES:3");

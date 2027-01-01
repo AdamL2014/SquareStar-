@@ -88,20 +88,22 @@ public final class Telefon implements Listener {
 
     // ---------------- stav ----------------
     private static final class Tel { final Deque<Okno> st = new ArrayDeque<>(); Scoreboard sb; Objective o; final Component[] shown = new Component[16]; int slot, last, act; long held; boolean anim; }
-    private static final class Kam { int zoom, filter, sel; boolean selfie, busy; int slot, last, act; long held; }
+    private static final class Kam { int zoom, filter, sel; boolean selfie, busy; Tyc tyc; int slot, last, act; long held; }
     private final SquareStar pl; private final Map<UUID, Tel> open = new HashMap<>(); private final Map<UUID, Kam> cam = new HashMap<>(); private final Map<UUID, Integer> npc = new HashMap<>();
     static Telefon I;
     Telefon(SquareStar pl) { I = this; this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); Bukkit.getScheduler().runTaskTimer(pl, this::tick, 20, 10); }
     static boolean usable(World w) { return SvSurvival.is(w) || Studio.is(w) || w != null && w == SquareStar.I.mars; }
     static boolean isPhone(ItemStack i) { return SvItems.is(i, "mobil"); }
     public boolean active(Player p) { return open.containsKey(p.getUniqueId()) || cam.containsKey(p.getUniqueId()); }
+    boolean shooting(Player p) { return cam.containsKey(p.getUniqueId()); }
+    void off(Player p) { camOff(p); hide(p, false); }
     private static String tr(Player p, String s) { return Lang.t(p, s); }
 
     private List<App> apps(Player p) {
         Mobil m = pl.survival.mobil; boolean sv = SvSurvival.is(p.getWorld()); List<App> l = new ArrayList<>();
         if (Studio.is(p.getWorld())) return List.of(new App("studio", "Studio", 0, false, q -> Studio.I.app(q)), new App("fotak", "Foťák", 0, true, this::camera), new App("galerie", "Galerie", 0, true, q -> m.gallery(q, 0)), new App("zpravy", "Zprávy", m.unread(p), false, q -> go(q, contacts())), new App("nastaveni", "Nastavení", 0, false, q -> go(q, settings())), new App("spawn", "Zpět do lobby", 0, true, q -> pl.lobby.send(q)));
         l.add(new App("minihry", "Minihry", 0, true, q -> { if (sv) q.performCommand("hry"); else pl.games.openMenu(q); })); l.add(new App("zpravy", "Zprávy", m.unread(p), false, q -> go(q, contacts()))); l.add(new App("fotak", "Foťák", 0, true, this::camera)); l.add(new App("galerie", "Galerie", 0, true, q -> m.gallery(q, 0)));
-        l.add(new App("pratele", "Přátelé", 0, true, q -> pl.friends.open(q))); l.add(new App("emoty", "Emoty", 0, true, q -> pl.emotes.openMenu(q))); l.add(new App("kosmetika", "Kosmetika", 0, true, q -> pl.cosmetics.open(q))); l.add(new App("obchod", "Obchod", 0, true, q -> pl.coins.open(q)));
+        l.add(new App("gram", "SquareGram", Math.min(9, Gram.I.fresh(p)), true, Gram.I::open)); l.add(new App("pratele", "Přátelé", 0, true, q -> pl.friends.open(q))); l.add(new App("emoty", "Emoty", 0, true, q -> pl.emotes.openMenu(q))); l.add(new App("kosmetika", "Kosmetika", 0, true, q -> pl.cosmetics.open(q))); l.add(new App("obchod", "Obchod", 0, true, q -> pl.coins.open(q)));
         l.add(new App("hudba", "Hudba", 0, true, q -> q.performCommand("hudba"))); l.add(new App("hry", "Hry v mobilu", 0, true, m::play)); l.add(new App("ukoly", "Úkoly", pl.progress.dailyReady(p) ? 1 : 0, true, q -> pl.progress.open(q))); l.add(new App("novinky", "Novinky", 0, true, q -> pl.news.open(q)));
         l.add(new App("svitilna", m.lit(p) ? "Svítilna: &esvítí" : "Svítilna", 0, false, q -> { m.torch(q); show(q); })); l.add(new App("pocasi", "Počasí", 0, false, q -> go(q, new Info()))); l.add(new App("nastaveni", "Nastavení", 0, false, q -> go(q, settings()))); l.add(new App("spawn", sv ? "Zpět do lobby" : "Zpět na spawn", 0, true, q -> q.performCommand("spawn")));
         l.add(new App("dilna", "Herní dílna", 0, false, q -> Dilna.I.app(q))); l.add(new App("vylepseni", "Vylepšení", 0, false, q -> go(q, upgrades()))); if (sv && has(p, "modul_antena")) l.add(new App("radar", "Radar", 0, false, q -> go(q, radar()))); l.add(new App("uloziste", "Úložiště", 0, false, q -> go(q, storage()))); l.add(new App("parta", "Parta", 0, true, q -> pl.party.openMenu(q))); l.add(new App("hlas", "Hlasový chat", 0, true, q -> q.performCommand("hlas"))); l.add(new App("rekordy", "Statistiky", 0, true, q -> q.performCommand("stats")));
@@ -112,7 +114,7 @@ public final class Telefon implements Listener {
     private Okno contacts() { return new Seznam("&f&lZprávy", p -> { List<Pol> l = new ArrayList<>(); for (Player o : pl.survival.mobil.people(p)) { int n = pl.survival.mobil.unread(p, o); l.add(new Pol((n > 0 ? "&c● &f" : pl.friends.are(p, o) ? "&d♥ &f" : "") + o.getName(), n > 0 ? "&c" + n + " nové" : SvSurvival.is(o.getWorld()) ? "V survivalu" : pl.games.of(o) != null ? "Ve hře" : "V lobby", q -> go(q, person(o)))); } return l; }); }
     private Okno person(Player o) { return new Seznam("&f&l" + o.getName(), p -> { List<Pol> l = new ArrayList<>(); l.add(new Pol("Napsat", "Nová zpráva", q -> go(q, new Pokec(o)))); l.add(new Pol("Poslat fotku", "Tu poslední", q -> pl.survival.mobil.last(q, o))); if (!pl.friends.are(p, o)) l.add(new Pol("Přítel +", "Přidat", q -> q.performCommand("pritel add " + o.getName()))); l.add(new Pol("Do party", "Pozvat", q -> q.performCommand("parta invite " + o.getName()))); if (SvSurvival.is(p.getWorld()) && SvSurvival.is(o.getWorld())) l.add(new Pol("Teleport", "Musí přijmout", q -> q.performCommand("tpsurvive " + o.getName()))); return l; }); }
     private Okno home() { return new Seznam("&f&lRezidence", p -> List.of(new Pol("Domů", "Teleport", q -> { hide(q, false); q.performCommand("rez home"); }), new Pol("Informace", null, q -> q.performCommand("rez info")), new Pol("Mapa", null, q -> { hide(q, false); q.performCommand("rez mapa"); }), new Pol("Koupit chunk", "Kde stojíš", q -> q.performCommand("rez koupit")))); }
-    private Okno settings() { return new Seznam("&f&lNastavení", p -> { int t = Math.floorMod(p.getPersistentDataContainer().getOrDefault(TAP, PersistentDataType.INTEGER, 0), TAPETY.length); return List.of(
+    private Okno settings() { return new Seznam("&f&lNastavení", p -> { int t = Math.floorMod(p.getPersistentDataContainer().getOrDefault(TAP, PersistentDataType.INTEGER, 0), TAPETY.length); return List.of(new Pol("Baterie", (Baterka.charging(p) ? "&aNabíjí se " : Baterka.pct(p) <= 20 ? "&c" : "&a") + Baterka.pct(p) + " %", q -> U.bar(q, "&7Mobil nabiješ &fnabíječkou&7, &fpowerbankou&7, ve spánku nebo v lobby")),
             new Pol("Tapeta", new String[]{"Mars", "Vesmír", "Minecraft", "Neon", "Had", "Láva"}[t], q -> { q.getPersistentDataContainer().set(TAP, PersistentDataType.INTEGER, (t + 1) % TAPETY.length); show(q); }), new Pol("Zvuky", null, !Zvuk.quiet(p), q -> { Zvuk.toggle(q); show(q); }), new Pol("Jazyk", Lang.en(p) ? "English" : "Čeština", q -> { q.performCommand("jazyk"); show(q); }),
             new Pol("Grafika", "Shadery", q -> { hide(q, false); q.performCommand("grafika"); }), new Pol("Odznak", "Kluk / holka", q -> { hide(q, false); q.performCommand("odznak"); }), new Pol("Ovládání", null, q -> go(q, help()))); }); }
     private Okno help() { return new Seznam("&f&lOvládání", p -> List.of(new Pol("Kolečko myši", "Vybírání", q -> { }), new Pol("Pravý klik", "Potvrdit", q -> { }), new Pol("Levý klik", "Zpět", q -> { }), new Pol("F", "Domů", q -> { }), new Pol("Q", "Schovat", q -> { }))); }
@@ -146,7 +148,7 @@ public final class Telefon implements Listener {
     // ---------------- otevření a zavření ----------------
     public void toggle(Player p) { if (cam.containsKey(p.getUniqueId())) return; if (open.containsKey(p.getUniqueId())) hide(p, true); else open(p); }
     public void open(Player p) {
-        UUID u = p.getUniqueId(); if (open.containsKey(u) || cam.containsKey(u) || !usable(p.getWorld()) || p.getGameMode() == GameMode.SPECTATOR) return; Scoreboard sb = p.getScoreboard(); if (sb == Bukkit.getScoreboardManager().getMainScoreboard()) { U.bar(p, "&7📱 Mobil se zapíná…"); return; }
+        UUID u = p.getUniqueId(); if (open.containsKey(u) || cam.containsKey(u) || !usable(p.getWorld()) || p.getGameMode() == GameMode.SPECTATOR) return; Scoreboard sb = p.getScoreboard(); if (Baterka.empty(p)) { Baterka.refuse(p); return; } if (sb == Bukkit.getScoreboardManager().getMainScoreboard()) { U.bar(p, "&7📱 Mobil se zapíná…"); return; }
         Tel t = new Tel(); t.sb = sb; t.slot = t.last = p.getInventory().getHeldItemSlot(); t.act = Bukkit.getCurrentTick(); t.st.push(new Plocha()); Objective old = sb.getObjective("tel"); if (old != null) old.unregister(); t.o = sb.registerNewObjective("tel", Criteria.DUMMY, Component.empty()); t.o.numberFormat(NumberFormat.blank()); for (int i = 1; i < 16; i++) t.o.getScore(key(i)).setScore(16 - i);
         open.put(u, t); Zvuk.phone(p, "otevrit"); slide(p, t, new int[]{12, 7, 3, 1, 0}, () -> { }); t.o.setDisplaySlot(DisplaySlot.SIDEBAR); dress(p); U.bar(p, "&fKolečko &7= výběr  &8•  &fpravý klik &7= OK  &8•  &flevý &7= zpět  &8•  &fQ &7= schovat");
     }
@@ -156,7 +158,7 @@ public final class Telefon implements Listener {
     }
     private static void paint(Tel t, Component[] c) { try { for (int i = 0; i < 16; i++) if (!c[i].equals(t.shown[i])) { t.shown[i] = c[i]; if (i == 0) t.o.displayName(c[0]); else t.o.getScore(key(i)).customName(c[i]); } } catch (IllegalStateException gone) { t.anim = false; } }
     private Component[] page(Player p, Tel t) {
-        Okno w = t.st.peek(); int n = Math.max(1, w.size(p)); w.sel = Math.max(0, Math.min(w.sel, n - 1)); Plat c = new Plat(w.bg(p), kryt(p)); SimpleDateFormat f = new SimpleDateFormat("H:mm"); f.setTimeZone(TimeZone.getTimeZone("Europe/Prague")); c.text(0, 8, "&f" + f.format(new Date())); c.img(0, 57, "stav"); w.draw(p, c); Component[] o = new Component[16]; for (int i = 0; i < 16; i++) o[i] = c.row(i); return o;
+        Okno w = t.st.peek(); int n = Math.max(1, w.size(p)); w.sel = Math.max(0, Math.min(w.sel, n - 1)); Plat c = new Plat(w.bg(p), kryt(p)); SimpleDateFormat f = new SimpleDateFormat("H:mm"); f.setTimeZone(TimeZone.getTimeZone("Europe/Prague")); c.text(0, 8, "&f" + f.format(new Date())); c.img(0, 57, "stav"); c.img(0, 75, Baterka.icon(p)); w.draw(p, c); Component[] o = new Component[16]; for (int i = 0; i < 16; i++) o[i] = c.row(i); return o;
     }
     private void show(Player p) { Tel t = open.get(p.getUniqueId()); if (t != null && !t.anim) paint(t, page(p, t)); }
     private void go(Player p, Okno w) { Tel t = open.get(p.getUniqueId()); if (t == null) return; t.st.push(w); show(p); }
@@ -181,9 +183,12 @@ public final class Telefon implements Listener {
         Kam k = cam.get(p.getUniqueId()); if (k == null) return; int[] g = G.get("hledacek"); if (!k.busy) p.showTitle(Title.title(Component.empty(), Component.text(String.valueOf((char) g[0]), NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none()), Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ofMillis(100))));
         U.bar(p, "&f" + (k.selfie ? "🤳 " : "📷 ") + "&e" + (k.selfie ? "Selfie" : ZOOM[k.zoom]) + "  &8•  &b" + tr(p, FILTR[k.filter]) + "  &8•  &fpravý &7= " + tr(p, "vyfotit") + "  &fkolečko &7= zoom  &fF &7= selfie  &fShift &7= filtr  &flevý &7= zpět");
     }
-    private void camOff(Player p) { if (cam.remove(p.getUniqueId()) == null) return; fov(p, 0); p.clearTitle(); U.bar(p, " "); }
+    private void stick(Player p, Kam k) { if (k.tyc != null) { if (p.isOnline() && pl.isEnabled()) k.tyc.close(); else k.tyc.remove(); k.tyc = null; grip(p, false); } }
+    /** dokud je mobil na tyči, drží hráč v ruce jen rukojeť */
+    private static void grip(Player p, boolean on) { if (!on) { dress(p); return; } ItemStack i = p.getInventory().getItemInMainHand(); if (!isPhone(i)) return; var m = i.getItemMeta(); m.setItemModel(new NamespacedKey("squarestar", "selfie_rukojet")); i.setItemMeta(m); }
+    private void camOff(Player p) { Kam old = cam.remove(p.getUniqueId()); if (old == null) return; stick(p, old); fov(p, 0); p.clearTitle(); U.bar(p, " "); }
     private void snap(Player p, Kam k) {
-        if (k.busy) return; if (k.selfie && !Foto.room(p)) { U.msg(p, "&7Na selfie potřebuješ před sebou &fdva volné bloky&7."); Zvuk.phone(p, "chyba"); return; } k.busy = true; p.clearTitle(); Zvuk.at(p.getLocation(), "mobil.spoust", SoundCategory.PLAYERS, 1, 1, 16, Sound.ITEM_SPYGLASS_USE); p.spawnParticle(Particle.FLASH, p.getEyeLocation().add(p.getLocation().getDirection().multiply(1.5)), 1, 0, 0, 0, 0, Color.WHITE);
+        if (k.busy) return; if (k.selfie && !Foto.room(p)) { U.msg(p, "&7Na selfie potřebuješ před sebou &fdva volné bloky&7."); Zvuk.phone(p, "chyba"); return; } k.busy = true; p.clearTitle(); p.swingMainHand(); if (k.tyc != null) k.tyc.press(); if (SvSurvival.is(p.getWorld())) Baterka.use(p, .4); Zvuk.at(p.getLocation(), "mobil.spoust", SoundCategory.PLAYERS, 1, 1, 16, Sound.ITEM_SPYGLASS_USE); p.spawnParticle(Particle.FLASH, p.getEyeLocation().add(p.getLocation().getDirection().multiply(1.5)), 1, 0, 0, 0, 0, Color.WHITE);
         Foto.take(pl, p, k.selfie, k.selfie ? 1 : 1 / Z[k.zoom], m -> { k.busy = false; if (m == null || !p.isOnline()) return; pl.survival.mobil.keep(p, filter(m, k.filter)); Zvuk.phone(p, "hotovo"); U.title(p, "&f", "&a📷 Uloženo do galerie"); });
     }
     static java.awt.image.BufferedImage filter(java.awt.image.BufferedImage m, int f) {
@@ -216,7 +221,7 @@ public final class Telefon implements Listener {
     @EventHandler(priority = EventPriority.LOWEST) public void hit(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { if (active(e.getPlayer())) { e.setCancelled(true); no(e.getPlayer()); } }
     @EventHandler(priority = EventPriority.LOWEST) public void swap(PlayerSwapHandItemsEvent e) {
         Player p = e.getPlayer(); Tel t = open.get(p.getUniqueId()); Kam k = cam.get(p.getUniqueId()); if (t == null && k == null) return; e.setCancelled(true); if (!fresh(p)) return;
-        if (k != null) { k.selfie = !k.selfie; if (k.selfie) { k.zoom = 0; fov(p, 0); } Zvuk.phone(p, "klik"); finder(p); } else if (t.st.size() == 1) hide(p, true); else { while (t.st.size() > 1) t.st.pop(); Zvuk.phone(p, "zpet"); show(p); }
+        if (k != null) { k.selfie = !k.selfie; if (k.selfie) { k.zoom = 0; fov(p, 0); k.tyc = new Tyc(pl, p); grip(p, true); } else stick(p, k); Zvuk.phone(p, "klik"); finder(p); } else if (t.st.size() == 1) hide(p, true); else { while (t.st.size() > 1) t.st.pop(); Zvuk.phone(p, "zpet"); show(p); }
     }
     @EventHandler(priority = EventPriority.LOWEST) public void drop(PlayerDropItemEvent e) { Player p = e.getPlayer(); if (!active(p)) return; e.setCancelled(true); camOff(p); hide(p, true); }
     @EventHandler public void sneak(PlayerToggleSneakEvent e) { Kam k = cam.get(e.getPlayer().getUniqueId()); if (k == null || !e.isSneaking()) return; k.filter = (k.filter + 1) % (FILTR.length - (has(e.getPlayer(), "modul_cocka") ? 0 : 1)); Zvuk.phone(e.getPlayer(), "hra.vyber"); finder(e.getPlayer()); }

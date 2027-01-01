@@ -84,6 +84,7 @@ I = {
  'advent': ('f24a4a', 'a31515', '..##..##../.#..##..#./..######../##########/####..####/.........././####..####/####..####/####..####/####..####'.replace('././', './')),
  'hlas': ('49d0c0', '147a74', '...####.../...####.../...####.../.#.####.#./.#.####.#./.##.##.##./..######../....##..../....##..../..######..'),
  'parta': ('ff7f50', 'b9401c', '....##..../...####.../...####.../....##..../.##....##./####..####/.##.##.##./...####.../..######../..######..'),
+ 'gram': ('ff9a3c', 'b0308f', '##########/##......##/#..#..#..#/#.#####..#/#.#####..#/#..###...#/#...#..#.#/#........#/##......##/##########'),
  'vylepseni': ('ffb13d', 'c4660f', '....##..../...####.../..######../.########./##########/...####.../...####.../...####.../...####.../...####...'),
  'radar': ('3fe08a', '12734a', '..######../.#......#./#...##...#/#..#..#..#/#.#.##.#o#/#.#.##.#.#/#..#..#..#/#...##...#/.#......#./..######..'),
  'rekordy': ('ffd23c', 'b87d0a', '.########./##.####.##/#..####..#/#..####..#/##.####.##/.########./...####.../....##..../...####.../..######..')}
@@ -133,15 +134,24 @@ for n, f in KR.items():
     c = Image.new('RGBA', (16, 16)); [c.putpixel((x, y), f(x * 5 + 2, y * 7 + 3, x in (3, 12) or y in (0, 15)) + (255,)) for x in range(3, 13) for y in range(16) if not (x in (3, 12) and y in (0, 15))]; [c.putpixel((x, y), (0, 0, 0, 0)) for x in range(5, 11) for y in range(6, 13)]; [c.putpixel(q, (28, 30, 38, 255)) for q in ((5, 2), (6, 2), (5, 3), (6, 3))]; icon_ = ('kryt_' + n, c)
     c.save(A_ + f'textures/item/kryt_{n}.png')
 MOD = {'antena': ('3fe08a', '......#.../.....###../......#.../......#.../..#...#.../.###..#.../..#...#.../..########/..#......#/..########'), 'cocka': ('6fc8ff', '...####.../.##....##./.#.oo...#./#..oo....#/#........#/#........#/#........#/.#......#./.##....##./...####...'), 'pamet': ('ffc23d', '.#######../.#.#.#.##./.#.#.#.##./.########./.########./.#oooooo#./.#o####o#./.#oooooo#./.########./..........'), 'zarovka': ('ffe98a', '...####.../..#oooo#../.#oooooo#./.#oooooo#./.#oooooo#./..#oooo#../...####.../...####.../...####.../....##....')}
+MOD['powerbanka'] = ('5dff8a', '.....##.../....##..../...##...../..##....../.#######../....##..../...##...../..##....../.##......./..........')
 for n, (c1, art) in MOD.items():
     c = Image.new('RGBA', (16, 16)); [c.putpixel((x, y), (26, 92, 62, 255) if 1 < x < 14 and 1 < y < 14 else (214, 176, 70, 255) if (x + y) % 2 == 0 else (18, 58, 40, 255)) for x in range(1, 15) for y in range(1, 15)]; [c.putpixel((3 + x, 3 + y), hx(c1) + (255,) if q == '#' else (255, 255, 255, 255)) for y, r in enumerate(art.split('/')) for x, q in enumerate(r[:10]) if q != '.']; c.save(A_ + f'textures/item/modul_{n}.png')
 for n in ['kryt_' + k for k in KR] + ['modul_' + k for k in MOD]: json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'squarestar:item/' + n}}, open(A_ + f'models/item/{n}.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/' + n}}, open(A_ + f'items/{n}.json', 'w'))
+json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/modul_powerbanka'}}, open(A_ + 'items/powerbanka.json', 'w'))
+# rukojeť selfie tyče do ruky
+json.dump({'textures': {'0': 'minecraft:block/black_concrete', '1': 'minecraft:block/light_gray_concrete', '2': 'minecraft:block/red_concrete', 'particle': 'minecraft:block/black_concrete'}, 'elements': [{'from': a, 'to': b, 'faces': {f: {'uv': [0, 0, 4, 8], 'texture': '#' + str(t)} for f in ('north', 'south', 'east', 'west', 'up', 'down')}} for a, b, t in (([6.8, 0, 6.8], [9.2, 9, 9.2], 0), ([6.6, 1, 6.6], [9.4, 1.6, 9.4], 1), ([6.6, 7.6, 6.6], [9.4, 8.2, 9.4], 1), ([7.3, 9, 7.3], [8.7, 13, 8.7], 1), ([7.4, 5.4, 6.4], [8.6, 6.8, 6.9], 2))], 'display': {'thirdperson_righthand': {'rotation': [20, 0, 0], 'translation': [0, 2, 0], 'scale': [.6, .6, .6]}, 'firstperson_righthand': {'rotation': [-50, 0, 0], 'translation': [1, 2.5, -2], 'scale': [.6, .6, .6]}}}, open(A_ + 'models/item/i3d/selfie_rukojet.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/i3d/selfie_rukojet'}}, open(A_ + 'items/selfie_rukojet.json', 'w'))
 def bar(w, h, c, r=3, al=255):
     o = Image.new('RGBA', (w, h)); [o.putpixel((x, y), hx(c) + (al,)) for x in range(w) for y in range(h) if min(x, w - 1 - x) + min(y, h - 1 - y) >= r - 1]; return o
 sel2 = bar(82, 18, '2f6bff', 4); cut('vyber', sel2); cut('radek', bar(82, 18, '23262f', 4)); glyph('vyber1', bar(82, 9, '2f6bff', 2), 8); glyph('radek1', bar(82, 9, '23262f', 2), 8)
 glyph('zap', (lambda o: ([o.putpixel((x, y), (255, 255, 255, 255)) for x in range(8, 13) for y in range(2, 7)], o)[1])(bar(14, 9, '35c759', 3)), 8); glyph('vyp', (lambda o: ([o.putpixel((x, y), (255, 255, 255, 255)) for x in range(1, 6) for y in range(2, 7)], o)[1])(bar(14, 9, '5a606c', 3)), 8)
 for n, c in (('ja', '2f6bff'), ('on', '343945')): [glyph(f'b_{n}_{w}', Image.new('RGBA', (w, 9), hx(c) + (255,)), 8) for w in (1, 2, 4, 8, 16, 32, 64)]
-s = Image.new('RGBA', (26, 8)); d = ImageDraw.Draw(s); wh = (255, 255, 255, 255); [d.line((i * 2, 6 - i, i * 2, 6), fill=wh) for i in range(5)]; [d.point(p, fill=wh) for p in ((11, 3), (12, 2), (13, 2), (14, 2), (15, 3), (12, 4), (13, 4), (14, 4), (13, 6))]; d.rectangle((18, 2, 24, 6), outline=wh); d.rectangle((19, 3, 23, 5), fill=(90, 230, 120, 255)); d.line((25, 3, 25, 5), fill=wh); glyph('stav', s, 7)
+s = Image.new('RGBA', (26, 8)); d = ImageDraw.Draw(s); wh = (255, 255, 255, 255); [d.line((i * 2, 6 - i, i * 2, 6), fill=wh) for i in range(5)]; [d.point(p, fill=wh) for p in ((11, 3), (12, 2), (13, 2), (14, 2), (15, 3), (12, 4), (13, 4), (14, 4), (13, 6))]; glyph('stav', s.crop((0, 0, 16, 8)), 7)
+for ch in (0, 1):                                                 # baterka: 0 = skoro vybitá, 5 = plná; s bleskem = nabíjí se
+    for v in range(6):
+        b = Image.new('RGBA', (9, 8)); d = ImageDraw.Draw(b); d.rectangle((0, 2, 7, 6), outline=(255, 90, 80, 255) if v < 1 and not ch else wh); d.line((8, 3, 8, 5), fill=wh); n = max(1, round(v * 6 / 5)) if v or ch else 1; d.rectangle((1, 3, n, 5), fill=(90, 230, 120, 255) if v > 1 or ch else (255, 190, 60, 255) if v else (255, 70, 60, 255))
+        if ch: [b.putpixel(q, (255, 236, 90, 255)) for q in ((4, 1), (4, 2), (3, 3), (3, 4), (4, 4), (5, 4), (4, 5), (4, 6), (3, 7))]
+        glyph(('batn' if ch else 'bat') + str(v), b, 7)
 d = Image.new('RGBA', (5, 9)); [d.putpixel((x, y), (255, 59, 48, 255)) for x in range(5) for y in range(5) if (x, y) not in ((0, 0), (4, 0), (0, 4), (4, 4))]; glyph('tecka', d, 8)
 for n, c in (('p1', 255), ('p0', 110)): o = Image.new('RGBA', (3, 3), (c, c, c, 255)); glyph(n, o, 3)
 # velké hodiny na zamčené obrazovce
@@ -159,6 +169,6 @@ if len(sys.argv) > 2:
     for i, k in enumerate(n):
         a = Image.new('RGBA', (W, H)); [(a.alpha_composite(Image.open(T + f'{bgs[i]}_{r}.png'), (0, r * 9)), a.alpha_composite(Image.open(T + f'k_{k}_{r}.png'), (0, r * 9))) for r in range(16)]
         for j, q in enumerate((list(I) + ['g0', 'g1', 'g2', 'g3'])[i * 3:][:12] + ['g%d' % (v % 4) for v in range(4)]): [a.alpha_composite(Image.open(T + f'i_{q}_{z}.png'), (4 + j % 4 * 21, (1 + j // 4 * 3 + z) * 9)) for z in (0, 1)]
-        a.alpha_composite(Image.open(T + 'stav.png'), (58, 1)); P.paste(a.resize((W * 2, H * 2), 0), (i * 200 + 10, 16), a.resize((W * 2, H * 2), 0)); c = Image.open(A_ + f'textures/item/kryt_{k}.png').resize((80, 80), 0); P.paste(c, (i * 200 + 60, 320), c)
+        a.alpha_composite(Image.open(T + 'stav.png'), (57, 1)); a.alpha_composite(Image.open(T + ('batn3' if i == 2 else f'bat{min(i, 5)}') + '.png'), (75, 1)); P.paste(a.resize((W * 2, H * 2), 0), (i * 200 + 10, 16), a.resize((W * 2, H * 2), 0)); c = Image.open(A_ + f'textures/item/kryt_{k}.png').resize((80, 80), 0); P.paste(c, (i * 200 + 60, 320), c)
     for i, k in enumerate(MOD): c = Image.open(A_ + f'textures/item/modul_{k}.png').resize((64, 64), 0); P.paste(c, (i * 90 + 20, 410), c)
     P.save(sys.argv[2])

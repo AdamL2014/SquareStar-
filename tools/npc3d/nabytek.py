@@ -155,6 +155,14 @@ for v in('','_on'):
     for x,z,c in((-5,-3,'#8fbf6a'),(0,1,'#e0a878'),(3,-4,'#b08a6a')): E_=V('white_terracotta',mul=c); s.box(x,7,z,3,4,3,E_); s.box(x+.5,11,z+.5,2,1,2,E_)
     s.sym(7,6,-7,1,9,1,GRC); s.sym(7,6,6,1,9,1,GRC); s.box(-8,15,-7,16,2,14,GRC); s.box(-6,14.4,-5,12,.8,10,V('shroomlight',edge=0,glow=1) if v else V('orange_terracotta',edge=0)); s.sym(7.4,6,-6,.3,9,12,V('light_blue_stained_glass',edge=0)); s.box(-7,6,6.3,14,9,.3,V('light_blue_stained_glass',edge=0))
 
+# bezdrátová nabíječka: podložka se svítícím kroužkem a opěrkou, blesk pulzuje
+s=n('nabijecka'); GL=V('lime_concrete',edge=0,glow=1); GL.pul=1; s.box(-6,0,-6,12,2,12,CON); s.box(-7,0,-5,14,1.5,10,GRC(edge=0)); s.box(-5,2,-5,10,.4,8,V('black_concrete',edge=0)); s.box(-4,2.2,-4.4,8,.4,.8,GL); s.box(-4,2.2,1.6,8,.4,.8,GL); s.box(-4.4,2.2,-4,.8,.4,6,GL); s.box(3.6,2.2,-4,.8,.4,6,GL)
+s.box(-5,2,3,10,11,1.6,CON,('x',-12,(0,2,3))); s.box(-4,3,2.5,8,9,.8,V('black_concrete',edge=0),('x',-12,(0,2,3))); [s.box(x,y,2.1,w,h,.6,GL,('x',-12,(0,2,3))) for x,y,w,h in((0,8.4,1.4,2.4),(-.8,7,1.6,1.6),(-1.6,6.4,3.2,1),(-.8,5,1.6,1.6),(-1.4,3.6,1.4,1.8))]; s.box(5.4,.4,-5.4,1,.8,.6,V('orange_concrete',edge=0)); s.box(-1,.3,5.8,2,1,2.2,V('light_gray_concrete',edge=0))
+def puls(i,b,sd,k,t):
+    if getattr(b[6],'pul',0): t[...,:3]=np.clip(t[...,:3]*(.62+.5*(.5+.5*math.sin(k*math.pi/8))),0,255)
+    return t
+LIVE['nabijecka']=(16,puls,2)
+
 # --- pohyblivé díly: střed otáčení je uprostřed modelu (0, 8, 0) ---
 def part(id,px,py,pz):
     q=n(id); q.b=[]; q.full=[]; q.pv=(px,py,pz); o=q.box

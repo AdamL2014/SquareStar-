@@ -74,7 +74,7 @@ public final class Mobil implements Listener {
         if (a.length > 0 && a[0].equals("foto")) gallery(p, 0); else unlock(p);
     }
     private void unlock(Player p) { open(p); }
-    private void open(Player p) {
+    void open(Player p) {
         if (Ranks.bedrock(p)) { pl.emotes.openMenu(p); return; }      // okna s aplikacemi Bedrock neumí
         if (!Telefon.usable(p.getWorld()) || games.containsKey(p.getUniqueId())) return;
         Telefon.I.open(p);
@@ -85,6 +85,9 @@ public final class Mobil implements Listener {
     Collection<Msg> talk(Player p, UUID o) { return CHAT.getOrDefault(pair(p.getUniqueId(), o), new ArrayDeque<>()); }
     boolean lit(Player p) { return lampOn.contains(p.getUniqueId()); }
     /** poslední fotku pošle hráči */
+    boolean playing(Player p) { return games.containsKey(p.getUniqueId()); }
+    /** vybitý mobil: hra i svítilna zhasnou */
+    void off(Player p) { Arkada a = games.remove(p.getUniqueId()); if (a != null) a.close(); if (lampOn.remove(p.getUniqueId())) dark(p); }
     void last(Player p, Player o) { List<File> l = photos(p.getUniqueId()); if (l.isEmpty()) { Zvuk.phone(p, "chyba"); U.msg(p, "&7Nemáš žádnou fotku. Nejdřív něco vyfoť!"); } else send(p, o, l.get(0)); }
     void keep(Player p, BufferedImage m) { store(p.getUniqueId(), p.getName(), m); }
     /** kolik fotek a bajtů má hráč uložených */
@@ -98,9 +101,9 @@ public final class Mobil implements Listener {
     private static String clock(long t) { long m = (t + 6000) % 24000; return "🕒 " + m / 1000 + ":" + String.format("%02d", m % 1000 * 60 / 1000); }
 
     // ---------------- okna ----------------
-    private record B(String label, int width, BiConsumer<Player, String> click) { }
+    record B(String label, int width, BiConsumer<Player, String> click) { }
     /** okno s textem, volitelným políčkem na psaní a tlačítky */
-    private void window(Player p, String title, List<Component> body, int width, boolean input, int cols, List<B> buttons) {
+    void window(Player p, String title, List<Component> body, int width, boolean input, int cols, List<B> buttons) {
         List<DialogBody> b = new ArrayList<>(); for (Component c : body) b.add(DialogBody.plainMessage(c, width)); List<ActionButton> k = new ArrayList<>();
         for (B x : buttons) k.add(ActionButton.create(c(p, x.label), null, x.width, DialogAction.customClick((v, a) -> { String t = input ? v.getText("t") : null; Bukkit.getScheduler().runTask(pl, () -> { if (p.isOnline() && Telefon.usable(p.getWorld())) { Zvuk.phone(p, x.label.contains("◀") ? "zpet" : "klik"); x.click.accept(p, t); } }); }, ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build())));
         ActionButton exit = ActionButton.create(c(p, "&fZavřít"), null, 100, DialogAction.customClick((v, a) -> Bukkit.getScheduler().runTask(pl, () -> { if (p.isOnline()) Zvuk.phone(p, "zavrit"); }), ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build())); List<DialogInput> in = input ? List.of(DialogInput.text("t", c(p, "&7Napiš zprávu")).width(300).maxLength(200).build()) : List.of();
@@ -133,7 +136,7 @@ public final class Mobil implements Listener {
     }
     /** kolik fotek se vejde (paměťová karta = dvojnásobek) */
     static int keep(Player p) { return p != null && Telefon.has(p, "modul_pamet") ? KEEP * 2 : KEEP; }
-    private static BufferedImage read(File f) { try { return f.isFile() ? ImageIO.read(f) : null; } catch (IOException e) { return null; } }
+    static BufferedImage read(File f) { try { return f.isFile() ? ImageIO.read(f) : null; } catch (IOException e) { return null; } }
     private boolean printed(File f) { String n = f.getParentFile().getName() + "/" + f.getName(); for (String k : maps.getKeys(false)) if (n.equals(maps.getString(k))) return true; return false; }
 
     void gallery(Player p, int at) {
@@ -141,10 +144,10 @@ public final class Mobil implements Listener {
         int i = Math.floorMod(at, l.size()); File f = l.get(i); BufferedImage m = read(f); if (m == null) { f.delete(); gallery(p, at); return; }
         String[] a = f.getName().replace(".png", "").split("_", 2); SimpleDateFormat s = new SimpleDateFormat("d. M. H:mm"); s.setTimeZone(TimeZone.getTimeZone("Europe/Prague")); String who = a.length > 1 && !a[1].equals(p.getName().replaceAll("[^A-Za-z0-9_.]", "")) ? "   &8|   &dod " + a[1] : "";
         window(p, "&d&l🖼 Galerie &7" + (i + 1) + "/" + l.size(), List.of(picture(m), c(p, "&7" + s.format(new Date(Long.parseLong(a[0]))) + who)), 220, false, 2, List.of(
-                new B("&f◀ Novější", 110, (q, t) -> gallery(q, i - 1)), new B("&fStarší ▶", 110, (q, t) -> gallery(q, i + 1)), new B("&a&l✉ Poslat", 110, (q, t) -> choose(q, f, i)), new B("&e🖨 Vytisknout", 110, (q, t) -> print(q, f)), new B("&c🗑 Smazat", 110, (q, t) -> { if (!printed(f)) { f.delete(); Zvuk.phone(q, "smazat"); } else U.msg(q, "&7Tahle fotka visí vytištěná, proto zůstane."); gallery(q, i); }), new B("&f◀ Mobil", 110, (q, t) -> open(q))));
+                new B("&f◀ Novější", 110, (q, t) -> gallery(q, i - 1)), new B("&fStarší ▶", 110, (q, t) -> gallery(q, i + 1)), new B("&a&l✉ Poslat", 110, (q, t) -> choose(q, f, i)), new B("&d&l📸 Vystavit", 110, (q, t) -> { if (who.isEmpty()) Gram.I.post(q, f); else { U.msg(q, "&7Vystavit můžeš jen fotku, kterou jsi vyfotil ty."); gallery(q, i); } }), new B("&e🖨 Vytisknout", 110, (q, t) -> print(q, f)), new B("&c🗑 Smazat", 110, (q, t) -> { if (!printed(f)) { f.delete(); Zvuk.phone(q, "smazat"); } else U.msg(q, "&7Tahle fotka visí vytištěná, proto zůstane."); gallery(q, i); }), new B("&f◀ Mobil", 110, (q, t) -> open(q))));
     }
     /** fotka přímo v okně: 64×64 barevných čtverečků, 3 řady na jeden řádek textu */
-    private static Component picture(BufferedImage m) {
+    static Component picture(BufferedImage m) {
         TextComponent.Builder out = Component.text().color(NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none()); int n = 64, h = 63;
         for (int y = 0; y < h; y += 3) { if (y > 0) out.append(Component.newline()); StringBuilder pend = new StringBuilder(); int pc = -1;
             for (int r = 0; r < 3; r++) { int x = 0; while (x < n) { int c = pix(m, x, y + r), k = x; while (k < n && pix(m, k, y + r) == c) k++; if (c != pc && !pend.isEmpty()) { out.append(Component.text(pend.toString(), TextColor.color(pc))); pend.setLength(0); } pc = c;
@@ -179,6 +182,7 @@ public final class Mobil implements Listener {
 
     // ---------------- hry ----------------
     boolean ready(Player p) {
+        if (Baterka.empty(p)) { Baterka.refuse(p); return false; }
         if (p.isInsideVehicle() || !p.isOnGround()) { Zvuk.phone(p, "chyba"); U.msg(p, "&7Na hraní se postav na pevnou zem."); return false; } return !games.containsKey(p.getUniqueId()) && p.getPassengers().stream().noneMatch(e -> e instanceof Player);
     }
     void play(Player p) { if (ready(p)) launch(p, new Arkada(pl, p, p.getLocation(), .42, true)); }
@@ -191,7 +195,7 @@ public final class Mobil implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hurt(EntityDamageEvent e) { if (e.getEntity() instanceof Player p && games.containsKey(p.getUniqueId())) { end(p); U.bar(p, "&c📱 Pozor, něco tě zranilo!"); } }
 
     // ---------------- svítilna ----------------
-    void torch(Player p) { UUID u = p.getUniqueId(); if (lampOn.remove(u)) { dark(p); U.bar(p, "&7🔦 Svítilna zhasnutá"); } else { lampOn.add(u); U.bar(p, "&e🔦 Svítilna svítí"); } Zvuk.phone(p, lampOn.contains(u) ? "svetlo_zap" : "svetlo_vyp"); }
+    void torch(Player p) { if (Baterka.empty(p)) { Baterka.refuse(p); return; } UUID u = p.getUniqueId(); if (lampOn.remove(u)) { dark(p); U.bar(p, "&7🔦 Svítilna zhasnutá"); } else { lampOn.add(u); U.bar(p, "&e🔦 Svítilna svítí"); } Zvuk.phone(p, lampOn.contains(u) ? "svetlo_zap" : "svetlo_vyp"); }
     private void dark(Player p) { Block b = lamp.remove(p.getUniqueId()); if (b != null && p.isOnline() && b.getWorld() == p.getWorld()) p.sendBlockChange(b.getLocation(), b.getBlockData()); }
     /** světlo vidí jen hráč sám: klient dostane neviditelný svítící blok, ve světě se nic nemění */
     private void shine() {
