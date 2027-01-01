@@ -303,7 +303,7 @@ public final class Ranks implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void chat(AsyncChatEvent e) {
         Rank r = of(e.getPlayer());
         String name = e.getPlayer().getName();
-        String lvl = pl.levels.tag(e.getPlayer());
+        String hod = cz.adrrex.squarestar.survival.Kral.tag(e.getPlayer().getUniqueId()), lvl = pl.levels.tag(e.getPlayer()) + (hod == null ? "" : hod);   // hodnost v království
         // automatický překlad: každý vidí zprávu ve svém jazyce (originál po najetí myší)
         String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message());
         Translate.Res toEn = null, toCs = null;
