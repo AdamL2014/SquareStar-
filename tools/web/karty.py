@@ -163,5 +163,10 @@ def main():
     for n, (f, a, b, fl, st) in souboj.ALL.items(): put('v_' + n, finish(panel(a, b, fl)(), st, f().resize((80, 80), 0), False))
     import mobil
     for n in mobil.NAMES: put('a_' + n, finish(mobil.bg(n), mobil.COL[n][2], mobil.load(n, 84, 150), False))
+    # aplikace, které přibyly až s novým mobilem: jeho 3D ikonky a barvy, ale na kartách původního vzhledu
+    col = dict((n, (a, b)) for n, a, b in re.findall(r"'(\w+)': \('(\w{6})', '(\w{6})'\)", open(R + '/tools/web/telefon.py').read().split('\nI = {')[1].split('\n')[0]))
+    for n in sorted(f[:-4] for f in os.listdir(R + '/tools/web/ikony3d') if f.endswith('.png')):
+        if n in mobil.NAMES: continue
+        a, b = col.get(n, ('8a9ae8', '3a3a8a')); h = lambda q: '%02x%02x%02x' % q; mobil.COL[n] = (a, h(mix(c(b), (0, 0, 0), .6)), h(mix(c(b), (0, 0, 0), .2))); m = Image.open(f'{R}/tools/web/ikony3d/{n}.png').convert('RGBA'); k = min(78 / m.height, 120 / m.width); put('a_' + n, finish(mobil.bg(n), mobil.COL[n][2], m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS), False))
     json.dump({'providers': prov}, open(RP + '/assets/squarestar/font/karty.json', 'w')); open(R + '/src/main/resources/karty.txt', 'w').write('\n'.join(names))
 if __name__ == '__main__': main()

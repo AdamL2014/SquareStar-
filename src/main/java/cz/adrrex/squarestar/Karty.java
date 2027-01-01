@@ -39,6 +39,7 @@ public final class Karty {
 
     /** art = název obrázku, name = text na pruhu, badge = text vpravo nahoře (nebo null), tip = popis po najetí myší */
     public record Card(String art, String name, String badge, String tip, Runnable click) { }
+    public static boolean has(String art) { return ART.containsKey(art); }
     /** tlačítko dole; click null = jen zavře okno */
     public record Btn(String label, Runnable click) { }
 

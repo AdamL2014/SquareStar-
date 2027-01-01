@@ -71,7 +71,7 @@ public final class Mobil implements Listener {
         if (!Telefon.usable(p.getWorld())) { U.msg(p, "&7Mobil funguje v lobby a v survivalu."); return; }
         boolean has = p.getGameMode() == GameMode.CREATIVE; for (ItemStack i : p.getInventory().getContents()) if (SvItems.is(i, "mobil")) has = true;
         if (!has) { U.msg(p, "&7Nemáš u sebe mobil. Vyrobíš ho ze železných kousků, skla, redstonu a ametystu."); return; }
-        if (a.length > 0 && a[0].equals("odemknout")) Telefon.I.forget(p); else if (a.length > 0 && a[0].equals("foto")) gallery(p, 0); else unlock(p);
+        if (a.length > 0 && a[0].equals("odemknout")) Telefon.I.forget(p); else if (a.length > 0 && a[0].equals("vzhled")) Telefon.I.look(p); else if (a.length > 0 && a[0].equals("foto")) gallery(p, 0); else unlock(p);
     }
     private void unlock(Player p) { open(p); }
     void open(Player p) {
