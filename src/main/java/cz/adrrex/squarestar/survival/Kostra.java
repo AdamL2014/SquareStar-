@@ -20,7 +20,7 @@ import java.util.*;
  */
 public final class Kostra implements Listener {
     static Kostra I; static final String TAG = "ss_kostra";
-    private static final class Kost { String name; int parent = -1; Vector3f pv; }
+    private static final class Kost { String name; int parent = -1; Vector3f pv; String item; }
     private static final class Anim { int n; boolean loop; final Map<String, float[][]> k = new HashMap<>(); }
     private static final class Druh { final List<Kost> b = new ArrayList<>(); final Map<String, Anim> a = new HashMap<>(); }
     private static final class Telo { String mob; Druh s; Mob m; Location at; ItemDisplay[] d; float scale, yaw, walk, amp, look, tilt; double x, z; Anim act; int from, dead = -1, red; boolean tint; long age; }
@@ -32,7 +32,7 @@ public final class Kostra implements Listener {
         I = this; this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl);
         try (BufferedReader r = new BufferedReader(new InputStreamReader(Objects.requireNonNull(pl.getResource("kostry.txt")), StandardCharsets.UTF_8))) {
             Anim a = null; for (String l; (l = r.readLine()) != null; ) { String[] q = l.split(" "); switch (q[0]) {
-                case "B" -> { Druh s = druhy.computeIfAbsent(q[1], x -> new Druh()); Kost b = new Kost(); b.name = q[2]; for (int i = 0; i < s.b.size(); i++) if (s.b.get(i).name.equals(q[3])) b.parent = i; b.pv = new Vector3f(Float.parseFloat(q[4]), Float.parseFloat(q[5]), Float.parseFloat(q[6])); s.b.add(b); }
+                case "B" -> { Druh s = druhy.computeIfAbsent(q[1], x -> new Druh()); Kost b = new Kost(); b.name = q[2]; for (int i = 0; i < s.b.size(); i++) if (s.b.get(i).name.equals(q[3])) b.parent = i; b.pv = new Vector3f(Float.parseFloat(q[4]), Float.parseFloat(q[5]), Float.parseFloat(q[6])); if (q.length > 7) b.item = q[7]; s.b.add(b); }
                 case "A" -> { a = new Anim(); a.n = Integer.parseInt(q[3]); a.loop = q[4].equals("1"); druhy.get(q[1]).a.put(q[2], a); }
                 case "K" -> { float[][] k = new float[q.length - 2][]; for (int i = 2; i < q.length; i++) { String[] v = q[i].split(","); k[i - 2] = new float[]{Float.parseFloat(v[0]), Float.parseFloat(v[1]), Float.parseFloat(v[2]), Float.parseFloat(v[3])}; } if (a != null) a.k.put(q[1], k); }
                 default -> { } } }
@@ -47,7 +47,7 @@ public final class Kostra implements Listener {
         l = l.clone(); l.setYaw(0); l.setPitch(0); return l.getWorld().spawn(l, ItemDisplay.class, d -> { d.setPersistent(false); d.addScoreboardTag("ss_kostradil"); d.setItemStack(model(part, false)); d.setTeleportDuration(lerp); d.setInterpolationDuration(lerp); d.setViewRange(3); d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale), new Quaternionf())); });
     }
     private void parts(Telo t, Location l, float shadow) {
-        t.d = new ItemDisplay[t.s.b.size()]; for (int i = 0; i < t.d.length; i++) { t.d[i] = prop(l, t.mob + "_" + t.s.b.get(i).name, .01f, 3); t.d[i].setShadowRadius(i == 0 ? shadow : 0); }
+        t.d = new ItemDisplay[t.s.b.size()]; for (int i = 0; i < t.d.length; i++) { t.d[i] = prop(l, t.mob + "_" + t.s.b.get(i).name, .01f, 3); if (t.s.b.get(i).item != null) t.d[i].setItemStack(SvArms.prop(t.s.b.get(i).item)); t.d[i].setShadowRadius(i == 0 ? shadow : 0); }
     }
     /** obleče moba do modelu */
     static void dress(Mob m, String mob, float scale) {
@@ -81,7 +81,7 @@ public final class Kostra implements Listener {
     }
     private static boolean seen(Location l) { for (Player p : l.getWorld().getPlayers()) if (p.getLocation().distanceSquared(l) < 72 * 72) return true; return false; }
     private static float wrap(float a) { a %= 360; return a > 180 ? a - 360 : a < -180 ? a + 360 : a; }
-    private static void paint(Telo t, boolean red) { if (t.tint == red) return; t.tint = red; for (int i = 0; i < t.d.length; i++) t.d[i].setItemStack(model(t.mob + "_" + t.s.b.get(i).name, red)); }
+    private static void paint(Telo t, boolean red) { if (t.tint == red) return; t.tint = red; for (int i = 0; i < t.d.length; i++) if (t.s.b.get(i).item == null) t.d[i].setItemStack(model(t.mob + "_" + t.s.b.get(i).name, red)); }
 
     private static Vector3f at(Anim a, String b, float t) {
         float[][] k = a == null ? null : a.k.get(b); if (k == null) return null; if (t <= k[0][0]) return new Vector3f(k[0][1], k[0][2], k[0][3]);
@@ -100,14 +100,15 @@ public final class Kostra implements Listener {
         for (int i = 0; i < n; i++) {
             Kost b = t.s.b.get(i); Vector3f r = mix(t, b.name, now).mul(rad), p = mix(t, b.name + "+", now); Quaternionf q = new Quaternionf(); if (b.name.equals("hlava") && t.dead < 0) q.rotateY(-t.look * rad).rotateX(-t.tilt * rad); q.rotateX(r.x).rotateY(r.y).rotateZ(r.z);
             if (b.parent < 0) { R[i] = q; P[i] = new Vector3f(b.pv).add(p); } else { Vector3f v = new Vector3f(b.pv).add(p).sub(t.s.b.get(b.parent).pv); R[b.parent].transform(v); P[i] = v.add(P[b.parent]); R[i] = new Quaternionf(R[b.parent]).mul(q); }
-            ItemDisplay d = t.d[i]; if (!d.isValid()) continue; Location dl = d.getLocation(); Vector3f o = body.transform(new Vector3f(P[i]).mul(s / 32)).add((float) (a.getX() - dl.getX()), (float) (a.getY() - dl.getY()), (float) (a.getZ() - dl.getZ()));
-            Quaternionf f = new Quaternionf(body).mul(R[i]).rotateY((float) Math.PI); Transformation was = d.getTransformation(); if (was.getTranslation().distanceSquared(o) < 2e-5f && Math.abs(was.getLeftRotation().dot(f)) > .99997f && Math.abs(was.getScale().x - s) < .001f) continue;
+            ItemDisplay d = t.d[i]; if (!d.isValid()) continue; Location dl = d.getLocation(); Quaternionf turn = new Quaternionf(R[i]); Vector3f c = new Vector3f(P[i]); if (b.item != null) { turn.rotateX(-(float) Math.PI / 2).rotateY((float) Math.PI / 2); c.add(turn.transform(new Vector3f(0, 13, 0))); }   // zbraň: úchop v dlani, čepel dopředu
+            Vector3f o = body.transform(c.mul(s / 32)).add((float) (a.getX() - dl.getX()), (float) (a.getY() - dl.getY()), (float) (a.getZ() - dl.getZ()));
+            Quaternionf f = new Quaternionf(body).mul(turn).rotateY((float) Math.PI); Transformation was = d.getTransformation(); if (was.getTranslation().distanceSquared(o) < 2e-5f && Math.abs(was.getLeftRotation().dot(f)) > .99997f && Math.abs(was.getScale().x - s) < .001f) continue;
             d.setInterpolationDelay(0); d.setInterpolationDuration(t.at != null ? 3 : 2); d.setTransformation(new Transformation(o, f, new Vector3f(s), new Quaternionf()));
         }
     }
     private void crumble(Telo t) {
-        Material m = switch (t.mob) { case "kral", "ledovak" -> Material.PACKED_ICE; case "strazce" -> Material.MOSSY_COBBLESTONE; default -> Material.SLIME_BLOCK; }; World w = t.at.getWorld(); for (ItemDisplay d : t.d) { Vector3f o = d.getTransformation().getTranslation(); w.spawnParticle(Particle.BLOCK, d.getLocation().add(o.x, o.y, o.z), (int) (9 * t.scale), .25 * t.scale, .25 * t.scale, .25 * t.scale, 0, m.createBlockData()); }
-        w.playSound(t.at, m == Material.PACKED_ICE ? Sound.BLOCK_GLASS_BREAK : m == Material.SLIME_BLOCK ? Sound.ENTITY_SLIME_DEATH : Sound.BLOCK_STONE_BREAK, 1.4f, .6f);
+        Material m = switch (t.mob) { case "kral", "ledovak" -> Material.PACKED_ICE; case "strazce", "kamenak" -> Material.MOSSY_COBBLESTONE; case "skret", "obr", "ozareny" -> Material.SLIME_BLOCK; case "krystalak" -> Material.AMETHYST_BLOCK; case "stroj" -> Material.COPPER_BLOCK; case "lesni" -> Material.OAK_LEAVES; case "skritek" -> Material.RED_MUSHROOM_BLOCK; case "mumie" -> Material.SANDSTONE; case "duch", "posadka" -> Material.WHITE_WOOL; case "hvezdar" -> Material.BLUE_WOOL; case "samuraj", "gladiator" -> Material.RED_WOOL; case "potapec" -> Material.DRIED_KELP_BLOCK; default -> Material.BROWN_WOOL; }; World w = t.at.getWorld(); for (ItemDisplay d : t.d) { Vector3f o = d.getTransformation().getTranslation(); w.spawnParticle(Particle.BLOCK, d.getLocation().add(o.x, o.y, o.z), (int) (9 * t.scale), .25 * t.scale, .25 * t.scale, .25 * t.scale, 0, m.createBlockData()); }
+        w.playSound(t.at, m == Material.SLIME_BLOCK ? Sound.ENTITY_SLIME_DEATH : m.createBlockData().getSoundGroup().getBreakSound(), 1.4f, .6f);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hurt(EntityDamageEvent e) { Telo t = live.get(e.getEntity().getUniqueId()); if (t != null && t.dead < 0 && e.getFinalDamage() > 0) { t.red = 6; paint(t, true); } }

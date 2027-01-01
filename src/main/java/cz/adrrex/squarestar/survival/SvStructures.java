@@ -376,7 +376,7 @@ public final class SvStructures implements Listener {
         for (Location l : posts) {
             LivingEntity m = switch (s.t) {
                 case LOD -> w.spawn(l, Zombie.class, z -> { suit(z, "&f☠ Ztracený člen posádky", 34, 5); z.setAdult(); z.getEquipment().setHelmet(new ItemStack(Material.GLASS)); z.getEquipment().setChestplate(leather(Color.fromRGB(0xF0F0F0))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xD62828))); });
-                case LEVIATAN -> w.spawn(l, Pillager.class, z -> { suit(z, "&6☠ Pouštní bandita", 30, 5); z.setCanJoinRaid(false); });
+                case LEVIATAN -> w.spawn(l, Vindicator.class, z -> { suit(z, "&6☠ Pouštní bandita", 30, 5); z.setCanJoinRaid(false); });
                 case LEDOVA -> w.spawn(l, Stray.class, z -> { suit(z, "&b☠ Ledový strážný", 30, 5); z.addScoreboardTag(Kostra.TAG); });
                 case OBSERVATOR -> w.spawn(l, Stray.class, z -> { suit(z, "&9☠ Hvězdný učenec", 30, 5); Color c = Color.fromRGB(0x24346B); z.getEquipment().setHelmet(leatherH(c)); z.getEquipment().setChestplate(leather(c)); z.getEquipment().setLeggings(leatherL(c)); });
                 case MLYN -> w.spawn(l, IronGolem.class, z -> { suit(z, "&7⚙ Splašený stroj", 60, 6); attr(z, Attribute.SCALE, .75); z.setPlayerCreated(false); angry.add(z.getUniqueId()); });
@@ -390,11 +390,12 @@ public final class SvStructures implements Listener {
                 case PYRAMIDA -> w.spawn(l, Husk.class, z -> { suit(z, "&e☠ Mumie", 38, 6); z.setAdult(); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0xE8DDB5))); z.getEquipment().setChestplate(leather(Color.fromRGB(0xE8DDB5))); z.getEquipment().setLeggings(leatherL(Color.fromRGB(0xE8DDB5))); });
                 default -> w.spawn(l, Zombie.class, z -> { suit(z, "&a☢ Ozářený hlídač", 40, 7); z.setAdult(); z.getEquipment().setChestplate(leather(Color.fromRGB(0x7CFF4F))); z.getEquipment().setHelmet(leatherH(Color.fromRGB(0x7CFF4F))); z.setGlowing(true); });
             };
-            if (s.t == T.LEDOVA && m instanceof Mob q) Kostra.dress(q, "ledovak", 1.02f);
-            else if (arm != null && !(m instanceof Pillager) && m.getEquipment() != null) { m.getEquipment().setItemInMainHand(SvArms.prop(arm)); m.getEquipment().setItemInMainHandDropChance(0); }   // v ruce drží zbraň své stavby
+            Mob q = (Mob) m; q.addScoreboardTag(Kostra.TAG); q.setGlowing(false); String look = switch (s.t) { case LOD -> "posadka"; case LEVIATAN -> "bandita"; case LEDOVA -> "ledovak"; case OBSERVATOR -> "hvezdar"; case MLYN -> "stroj"; case STROM -> "lesni"; case HOUBY -> "skritek"; case PAGODA -> "samuraj"; case KOLOS -> "kamenak"; case GEODA -> "krystalak"; case ARENA -> "gladiator"; case DUM -> "duch"; case PYRAMIDA -> "mumie"; case KOPULE -> "potapec"; default -> "ozareny"; };
+            Kostra.dress(q, look, s.t == T.HOUBY ? .95f : s.t == T.PAGODA ? 1.1f : 1.02f);
+            if (!Kostra.has(q)) if (arm != null && !(m instanceof Pillager) && m.getEquipment() != null) { m.getEquipment().setItemInMainHand(SvArms.prop(arm)); m.getEquipment().setItemInMainHandDropChance(0); }   // v ruce drží zbraň své stavby
             m.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); m.setPersistent(false);
         }
-        for (Location l : marks(s, "voda")) w.spawn(l, Drowned.class, z -> { suit(z, "&3☠ Hlídač hlubin", 34, 6); z.setAdult(); if (r.nextInt(3) == 0) z.getEquipment().setItemInMainHand(new ItemStack(Material.TRIDENT)); z.getEquipment().setItemInMainHandDropChance(0); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); z.setPersistent(false); });
+        for (Location l : marks(s, "voda")) { Drowned deep = w.spawn(l, Drowned.class, z -> { suit(z, "&3☠ Hlídač hlubin", 34, 6); z.setAdult(); if (r.nextInt(3) == 0) z.getEquipment().setItemInMainHand(new ItemStack(Material.TRIDENT)); z.getEquipment().setItemInMainHandDropChance(0); z.getPersistentDataContainer().set(MOB, PersistentDataType.STRING, s.id); z.addScoreboardTag(Kostra.TAG); z.setPersistent(false); }); Kostra.dress(deep, "potapec", 1.02f); }
     }
     private static void suit(LivingEntity m, String name, double hp, double dmg) {
         m.customName(U.c(name)); m.setCustomNameVisible(true); attr(m, Attribute.MAX_HEALTH, hp); m.setHealth(hp); attr(m, Attribute.ATTACK_DAMAGE, dmg); attr(m, Attribute.FOLLOW_RANGE, 24); m.setRemoveWhenFarAway(true);
