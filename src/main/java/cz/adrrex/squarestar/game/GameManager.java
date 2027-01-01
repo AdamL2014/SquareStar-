@@ -65,10 +65,11 @@ public final class GameManager implements Listener {
             if (g.state == Game.State.ENDING) g.removePlayer(p, true); else g.leaveEliminated(p);
         }
         if (t == null) { openMenu(p); return; }
+        if (t == GameType.DUELS && pl.duel != null) { pl.duel.again(p); return; }
         join(p, t);
     }
 
-    public int playingPvp() { int n = 0; for (GameType t : GameType.PVP_MODES) n += playing(t); return n; }
+    public int playingPvp() { int n = 0; for (GameType t : GameType.PVP_MODES) n += playing(t); return n + playing(GameType.DUELS); }
     public int playing(GameType t) { return games.stream().filter(x -> x.type == t).mapToInt(x -> x.players.size()).sum(); }
     public int activeGames() { return games.size(); }
 
@@ -77,7 +78,7 @@ public final class GameManager implements Listener {
     /** kategorie hlavního menu: každá se otevře jako podmenu (stejně jako PvP) */
     public enum Cat {
         BATTLE("&e&l🏰 Bitvy a týmovky", Material.RED_BED, "Týmové bitvy a souboje",
-                GameType.BEDWARS, GameType.EGGWARS, GameType.BRIDGE, GameType.ANNIRUN, GameType.DUELS, GameType.SKYWARS, GameType.UHCRUN, GameType.ZOMBIES),
+                GameType.BEDWARS, GameType.EGGWARS, GameType.BRIDGE, GameType.ANNIRUN, GameType.SKYWARS, GameType.UHCRUN, GameType.ZOMBIES),
         HIDE("&d&l🎭 Schovávaná a hádanky", Material.BARREL, "Schovávaná, vrah a stavění",
                 GameType.HIDESEEK, GameType.MURDER, GameType.BUILDBATTLE),
         RACE("&b&l🏁 Závody a skákání", Material.LADDER, "Parkour, věže, závody a rytmus",
@@ -181,7 +182,7 @@ public final class GameManager implements Listener {
     private boolean menuDialog(Player p) {
         List<cz.adrrex.squarestar.Karty.Card> k = new ArrayList<>();
         k.add(new cz.adrrex.squarestar.Karty.Card("c_quick", "Rychlá hra", null, "&7Pošle tě do hry, kde už čekají hráči.", () -> quick(p)));
-        k.add(new cz.adrrex.squarestar.Karty.Card("c_pvp", "PvP", badge(playingPvp(), GameType.PVP_MODES.stream().mapToInt(this::waiting).sum()), "&71v1, všichni proti všem, 5v5, 10v10, sumo", () -> openPvp(p)));
+        k.add(new cz.adrrex.squarestar.Karty.Card("c_pvp", "PvP", badge(playingPvp(), GameType.PVP_MODES.stream().mapToInt(this::waiting).sum()), "&710 módů soubojů, divize, bot\n&7Velké bitvy 5v5 i 10v10", () -> openPvp(p)));
         for (Cat c : Cat.values()) k.add(new cz.adrrex.squarestar.Karty.Card("c_" + c.name().toLowerCase(java.util.Locale.ROOT), switch (c) { case BATTLE -> "Bitvy"; case HIDE -> "Schovka"; case RACE -> "Závody"; case FUN -> "Zábava"; },
                 badge(c.games.stream().mapToInt(this::playing).sum(), c.games.stream().mapToInt(this::waiting).sum()), "&7" + c.desc, () -> openCat(p, c)));
         k.add(new cz.adrrex.squarestar.Karty.Card("c_redstone", "Redstone týden", null, "&7Téma: &e" + pl.redstone.theme(), () -> { if (cz.adrrex.squarestar.RedstoneWeek.voting()) pl.redstone.visit(p, 0); else pl.redstone.join(p); }));
@@ -204,7 +205,8 @@ public final class GameManager implements Listener {
     public void openPvp(Player p) {
         if (pl.duel != null && pl.duel.menu(p)) return;
         PvpHolder h = new PvpHolder();
-        h.inv = Bukkit.createInventory(h, 27, cz.adrrex.squarestar.Gui.title(27, cz.adrrex.squarestar.Lang.t(p, "&f&l⚔ Vyber si PvP")));
+        h.inv = Bukkit.createInventory(h, 45, cz.adrrex.squarestar.Gui.title(45, cz.adrrex.squarestar.Lang.t(p, "&f&l⚔ Vyber si PvP")));
+        { int s = 20; for (var m : cz.adrrex.squarestar.game.games.PvpMode.values()) { if (s == 25) s = 29; h.inv.setItem(s++, U.tag(U.item(m.icon, 1, "&b&l" + m.title, "&7" + m.l1, "&7" + m.l2, "&7Čeká: &a" + waitingFor(m.name()), "", "&e▶ Souboj 1v1"), "ss_pvp", "D:" + m.name())); } }
         int[] pos = {11, 12, 13, 14, 15};
         for (int i = 0; i < GameType.PVP_MODES.size(); i++) {
             GameType g = GameType.PVP_MODES.get(i);
@@ -220,7 +222,7 @@ public final class GameManager implements Listener {
         if (!(e.getInventory().getHolder() instanceof PvpHolder)) return;
         e.setCancelled(true);
         String t = U.tagOf(e.getCurrentItem(), "ss_pvp");
-        if (t != null && e.getWhoClicked() instanceof Player p) { p.closeInventory(); join(p, GameType.valueOf(t)); }
+        if (t != null && e.getWhoClicked() instanceof Player p) { p.closeInventory(); if (t.startsWith("D:")) join(p, GameType.DUELS, true, t.substring(2)); else join(p, GameType.valueOf(t)); }
     }
 
     public void join(Player p, GameType type) { join(p, type, false); }
@@ -231,7 +233,13 @@ public final class GameManager implements Listener {
     }
     private static void earth(Game g, boolean on) { g.earth = on; if (on) g.eventGravity = 0.08; }
     /** earth = „Minecraft PvP“: normální gravitace a vybavení */
-    public void join(Player p, GameType type, boolean earth) {
+    public void join(Player p, GameType type, boolean earth) { join(p, type, earth, ""); }
+    public int waitingFor(String variant) { return games.stream().filter(x -> x.type == GameType.DUELS && x.variant.equals(variant) && !x.priv && x.joinable()).mapToInt(x -> x.players.size()).sum(); }
+    public int playingIn(String variant) { return games.stream().filter(x -> x.type == GameType.DUELS && x.variant.equals(variant)).mapToInt(x -> x.players.size()).sum(); }
+    /** mode = mód souboje (jen DUELS) */
+    public void join(Player p, GameType type, boolean earth, String mode) {
+        if (type == GameType.DUELS && mode.isEmpty()) { if (pl.duel != null && pl.duel.modes(p)) return; mode = "KLASIK"; earth = true; }
+        final String var = mode; final boolean eth = earth;
         if (map.containsKey(p)) { U.msg(p, "&cUž jsi ve hře. &7Napiš &e/ss leave"); return; }
         var party = pl.party == null ? null : pl.party.of(p);
         if (party != null && !pl.party.isLeader(p)) { U.msg(p, "&cHru vybírá vůdce party. &7Chceš hrát sám? &e/parta odejit"); return; }
@@ -239,13 +247,13 @@ public final class GameManager implements Listener {
         if (party != null) for (Player m : pl.party.followers(p)) if (!map.containsKey(m) && m.getWorld() == pl.mars) crew.add(m);
         int need = 1 + crew.size();
         if (need > type.max) { U.msg(p, "&cTvoje parta (" + need + ") je moc velká pro tuhle hru (max " + type.max + ")."); return; }
-        Game g = games.stream().filter(x -> x.type == type && x.joinable() && !x.event && !x.priv && x.earth == earth && x.players.size() + need <= x.maxPlayers()).findFirst().orElse(null);
+        Game g = games.stream().filter(x -> x.type == type && x.joinable() && !x.event && !x.priv && x.earth == eth && x.variant.equals(var) && x.players.size() + need <= x.maxPlayers()).findFirst().orElse(null);
         if (g == null) {
             int max = pl.getConfig().getInt("max-arenas", 6);
             if (games.size() >= max) { U.msg(p, "&cVšechny arény jsou plné, zkus to za chvíli."); return; }
             int slot = slots.nextClearBit(1);
             slots.set(slot);
-            g = type.create(this, slot); earth(g, earth);
+            g = type == GameType.DUELS ? new cz.adrrex.squarestar.game.games.Duels(this, slot, cz.adrrex.squarestar.game.games.PvpMode.of(mode)) : type.create(this, slot); earth(g, earth); if (type == GameType.DUELS && need == 1) pl.duel.seek(p, mode, earth);
             games.add(g);
             g.build();
         }

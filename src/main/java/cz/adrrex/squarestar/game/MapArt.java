@@ -60,7 +60,7 @@ public final class MapArt {
                 case ANNIRUN, BRIDGE -> { a.scan(36); a.under(1.1f); a.keeps(g.type == GameType.BRIDGE ? 26 : 0); a.land(12, v - 12, 5, 14); }
                 case SPLEEF, TNTRUN -> { a.scan(40); a.shaft(21, v - 6, 1); a.stands(22, 2, 6, 6, -5); a.scan(26); a.land(1, -5, 3, 13); }
                 case SUMO -> { a.scan(40); a.pedestal(7, v - 8); a.shaft(15, v - 8, -2); a.stands(16, -1, 6, 5, -8); a.scan(26); a.land(1, -8, 0, 12); }
-                case DUELS -> { a.plaza(18, 12); a.stands(20, 1, 6, 6, -6); a.towers(12); a.scan(26); a.land(1, -6, 2, 12); }
+                case DUELS -> { if (g instanceof cz.adrrex.squarestar.game.games.Duels d && d.plate()) { a.scan(40); a.pedestal(6, v - 8); a.shaft(14, v - 8, -2); a.stands(15, -1, 6, 6, -8); a.scan(26); a.land(1, -8, 0, 12); } else { a.stands(20, 6, 6, 7, -5); a.scan(26); a.land(1, -5, 2, 13); } }
                 case PVP, PVP1V1, PVP5V5, PVP10V10 -> { if (g.map == 1) { a.scan(34); a.spikes(); a.land(0, 6, 10, 18); }
                     else { a.arena(g.map == 2); a.stands(27, 8, 7, g.map == 2 ? 6 : 8, -3); a.scan(28); a.land(1, -3, 1, 14); } }
                 case ZOMBIES -> { a.base(); a.scan(34); a.land(1, 0, 3, 15); }

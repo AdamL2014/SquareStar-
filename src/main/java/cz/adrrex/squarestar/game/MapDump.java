@@ -11,6 +11,7 @@ import java.util.Map;
 /** Jen pro vývoj (-Dssdump=složka): vypíše bloky všech map do souborů, aby šly vykreslit mimo hru. */
 public final class MapDump {
     private MapDump() {}
+    private static Game make(GameType t, GameManager gm) { return t == GameType.DUELS ? new cz.adrrex.squarestar.game.games.Duels(gm, 300, cz.adrrex.squarestar.game.games.PvpMode.of(System.getProperty("ssmode", "KLASIK"))) : t.create(gm, 300); }
     /** výpis kusu světa (lobby) a entit v něm */
     public static void world(SquareStar pl, org.bukkit.World w, int R, int y0, int y1, String file) { world(pl, w, 0, 0, R, y0, y1, file); }
     /** výřez kolem bodu; vypisuje se jen horních 14 bloků pod povrchem (souřadnice relativně ke středu) */
@@ -26,8 +27,8 @@ public final class MapDump {
         String only = System.getProperty("ssdumponly", "");
         for (GameType t : GameType.values()) {
             if (t == GameType.UHCRUN || !only.isEmpty() && !("," + only + ",").contains("," + t.name() + ",")) continue;
-            try { int n = t.create(gm, 300).allMaps().size();
-                for (int m = 0; m < n; m++) { Game g = t.create(gm, 300); U.BlockQueue.Builder b = pl.queue.builder(g.w); String name = g.allMaps().get(m); g.dump(m, b);
+            try { int n = make(t, gm).allMaps().size();
+                for (int m = 0; m < n; m++) { Game g = make(t, gm); U.BlockQueue.Builder b = pl.queue.builder(g.w); String name = g.allMaps().get(m); g.dump(m, b);
                     Map<String, Integer> pal = new LinkedHashMap<>(); StringBuilder s = new StringBuilder();
                     for (Object[] e : b.entries()) { String d = ((BlockData) e[3]).getAsString(true).replace("minecraft:", ""); int i = pal.computeIfAbsent(d, k -> pal.size());
                         s.append((int) e[0] - g.ox).append(' ').append((int) e[1] - g.oy).append(' ').append((int) e[2] - g.oz).append(' ').append(i).append('\n'); }

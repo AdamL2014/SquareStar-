@@ -55,6 +55,7 @@ final class BlockFx implements Listener {
     // ---------- pokládání (všechny světy i minihry) ----------
     /** pokládaný blok se zmáčkne, vyskočí a usadí; opravdový blok je zatím u hráčů s Javou schovaný, na serveru stojí pořád */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void placed(BlockPlaceEvent e) {
+        if (e.getBlock().getWorld().getName().equals("ss_arenas")) return;   // v rychlých minihrách by bariéra z animace překážela
         Block b = e.getBlockPlaced(); float yaw = e.getPlayer().getLocation().getYaw();
         Bukkit.getScheduler().runTask(pl, () -> pop(b, yaw));
     }

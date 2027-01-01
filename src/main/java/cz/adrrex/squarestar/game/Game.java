@@ -51,6 +51,16 @@ public abstract class Game {
     // ---------- co implementuje každá hra ----------
     /** svět, ve kterém se hra odehrává (většina her = sdílená arena, UHC Run = vlastní vanilla overworld) */
     protected World pickWorld() { return pl.world(type); }
+    /** název hry pro hráče (souboje přidávají mód) */
+    public String label() { return type.display; }
+    protected String about() { return type.desc; }
+    /** druh hry uvnitř jednoho typu (mód souboje) – do fronty se spojí jen stejné */
+    public String variant = "";
+    /** odpočet, když je plno */
+    protected int fullWait() { return priv ? 15 : 5; }
+    /** vlastní řádky a tlačítka do shrnutí na konci */
+    protected List<String> extraSummary(Player p, boolean win) { return List.of(); }
+    protected net.kyori.adventure.text.Component buttons(Player p) { return null; }
     protected abstract void buildMap(U.BlockQueue.Builder b);
     /** pro výzdobu (MapArt): políčka, která musí zůstat volná, a střed trati */
     protected Set<Long> artKeep; protected List<double[]> artPath;
@@ -280,7 +290,7 @@ public abstract class Game {
         if (allMaps().size() > 1) p.getInventory().setItem(4, cz.adrrex.squarestar.Gui.skin(p, U.tag(U.item(Material.MAP, 1, "&e&lHlasování o mapě &7(pravý klik)", "&7Mapy: &f" + String.join("&7, &f", allMaps())), "ss_game", "vote"), "icon_menu_vote"));
         if (!kits().isEmpty()) p.getInventory().setItem(0, cz.adrrex.squarestar.Gui.skin(p, U.tag(U.item(Material.CHEST, 1, "&6&lVyber kit &7(pravý klik)", "&7Tvůj kit: &f" + kitOf(p)), "ss_game", "kit"), "icon_menu_kit"));
         if (!teamNames().isEmpty()) p.getInventory().setItem(2, cz.adrrex.squarestar.Gui.skin(p, U.tag(U.item(Material.WHITE_WOOL, 1, "&b&lVyber tým &7(pravý klik)", "&7S kým chceš hrát?"), "ss_game", "team"), "icon_menu_team"));
-        if (state == State.BUILDING) U.msg(p, "&ePřipravuji čekárnu... &7(" + type.display + ")");
+        if (state == State.BUILDING) U.msg(p, "&ePřipravuji čekárnu... &7(" + label() + ")");
         else { p.teleport(waitSpot()); U.msg(p, "&7Mapa: &a" + waitMap() + (allMaps().size() > 1 ? " &8| &7hlasuj mapou v hotbaru" : "")); }
         if (hideNames()) gm.hideName(p, true);
         pl.applyGravity(p);
@@ -313,7 +323,7 @@ public abstract class Game {
 
     void checkStart() {
         if (eventHold) return;
-        if (state == State.WAITING && players.size() >= min()) { state = State.COUNTDOWN; countdown = practice ? 10 : pl.getConfig().getInt("lobby-countdown", 30); }   // 30 s: stihne se dorazit víc hráčů
+        if (state == State.WAITING && players.size() >= min()) { state = State.COUNTDOWN; countdown = practice ? Math.min(10, fullWait()) : pl.getConfig().getInt("lobby-countdown", 30); }   // 30 s: stihne se dorazit víc hráčů
     }
 
     /** mapa v čekárně: jediná mapa, nebo ta, která teď vede v hlasování */
@@ -336,7 +346,7 @@ public abstract class Game {
         List<String> l = new ArrayList<>();
         l.add("&7" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " &8#" + slot);
         l.add(" ");
-        l.add("&fHra: &6" + type.display);
+        l.add("&fHra: &6" + label());
         if (state == State.WAITING || state == State.COUNTDOWN) {
             l.add("&fMapa: &a" + (allMaps().size() > 1 ? "hlasuje se" : maps().get(0)));
             if (allMaps().size() > 1) l.add("&fVede: &a" + waitMap().replaceAll("&7\\(.*\\)", "").trim());
@@ -389,15 +399,15 @@ public abstract class Game {
     private void tick() {
         for (Player p : players) updateBoard(p);
         switch (state) {
-            case WAITING -> { if (!priv && ++alone == 15 && (type.isPvp() || type == GameType.DUELS)) for (Player p : players) ChatFree.send(p, U.c(Lang.t(p, "&7Nikdo tu není? ")).append(U.c(Lang.t(p, "&a&l[🤖 ZAHRAJ SI S BOTEM]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/duel bot"))));
-                for (Player p : players) U.bar(p, "&eČekáme na hráče &f" + players.size() + "&7/&f" + min() + " &8| &6" + type.display + " &8| &aMapa: &f" + waitMap()); }
+            case WAITING -> { if (!priv && ++alone == 15 && (type.isPvp() || type == GameType.DUELS)) for (Player p : players) ChatFree.send(p, U.c(Lang.t(p, "&7Nikdo tu není? ")).append(U.c(Lang.t(p, "&a&l[🤖 ZAHRAJ SI S BOTEM]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/duel bot " + variant.toLowerCase(java.util.Locale.ROOT)))));
+                for (Player p : players) U.bar(p, "&eČekáme na hráče &f" + players.size() + "&7/&f" + min() + " &8| &6" + label() + " &8| &aMapa: &f" + waitMap()); }
             case COUNTDOWN -> {
                 if (players.size() < min()) { state = State.WAITING; broadcast("&cMálo hráčů, odpočet zrušen."); return; }
-                if (players.size() >= maxPlayers() && countdown > (priv ? 15 : 5)) countdown = priv ? 15 : 5;
+                if (players.size() >= maxPlayers() && countdown > fullWait()) countdown = fullWait();
                 for (Player p : players) {
-                    U.bar(p, "&aStart za &f" + countdown + " s &8| &6" + type.display + " &8| &aMapa: &f" + waitMap());
+                    U.bar(p, "&aStart za &f" + countdown + " s &8| &6" + label() + " &8| &aMapa: &f" + waitMap());
                     if (countdown <= 5) { String cc = countdown >= 4 ? "&a" : countdown >= 2 ? "&e" : "&c";
-                        U.title(p, cc + "&l" + countdown, "&7" + type.display + " &8| &f" + controls());
+                        U.title(p, cc + "&l" + countdown, "&7" + label() + " &8| &f" + controls());
                         U.sound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f + (5 - countdown) * 0.18f);
                         p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1.2, 0), 10, 0.6, 0.5, 0.6, 0.03); }
                     else if (countdown % 10 == 0 && countdown < 40) U.msg(p, "&6🎮 Ovládání: &f" + controls());
@@ -456,7 +466,7 @@ public abstract class Game {
         for (Player p : players) {
             U.reset(p, mode());
             pl.applyGravity(p);
-            U.title(p, "&a&l♂ START! ♂", "&7" + type.display + " &8| &f" + controls());
+            U.title(p, "&a&l♂ START! ♂", "&7" + label() + " &8| &f" + controls());
             U.sound(p, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.6f); U.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.2f);
             p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1, 0), 40, 0.8, 0.8, 0.8, 0.12);
         }
@@ -464,8 +474,8 @@ public abstract class Game {
         // krátké „jak se hraje" pro všechny na začátku (jako na velkých serverech)
         for (Player p : players) {
             ChatFree.send(p, U.c("&8&m                                             "));
-            ChatFree.send(p, U.c(Lang.t(p, "  &6&l♂ " + type.display.toUpperCase(java.util.Locale.ROOT) + " ♂")));
-            ChatFree.send(p, U.c(Lang.t(p, "  &f" + type.desc)));
+            ChatFree.send(p, U.c(Lang.t(p, "  &6&l♂ " + label().toUpperCase(java.util.Locale.ROOT) + " ♂")));
+            ChatFree.send(p, U.c(Lang.t(p, "  &f" + about())));
             ChatFree.send(p, U.c(Lang.t(p, "  &7Mapa: &a" + mapName() + "  &7Hráčů: &a" + players.size() + "  &7Hodně štěstí!")));
             ChatFree.send(p, U.c("&8&m                                             "));
         }
@@ -577,10 +587,11 @@ public abstract class Game {
     private void summary(Player p, boolean win, String names, int kills, int coins, int xp) {
         String line = "&8&m                                             ";
         ChatFree.send(p, U.c(line));
-        ChatFree.send(p, U.c(Lang.t(p, "  " + (win ? "&6&l♂ VÍTĚZSTVÍ ♂" : "&c&lKONEC HRY") + " &8– &e" + type.display)));
+        ChatFree.send(p, U.c(Lang.t(p, "  " + (win ? "&6&l♂ VÍTĚZSTVÍ ♂" : "&c&lKONEC HRY") + " &8– &e" + label())));
         ChatFree.send(p, U.c(Lang.t(p, "  &7Mapa: &f" + mapName() + "  &7Čas: &f" + fmt(time))));
         ChatFree.send(p, U.c(Lang.t(p, "  &7Vítěz: &a" + names)));
-        if (!gameKills.isEmpty()) {
+        List<String> own = extraSummary(p, win); for (String s : own) ChatFree.send(p, U.c(Lang.t(p, s)));
+        if (!gameKills.isEmpty() && own.isEmpty()) {
             List<Map.Entry<Player, Integer>> top = new ArrayList<>(gameKills.entrySet());
             top.sort((a, b) -> b.getValue() - a.getValue());
             StringBuilder sb = new StringBuilder("  &7Nejvíc zabití: ");
@@ -588,9 +599,9 @@ public abstract class Game {
             for (int i = 0; i < Math.min(3, top.size()); i++) sb.append(medal[i]).append(" &f").append(top.get(i).getKey().getName()).append(" &8(").append(top.get(i).getValue()).append(") ");
             ChatFree.send(p, U.c(Lang.t(p, sb.toString())));
         }
-        ChatFree.send(p, U.c(Lang.t(p, "  &7Tvoje zabití: &c" + kills + "  &7Odměna: &6+" + coins + " " + cz.adrrex.squarestar.Coins.ICON + " &b+" + xp + " XP")));
-        ChatFree.send(p, U.c(Lang.t(p, "  ")).append(U.c(Lang.t(p, "&a&l[▶ HRÁT ZNOVU]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss znovu"))
-                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c(Lang.t(p, "&eDalší hra: " + type.display))))).append(U.c("   "))
+        ChatFree.send(p, U.c(Lang.t(p, (own.isEmpty() ? "  &7Tvoje zabití: &c" + kills : "") + "  &7Odměna: &6+" + coins + " " + cz.adrrex.squarestar.Coins.ICON + " &b+" + xp + " XP")));
+        var bt = buttons(p); if (bt != null) ChatFree.send(p, bt); else ChatFree.send(p, U.c(Lang.t(p, "  ")).append(U.c(Lang.t(p, "&a&l[▶ HRÁT ZNOVU]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss znovu"))
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(U.c(Lang.t(p, "&eDalší hra: " + label()))))).append(U.c("   "))
                 .append(U.c(Lang.t(p, "&e&l[♂ JINÁ HRA]")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ss hry"))));
         ChatFree.send(p, U.c(line));
     }

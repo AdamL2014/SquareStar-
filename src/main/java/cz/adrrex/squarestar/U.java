@@ -64,6 +64,7 @@ public final class U {
         p.setHealth(Objects.requireNonNull(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH)).getValue());
         p.setFoodLevel(20); p.setSaturation(10); p.setFireTicks(0); p.setFallDistance(0);
         p.setLevel(0); p.setExp(0); p.setWalkSpeed(0.2f);
+        p.setMaximumNoDamageTicks(20); var as = p.getAttribute(org.bukkit.attribute.Attribute.ATTACK_SPEED); if (as != null && as.getBaseValue() > 100) as.setBaseValue(4);   // boj jako v 1.8 platí jen v soubojích
         boolean fly = gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR;
         p.setAllowFlight(fly); if (!fly) p.setFlying(false);
         p.eject();
