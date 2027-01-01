@@ -38,23 +38,24 @@ public class SvGrave implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void death(PlayerDeathEvent e) {
         Player p = e.getEntity(); if (!SvSurvival.is(p.getWorld()) || e.getKeepInventory()) return;
         SvExtras.flushPack(p);
-        List<ItemStack> kept = new ArrayList<>(), grave = new ArrayList<>();
-        for (ItemStack it : e.getDrops()) { if (it == null || it.getType().isAir()) continue; if (kit(it)) kept.add(it); else grave.add(it); }
+        List<ItemStack> kept = new ArrayList<>(), grave = new ArrayList<>(); List<Integer> slots = new ArrayList<>(); ItemStack[] had = p.getInventory().getContents(); boolean[] used = new boolean[had.length];
+        for (ItemStack it : e.getDrops()) { if (it == null || it.getType().isAir()) continue; if (kit(it)) { kept.add(it); continue; }
+            int from = -1; for (int i = 0; i < had.length && from < 0; i++) if (!used[i] && had[i] != null && had[i].equals(it)) from = i; if (from >= 0) used[from] = true; grave.add(it); slots.add(from); }   // pamatuje si, kde věc byla
         e.getDrops().clear();
         if (!kept.isEmpty()) keep.put(p.getUniqueId(), kept);
         if (grave.isEmpty()) return;
         Location at = spot(p.getLocation());
-        int over = spawnGrave(at, p, grave);
+        int over = spawnGrave(at, p, grave, slots);
         for (int k = grave.size() - over; k < grave.size(); k++) at.getWorld().dropItemNaturally(at, grave.get(k));
         U.msg(p, "&c☠ Umřel jsi. &7Tvoje věci jsou v &fhrobu &7na &f" + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + "&7. Batoh a výchozí věci máš u sebe.");
         pl.getLogger().info("Hrob " + p.getName() + " na " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + " (" + grave.size() + " stacku)");
     }
     // ---------------- vlastní hrob (náhrobek z displayů + velká truhla 54 slotů) ----------------
-    private static final org.bukkit.NamespacedKey GID = U.key("grave_id"), GOWN = U.key("grave_owner"), GITEMS = U.key("grave_items"), GNAME = U.key("grave_name");
+    private static final org.bukkit.NamespacedKey GID = U.key("grave_id"), GOWN = U.key("grave_owner"), GITEMS = U.key("grave_items"), GNAME = U.key("grave_name"), GSLOT = U.key("grave_slots");
     static final class GraveView implements org.bukkit.inventory.InventoryHolder { org.bukkit.inventory.Inventory inv; org.bukkit.entity.Interaction box;
         @Override public @org.jetbrains.annotations.NotNull org.bukkit.inventory.Inventory getInventory() { return inv; } }
     /** postaví náhrobek, vrátí počet věcí, které se nevešly */
-    private int spawnGrave(Location at, Player p, List<ItemStack> items) {
+    private int spawnGrave(Location at, Player p, List<ItemStack> items, List<Integer> slots) {
         World w = at.getWorld(); String id = UUID.randomUUID().toString();
         Location c = at.getBlock().getLocation().add(0.5, 0, 0.5); c.setYaw(Math.round(p.getLocation().getYaw() / 90f) * 90f + 180f); c.setPitch(0);
         float yaw = c.getYaw();
@@ -81,11 +82,11 @@ public class SvGrave implements Listener {
             t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER); t.setBackgroundColor(org.bukkit.Color.fromARGB(110, 0, 0, 0)); t.setShadowed(true);
             t.getPersistentDataContainer().set(GID, PersistentDataType.STRING, id); });
         // klikací box s obsahem
-        int n = Math.min(54, items.size());
+        int n = Math.min(45, items.size()); int[] sl = new int[45]; Arrays.fill(sl, -1); for (int k = 0; k < n; k++) sl[k] = slots.get(k);   // spodní řada je na tlačítka
         ItemStack[] arr = new ItemStack[54]; for (int k = 0; k < n; k++) arr[k] = items.get(k);
         w.spawn(c.clone().add(0, 0, 0), org.bukkit.entity.Interaction.class, it -> { it.setInteractionWidth(1.1f); it.setInteractionHeight(1.9f); it.setResponsive(true);
             var d = it.getPersistentDataContainer(); d.set(GID, PersistentDataType.STRING, id); d.set(GOWN, PersistentDataType.STRING, p.getUniqueId().toString());
-            d.set(GNAME, PersistentDataType.STRING, p.getName()); d.set(GITEMS, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(arr)); });
+            d.set(GNAME, PersistentDataType.STRING, p.getName()); d.set(GITEMS, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(arr)); d.set(GSLOT, PersistentDataType.INTEGER_ARRAY, sl); });
         w.spawnParticle(org.bukkit.Particle.SOUL, c.clone().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.02);
         w.playSound(c, org.bukkit.Sound.PARTICLE_SOUL_ESCAPE, 1f, 0.8f);
         return items.size() - n;
@@ -104,8 +105,27 @@ public class SvGrave implements Listener {
         GraveView v = new GraveView(); v.box = box;
         v.inv = Bukkit.createInventory(v, 54, U.c("&4☠ &8Hrob – " + d.getOrDefault(GNAME, PersistentDataType.STRING, "?")));
         try { v.inv.setContents(ItemStack.deserializeItemsFromBytes(d.get(GITEMS, PersistentDataType.BYTE_ARRAY))); } catch (Exception ignored) { }
+        for (int i = 45; i < 54; i++) if (empty(v.inv.getItem(i))) v.inv.setItem(i, i == 49 ? U.tag(U.item(Material.ARMOR_STAND, 1, "&a&l✔ Nasadit všechno", "&7Brnění si oblékneš a každá věc", "&7půjde tam, kde jsi ji měl", "", "&eKlikni"), BTN, "on") : U.tag(U.item(Material.GRAY_STAINED_GLASS_PANE, 1, " "), BTN, "x"));
         p.openInventory(v.inv); p.playSound(box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.7f);
     }
+    private static final String BTN = "ss_hrob"; private static boolean empty(ItemStack it) { return it == null || it.getType().isAir(); } private static boolean button(ItemStack it) { return it != null && U.tagOf(it, BTN) != null; }
+    @EventHandler(priority = EventPriority.HIGH) public void graveClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof GraveView v) || !(e.getWhoClicked() instanceof Player p)) return;
+        if (e.getClick() == org.bukkit.event.inventory.ClickType.DOUBLE_CLICK) { e.setCancelled(true); return; }
+        if (e.getClickedInventory() != v.inv || !button(e.getCurrentItem())) return; e.setCancelled(true); if ("on".equals(U.tagOf(e.getCurrentItem(), BTN))) equip(p, v);
+    }
+    @EventHandler(priority = EventPriority.HIGH) public void graveDrag(org.bukkit.event.inventory.InventoryDragEvent e) { if (e.getView().getTopInventory().getHolder() instanceof GraveView v) for (int s : e.getRawSlots()) if (s < 54 && button(v.inv.getItem(s))) e.setCancelled(true); }
+    /** každou věc vrátí na místo, kde ji hráč měl; co mu tam mezitím přibylo, přesune do volného místa */
+    private void equip(Player p, GraveView v) {
+        if (!v.box.isValid()) { p.closeInventory(); return; } int[] sl = v.box.getPersistentDataContainer().get(GSLOT, PersistentDataType.INTEGER_ARRAY); var in = p.getInventory(); List<ItemStack> rest = new ArrayList<>(); ItemStack hand = p.getItemOnCursor(); int n = 0, worn = 0;
+        if (!empty(hand)) { p.setItemOnCursor(null); rest.add(hand); }
+        for (int i = 0; i < 54; i++) { ItemStack it = v.inv.getItem(i); if (empty(it) || button(it)) continue; int s = sl != null && i < sl.length ? sl[i] : -1; if (s < 0 || s > 40) s = armor(it); if (s >= 36 && s < 40 && s != armor(it)) s = -1; v.inv.setItem(i, null); n++;
+            if (s < 0) { rest.add(it); continue; } ItemStack now = in.getItem(s); if (!empty(now)) { if (now.isSimilar(it) && now.getAmount() + it.getAmount() <= now.getMaxStackSize()) { now.setAmount(now.getAmount() + it.getAmount()); in.setItem(s, now); continue; } rest.add(now); } in.setItem(s, it); if (s >= 36) worn++; }
+        int left = 0; for (ItemStack it : rest) for (ItemStack o : in.addItem(it).values()) { int f = v.inv.firstEmpty(); left++; if (f >= 0) v.inv.setItem(f, o); else p.getWorld().dropItem(p.getLocation(), o); }
+        if (n == 0) { U.bar(p, "&7Hrob je prázdný"); return; } int many = Math.min(8, n); for (int i = 0; i < many; i++) { float pitch = .8f + i * .12f; Bukkit.getScheduler().runTaskLater(pl, () -> p.playSound(p, org.bukkit.Sound.ENTITY_ITEM_PICKUP, .6f, pitch), i * 2L); } if (worn > 0) Bukkit.getScheduler().runTaskLater(pl, () -> p.playSound(p, org.bukkit.Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1, 1), many * 2L);
+        p.getWorld().spawnParticle(org.bukkit.Particle.SOUL_FIRE_FLAME, p.getLocation().add(0, 1, 0), 30, .4, .7, .4, .03); U.bar(p, left == 0 ? "&a✔ Všechno je zpátky na svém místě" : "&eČást věcí se nevešla, zůstala v hrobu"); if (left == 0) Bukkit.getScheduler().runTask(pl, () -> p.closeInventory());
+    }
+    private static int armor(ItemStack it) { return switch (it.getType().getEquipmentSlot()) { case HEAD -> 39; case CHEST -> 38; case LEGS -> 37; case FEET -> 36; default -> -1; }; }
     private static final java.util.Map<String, long[]> MINE = new java.util.HashMap<>();
     /** levý klik na hrob: majitel ho rozbije (věci vypadnou), ostatní ne */
     @EventHandler(priority = EventPriority.HIGH) public void breakGrave(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
@@ -135,7 +155,7 @@ public class SvGrave implements Listener {
     }
     @EventHandler public void closeGrave(org.bukkit.event.inventory.InventoryCloseEvent e) {
         if (!(e.getInventory().getHolder() instanceof GraveView v) || !v.box.isValid()) return;
-        ItemStack[] c = v.inv.getContents(); boolean empty = true; for (ItemStack it : c) if (it != null && !it.getType().isAir()) { empty = false; break; }
+        ItemStack[] c = v.inv.getContents(); for (int i = 0; i < c.length; i++) if (button(c[i])) c[i] = null; boolean empty = true; for (ItemStack it : c) if (it != null && !it.getType().isAir()) { empty = false; break; }
         if (empty) removeGrave(v.box);
         else v.box.getPersistentDataContainer().set(GITEMS, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(c));
         e.getPlayer().getWorld().playSound(v.box.getLocation(), org.bukkit.Sound.BLOCK_ENDER_CHEST_CLOSE, 1f, 0.7f);

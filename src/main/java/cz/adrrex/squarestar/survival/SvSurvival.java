@@ -104,7 +104,7 @@ public final class SvSurvival implements Listener {
     @EventHandler public void npcHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
         if (e.getEntity().getScoreboardTags().contains(NPC)) { e.setCancelled(true); if (e.getDamager() instanceof Player p) enter(p); }
     }
-    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET) || w.getName().equals(NETHER) || w.getName().equals(DINO) || Opak.is(w)); }
+    public static boolean is(World w) { return w != null && w.getName().startsWith("ss_") && (w.getName().equals(SURV) || w.getName().equals(MOON) || w.getName().equals(VENUS) || w.getName().equals(STATION) || w.getName().equals(MARKET) || w.getName().equals(NETHER) || w.getName().equals(DINO) || w.getName().equals(LedBoss.WORLD) || Opak.is(w)); }
     public static final String DINO = "ss_dino";
     public static final String NETHER = "ss_nether";
     /** gravitace na planetách (null = normální logika serveru) */
@@ -124,6 +124,7 @@ public final class SvSurvival implements Listener {
             case STATION, MARKET -> c.environment(World.Environment.NORMAL).generator(new Gen.Void());
             case DINO -> c.environment(World.Environment.NORMAL).generator(new Gen.Dino());
             case Opak.OBROV, Opak.MRNOV -> c.environment(World.Environment.NORMAL).generator(new OpakGen(name.equals(Opak.OBROV))).generateStructures(false);
+            case LedBoss.WORLD -> c.environment(World.Environment.NORMAL).generator(new LedGen()).generateStructures(false);
             case NETHER -> c.environment(World.Environment.NETHER);
             default -> { c.environment(World.Environment.NORMAL);  }   // amplified = opravdové vysoké hory, hluboká údolí a řeky v nich
         }
@@ -141,6 +142,7 @@ public final class SvSurvival implements Listener {
             final World pw = w; Bukkit.getScheduler().runTaskLater(pl, () -> pregen(pw), 100);
         } else if (name.equals(DINO)) { w.setDifficulty(Difficulty.NORMAL); w.setGameRule(GameRule.DO_MOB_SPAWNING, false); w.setGameRule(GameRule.MOB_GRIEFING, false); w.setGameRule(GameRule.KEEP_INVENTORY, true); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setTime(2500); w.setSpawnLocation(0, 90, 0);
         } else if (Opak.is(w)) { Opak.setup(w);
+        } else if (name.equals(LedBoss.WORLD)) { LedBoss.setup(w);
         } else if (name.equals(NETHER)) { w.setDifficulty(Difficulty.NORMAL);
         } else if (name.equals(MARKET)) {
             w.setDifficulty(Difficulty.PEACEFUL); w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false); w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
@@ -322,7 +324,7 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.LOWEST) public void quitSave(org.bukkit.event.player.PlayerQuitEvent e) {
         Player p = e.getPlayer(); if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG quit " + p.getName() + " in " + p.getWorld().getName());
         if (!is(p.getWorld())) return;
-        HradVyber.quit(p); store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
+        LedBoss.quit(p); HradVyber.quit(p); store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
     }
     @EventHandler(priority = EventPriority.LOWEST) public void joinSurv(org.bukkit.event.player.PlayerJoinEvent e) {
         // chvíli po připojení: když ho lobby přesune ze survivalu, platí inventář uložený při odpojení
@@ -400,6 +402,7 @@ public final class SvSurvival implements Listener {
         Player p = e.getPlayer();
         if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG respawn? " + p.getName() + " world=" + p.getWorld().getName());
         if (!is(p.getWorld())) return;
+        Location boss = BossHudba.respawn(p); if (boss != null) { e.setRespawnLocation(boss); return; }   // padl v boji s bossem: zpátky k němu i s věcmi
         Location bed = p.getRespawnLocation();
         Location to = bed != null && is(bed.getWorld()) ? bed : life.home(p) != null ? life.home(p) : world(SURV).getSpawnLocation();
         e.setRespawnLocation(bed != null && is(bed.getWorld()) ? to : safe(to));   // nikdy ne do zdi ani do vzduchu nad voidem

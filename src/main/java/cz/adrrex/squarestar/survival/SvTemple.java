@@ -35,7 +35,7 @@ public final class SvTemple implements Listener {
     static final class Temple { String id; Location c; int state; int wave; List<UUID> mobs = new ArrayList<>(); BossBar bar; long resetAt; boolean adv; Object bomb; }
     private final Map<String, Temple> temples = new HashMap<>();
 
-    SvTemple(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); load();
+    SvTemple(SquareStar pl) { this.pl = pl; BossHudba.BACK.add(p -> { Temple t = at(p.getLocation()); if (t == null || t.state != 1) return null; Location l = t.c.clone().add(.5, 0, -R - 4.5); l.setY(l.getWorld().getHighestBlockYAt(l, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1.1); l.setYaw(0); return l; }); Bukkit.getPluginManager().registerEvents(this, pl); load();
         Bukkit.getScheduler().runTaskTimer(pl, this::tick, 40, 20); }
 
     // ---------------- data ----------------
@@ -161,7 +161,7 @@ public final class SvTemple implements Listener {
             if (t.state != 1) continue;
             List<Player> ps = players(t);
             if (ps.isEmpty()) { end(t, false); continue; }
-            for (Player p : ps) if (t.bar != null) p.showBossBar(t.bar);
+            for (Player p : ps) { if (t.bar != null) p.showBossBar(t.bar); BossHudba.keep(p, "souboj"); }
             double alive = 0, max = 0;
             for (UUID u : new ArrayList<>(t.mobs)) { Entity en = Bukkit.getEntity(u);
                 if (!(en instanceof Creeper c) || c.isDead()) { t.mobs.remove(u); continue; }

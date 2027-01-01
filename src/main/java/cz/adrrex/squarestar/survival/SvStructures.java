@@ -83,6 +83,7 @@ public final class SvStructures implements Listener {
     private final File file;
 
     SvStructures(SquareStar pl) {
+        led = new LedBoss(pl, this); BossHudba.BACK.add(p -> { for (Site s : sites) if (s.fight != null && s.fight.who.contains(p.getUniqueId()) && fighters0(s, p)) { int z = s.z - (int) s.rad - 4; return new Location(w(), s.x + .5, ground(w(), s.x, z) + 1.1, z + .5, 0, 0); } return null; });
         this.pl = pl; file = pl.dataFile("struktury.yml"); Bukkit.getPluginManager().registerEvents(this, pl); load();
         Bukkit.getScheduler().runTaskLater(pl, this::plan, 20 * 20);
         Bukkit.getScheduler().runTaskTimer(pl, this::tick, 100, 20);
@@ -336,7 +337,7 @@ public final class SvStructures implements Listener {
             if (dm > s.rad + 45) { if (s.fight != null) stop(s, false); continue; }
             for (Player p : ps) if (at(p.getLocation(), 4) == s) seen(p, s);
             if (now > s.mobs && dm < s.rad + 8) { s.mobs = now + 20 * 60_000L; guards(s, w); ore(s); save(); }
-            if (s.t == T.LEDOVA && s.fight == null && now > s.boss) for (Location l : marks(s, "boss")) for (Player p : ps) if (p.getGameMode() != GameMode.SPECTATOR && p.getLocation().distanceSquared(l) < 6.5 * 6.5) { fight(s, l); break; }
+            if (s.t == T.LEDOVA && s.fight == null && now > s.boss && !led.busy(s)) for (Location l : marks(s, "boss")) for (Player p : ps) if (p.getGameMode() != GameMode.SPECTATOR && p.getLocation().distanceSquared(l) < 6.5 * 6.5) { fight(s, l); break; }
             if (s.fight != null) bossTick(s, w);
         }
     }
@@ -413,7 +414,9 @@ public final class SvStructures implements Listener {
     @EventHandler public void burn(EntityCombustEvent e) { if (!(e instanceof EntityCombustByEntityEvent) && !(e instanceof EntityCombustByBlockEvent) && (e.getEntity().getPersistentDataContainer().has(MOB) || e.getEntity().getPersistentDataContainer().has(BOSS))) e.setCancelled(true); }
 
     // ---------------- bossové ----------------
+    final LedBoss led;
     private void fight(Site s, Location l) {
+        if (s.t == T.LEDOVA) { List<Player> near = new ArrayList<>(); for (Player p : fighters(s)) if (p.getLocation().distanceSquared(l) < 14 * 14) near.add(p); led.start(s, l, near); return; }
         World w = l.getWorld(); boolean ice = s.t == T.LEDOVA; Boss f = new Boss(); s.fight = f;
         LivingEntity e = ice ? w.spawn(l, Stray.class, z -> { suit(z, "&b&l❄ Ledový král", 220, 9); attr(z, Attribute.SCALE, 1.9); z.addScoreboardTag(Kostra.TAG); attr(z, Attribute.MOVEMENT_SPEED, 0.27); })
                 : w.spawn(l, IronGolem.class, z -> { suit(z, "&2&l🗿 Strážce kolosu", 300, 14); attr(z, Attribute.SCALE, 1.8); z.addScoreboardTag(Kostra.TAG); z.setPlayerCreated(false); attr(z, Attribute.MOVEMENT_SPEED, 0.27); });
@@ -424,8 +427,9 @@ public final class SvStructures implements Listener {
         for (Player p : fighters(s)) U.title(p, ice ? "&b&l❄ Ledový král" : "&2&l🗿 Strážce se probudil", ice ? "&7Uhni z míst, kde se sype sníh" : "&7Když zvedne ruce, uteč od něj");
     }
     private List<Player> fighters(Site s) { List<Player> l = new ArrayList<>(); World w = w(); for (Player p : w.getPlayers()) if (p.getGameMode() != GameMode.SPECTATOR && !p.isDead() && Math.hypot(p.getLocation().getX() - s.x, p.getLocation().getZ() - s.z) < s.rad + 14 && Math.abs(p.getLocation().getY() - s.y) < 45) l.add(p); return l; }
+    private static boolean fighters0(Site s, Player p) { return p.getWorld().getName().equals(SvSurvival.SURV) && Math.hypot(p.getX() - s.x, p.getZ() - s.z) < s.rad + 20; }
     private void stop(Site s, boolean win) {
-        Boss f = s.fight; s.fight = null; if (f == null) return; for (Player p : Bukkit.getOnlinePlayers()) p.hideBossBar(f.bar); if (!win && f.e != null) f.e.remove();
+        Boss f = s.fight; s.fight = null; if (f == null) return; for (Player p : Bukkit.getOnlinePlayers()) { p.hideBossBar(f.bar); if (f.who.contains(p.getUniqueId())) BossHudba.stop(p); } if (!win && f.e != null) f.e.remove();
         for (Entity e : near(s, 20)) if (e instanceof Stray && (s.id + ":m").equals(e.getPersistentDataContainer().get(MOB, PersistentDataType.STRING))) e.remove();
     }
     private void bossTick(Site s, World w) {
@@ -433,7 +437,7 @@ public final class SvStructures implements Listener {
         if (f.e == null || !f.e.isValid()) { if (f.e == null || !f.e.isDead()) stop(s, false); return; }
         if (ps.isEmpty()) { if (++f.idle > 20) stop(s, false); return; } f.idle = 0; f.tick++;
         double hp = f.e.getHealth() / f.e.getAttribute(Attribute.MAX_HEALTH).getBaseValue(); f.bar.progress((float) Math.max(0, Math.min(1, hp)));
-        for (Player p : ps) { p.showBossBar(f.bar); f.who.add(p.getUniqueId()); }
+        for (Player p : ps) { p.showBossBar(f.bar); BossHudba.keep(p, "souboj"); f.who.add(p.getUniqueId()); }
         Location me = f.e.getLocation(); ps.sort(Comparator.comparingDouble(p -> p.getLocation().distanceSquared(me))); Player tg = ps.get(0); if (tg.getGameMode() == GameMode.CREATIVE) return;
         if (f.e instanceof Mob m) m.setTarget(tg);
         List<Location> home = marks(s, "boss"); if (!home.isEmpty() && home.get(0).distance(me) > s.rad + 6) f.e.teleport(home.get(0));   // neuteče od stavby
@@ -480,13 +484,17 @@ public final class SvStructures implements Listener {
     }
     private void bossDeath(EntityDeathEvent e) {
         String id = e.getEntity().getPersistentDataContainer().get(BOSS, PersistentDataType.STRING); e.getDrops().clear(); e.setDroppedExp(250);
-        for (Site s : sites) if (s.id.equals(id) && s.fight != null) { Boss f = s.fight; boolean ice = s.t == T.LEDOVA; s.boss = System.currentTimeMillis() + 60 * 60_000L;
-            for (UUID u : f.who) { Player p = Bukkit.getPlayer(u); if (p == null || !p.getWorld().equals(e.getEntity().getWorld())) continue;   // odměna pro každého, kdo bojoval
+        for (Site s : sites) if (s.id.equals(id) && s.fight != null) { Boss f = s.fight; prize(s, f.who); stop(s, true); save(); }
+    }
+    /** odměna pro všechny, kdo bojovali; boss se vrátí za hodinu */
+    void prize(Site s, Set<UUID> who) {
+        { boolean ice = s.t == T.LEDOVA; s.boss = System.currentTimeMillis() + 60 * 60_000L;
+            for (UUID u : who) { Player p = Bukkit.getPlayer(u); if (p == null || !SvSurvival.is(p.getWorld())) continue;   // odměna pro každého, kdo bojoval
                 List<ItemStack> l = ice ? List.of(of(Material.DIAMOND, 4), SvItems.item("titan_ingot", 3), pick(r, book(Enchantment.PROTECTION, 4), book(Enchantment.SHARPNESS, 5), of(Material.ENCHANTED_GOLDEN_APPLE, 1)))
                         : List.of(of(Material.NETHERITE_SCRAP, 2), of(Material.EMERALD, 16), pick(r, SvItems.item("hammer", 1), of(Material.TOTEM_OF_UNDYING, 1), book(Enchantment.UNBREAKING, 3)));
                 for (ItemStack it : l) if (it != null) p.getInventory().addItem(it).values().forEach(x -> p.getWorld().dropItem(p.getLocation(), x));
-                U.title(p, "&6&l★ Vítězství!", "&7Odměna je v inventáři"); p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f); }
-            stop(s, true); save(); }
+                U.title(p, "&6&l★ Vítězství!", "&7Odměna je v inventáři"); p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f); if (ice) p.giveExp(250); }
+            save(); }
     }
 
     // ---------------- klikání: dalekohled, oltář ----------------
@@ -530,7 +538,7 @@ public final class SvStructures implements Listener {
     /** /ss struktury = seznam; /ss struktura <typ> = postaví před tebou; /ss struktura tp <id> = přenese tě; /ss struktura boss = probudí bosse stavby, ve které stojíš */
     public String cmd(Player p, String[] a) {
         if (a.length > 2 && a[1].equalsIgnoreCase("tp")) { for (Site s : sites) if (s.id.equalsIgnoreCase(a[2])) { World w = w(); int d = (int) s.rad + 4; w.getChunkAtAsync((s.x) >> 4, (s.z - d) >> 4).thenRun(() -> Bukkit.getScheduler().runTask(pl, () -> p.teleport(new Location(w, s.x + .5, w.getHighestBlockYAt(s.x, s.z - d) + 1, s.z - d + .5, 0, 0)))); return "&aPřenáším k " + s.id; } return "&cTakovou stavbu neznám. &7/ss struktury"; }
-        if (a.length > 1 && a[1].equalsIgnoreCase("boss")) { for (Site s : sites) if ((s.t == T.LEDOVA || s.t == T.KOLOS) && s.state == 2 && fighters(s).contains(p)) { if (s.fight != null) return "&cBoss už je vzhůru."; for (Location l : marks(s, "boss")) { if (s.t == T.KOLOS) l.setY(ground(l.getWorld(), l.getBlockX(), l.getBlockZ()) + 1); fight(s, l); return "&aBoss probuzen na " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ(); } } return "&cStoupni si do Ledové pevnosti nebo ke Kamennému kolosu."; }
+        if (a.length > 1 && a[1].equalsIgnoreCase("boss")) { for (Site s : sites) if ((s.t == T.LEDOVA || s.t == T.KOLOS) && s.state == 2 && fighters(s).contains(p)) { if (s.fight != null || led.busy(s)) return "&cBoss už je vzhůru."; for (Location l : marks(s, "boss")) { if (s.t == T.KOLOS) l.setY(ground(l.getWorld(), l.getBlockX(), l.getBlockZ()) + 1); fight(s, l); return "&aBoss probuzen na " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ(); } } return "&cStoupni si do Ledové pevnosti nebo ke Kamennému kolosu."; }
         if (a.length > 1) { T t = T.of(a[1]); if (t == null) return "&cTypy: &7" + String.join(", ", Arrays.stream(T.values()).map(x -> x.id).toList()); if (!SvSurvival.SURV.equals(p.getWorld().getName())) return "&cStavět jde jen v survivalu.";
             Tpl q = tpl(t); if (q == null) return "&cChybí soubor stavby."; Site s = new Site(); s.id = t.id + "_" + Long.toString(System.currentTimeMillis() % 100000000, 36); s.t = t; s.rot = a.length > 2 ? Math.floorMod(Integer.parseInt(a[2]), 4) : r.nextInt(4);
             int x = p.getLocation().getBlockX(), z = p.getLocation().getBlockZ() + (int) q.rad + 14; World w = p.getWorld(); s.state = 1; sites.add(s); s.x = x; s.z = z;

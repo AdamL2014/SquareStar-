@@ -36,7 +36,7 @@ public final class SvCopperBoss implements Listener {
     static final class Room { String id; Location c; int state; LivingEntity boss; int wax; BossBar bar; long resetAt, nextBolt; List<UUID> minis = new ArrayList<>(); }
     private final Map<String, Room> rooms = new HashMap<>();
 
-    SvCopperBoss(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); load();
+    SvCopperBoss(SquareStar pl) { BossHudba.BACK.add(p -> { Room x = roomAt(p.getLocation()); return x != null && x.state == 1 && x.boss != null ? p.getLocation() : null; }); this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); load();
         Bukkit.getScheduler().runTaskTimer(pl, this::tick, 40, 5); }
 
     private void load() { var s = pl.getConfig().getConfigurationSection("copperRooms"); if (s == null) return;
@@ -157,7 +157,7 @@ public final class SvCopperBoss implements Listener {
             List<Player> ps = players(m);
             if (ps.isEmpty()) { reset(m); continue; }
             LivingEntity g = m.boss;
-            if (m.bar != null) { for (Player p : ps) p.showBossBar(m.bar); m.bar.progress((float) Math.max(0, g.getHealth() / g.getAttribute(Attribute.MAX_HEALTH).getBaseValue())); }
+            if (m.bar != null) { for (Player p : ps) { p.showBossBar(m.bar); BossHudba.keep(p, "souboj"); } m.bar.progress((float) Math.max(0, g.getHealth() / g.getAttribute(Attribute.MAX_HEALTH).getBaseValue())); }
             Player tg = ps.get(r.nextInt(ps.size()));
             Location face = g.getLocation(); face.setDirection(tg.getLocation().toVector().subtract(face.toVector())); g.setRotation(face.getYaw(), 0);
             if (m.state == 1) {

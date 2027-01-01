@@ -35,7 +35,7 @@ public final class Opak implements Listener {
     static boolean is(World w) { return w != null && (w.getName().equals(OBROV) || w.getName().equals(MRNOV)); }
     private static boolean big(World w) { return w.getName().equals(OBROV); }
 
-    Opak(SquareStar pl, SvSurvival sv) {
+    Opak(SquareStar pl, SvSurvival sv) { BossHudba.BACK.add(p -> { for (Boss b : bosses) if (b.m.isValid() && b.m.getWorld() == p.getWorld() && b.m.getLocation().distanceSquared(p.getLocation()) < 60 * 60) return ground(b.home.clone().add(10, 0, 10)).add(0, .1, 0); return null; });
         I = this; this.pl = pl; this.sv = sv; Bukkit.getPluginManager().registerEvents(this, pl); var s = Bukkit.getScheduler();
         s.runTaskTimer(pl, this::tick, 20, 2); s.runTaskTimer(pl, this::second, 40, 20); s.runTaskTimer(pl, this::spawns, 60, 50); s.runTaskTimer(pl, this::boots, 20 * 60, 20 * 20);
     }
@@ -276,7 +276,7 @@ public final class Opak implements Listener {
     private void end(Boss b, boolean win) { bosses.remove(b); for (UUID u : b.seen) { Player p = Bukkit.getPlayer(u); if (p != null) p.hideBossBar(b.bar); } if (b.d != null) for (ItemDisplay d : b.d) d.remove(); if (b.king != null && b.king.isValid()) b.king.remove(); if (!win && b.m.isValid()) b.m.remove(); if (!win) rest.remove(b.home.getWorld().getName() + (int) Math.floor(b.home.getX()) + "_" + (int) Math.floor(b.home.getZ())); }
     /** komu patří lišta a na koho boss útočí; když nikdo nezbyde, po 15 s odejde */
     private Player target(Boss b) {
-        Location c = b.m.getLocation(); Player best = null; double bd = 60 * 60; for (Player p : c.getWorld().getPlayers()) { double d = p.getLocation().distanceSquared(c); if (d < 60 * 60) { if (b.seen.add(p.getUniqueId())) p.showBossBar(b.bar); if (alive(p) && !p.isDead() && d < bd) { bd = d; best = p; } } } b.seen.removeIf(u -> { Player p = Bukkit.getPlayer(u); if (p != null && p.getWorld() == c.getWorld() && p.getLocation().distanceSquared(c) < 75 * 75) return false; if (p != null) p.hideBossBar(b.bar); return true; });
+        Location c = b.m.getLocation(); Player best = null; double bd = 60 * 60; for (Player p : c.getWorld().getPlayers()) { double d = p.getLocation().distanceSquared(c); if (d < 60 * 60) { BossHudba.keep(p, "souboj"); if (b.seen.add(p.getUniqueId())) p.showBossBar(b.bar); if (alive(p) && !p.isDead() && d < bd) { bd = d; best = p; } } } b.seen.removeIf(u -> { Player p = Bukkit.getPlayer(u); if (p != null && p.getWorld() == c.getWorld() && p.getLocation().distanceSquared(c) < 75 * 75) return false; if (p != null) p.hideBossBar(b.bar); return true; });
         if (best == null) { b.idle += 2; if (b.idle > 300) end(b, false); } else b.idle = 0; return best;
     }
     private static void face(Mob m, Location t, float pitch) { Vector v = t.toVector().subtract(m.getLocation().toVector()); float y = (float) Math.toDegrees(Math.atan2(-v.getX(), v.getZ())); m.setRotation(y, pitch); m.setBodyYaw(y); }

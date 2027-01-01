@@ -60,7 +60,7 @@ public final class SvZones implements Listener {
         }));
     }
 
-    SvZones(SquareStar pl, SvSurvival sv, SvExtras ex) { skins = new MobSkins(pl); new Kostra(pl);
+    SvZones(SquareStar pl, SvSurvival sv, SvExtras ex) { skins = new MobSkins(pl); new Kostra(pl); new BossHudba(pl);
         this.pl = pl; this.sv = sv; this.ex = ex;
         Bukkit.getPluginManager().registerEvents(this, pl);
         Bukkit.getScheduler().runTaskTimer(pl, this::fx, 40, 8);

@@ -23,7 +23,7 @@ public final class Kostra implements Listener {
     private static final class Kost { String name; int parent = -1; Vector3f pv; String item; }
     private static final class Anim { int n; boolean loop; final Map<String, float[][]> k = new HashMap<>(); }
     private static final class Druh { final List<Kost> b = new ArrayList<>(); final Map<String, Anim> a = new HashMap<>(); }
-    private static final class Telo { String mob; Druh s; Mob m; Location at; ItemDisplay[] d; float scale, yaw, walk, amp, look, tilt; double x, z; Anim act; int from, dead = -1, red; boolean tint; long age; }
+    private static final class Telo { String mob; Druh s; Mob m; Location at; ItemDisplay[] d; float scale, yaw, walk, amp, look, tilt; double x, z; Anim act; int from, dead = -1, red; float spin, turn; boolean tint; long age; }
     private final SquareStar pl; private final Map<String, Druh> druhy = new HashMap<>(); private final Map<UUID, Telo> live = new HashMap<>(); private final List<Telo> still = new ArrayList<>();
     /** jak daleko (v blocích při měřítku 1) postava dojde za jeden cyklus chůze */
     private static final Map<String, Float> KROK = Map.of("kral", 1.9f, "ledovak", 1.7f, "skret", 1.1f, "obr", 2f, "strazce", 2f);
@@ -62,6 +62,8 @@ public final class Kostra implements Listener {
     static void act(Object o, String anim) { if (o instanceof Telo t) start(t, anim, 0); }
     static void act(Entity m, String anim) { act(m, anim, 0); }
     static void act(Entity m, String anim, int skip) { Telo t = I == null ? null : I.live.get(m.getUniqueId()); if (t != null) start(t, anim, skip); }
+    /** točení celého těla (stupně za tick) */
+    static void spin(Entity m, float v) { Telo t = I == null ? null : I.live.get(m.getUniqueId()); if (t != null) { t.spin = v; if (v == 0) t.turn = 0; } }
     private static void start(Telo t, String anim, int skip) { Anim a = t.s.a.get(anim); if (a == null || t.dead >= 0) return; t.act = a; t.from = Bukkit.getCurrentTick() - skip; }
     private static void drop(Telo t) { for (ItemDisplay d : t.d) d.remove(); }
     static boolean has(Entity m) { return I != null && I.live.containsKey(m.getUniqueId()); }
@@ -73,7 +75,7 @@ public final class Kostra implements Listener {
         for (Telo t : new ArrayList<>(live.values())) {
             if (t.dead >= 0) { int q = now - t.dead, n = t.act == null ? 20 : t.act.n; if (q > n + 8) { crumble(t); live.values().remove(t); drop(t); } else if (q <= n + 2) pose(t); continue; }
             if (!t.m.isValid()) { if (t.m.isDead()) continue; live.remove(t.m.getUniqueId()); drop(t); continue; }
-            if (t.red > 0 && --t.red == 0) paint(t, false);
+            t.turn = (t.turn + t.spin) % 360; if (t.red > 0 && --t.red == 0) paint(t, false);
             double go = Math.hypot(t.m.getX() - t.x, t.m.getZ() - t.z); if (go > 3) go = 0; t.x = t.m.getX(); t.z = t.m.getZ(); t.walk += (float) (go / (KROK.getOrDefault(t.mob, 1.8f) * t.scale)); t.amp += ((go > .02 ? 1 : 0) - t.amp) * .18f;
             float by = t.m.getBodyYaw(), dy = wrap(by - t.yaw); t.yaw += dy * .45f; t.look += (Math.max(-60, Math.min(60, wrap(t.m.getYaw() - t.yaw))) - t.look) * .3f; t.tilt += (Math.max(-35, Math.min(35, t.m.getPitch())) - t.tilt) * .3f;
             if (seen(t.m.getLocation())) pose(t);
@@ -92,11 +94,11 @@ public final class Kostra implements Listener {
     private static Vector3f mix(Telo t, String b, int now) {
         Anim c = t.s.a.get("klid"), w = t.s.a.get("chuze"); Vector3f r = at(c, b, c == null ? 0 : now % c.n); if (r == null) r = new Vector3f();
         if (w != null && t.amp > .01f) { Vector3f q = at(w, b, (t.walk % 1) * w.n); r.lerp(q == null ? new Vector3f() : q, t.amp); }
-        if (t.act != null) { int q = now - t.from; if (q > t.act.n && t.dead < 0) t.act = null; else { Vector3f v = at(t.act, b, q); float u = Math.min(1, q / 4f); if (t.dead < 0) u = Math.min(u, (t.act.n - q) / 4f); if (v != null) r.lerp(v, Math.max(0, u)); else if (t.dead >= 0) r.mul(1 - u); } }
+        if (t.act != null) { int q = now - t.from; if (q > t.act.n && t.dead < 0 && !t.act.loop) t.act = null; else { Vector3f v = at(t.act, b, t.act.loop ? q % t.act.n : q); float u = Math.min(1, q / 4f); if (t.dead < 0 && !t.act.loop) u = Math.min(u, (t.act.n - q) / 4f); if (v != null) r.lerp(v, Math.max(0, u)); else if (t.dead >= 0) r.mul(1 - u); } }
         return r;
     }
     private void pose(Telo t) {
-        int now = Bukkit.getCurrentTick(), n = t.s.b.size(); Quaternionf[] R = new Quaternionf[n]; Vector3f[] P = new Vector3f[n]; Location a = t.at != null ? t.at : t.m.getLocation(); float rad = (float) Math.PI / 180, s = t.scale; Quaternionf body = new Quaternionf().rotateY((180 - t.yaw) * rad);
+        int now = Bukkit.getCurrentTick(), n = t.s.b.size(); Quaternionf[] R = new Quaternionf[n]; Vector3f[] P = new Vector3f[n]; Location a = t.at != null ? t.at : t.m.getLocation(); float rad = (float) Math.PI / 180, s = t.scale; Quaternionf body = new Quaternionf().rotateY((180 - t.yaw - t.turn) * rad);
         for (int i = 0; i < n; i++) {
             Kost b = t.s.b.get(i); Vector3f r = mix(t, b.name, now).mul(rad), p = mix(t, b.name + "+", now); Quaternionf q = new Quaternionf(); if (b.name.equals("hlava") && t.dead < 0) q.rotateY(-t.look * rad).rotateX(-t.tilt * rad); q.rotateX(r.x).rotateY(r.y).rotateZ(r.z);
             if (b.parent < 0) { R[i] = q; P[i] = new Vector3f(b.pv).add(p); } else { Vector3f v = new Vector3f(b.pv).add(p).sub(t.s.b.get(b.parent).pv); R[b.parent].transform(v); P[i] = v.add(P[b.parent]); R[i] = new Quaternionf(R[b.parent]).mul(q); }
