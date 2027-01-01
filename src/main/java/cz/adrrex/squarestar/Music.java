@@ -60,11 +60,12 @@ public final class Music implements CommandExecutor, Listener {
             new Track("xmas2", "squarestar:music.xmas2", "❄ Sněžná noc – SquareStar", 60, Material.MUSIC_DISC_13),
             new Track("bounce", "squarestar:music.bounce", "Bounce – fingerspit", 235, Material.MUSIC_DISC_STAL),
             new Track("flurry", "squarestar:music.flurry", "Flurry – Hyper Potions", 155, Material.MUSIC_DISC_MELLOHI),
-            new Track("calm4", "squarestar:music.calm4", "Magnetic Circuit (calm4) – Notch", 194, Material.MUSIC_DISC_11));
-    private static final List<String> AUTO = List.of("far", "relic", "mall", "precipice", "creator");
+            new Track("calm4", "squarestar:music.calm4", "Magnetic Circuit (calm4) – Notch", 194, Material.MUSIC_DISC_11),
+            new Track("tlupa", "squarestar:music.tlupa", "Tlupa z Marsu – SquareStar", 173, Material.MUSIC_DISC_CHIRP));   // vlastní skladba: tools/hudba/pisnicka.py
+    private static final List<String> AUTO = List.of("tlupa", "far", "relic", "mall", "precipice", "creator");
     /** o Vánocích: vlastní vánoční písničky střídané s klidnými deskami */
-    private static final List<String> AUTO_XMAS = List.of("xmas1", "far", "xmas2");
-    private static final int[] SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40};
+    private static final List<String> AUTO_XMAS = List.of("xmas1", "tlupa", "xmas2");
+    private static final int[] SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41};
 
     private static Track track(String id) { for (Track t : CAT) if (t.id.equals(id)) return t; return null; }
 
@@ -78,7 +79,7 @@ public final class Music implements CommandExecutor, Listener {
     }
 
     // ---------------- zpívající ghasti v menu, když hraje Tears ----------------
-    private static final int[] GHAST_SLOTS = {41, 42, 43, 44};
+    private static final int[] GHAST_SLOTS = {0, 8, 36, 44};
     private int ghastFrame = 0;
     private static final String[] GHAST_NOTES = {"&b♪", "&d♫", "&e♪", "&a♫"};
 
@@ -194,7 +195,7 @@ public final class Music implements CommandExecutor, Listener {
             if (warn != null) lore.add(warn);
             lore.add(""); lore.add("&eLevý klik: &7přehrát hned"); lore.add("&ePravý klik: &7" + (pos >= 0 ? "odebrat z playlistu" : "přidat do playlistu"));
             ItemStack it = U.item(t.icon, 1, (playing ? "&a▶ " : "&f") + t.name, lore.toArray(new String[0]));
-            if (t.id.startsWith("xmas") || t.id.equals("bounce") || t.id.equals("flurry") || t.id.equals("calm4")) it = Gui.skin(p, it, "disc_" + t.id);   // vlastní disk (Java s resource packem)
+            if (t.id.startsWith("xmas") || t.id.equals("bounce") || t.id.equals("flurry") || t.id.equals("calm4") || t.id.equals("tlupa")) it = Gui.skin(p, it, "disc_" + t.id);   // vlastní disk (Java s resource packem)
             var m = it.getItemMeta();
             m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
             if (playing || pos >= 0) m.setEnchantmentGlintOverride(true);
