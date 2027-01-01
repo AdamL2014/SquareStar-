@@ -91,21 +91,23 @@ def phone(t, wall):
     if t == 'fold': e = np.abs(x - w / 2); p.put(aa(sc), '000000', np.exp(-(e / 2.6) ** 2) * .34); p.put(aa(sc), 'ffffff', np.exp(-((x - w / 2 - 3) / 1.1) ** 2) * .16); p.put(aa(sc), 'ffffff', np.exp(-((x - w / 2 + 3) / 1.1) ** 2) * .08); [p.put(aa(rr(x, y, w / 2 - 5, a, w / 2 + 5, a + 1.5, .7)), '5a6272') for a in (-.2, H - 1.3)]; cx = 135
     else: cx = 45
     p.put(aa(np.hypot(x - cx, y - 5.6) - 1.9), '020306'); p.put(aa(np.hypot(x - cx, y - 5.6) - 1.05), '16224a'); p.put(aa(np.hypot(x - cx + .5, y - 5.1) - .35), 'b8d4ff'); p.put(aa(rr(x, y, w / 2 - 14, 138.2, w / 2 + 14, 139.5, .65)), 'ffffff', .9); p.put(aa(sc), 'ffffff', np.clip(.13 - np.abs((x - y * .55) / w - .18) * .9, 0, 1) * .45); return p.img()
-TAP = (('mars', mars), ('vesmir', vesmir), ('les', les), ('neon', neon), ('had', had), ('lava', lava), ('vlna', vlna), ('app', app)); PRE = {'ultra': '', 'fold': 'f_', 'klasik': 'n_'}; BODY = {}
+kost = lambda f: lambda x, y, w: f(np.floor(x / 1.5) * 1.5 + .75, np.floor(y / 1.5) * 1.5 + .75, w)   # tapeta z kostiček, ladí s hranatými ikonami
+TAP = (('mars', kost(mars)), ('vesmir', kost(vesmir)), ('les', les), ('neon', neon), ('had', kost(had)), ('lava', kost(lava)), ('vlna', vlna), ('app', app)); PRE = {'ultra': '', 'fold': 'f_', 'klasik': 'n_'}; BODY = {}
 for t in WID:
     for n, f in TAP: BODY[t, n] = phone(t, f); rows(PRE[t] + n, BODY[t, n])
 # ---------- 3D ikonky 18×18 ----------
 I = {'minihry': ('ffc46a', 'e0701c'), 'zpravy': ('3fd46a', '1a8f3e'), 'fotak': ('8d96a8', '4a5162'), 'galerie': ('ffe6f2', 'ff8fc0'), 'pratele': ('ffb52e', 'd97a10'), 'emoty': ('ffd84a', 'e59a12'), 'kosmetika': ('ff9ad8', 'b0389a'), 'obchod': ('5fe8d0', '0f8a7c'), 'hudba': ('ff8ab0', 'c03a6a'), 'hry': ('a8d0ff', '3a6ae0'), 'ukoly': ('f2fff0', '9adf8a'), 'novinky': ('5ac8d8', '1f7a94'), 'svitilna': ('ffe27a', 'c79a1c'), 'pocasi': ('5cc4ff', '1f78d6'), 'nastaveni': ('9aa3b2', '4d5564'), 'spawn': ('4fa8ff', '1c5ec9'), 'rezidence': ('7cc95a', '3d7d26'), 'kralovstvi': ('b070ff', '5a28b0'), 'pravek': ('58c06a', '1f6b38'), 'uloziste': ('6f8cff', '3448b0'), 'studio': ('ffc2a0', 'e0613a'), 'dilna': ('ff8ad1', 'a83284'), 'advent': ('f24a4a', 'a31515'), 'hlas': ('49d0c0', '147a74'), 'parta': ('ff7f50', 'b9401c'), 'gram': ('ffb35c', 'c2308f'), 'vylepseni': ('4fc88a', '147a4a'), 'radar': ('3fe08a', '12734a'), 'rekordy': ('5a9aff', '2a4fb8')}
 for i, c in enumerate((('a6ffb8', '1d9a45'), ('a0dcff', '2a72e0'), ('e6c8ff', '7a35d0'), ('ffe0b0', 'e07a1c'))): I[f'g{i}'] = c
-def icon(k, sel):                                                 # hranatá dlaždice s hranou jako tlačítko v Minecraftu a na ní 3D model
+def icon(k, sel, up=0):                                                 # hranatá dlaždice s hranou jako tlačítko v Minecraftu a na ní 3D model
     a, b = (C(v) * q for v, q in zip(I[k], (.80, .62))); p = Pl(18, 18); x, y = p.x, p.y; R0 = 1.3; d = rr(x, y, 1.25, 1, 16.75, 15.75, R0); dk = tuple(b * .5)
     if sel: p.put(aa(rr(x, y, .25, 0, 17.75, 18, 1.8)), 'ffffff')
     else: p.put(blur(aa(rr(x, y, 1.6, 2.6, 16.6, 17.4, R0)), .4), '000000', .5)
     p.put(aa(rr(x, y, 1.25, 2, 16.75, 17, R0)), dk); p.put(aa(d), lerp(tuple(a), tuple(b), (y - 1) / 15)); p.put(aa(d) * ((y < 1.75) | (x < 2)), 'ffffff', .38); p.put(aa(d) * ((y > 15) | (x > 16)), '000000', .28)
-    e = Image.open(f'{HERE}/ikony3d/{k}.png').convert('RGBA'); n = 58; e = e.resize((max(1, round(e.width * n / max(e.size))), max(1, round(e.height * n / max(e.size)))), Image.LANCZOS); m = np.zeros(x.shape + (4,)); ox, oy = 36 - e.width // 2, 34 - e.height // 2; m[oy:oy + e.height, ox:ox + e.width] = np.array(e, float)
-    sh = np.roll(np.roll(m[..., 3] / 255, 3, 0), 3, 1); p.put(blur(sh, .3) * aa(d), '000000', .45); p.put(m[..., 3] / 255, np.clip(m[..., :3] * 1.1 + 6, 0, 255)); return p.img()
+    e = Image.open(f'{HERE}/ikony3d/{k}.png').convert('RGBA'); n = 58; e = e.resize((max(1, round(e.width * n / max(e.size))), max(1, round(e.height * n / max(e.size)))), Image.LANCZOS); m = np.zeros(x.shape + (4,)); ox, oy = 36 - e.width // 2, max(0, 34 - e.height // 2 - up); m[oy:oy + e.height, ox:ox + e.width] = np.array(e, float)
+    sh = np.roll(np.roll(m[..., 3] / 255, 3 + up, 0), 3, 1); p.put(blur(sh, .3) * aa(d), '000000', .45); p.put(m[..., 3] / 255, np.clip(m[..., :3] * 1.1 + 6, 0, 255)); return p.img()
 IC = {(k, z): icon(k, z == 's') for k in I for z in 'is'}
 for (k, z), im in IC.items(): cut(f'{z}_{k}', im)
+for k in I: cut(f'u_{k}', icon(k, 1, 4))                          # vybraná ikonka poskočí
 # ---------- kryty: rám kolem telefonu, zaoblený a nasvícený ----------
 def k_had(x, y, e):
     if y < 3 and (20 <= x < 24 or 66 <= x < 70): return (255, 214, 64) if not (x in (21, 22, 67, 68) and y == 1) else (20, 20, 20)
@@ -140,6 +142,7 @@ def bar(w, h, a, b, r, rim=.5):
     p = Pl(w, h); d = rr(p.x, p.y, 0, .3, w, h - .3, r); p.put(aa(d), lerp(a, b, p.y / h)); p.put(aa(np.abs(d + .45) - .25), 'ffffff', rim * np.clip(1 - p.y / h * 1.7, 0, 1)); return p.img()
 for s, w in (('', 82), ('k', 76)): cut('vyber' + s, bar(w, 18, '6aa4ff', '2456e8', 1.8)); cut('radek' + s, bar(w, 18, '3a415a', '262b3c', 1.8, .25)); glyph('vyber1' + s, bar(w, 9, '6aa4ff', '2456e8', 1.6), 8); glyph('radek1' + s, bar(w, 9, '3a415a', '262b3c', 1.6, .25), 8)
 for n, a, b, k in (('zap', '5ae87a', '22a845', 9.6), ('vyp', '7a8296', '4a5064', 4.4)): p = Pl(14, 9); p.put(aa(rr(p.x, p.y, 0, .5, 14, 8.5, 4)), lerp(a, b, p.y / 9)); p.put(blur(aa(np.hypot(p.x - k, p.y - 5) - 3.1), .3), '000000', .4); p.put(aa(np.hypot(p.x - k, p.y - 4.5) - 3.1), lerp('ffffff', 'd4dae6', p.y / 9)); glyph(n, p.img(), 8)
+for w in range(24, 89, 8): p = Pl(w, 9); d = rr(p.x, p.y, 0, 0, w, 9, 1.6); p.put(aa(d), '0a0e1a', .72); p.put(aa(np.abs(d + .4) - .25), 'ffffff', .25); glyph(f'st_{w}', p.img(), 8)
 for n, c in (('ja', '2f6bff'), ('on', '3a415a')): [glyph(f'b_{n}_{w}', Image.new('RGBA', (w, 9), hx(c) + (255,)), 8, 1) for w in (1, 2, 4, 8, 16, 32, 64)]
 p = Pl(16, 8); [p.put(aa(rr(p.x, p.y, i * 1.9, 5.2 - i * 1.2, i * 1.9 + 1.3, 7, .4)), 'ffffff') for i in range(4)]; g = np.hypot(p.x - 12.3, p.y - 6.3); v = np.abs(p.x - 12.3) < (6.5 - p.y) * .95; [p.put(aa(np.abs(g - r) - .42) * v, 'ffffff') for r in (2.4, 4.1)]; p.put(aa(g - .8), 'ffffff'); glyph('stav', p.img(), 7)
 for ch in (0, 1):                                                 # baterka: 0 = skoro vybitá, 5 = plná; s bleskem = nabíjí se
@@ -170,6 +173,7 @@ for k in list('0123456789') + ['x', 'z']:
     for z in (0, 1): p = Pl(22, 18); x, y = p.x, p.y; d = rr(x, y, 1, .8, 21, 16.4, 2); p.put(blur(aa(rr(x, y, 1.4, 2.4, 20.6, 17.4, 2)), .4), '000000', .4); p.put(aa(d), lerp('7ab2ff', '2456e8', y / 17) if z else lerp('4a546e', '2c3448', y / 17)); p.put(aa(np.abs(d + .5) - .3), 'ffffff', .55 * np.clip(1 - y / 10, 0, 1)); text(p, {'x': '<', 'z': 'x'}.get(k, k), 11, 8.5, 11); cut(f'kl{k}_{z}', p.img())
 for i in range(12): p = Pl(W, H); cx = 8 + i % 3 * 25.5; cy = 100.4 + i // 3 * 9.7; d = rr(p.x, p.y, cx - .6, cy - .6, cx + 23.6, cy + 8.4, 2); p.put(np.clip(1 - np.abs(d) / 2, 0, 1) ** 2, '7affb0', .7); p.put(aa(d), '5affa0', .38); p.put(aa(np.abs(d) - .5), 'eafff2'); rows(f'nk{i}', p.img())
 for n, k in (('o1', 1), ('o0', 0)): p = Pl(7, 9); d = np.hypot(p.x - 3.5, p.y - 4.5); p.put(aa(d - 2.9) if k else aa(np.abs(d - 2.5) - .4), 'ffffff'); glyph(n, p.img(), 8)
+p = Pl(6, 9); [p.put(aa(np.abs((p.x - 3.6) + np.abs(p.y - 4.5)) - .7) * (np.abs(p.y - 4.5) < 3), 'ffffff', .75)]; glyph('sip', p.img(), 8)
 for k in '0123456789:': p = Pl(12, 8); text(p, k, 6, 4.4, 7.4); im = p.img(); g = im.getbbox(); im = im.crop((g[0] // S * S, 0, -(-g[2] // S) * S, 32)); glyph('t' + ('x' if k == ':' else k), im, 7)
 for k, c in (('a', '5ae87a'), ('d', 'ff7ae0'), ('e', 'ffd84a'), ('c', 'ff5a4a')): p = Pl(6, 8); p.put(aa(np.hypot(p.x - 3, p.y - 4.4) - 2.3), c); p.put(aa(np.hypot(p.x - 2.3, p.y - 3.6) - .6), 'ffffff', .7); glyph('n_' + k, p.img(), 7)
 # hledáček foťáku (podtitulek uprostřed obrazovky, 2× zvětšený)

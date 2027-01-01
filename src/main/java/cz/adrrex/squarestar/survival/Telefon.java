@@ -42,23 +42,28 @@ public final class Telefon implements Listener {
     // ---------------- kreslení ----------------
     /** plátno: na každý řádek se skládají obrázky a texty na přesné místo */
     static final class Plat {
-        final TextComponent.Builder[] b = new TextComponent.Builder[16]; final int[] cur = new int[16]; final Typ t;
+        final TextComponent.Builder[] b = new TextComponent.Builder[16]; final int[] cur = new int[16]; final Typ t; String app; boolean up;   // app = ikonka v záhlaví, up = vybraná ikona je zrovna nahoře
         Plat(Typ t, String bg, String kryt) { this.t = t; for (int i = 0; i < 16; i++) { b[i] = Component.text(); if (bg.isEmpty()) continue; img(i, 0, t.pre + bg + "_" + i); if (t.flip()) img(i, 0, "prehyb_" + i); if (!kryt.isEmpty()) img(i, 0, t.pre + "k_" + kryt + "_" + i); } }
         void put(int r, int x, Component c, int w) { if (x != cur[r]) b[r].append(Karty.move(x - cur[r])); b[r].append(c); cur[r] = x + w; }
         void img(int r, int x, String n) { int[] g = G.get(n); if (g != null) for (int i = 0; i < g.length; i += 3) put(r, x + g[i + 1], Component.text(String.valueOf((char) g[i]), NamedTextColor.WHITE).font(FONT), g[i + 2] + 1); }
         void two(int r, int x, String n) { img(r, x, n + "_0"); img(r + 1, x, n + "_1"); }
-        void text(int r, int x, String s) { Component c = U.c(s); put(r, x, c, Karty.wide(c)); }
-        void mid(int r, String s) { Component c = U.c(s); int w = Karty.wide(c); put(r, (W - w) / 2, c, w); }
-        void midAll(int r, String s) { Component c = U.c(s); int w = Karty.wide(c); put(r, (t.w - w) / 2, c, w); }
+        void text(int r, int x, String s) { Component c = U.raw(s); put(r, x, c, Karty.wide(c)); }
+        void mid(int r, String s) { Component c = U.raw(s); int w = Karty.wide(c); put(r, (W - w) / 2, c, w); }
+        void midAll(int r, String s) { Component c = U.raw(s); int w = Karty.wide(c); put(r, (t.w - w) / 2, c, w); }
         /** velké hodiny na dva řádky */
-        void clock(int r, int mid, String s) { int w = 0; for (char q : s.toCharArray()) w += G.get("c" + (q == ':' ? "x" : q) + "_1")[2] + 1; int x = mid - w / 2; for (char q : s.toCharArray()) { String n = "c" + (q == ':' ? "x" : q); two(r, x, n); x += G.get(n + "_1")[2] + 1; } }
-        void right(int r, int x, String s) { Component c = U.c(s); int w = Karty.wide(c); put(r, x - w, c, w); }
+        void clock(int r, int mid, String s) { int w = 0; for (char q : s.toCharArray()) w += wide("c" + (q == ':' ? "x" : q)); int x = mid - w / 2; for (char q : s.toCharArray()) { String n = "c" + (q == ':' ? "x" : q); two(r, x, n); x += wide(n); } }
+        private static int wide(String n) { int[] a = G.get(n + "_0"), b = G.get(n + "_1"); return Math.max(a[1] + a[2], b[1] + b[2]) + 2; }
+        void right(int r, int x, String s) { Component c = U.raw(s); int w = Karty.wide(c); put(r, x - w, c, w); }
+        /** nadpis s ikonkou aplikace */
+        void head(String s) { boolean i = app != null && !t.klas() && G.containsKey("i_" + app + "_0"); if (i) two(1, t.x, "i_" + app); text(i ? 2 : t.top, t.x + (i ? 21 : 3), fit(s, t.klas() ? 70 : i ? 58 : 74)); }
+        /** popisek na tmavém štítku uprostřed */
+        void tag(int r, int mid, String s) { Component c = U.raw(s); int w = Karty.wide(c), k = Math.max(24, Math.min(88, (w + 15) / 8 * 8)); img(r, mid - k / 2, "st_" + k); put(r, mid - w / 2, c, w); }
         void small(int r, int x, String s) { for (char q : s.toCharArray()) { String n = "t" + (q == ':' ? "x" : q); img(r, x, n); x += G.get(n)[2] + 1; } }
         /** upozornění: barevná tečka a text */
         void note(int r, int x, String s, int w) { img(r, x, "n_" + s.charAt(0)); text(r, x + 9, fit("&f" + s.substring(1), w - 9)); }
         Component row(int r) { if (cur[r] != t.w) { b[r].append(Karty.move(t.w - cur[r])); cur[r] = t.w; } return b[r].build(); }
     }
-    static String fit(String s, int w) { if (Karty.wide(U.c(s)) <= w) return s; while (s.length() > 1 && Karty.wide(U.c(s + "…")) > w) s = s.substring(0, s.length() - 1); return s.replaceAll("[&\\s]+$", "") + "…"; }
+    static String fit(String s, int w) { if (Karty.wide(U.raw(s)) <= w) return s; while (s.length() > 1 && Karty.wide(U.raw(s + "…")) > w) s = s.substring(0, s.length() - 1); return s.replaceAll("[&\\s]+$", "") + "…"; }
     static List<String> wrap(String s, int w) { List<String> o = new ArrayList<>(); StringBuilder l = new StringBuilder(); for (String q : s.split(" ")) { while (Karty.wide(Component.text(q)) > w) { int n = q.length(); while (n > 1 && Karty.wide(Component.text(q.substring(0, n))) > w) n--; if (!l.isEmpty()) { o.add(l.toString()); l.setLength(0); } o.add(q.substring(0, n)); q = q.substring(n); } if (!l.isEmpty() && Karty.wide(Component.text(l + " " + q)) > w) { o.add(l.toString()); l.setLength(0); } if (!l.isEmpty()) l.append(' '); l.append(q); } if (!l.isEmpty()) o.add(l.toString()); return o; }
 
     // ---------------- obrazovky ----------------
@@ -69,8 +74,8 @@ public final class Telefon implements Listener {
         final String t; final Function<Player, List<Pol>> f; List<Pol> l = List.of(); Seznam(String t, Function<Player, List<Pol>> f) { this.t = t; this.f = f; }
         int size(Player p) { l = f.apply(p); return l.size(); }
         void draw(Player p, Plat c) {
-            Typ z = c.t; int N = z.count, x = z.x; size(p); sel = Math.max(0, Math.min(sel, l.size() - 1)); c.text(z.top, x + 3, fit(tr(p, t), z.klas() ? 56 : 74)); int from = Math.max(0, Math.min(sel - N / 2, l.size() - N)); if (l.isEmpty()) c.mid(z.klas() ? 5 : 7, tr(p, "&8Nic tu není"));
-            for (int i = from; i < Math.min(l.size(), from + N); i++) { Pol q = l.get(i); int r = 3 + (i - from) * 2, w = (q.zap == null ? 72 : 56) - (z.klas() ? 5 : 0); c.two(r, x, (i == sel ? "vyber" : "radek") + z.bar); if (q.b == null) c.text(r, x + 5, fit(tr(p, "&f" + q.a), w)); else { c.text(r, x + 5, fit(tr(p, "&f" + q.a), w)); c.text(r + 1, x + 5, fit(tr(p, (i == sel ? "&f" : "&7") + q.b), w)); } if (q.zap != null) c.img(r, z.klas() ? 66 : 68, q.zap ? "zap" : "vyp"); }
+            Typ z = c.t; int N = z.count, x = z.x; size(p); sel = Math.max(0, Math.min(sel, l.size() - 1)); c.head(tr(p, t).replace("&l", "")); int from = Math.max(0, Math.min(sel - N / 2, l.size() - N)); if (l.isEmpty()) c.mid(z.klas() ? 5 : 7, tr(p, "&8Nic tu není"));
+            for (int i = from; i < Math.min(l.size(), from + N); i++) { Pol q = l.get(i); int r = 3 + (i - from) * 2, w = (q.zap == null ? 68 : 56) - (z.klas() ? 5 : 0); c.two(r, x, (i == sel ? "vyber" : "radek") + z.bar); if (q.b == null) c.text(r, x + 5, fit(tr(p, "&f" + q.a), w)); else { c.text(r, x + 5, fit(tr(p, "&f" + q.a), w)); c.text(r + 1, x + 5, fit(tr(p, (i == sel ? "&f" : "&7") + q.b), w)); } if (q.zap != null) c.img(r, z.klas() ? 66 : 68, q.zap ? "zap" : "vyp"); else if (i == sel) c.img(r, x + 74 - (z.klas() ? 6 : 0), "sip"); }
             if (l.size() > N && !z.klas()) c.mid(13, "&8" + (sel + 1) + "/" + l.size());
         }
         void ok(Player p) { if (sel < l.size()) l.get(sel).ok.accept(p); }
@@ -80,23 +85,23 @@ public final class Telefon implements Listener {
         int size(Player p) { return apps(p).size(); } String bg(Player p) { return TAPETY[tapeta(p)]; }
         void draw(Player p, Plat c) {
             Typ z = c.t; int C = z.fold() ? 8 : 4, N = z.fold() ? 32 : z.klas() ? 8 : 16; List<App> l = apps(p); int page = sel / N, n = (l.size() + N - 1) / N;
-            for (int i = page * N; i < Math.min(l.size(), page * N + N); i++) { App a = l.get(i); int k = i % N, x = z.klas() ? 8 + k % C * 19 : 4 + k % C * 21 + (k % C > 3 ? 6 : 0), r = (z.klas() ? 2 : 1) + k / C * 3; c.two(r, x, (i == sel ? "s_" : "i_") + a.id); if (a.badge > 0) c.img(r, x + 12, "tecka"); }
-            c.midAll(z.klas() ? 7 : 13, fit(tr(p, "&f&l" + l.get(sel).name), 80)); if (n > 1) for (int i = 0; i < n; i++) c.img(z.klas() ? 8 : 14, z.w / 2 - n * 3 + i * 6, i == page ? "p1" : "p0");
+            for (int i = page * N; i < Math.min(l.size(), page * N + N); i++) { App a = l.get(i); int k = i % N, x = z.klas() ? 8 + k % C * 19 : 4 + k % C * 21 + (k % C > 3 ? 6 : 0), r = (z.klas() ? 2 : 1) + k / C * 3; c.two(r, x, (i == sel ? c.up ? "u_" : "s_" : "i_") + a.id); if (a.badge > 0) c.img(r, x + 12, "tecka"); }
+            c.tag(z.klas() ? 7 : 13, z.w / 2, fit(tr(p, "&f" + l.get(sel).name), 76)); if (n > 1) for (int i = 0; i < n; i++) c.img(z.klas() ? 8 : 14, z.w / 2 - n * 3 + i * 6, i == page ? "p1" : "p0");
         }
-        void ok(Player p) { App a = apps(p).get(sel); if (a.out) hide(p, false); a.run.accept(p); }
+        void ok(Player p) { App a = apps(p).get(sel); Tel t = open.get(p.getUniqueId()); if (t != null) t.app = a.id; if (a.out) hide(p, false); a.run.accept(p); }
     }
     /** konverzace s bublinami */
     final class Pokec extends Okno {
         final UUID who; final String name; Pokec(Player o) { who = o.getUniqueId(); name = o.getName(); } int size(Player p) { return 2; }
         void draw(Player p, Plat c) {
-            Mobil m = pl.survival.mobil; boolean kl = c.t.klas(); int N = kl ? 4 : 9, b1 = kl ? 7 : 13, x0 = c.t.x; m.read(p, who); c.text(c.t.top, x0 + 3, "&f&l" + fit(name, 68)); List<Object[]> r = new ArrayList<>(); for (Mobil.Msg q : m.talk(p, who)) { boolean me = q.from().equals(p.getUniqueId()); for (String s : wrap(q.text().replace("&", "＆"), 58)) r.add(new Object[]{me, s}); }
+            Mobil m = pl.survival.mobil; boolean kl = c.t.klas(); int N = kl ? 4 : 9, b1 = kl ? 7 : 13, x0 = c.t.x; m.read(p, who); c.head("&f" + name); List<Object[]> r = new ArrayList<>(); for (Mobil.Msg q : m.talk(p, who)) { boolean me = q.from().equals(p.getUniqueId()); for (String s : wrap(q.text().replace("&", "＆"), 58)) r.add(new Object[]{me, s}); }
             if (r.isEmpty()) c.mid(6, tr(p, "&8Napiš první!")); int n = Math.min(N, r.size()), y = 3 + N - n; for (Object[] q : r.subList(r.size() - n, r.size())) { boolean me = (boolean) q[0]; Component t = Component.text((String) q[1], NamedTextColor.WHITE); int w = Karty.wide(t) + 6, x = me ? 89 - x0 - w : x0 + 1, k = x; for (int z = 64; z > 0; z /= 2) while (w - (k - x) >= z) { c.img(y, k, (me ? "b_ja_" : "b_on_") + z); k += z; } c.put(y, x + 3, t, w - 6); y++; }
             c.img(b1, x0, (sel == 0 ? "vyber1" : "radek1") + c.t.bar); c.mid(b1, tr(p, "&f✎ Napsat")); c.img(b1 + 1, x0, (sel == 1 ? "vyber1" : "radek1") + c.t.bar); c.mid(b1 + 1, tr(p, "&fPoslat fotku"));
         }
         void ok(Player p) { Player o = Bukkit.getPlayer(who); if (o == null) { U.bar(p, "&cHráč už není online"); Zvuk.phone(p, "chyba"); return; } if (sel == 1) { pl.survival.mobil.last(p, o); show(p); } else Mobil.ask(pl, p, "&b💬 " + name, "Zpráva", 200, s -> { if (!s.isBlank()) pl.survival.mobil.say(p, o, s.strip()); show(p); }); }
     }
     final class Info extends Okno {
-        int size(Player p) { return 1; } void draw(Player p, Plat c) { c.text(c.t.top, c.t.x + 3, tr(p, "&f&lPočasí")); int y = 3; for (String s : facts(p)) { if (y > (c.t.klas() ? 8 : 13)) break; c.text(y++, c.t.x + 3, fit(s, 72)); } } void ok(Player p) { back(p); }
+        int size(Player p) { return 1; } void draw(Player p, Plat c) { c.head(tr(p, "&f&lPočasí").replace("&l", "")); int y = 3; for (String s : facts(p)) { if (y > (c.t.klas() ? 8 : 13)) break; c.text(y++, c.t.x + 3, fit(s, 72)); } } void ok(Player p) { back(p); }
     }
 
     /** zamčená obrazovka: čas, datum a co je nového; fold a flip ji ukazují ještě zavřené */
@@ -131,7 +136,7 @@ public final class Telefon implements Listener {
         static final String[] K = {"svitilna", "zvuk", "fotak", "selfie", "tapeta", "telefon", "heslo", "spawn"}, N = {"Svítilna", "Zvuky", "Foťák", "Selfie", "Tapeta", "Telefon", "Heslo", "Spawn"}; int size(Player p) { return 8; }
         void draw(Player p, Plat c) {
             boolean kl = c.t.klas(); boolean[] on = {pl.survival.mobil.lit(p), !Zvuk.quiet(p), false, false, false, false, p.getPersistentDataContainer().has(PIN), false}; int x = c.t.fold() ? 94 : kl ? 8 : 4, s = kl ? 19 : 21, r = kl ? 2 : 2; if (c.t.fold()) side(p, c, 0); else if (!kl) c.text(1, x + 3, "&f" + time("d. M.") + "  &7" + Baterka.pct(p) + " %");
-            for (int i = 0; i < 8; i++) c.two(r + i / 4 * (kl ? 2 : 3), x + i % 4 * s, "q_" + K[i] + "_" + ((on[i] ? 1 : 0) + (i == sel ? 2 : 0))); String t = sel == 4 ? TAPN[tapeta(p)] : sel == 5 ? typ(p).name : N[sel]; Component n = U.c("&f&l" + tr(p, t)); int w = Karty.wide(n); c.put(kl ? 6 : 8, x + (kl ? 37 : 41) - w / 2, n, w);
+            for (int i = 0; i < 8; i++) c.two(r + i / 4 * (kl ? 2 : 3), x + i % 4 * s, "q_" + K[i] + "_" + ((on[i] ? 1 : 0) + (i == sel ? 2 : 0))); String t = sel == 4 ? TAPN[tapeta(p)] : sel == 5 ? typ(p).name : N[sel]; Component n = U.raw("&f&l" + tr(p, t)); int w = Karty.wide(n); c.put(kl ? 6 : 8, x + (kl ? 37 : 41) - w / 2, n, w);
             List<String> l = news(p); int y = kl ? 7 : 10; if (l.isEmpty()) l.add("aNic nového"); for (String q : l.subList(0, Math.min(kl ? 2 : 4, l.size()))) { c.img(y, c.t.fold() ? x + 3 : x, "radek1" + (c.t.fold() ? "k" : c.t.bar)); c.note(y++, x + (c.t.fold() ? 8 : 5), q, 76); }
         }
         void ok(Player p) {
@@ -143,7 +148,7 @@ public final class Telefon implements Listener {
     private void change(Player p) { Typ t = typ(p); p.getPersistentDataContainer().set(TYP, PersistentDataType.STRING, TYPY[(Arrays.asList(TYPY).indexOf(t) + 1) % TYPY.length].id); dress(p); show(p); }
     private void selfie(Player p, Kam k) { if (k == null) return; k.selfie = !k.selfie; if (k.selfie) { k.zoom = 0; fov(p, 0); k.tyc = new Tyc(pl, p); grip(p, true); } else stick(p, k); Zvuk.phone(p, "klik"); finder(p); }
     /** pravá půlka rozevřeného foldu: hodiny a přehled */
-    private void side(Player p, Plat c, int x) { c.clock(2, x + 45, time("H:mm")); String d = "&7" + time("d. M. yyyy"); c.text(4, x + 45 - Karty.wide(U.c(d)) / 2, d); int y = 6; for (String s : facts(p)) if (y < 11) c.text(y++, x + 11, fit(s, 68)); y = 12; if (x > 0) for (String s : news(p).subList(0, Math.min(2, news(p).size()))) c.note(y++, x + 11, s, 76); }
+    private void side(Player p, Plat c, int x) { c.clock(2, x + 45, time("H:mm")); String d = "&7" + time("d. M. yyyy"); c.text(4, x + 45 - Karty.wide(U.raw(d)) / 2, d); int y = 6; for (String s : facts(p)) if (y < 11) c.text(y++, x + 11, fit(s, 68)); y = 12; if (x > 0) for (String s : news(p).subList(0, Math.min(2, news(p).size()))) c.note(y++, x + 11, s, 76); }
     /** přehled bez obrázků, které ve hře nemají stálou šířku */
     private List<String> facts(Player p) { List<String> l = new ArrayList<>(); for (String s : pl.survival.mobil.facts(p)) l.add(s.replaceAll("[^&\\p{L}\\p{N}\\p{Punct} ]+ ?", "")); return l.subList(1, l.size()); }
     /** rozevření foldu a flipu; then = co ukázat potom */
@@ -153,7 +158,7 @@ public final class Telefon implements Listener {
     private void frames(Player p, Tel t, String[] f, Runnable end) { for (int i = 0; i <= f.length; i++) { int k = i; Bukkit.getScheduler().runTaskLater(pl, () -> { if (!p.isOnline()) return; if (k == f.length) { end.run(); return; } int w = f[k].equals("m1") ? 120 : f[k].equals("m2") ? 150 : 90; Plat c = new Plat(new Typ("", "", "", w, 1, 5, 4, ""), "", ""); for (int r = 0; r < 16; r++) c.img(r, 0, f[k] + "_" + r); Component[] o = new Component[16]; for (int r = 0; r < 16; r++) o[r] = c.row(r); paint(t, o); }, 1 + k * 2L); } }
 
     // ---------------- stav ----------------
-    private static final class Tel { final Deque<Okno> st = new ArrayDeque<>(); Scoreboard sb; Objective o; final Component[] shown = new Component[16]; int slot, last, act; long held; boolean anim, closed; }
+    private static final class Tel { final Deque<Okno> st = new ArrayDeque<>(); Scoreboard sb; Objective o; final Component[] shown = new Component[16]; int slot, last, act; long held; boolean anim, closed; String app; }
     private static final class Kam { int zoom, filter, sel; boolean selfie, busy; Tyc tyc; int slot, last, act; long held; }
     private final SquareStar pl; private final Map<UUID, Tel> open = new HashMap<>(); private final Map<UUID, Kam> cam = new HashMap<>(); private final Map<UUID, Integer> npc = new HashMap<>(); private final Map<UUID, Long> shut = new HashMap<>();
     static Telefon I;
@@ -178,7 +183,7 @@ public final class Telefon implements Listener {
         if (!sv && pl.xmas.active()) l.add(new App("advent", "Advent", 0, true, q -> pl.xmas.openCalendar(q))); return l;
     }
     private Okno contacts() { return new Seznam("&f&lZprávy", p -> { List<Pol> l = new ArrayList<>(); for (Player o : pl.survival.mobil.people(p)) { int n = pl.survival.mobil.unread(p, o); l.add(new Pol((n > 0 ? "&c● &f" : pl.friends.are(p, o) ? "&d♥ &f" : "") + o.getName(), n > 0 ? "&c" + n + " nové" : SvSurvival.is(o.getWorld()) ? "V survivalu" : pl.games.of(o) != null ? "Ve hře" : "V lobby", q -> go(q, person(o)))); } return l; }); }
-    private Okno person(Player o) { return new Seznam("&f&l" + o.getName(), p -> { List<Pol> l = new ArrayList<>(); l.add(new Pol("Napsat", "Nová zpráva", q -> go(q, new Pokec(o)))); l.add(new Pol("Poslat fotku", "Tu poslední", q -> pl.survival.mobil.last(q, o))); if (!pl.friends.are(p, o)) l.add(new Pol("Přítel +", "Přidat", q -> q.performCommand("pritel add " + o.getName()))); l.add(new Pol("Do party", "Pozvat", q -> q.performCommand("parta invite " + o.getName()))); if (SvSurvival.is(p.getWorld()) && SvSurvival.is(o.getWorld())) l.add(new Pol("Teleport", "Musí přijmout", q -> q.performCommand("tpsurvive " + o.getName()))); return l; }); }
+    private Okno person(Player o) { return new Seznam("&f&l" + o.getName(), p -> { List<Pol> l = new ArrayList<>(); l.add(new Pol("Napsat", "Nová zpráva", q -> go(q, new Pokec(o)))); l.add(new Pol("Poslat foto", "To poslední", q -> pl.survival.mobil.last(q, o))); if (!pl.friends.are(p, o)) l.add(new Pol("Přítel +", "Přidat", q -> q.performCommand("pritel add " + o.getName()))); l.add(new Pol("Do party", "Pozvat", q -> q.performCommand("parta invite " + o.getName()))); if (SvSurvival.is(p.getWorld()) && SvSurvival.is(o.getWorld())) l.add(new Pol("Teleport", "Musí přijmout", q -> q.performCommand("tpsurvive " + o.getName()))); return l; }); }
     private Okno home() { return new Seznam("&f&lRezidence", p -> List.of(new Pol("Domů", "Teleport", q -> { hide(q, false); q.performCommand("rez home"); }), new Pol("Informace", null, q -> q.performCommand("rez info")), new Pol("Mapa", null, q -> { hide(q, false); q.performCommand("rez mapa"); }), new Pol("Koupit chunk", "Kde stojíš", q -> q.performCommand("rez koupit")))); }
     private Okno settings() { return new Seznam("&f&lNastavení", p -> { int t = tapeta(p); return List.of(new Pol("Telefon", typ(p).name, q -> change(q)), new Pol("Heslo", null, p.getPersistentDataContainer().has(PIN), q -> lock(q)), new Pol("Baterie", (Baterka.charging(p) ? "&aNabíjí se " : Baterka.pct(p) <= 20 ? "&c" : "&a") + Baterka.pct(p) + " %", q -> U.bar(q, "&7Mobil nabiješ &fnabíječkou&7, &fpowerbankou&7, ve spánku nebo v lobby")),
             new Pol("Tapeta", TAPN[t], q -> { q.getPersistentDataContainer().set(TAP, PersistentDataType.INTEGER, (t + 1) % TAPETY.length); show(q); }), new Pol("Zvuky", null, !Zvuk.quiet(p), q -> { Zvuk.toggle(q); show(q); }), new Pol("Jazyk", Lang.en(p) ? "English" : "Čeština", q -> { q.performCommand("jazyk"); show(q); }),
@@ -227,19 +232,24 @@ public final class Telefon implements Listener {
     private static Typ shape(Player p, Tel t) { Typ z = typ(p); return t.closed && z.fold() ? TYPY[2] : z; }
     private Component[] page(Player p, Tel t) {
         Okno w = t.st.peek(); int n = Math.max(1, w.size(p)); w.sel = Math.max(0, Math.min(w.sel, n - 1)); Typ z = shape(p, t); Plat c = new Plat(z, w.bg(p), w.bg(p).isEmpty() ? "" : kryt(p));
+        c.app = t.app; c.up = Bukkit.getCurrentTick() / 10 % 2 == 0;
         if (!w.bg(p).isEmpty()) { int r = z.klas() ? 1 : 0, x = z.fold() ? 145 : z.klas() ? 52 : 55; if (!(w instanceof Zamek)) c.small(r, z.klas() ? 9 : 10, time("H:mm")); c.img(r, x, "stav"); c.img(r, x + 18, Baterka.icon(p)); if (z.fold() && !(w instanceof Plocha) && !(w instanceof Lista) && !(w instanceof Heslo h && h.want != null)) side(p, c, 90); }
         w.draw(p, c); Component[] o = new Component[16]; for (int i = 0; i < 16; i++) o[i] = c.row(i); return o;
     }
     private void show(Player p) { Tel t = open.get(p.getUniqueId()); if (t != null && !t.anim) paint(t, page(p, t)); }
-    private void go(Player p, Okno w) { Tel t = open.get(p.getUniqueId()); if (t == null) return; t.st.push(w); show(p); }
-    private void back(Player p) { Tel t = open.get(p.getUniqueId()); if (t == null) return; if (t.st.size() == 1 || locked(t)) { hide(p, true); return; } t.st.pop(); Zvuk.phone(p, "zpet"); show(p); }
+    private void go(Player p, Okno w) { Tel t = open.get(p.getUniqueId()); if (t == null) return; if (t.anim) { t.st.push(w); return; } Component[] a = page(p, t); t.st.push(w); wipe(p, t, a, false); }
+    /** přechod: nová obrazovka vyjede zdola, při návratu zase sjede dolů */
+    private void wipe(Player p, Tel t, Component[] a, boolean down) {
+        Component[] b = page(p, t); t.anim = true; int[] s = {5, 11, 16}; for (int i = 0; i < 3; i++) { int k = down ? 16 - s[i] : s[i]; boolean z = i == 2; Runnable r = () -> { if (!p.isOnline() || open.get(p.getUniqueId()) != t) return; Component[] c = new Component[16]; for (int y = 0; y < 16; y++) { boolean top = y < 16 - k; c[y] = down ? top ? b[y] : a[y - (16 - k)] : top ? a[y] : b[y - (16 - k)]; } paint(t, c); if (z) { t.anim = false; show(p); } }; if (i == 0) r.run(); else Bukkit.getScheduler().runTaskLater(pl, r, i); }
+    }
+    private void back(Player p) { Tel t = open.get(p.getUniqueId()); if (t == null) return; if (t.st.size() == 1 || locked(t)) { hide(p, true); return; } Component[] a = page(p, t); t.st.pop(); Zvuk.phone(p, "zpet"); wipe(p, t, a, true); }
     private static boolean locked(Tel t) { return t.st.peek() instanceof Zamek || t.st.peek() instanceof Heslo h && h.want != null; }
     void hide(Player p, boolean snd) {
         Tel t = open.remove(p.getUniqueId()); if (t == null) return; if (!locked(t)) shut.put(p.getUniqueId(), System.currentTimeMillis()); if (snd) Zvuk.phone(p, "zavrit"); Runnable end = () -> { try { t.o.unregister(); } catch (IllegalStateException ignored) { } Objective b = t.sb.getObjective("ssl"); if (b != null) b.setDisplaySlot(DisplaySlot.SIDEBAR); };
         if (snd && p.isOnline()) { String[] f = t.closed ? new String[0] : typ(p).fold() ? new String[]{"m2", "m1"} : typ(p).flip() ? new String[]{"z3", "z2", "z1"} : new String[0]; if (f.length > 0) { t.anim = true; frames(p, t, f, end); } else slide(p, t, new int[]{2, 6, 11}, end); } else end.run();
     }
     private void tick() {
-        for (UUID u : List.copyOf(open.keySet())) { Player p = Bukkit.getPlayer(u); if (p == null) { open.remove(u); continue; } Tel t = open.get(u); if (!usable(p.getWorld()) || p.isDead() || p.getScoreboard() != t.sb || !isPhone(p.getInventory().getItemInMainHand())) hide(p, false); else if (Bukkit.getCurrentTick() % 20 < 10) show(p); }
+        for (UUID u : List.copyOf(open.keySet())) { Player p = Bukkit.getPlayer(u); if (p == null) { open.remove(u); continue; } Tel t = open.get(u); if (!usable(p.getWorld()) || p.isDead() || p.getScoreboard() != t.sb || !isPhone(p.getInventory().getItemInMainHand())) hide(p, false); else if (t.st.peek() instanceof Plocha || Bukkit.getCurrentTick() % 20 < 10) show(p); }
         for (UUID u : List.copyOf(cam.keySet())) { Player p = Bukkit.getPlayer(u); if (p == null) { cam.remove(u); continue; } if (!usable(p.getWorld()) || p.isDead() || !isPhone(p.getInventory().getItemInMainHand())) camOff(p); else finder(p); }
     }
     public void shutdown() { for (Player p : Bukkit.getOnlinePlayers()) { hide(p, false); camOff(p); } }
