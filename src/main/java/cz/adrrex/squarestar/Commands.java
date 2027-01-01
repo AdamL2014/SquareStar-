@@ -83,6 +83,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 ChatFree.send(s, U.tc(s, "&a✔ " + t.getName() + " má teď &6" + pl.coins.get(t) + " " + Coins.ICON));
             }
             case "intro" -> { if (p != null && pl.games.of(p) == null) pl.intro.play(p); }
+            case "obdobi" -> { if (!admin(s)) return true; if (cz.adrrex.squarestar.survival.Obdobi.I != null) cz.adrrex.squarestar.survival.Obdobi.I.command(s, a.length > 1 ? a[1] : ""); }
             case "give" -> {
                 if (!admin(s)) return true;
                 if (a.length < 2) { ChatFree.send(s, U.tc(s, "&c/ss give <item> [hráč] [počet] &7Itemy: " + String.join(", ", pl.items.defs.keySet()))); return true; }
@@ -179,8 +180,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("hry", "znovu", "join", "leave", "lobby", "lag", "top", "novinky", "pratele", "redstone", "jazyk"));
-            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince"));
+            if (s.hasPermission("squarestar.admin")) out.addAll(List.of("give", "key", "rebuild", "fx", "rank", "update", "lab", "mince", "obdobi"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("join")) out.addAll(names());
+        else if (a.length == 2 && a[0].equalsIgnoreCase("obdobi")) out.addAll(List.of("jaro", "leto", "podzim", "zima", "auto"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("give")) { out.addAll(pl.items.defs.keySet()); out.addAll(cz.adrrex.squarestar.survival.SvItems.DEF.keySet()); }
         else if ((a.length == 3 && a[0].equalsIgnoreCase("give")) || (a.length == 2 && a[0].equalsIgnoreCase("key")))
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());

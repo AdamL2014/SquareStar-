@@ -187,6 +187,11 @@ cinema:
   videos:
     - "Video od Adrrexe|https://vidriftvideo.netlify.app/#/v/bb59ce54-8f45-44f0-b7ae-e85088654cd3"
 
+# roční období v survivalu: kolik skutečných dní trvá jedno (barvy listí a trávy uvidí hráč po připojení); ručně: /ss obdobi jaro|leto|podzim|zima|auto
+rocni-obdobi:
+  dny: 3
+  pevne: ""
+
 # PvP pátek: v tenhle den a hodiny (český čas) se bojuje v celém survivalu, bezpečno je jen v rezidencích
 pvp-patek:
   zapnuto: true
