@@ -145,6 +145,9 @@ public final class SvItems {
         d("modul_cocka", "PRISMARINE_SHARD", "&a&l📱 Čočka", "&7Foťák umí zoom 10× a noční vidění", "&eKlikni pravým a vylepší mobil");
         d("modul_pamet", "PRISMARINE_SHARD", "&a&l📱 Paměťová karta", "&7Vejde se 80 fotek", "&eKlikni pravým a vylepší mobil");
         d("modul_zarovka", "PRISMARINE_SHARD", "&a&l📱 Silná žárovka", "&7Svítilna dosvítí třikrát dál", "&eKlikni pravým a vylepší mobil");
+        d("tel_flip", "PRISMARINE_SHARD", "&b&l📱 Flip", "&7Rozevírací telefon", "&eKlikni pravým a je tvůj");
+        d("tel_ultra", "PRISMARINE_SHARD", "&b&l📱 Ultra", "&7Telefon s velkým displejem", "&eKlikni pravým a je tvůj");
+        d("tel_fold", "PRISMARINE_SHARD", "&d&l📱 Fold", "&7Telefon se dvěma displeji", "&eKlikni pravým a je tvůj");
         d("powerbanka", "PRISMARINE_SHARD", "&a&l🔋 Powerbanka", "&7Dobije mobil o &f60 %", "&eKlikni pravým");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }

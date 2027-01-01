@@ -16,6 +16,12 @@ for f in glob.glob(A + '*/font/*.json'):
         for c in ''.join(ch):
             if c != '\0' and c in seen: bad.append(f'{n}: znak {ord(c):x} je dvakrát')
             seen.add(c)
+# model předmětu nesmí míchat textury block/ a item/ – hra ho pak vůbec nenakreslí
+for f in glob.glob(A + 'squarestar/models/item/**/*.json', recursive=True):
+    t = {(v.split(':')[-1].split('/')[0]) for v in json.load(open(f)).get('textures', {}).values() if isinstance(v, str) and not v.startswith('#')}
+    if len(t & {'block', 'item'}) > 1: bad.append(os.path.basename(f) + ': míchá textury block/ a item/')
+    for v in json.load(open(f)).get('textures', {}).values():
+        if v.startswith('squarestar:') and not os.path.exists(path('textures', v, '.png')): bad.append(f'{os.path.basename(f)}: chybí {v}')
 S = A + 'squarestar/sounds.json'
 for k, v in json.load(open(S)).items():
     for s in v['sounds']:

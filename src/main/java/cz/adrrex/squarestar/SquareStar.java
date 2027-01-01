@@ -107,7 +107,7 @@ public final class SquareStar extends JavaPlugin {
         skins = new Skins(this); Bukkit.getPluginManager().registerEvents(skins, this);
         cinema = new Cinema(this);
         new Graphics(this);
-        fx = new LobbyFx(this);
+        fx = new LobbyFx(this); marsFx = new MarsFx(this);
         npcModels = new NpcModels(this);
         cosmetics = new Cosmetics(this);
         new Footprints(this);
@@ -312,6 +312,7 @@ public final class SquareStar extends JavaPlugin {
         if (fs != null) for (java.io.File f : fs) if (f.isDirectory() && f.getName().startsWith("ss_uhc_")) deleteDir(f);
     }
 
+    public MarsFx marsFx;
     private World makeWorld(String name, long time) {
         World w = Bukkit.getWorld(name);
         if (w == null) {

@@ -65,7 +65,7 @@ public class Ambient {
             } else if (mist < 4 && m.isSolid() && up.getType().isAir() && up.getLightFromSky() >= 12 && y <= c.getBlockY() + 1) {
                 mist++; Location l = up.getLocation().add(r.nextDouble(), 0.15, r.nextDouble());
                 long time = w.getTime() % 24000; boolean misty = time > 22500 || time < 1500 || time > 12500 || w.hasStorm() || cave;
-                if (misty || r.nextInt(4) == 0) p.spawnParticle(Particle.WHITE_SMOKE, l, 0, r.nextGaussian() * 0.01, 0.002, r.nextGaussian() * 0.01, 1);   // přízemní mlha
+                if (!w.getName().equals("ss_mars") && (misty || r.nextInt(4) == 0)) p.spawnParticle(Particle.WHITE_SMOKE, l, 0, r.nextGaussian() * 0.01, 0.002, r.nextGaussian() * 0.01, 1);   // přízemní mlha
                 if ((m == Material.RED_SAND || m == Material.SAND || m == Material.RED_SANDSTONE) && sand < 2) { sand++;   // marťanský / pouštní prach
                     p.spawnParticle(Particle.FALLING_DUST, l.clone().add(0, 1.5 + r.nextDouble() * 2, 0), 1, 0.5, 0.3, 0.5, 0, m == Material.SAND ? Material.SAND.createBlockData() : Material.RED_SAND.createBlockData()); }
                 else if (!cave && (m == Material.GRASS_BLOCK) && r.nextInt(3) == 0 && time < 12000) p.spawnParticle(Particle.SPORE_BLOSSOM_AIR, l.clone().add(0, 1 + r.nextDouble() * 2, 0), 1, 0.5, 0.5, 0.5, 0);   // pyl ve slunci

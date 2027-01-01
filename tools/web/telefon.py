@@ -96,7 +96,7 @@ TAP = (('mars', kost(mars)), ('vesmir', kost(vesmir)), ('les', les), ('neon', ne
 for t in WID:
     for n, f in TAP: BODY[t, n] = phone(t, f); rows(PRE[t] + n, BODY[t, n])
 # ---------- 3D ikonky 18×18 ----------
-I = {'minihry': ('ffc46a', 'e0701c'), 'zpravy': ('3fd46a', '1a8f3e'), 'fotak': ('8d96a8', '4a5162'), 'galerie': ('ffe6f2', 'ff8fc0'), 'pratele': ('ffb52e', 'd97a10'), 'emoty': ('ffd84a', 'e59a12'), 'kosmetika': ('ff9ad8', 'b0389a'), 'obchod': ('5fe8d0', '0f8a7c'), 'hudba': ('ff8ab0', 'c03a6a'), 'hry': ('a8d0ff', '3a6ae0'), 'ukoly': ('f2fff0', '9adf8a'), 'novinky': ('5ac8d8', '1f7a94'), 'svitilna': ('ffe27a', 'c79a1c'), 'pocasi': ('5cc4ff', '1f78d6'), 'nastaveni': ('9aa3b2', '4d5564'), 'spawn': ('4fa8ff', '1c5ec9'), 'rezidence': ('7cc95a', '3d7d26'), 'kralovstvi': ('b070ff', '5a28b0'), 'pravek': ('58c06a', '1f6b38'), 'uloziste': ('6f8cff', '3448b0'), 'studio': ('ffc2a0', 'e0613a'), 'dilna': ('ff8ad1', 'a83284'), 'advent': ('f24a4a', 'a31515'), 'hlas': ('49d0c0', '147a74'), 'parta': ('ff7f50', 'b9401c'), 'gram': ('ffb35c', 'c2308f'), 'vylepseni': ('4fc88a', '147a4a'), 'radar': ('3fe08a', '12734a'), 'rekordy': ('5a9aff', '2a4fb8')}
+I = {'telefon': ('5ac8ff', '2a5ad0'), 'minihry': ('ffc46a', 'e0701c'), 'zpravy': ('3fd46a', '1a8f3e'), 'fotak': ('8d96a8', '4a5162'), 'galerie': ('ffe6f2', 'ff8fc0'), 'pratele': ('ffb52e', 'd97a10'), 'emoty': ('ffd84a', 'e59a12'), 'kosmetika': ('ff9ad8', 'b0389a'), 'obchod': ('5fe8d0', '0f8a7c'), 'hudba': ('ff8ab0', 'c03a6a'), 'hry': ('a8d0ff', '3a6ae0'), 'ukoly': ('f2fff0', '9adf8a'), 'novinky': ('5ac8d8', '1f7a94'), 'svitilna': ('ffe27a', 'c79a1c'), 'pocasi': ('5cc4ff', '1f78d6'), 'nastaveni': ('9aa3b2', '4d5564'), 'spawn': ('4fa8ff', '1c5ec9'), 'rezidence': ('7cc95a', '3d7d26'), 'kralovstvi': ('b070ff', '5a28b0'), 'pravek': ('58c06a', '1f6b38'), 'uloziste': ('6f8cff', '3448b0'), 'studio': ('ffc2a0', 'e0613a'), 'dilna': ('ff8ad1', 'a83284'), 'advent': ('f24a4a', 'a31515'), 'hlas': ('49d0c0', '147a74'), 'parta': ('ff7f50', 'b9401c'), 'gram': ('ffb35c', 'c2308f'), 'vylepseni': ('4fc88a', '147a4a'), 'radar': ('3fe08a', '12734a'), 'rekordy': ('5a9aff', '2a4fb8')}
 for i, c in enumerate((('a6ffb8', '1d9a45'), ('a0dcff', '2a72e0'), ('e6c8ff', '7a35d0'), ('ffe0b0', 'e07a1c'))): I[f'g{i}'] = c
 def icon(k, sel, up=0):                                                 # hranatá dlaždice s hranou jako tlačítko v Minecraftu a na ní 3D model
     a, b = (C(v) * q for v, q in zip(I[k], (.80, .62))); p = Pl(18, 18); x, y = p.x, p.y; R0 = 1.3; d = rr(x, y, 1.25, 1, 16.75, 15.75, R0); dk = tuple(b * .5)
@@ -176,6 +176,9 @@ for n, k in (('o1', 1), ('o0', 0)): p = Pl(7, 9); d = np.hypot(p.x - 3.5, p.y - 
 p = Pl(6, 9); [p.put(aa(np.abs((p.x - 3.6) + np.abs(p.y - 4.5)) - .7) * (np.abs(p.y - 4.5) < 3), 'ffffff', .75)]; glyph('sip', p.img(), 8)
 for k in '0123456789:': p = Pl(12, 8); text(p, k, 6, 4.4, 7.4); im = p.img(); g = im.getbbox(); im = im.crop((g[0] // S * S, 0, -(-g[2] // S) * S, 32)); glyph('t' + ('x' if k == ':' else k), im, 7)
 for k, c in (('a', '5ae87a'), ('d', 'ff7ae0'), ('e', 'ffd84a'), ('c', 'ff5a4a')): p = Pl(6, 8); p.put(aa(np.hypot(p.x - 3, p.y - 4.4) - 2.3), c); p.put(aa(np.hypot(p.x - 2.3, p.y - 3.6) - .6), 'ffffff', .7); glyph('n_' + k, p.img(), 7)
+KU = '#......|##.....|#o#....|#oo#...|#ooo#..|#oooo#.|#oo###.|#o#....|##.....'
+for o in range(9):                                                # kurzor myši posunutý o 0–8 px dolů
+    im = Image.new('RGBA', (28, 72)); [im.paste((255, 255, 255, 255) if q == 'o' else (16, 18, 26, 255), (x * 4, (y + o) * 4, x * 4 + 4, (y + o) * 4 + 4)) for y, r in enumerate(KU.split('|')) for x, q in enumerate(r) if q != '.']; cut(f'ku{o}', im)
 # hledáček foťáku (podtitulek uprostřed obrazovky, 2× zvětšený)
 wh = (255, 255, 255, 255); o = Image.new('RGBA', (240, 134)); d = ImageDraw.Draw(o)
 for x, y, a, b in ((0, 0, 1, 1), (239, 0, -1, 1), (0, 133, 1, -1), (239, 133, -1, -1)): [(d.line((x, y + b * i, x + a * 18, y + b * i), fill=wh), d.line((x + a * i, y, x + a * i, y + b * 18), fill=wh)) for i in (0, 1)]
@@ -217,7 +220,34 @@ def hand(t, k):
     elif t == 'ultra': slab(3.63, 12.37, 1, 15, 7.65, 8.35, .6, None); box(3.63, 1, 7.61, 12.37, 15, 7.62, '#p', None, None, ('north',)); [lens(5.4, y, .9, 8.35) for y in (13.4, 11.2, 9)]; lens(7.5, 12.3, .6, 8.35); box(7.2, 10.1, 8.35, 7.8, 10.7, 8.5, '#l'); box(3.5, 9.6, 7.8, 3.64, 11.6, 8.2, '#s')
     elif t == 'flip': slab(3.63, 12.37, 1, 15, 7.6, 8.4, .6, None); box(3.63, 1, 7.56, 12.37, 15, 7.57, '#p', None, None, ('north',)); box(4.2, 8.6, 8.4, 11.8, 14.4, 8.46, '#c'); [lens(x, 9.8, .85, 8.46) for x in (5.6, 7.7)]; box(3.55, 7.8, 7.7, 12.45, 8.2, 8.6, '#s')
     else: slab(3.63, 12.37, 1, 15, 7.2, 8.9, 1.05, None); box(3.63, 1, 7.16, 12.37, 15, 7.17, '#p', None, None, ('north',)); lens(8, 12.6, .7, 8.9); box(4.6, 3, 8.9, 11.4, 9.6, 9, '#s')
-    json.dump({'textures': {'p': f'squarestar:item/i3d/{nm}_p', 'z': f'squarestar:item/i3d/{nm}_z', 's': 'minecraft:block/gray_concrete', 'c': 'minecraft:block/black_concrete', 'l': 'minecraft:block/white_concrete', 'particle': f'squarestar:item/i3d/{nm}_z'}, 'elements': E, 'display': dsp}, open(A_ + f'models/item/i3d/{nm}.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': f'squarestar:item/i3d/{nm}'}}, open(A_ + f'items/{nm}.json', 'w'))
+    tx = {'p': f'squarestar:item/i3d/{nm}_p', 'z': f'squarestar:item/i3d/{nm}_z', 's': 'squarestar:item/i3d/mobil_s_z', 'c': 'squarestar:item/i3d/mobil_c_z', 'l': 'squarestar:item/i3d/mobil_l_z', 'r': 'squarestar:item/i3d/mobil_r_z', 'o': 'squarestar:item/i3d/mobil_o_z', 'particle': f'squarestar:item/i3d/{nm}_z'}
+    def put(n, d): json.dump(d, open(A_ + f'models/item/i3d/{n}.json', 'w'))
+    put(nm, {'textures': tx, 'elements': E, 'display': dsp}); base = list(E)
+    # ruka v rukavici: dlaň a předloktí za mobilem, prsty přes levou hranu, palec zprava nad displejem
+    L, R, zb = {'fold': (16.5, -.5, 8.9), 'klasik': (12.4, 3.6, 9)}.get(t, (12.4, 3.6, 8.5)); w = L - R; fr = 6.55 if t == 'fold' else 7
+    def glove(press):
+        E[:] = [dict(e, light_emission=12) if any(q['texture'] == '#p' for q in e['faces'].values()) else e for e in base]
+        box(R + .6, .2, zb, L - 2.2, 8.2, zb + 2.3, '#r'); box(R + .2, .6, zb + .2, R + 1, 6.4, zb + 2, '#r')
+        for i in range(4):
+            y = .9 + i * 2.05; k = (.5, 0, .1, .6)[i]; box(L - 3, y, zb + .1, L + .9, y + 1.8, zb + 1.7, '#r'); box(L + .05, y + .05, fr - .4, L + 1.15, y + 1.75, zb + 1.5, '#r'); box(L - .2 + k * .6, y + .12, fr - .6, L + .95, y + 1.68, fr + .35, '#r')
+        ro = {'origin': [R, 3.5, 8], 'axis': 'z', 'angle': -44 if press else -14}; dz = .5 if press else -.3
+        box(R - 1.4, 1.2, fr + .2, R + .1, 5, zb + 1.8, '#r'); box(R - 1.3, 3.2, fr - 1.5 + dz, R + .5, 6.9, fr + .1 + dz, '#r', ro); box(R - 1.15, 6.9, fr - 1.4 + dz, R + .35, 9.3, fr + dz, '#r', ro)
+        arm = {'origin': [R + w / 2, 1, zb + 1], 'axis': 'z', 'angle': -16}; m = R + w / 2 - .6
+        box(m - 2.3, -2, zb - .9, m + 2.3, 1.6, zb + 3.1, '#r', arm); box(m - 2.7, -3.4, zb - 1.3, m + 2.7, -1.8, zb + 3.5, '#o', arm); box(m - 2.5, -15.5, zb - 1.1, m + 2.5, -3.4, zb + 3.3, '#r', arm); box(m - 2.6, -8, zb - 1.2, m + 2.6, -7.2, zb + 3.4, '#s', arm)
+        return list(E)
+    idle = dsp['firstperson_righthand']; up = {'rotation': [14, 183, 3], 'translation': [-4.6, 7.4, 2.2], 'scale': [q * 1.06 for q in idle['scale']]}
+    def pose(f, dy=0): d = {k: [round(x + (y - x) * f + (dy if k == 'translation' and i == 1 else 0), 3) for i, (x, y) in enumerate(zip(idle[k], up[k]))] for k in idle}; return {'firstperson_righthand': d, 'firstperson_lefthand': dict(d, rotation=[d['rotation'][0], -d['rotation'][1], -d['rotation'][2]])}
+    put(nm + '_h', {'textures': tx, 'elements': glove(False), 'display': {**dsp, **pose(0)}}); put(nm + '_hp', {'textures': tx, 'elements': glove(True), 'display': {**dsp, **pose(1, -.22)}})
+    FR = 12; ease = lambda x: 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2   # lehce přejede a dosedne
+    for i in range(1, FR + 1): put(f'{nm}_h{i}', {'parent': f'squarestar:item/i3d/{nm}_h', 'display': {**dsp, **pose(ease(i / FR))}})
+    M = lambda n: {'type': 'minecraft:model', 'model': f'squarestar:item/i3d/{n}'}; fps = ['firstperson_righthand', 'firstperson_lefthand']
+    def item(n, m, swap): json.dump({'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context', 'cases': [{'when': fps, 'model': m}], 'fallback': M(nm)}, **({} if swap else {'hand_animation_on_swap': False})}, open(A_ + f'items/{n}.json', 'w'))
+    cool = lambda e, fb: {'type': 'minecraft:range_dispatch', 'property': 'minecraft:cooldown', 'entries': [{'threshold': round(q, 4), 'model': M(x)} for q, x in e], 'fallback': M(fb)}
+    item(nm, M(nm + '_h'), True); item(nm + '_o', cool([(.0001 + (FR - i) / FR, f'{nm}_h{i}' if i else nm + '_h') for i in range(FR, -1, -1)], f'{nm}_h{FR}'), False)
+    item(nm + '_x', cool([(.0001 + i / FR, f'{nm}_h{i}' if i else nm + '_h') for i in range(FR + 1)], nm + '_h'), False); item(nm + '_t', cool([(.25, nm + '_hp')], f'{nm}_h{FR}'), False)
+for n, c in (('s', (54, 57, 61)), ('c', (10, 12, 18)), ('l', (240, 244, 250)), ('o', (232, 112, 40))): Image.new('RGBA', (16, 16), c + (255,)).save(A_ + f'textures/item/i3d/mobil_{n}_z.png')   # jen vlastní textury: míchat block/ a item/ v jednom modelu hra neumí
+G_ = Image.new('RGBA', (16, 16)); [G_.putpixel((x, y), tuple(int(c * (1 - .018 * ((x // 2 * 7 + y // 2 * 13) % 3) - .008 * y - (.14 if y in (0, 15) or x in (0, 15) else 0))) for c in (232, 236, 242)) + (255,)) for x in range(16) for y in range(16)]; G_.save(A_ + 'textures/item/i3d/mobil_r_z.png')
+for t in ('flip', 'ultra', 'fold'): json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/i3d/' + ('mobil' if t == 'ultra' else 'mobil_' + t)}}, open(A_ + f'items/tel_{t}.json', 'w'))
 for t in list(WID) + ['flip']: [hand(t, k) for k in [''] + list(KR)]
 [os.remove(A_ + f'textures/item/i3d/{f}') for f in os.listdir(A_ + 'textures/item/i3d') if f.startswith('mobil') and not f.split('.')[0].endswith(('_p', '_z'))]
 print('telefon:', len(prov), 'znaků')

@@ -12,6 +12,7 @@ gravity:
   extra-worlds: []
 
 lobby:
+  novy-rok: auto   # nápis Šťastný nový rok a ohňostroj: auto = 31.12.–7.1., on, off
   # po pripojeni posle hrace na Mars lobby
   force-on-join: true
   # obri 3D letajici napis (A-Z, 0-9, mezera, ! a -)
