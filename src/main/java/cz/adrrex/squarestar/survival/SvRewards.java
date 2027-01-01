@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /** Survival: odměny (XP serveru + mince) za těžbu, lov a čas ve hře; výchozí věci (batoh, domov…) nejdou dát do truhly. */
 public class SvRewards implements Listener {
-    private static final String[] KIT = {"home", "backpack", "recipes", "emotes", "music"};
+    private static final String[] KIT = {"home", "backpack", "recipes", "emotes", "music", "mobil"};
     private final SquareStar pl;
     private final Map<UUID, int[]> pending = new HashMap<>();   // [xp, mince] – sečte se a ukáže jednou za chvíli
 

@@ -2,6 +2,7 @@ package cz.adrrex.squarestar.survival;
 
 import cz.adrrex.squarestar.LobbyFx;
 import cz.adrrex.squarestar.SquareStar;
+import cz.adrrex.squarestar.Ranks;
 import cz.adrrex.squarestar.U;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -301,6 +302,7 @@ public final class SvExtras implements Listener {
         }
     }
 
+    public void openRecipes(Player p) { recipeGui.open(p); }
     // ================= /spawn =================
     public void spawn(Player p) {
         World w = sv.world(SvSurvival.SURV); if (w == null) return;
@@ -400,11 +402,16 @@ public final class SvExtras implements Listener {
         for (String pg : pages) m.addPages(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(pg));
         b.setItemMeta(m); p.openBook(b);
     }
+    /** tohle všechno už umí mobil */
+    private static final String[] OLD = {"home", "recipes", "emotes", "music"};
     /** startovní vybavení survivalu (hotbar) – doplní, co chybí */
     public void kit(Player p) {
-        String[] ids = {"home", "backpack", "recipes", "emotes", "music"};
+        boolean phone = !Ranks.bedrock(p);   // na Bedrocku mobil není, tam zůstávají původní předměty
+        if (phone) for (Inventory v : List.of(p.getInventory(), p.getEnderChest())) { ItemStack[] c = v.getContents(); for (int i = 0; i < c.length; i++) for (String o : OLD) if (SvItems.is(c[i], o)) { v.setItem(i, null); break; } }
+        String[] ids = phone ? new String[]{"mobil", "backpack"} : new String[]{"home", "backpack", "recipes", "emotes", "music"};
         for (String id : ids) { boolean has = false; for (ItemStack it : p.getInventory().getContents()) if (SvItems.is(it, id)) has = true;
             if (has) continue;
+            if (id.equals("mobil")) for (ItemStack it : p.getEnderChest().getContents()) if (SvItems.is(it, id)) has = true; if (has) continue;
             if (id.equals("backpack")) { if (SvBack.has(p)) continue; for (ItemStack it : p.getEnderChest().getContents()) if (SvItems.is(it, id)) has = true; if (has) continue; }
             p.getInventory().addItem(SvItems.item(id, 1)); }
     }

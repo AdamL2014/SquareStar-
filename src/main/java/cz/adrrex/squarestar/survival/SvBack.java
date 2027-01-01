@@ -108,7 +108,7 @@ public final class SvBack implements Listener {
         }
         Bukkit.getScheduler().runTask(pl, () -> { if (p.getOpenInventory().getTopInventory() == h.inv) save(p, h); });
     }
-    private static boolean kit(ItemStack it) { for (String id : new String[]{"home", "backpack", "recipes", "emotes", "music"}) if (SvItems.is(it, id)) return true; return false; }
+    private static boolean kit(ItemStack it) { for (String id : new String[]{"home", "backpack", "recipes", "emotes", "music", "mobil"}) if (SvItems.is(it, id)) return true; return false; }
     private static void take(Player p, int slot, ItemStack it, int n) { p.getInventory().setItem(slot, it.getAmount() <= n ? null : it.asQuantity(it.getAmount() - n)); }
     /** uloží do batohu a vrátí, kolik kusů se vešlo */
     private static int store(Wear h, ItemStack it) {

@@ -36,6 +36,10 @@ for k in range(4): s.box(-3,1.4,-3.4,6,29.2,6.8,STEEL,('z',(0,45,-45,0)[k],(0,16
 def house(id,wall,roof,x=0): 
     s=app(id,(20,212,0)); s.box(-11+x,0,-9,22,15,18,wall); [s.box(-14+i*3+x,14+i*3,-11,28-i*6,3.1,22,roof) for i in range(5)]; s.box(-3+x,0,-9.8,6,10,1.2,WO); s.box(1+x,4,-10.4,1.4,1.4,.8,GOLD); [s.box(q+x,6,-9.8,4,4.6,1.1,G('#8fdcff')) for q in(-9.4,5.4)]; s.box(6+x,18,3,4,11,4,M('#9a5a48',.9)); return s
 house('spawn',Mat('#d9b98a','cloth',1),M('#3a7be0',.9)); s=house('rezidence',Mat('#e8d8b8','cloth',1),M('#c8402e',.9)); s.box(-18,-1.4,-14,34,1.6,26,Mat('#5aa83a','cloth',1.2)); s.box(-17,0,-12,6,5,6,Mat('#3f8f3a','cloth',1.2)); s.box(11.4,0,-12,2,7,2,WO); s.box(9.4,6,-14,6,6,6,Mat('#3f8f3a','cloth',1.2))
+# spawn survivalu: stan s vlajkou
+s=app('zakladna',(18,212,0)); [s.box(-16+i*2.7,i*4,-10,32-i*5.4,4.1,20,M('#3fae4a' if i%2 else '#2f8f3c',.9)) for i in range(6)]; s.box(-4,0,-10.8,8,11,1.4,BLK); s.box(-2.4,11,-10.8,4.8,4,1.4,BLK); s.box(-1,22,-1,2,14,2,WO); s.box(1,29,-.8,10,6.4,1.6,RED)
+# recepty: otevřená kniha s mřížkou
+s=app('recepty',(40,206,0)); [s.box(x,0,-12,16,2.4,25,WO) for x in(-16,0)]; [s.box(x,2.3,-11,14.6,2.6,23,WH) for x in(-14.8,.2)]; [s.box(3+i*3.6,4.8,-6+j*3.6,3,1.2,3,c) for i in range(3) for j,c in enumerate((GOLD,OR,BL))]; [s.box(-12.6,4.8,-7+j*4,w,.8,1.8,ST) for j,w in enumerate((10,7,10,6))]; s.box(-1.2,2,-14,2.4,3.4,27,RED)
 # koruna
 s=app('kralovstvi',(16,206,0)); s.c(0,30,8,16,GOLD); s.c(8,26,2,12,M('#a8201e',.8)); [(s.box(x-3,8,-8,6,h,3,GOLD),s.box(x-2.2,8+h,-7.6,4.4,4.4,2.6,G(c))) for x,h,c in((-12,8,'#5fc3ff'),(0,13,'#ff4a5a'),(12,8,'#5fc3ff'))]; [s.box(x-2,8,-8,4,4,3,GOLD) for x in(-6,6)]; [s.box(x-3,8,5,6,8,3,GOLD) for x in(-12,0,12)]; [s.box(x-2,2,-9,4,4,1.6,G(c)) for x,c in((-9,'#5cff7a'),(0,'#ff4a5a'),(9,'#5cff7a'))]
 # úložiště: skříňka se šuplíky

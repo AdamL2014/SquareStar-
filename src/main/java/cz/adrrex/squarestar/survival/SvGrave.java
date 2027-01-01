@@ -28,7 +28,7 @@ import java.util.*;
  * ostatní věci (i brnění) se uloží do hrobu = truhly na místě smrti, kterou otevře jen majitel.
  */
 public class SvGrave implements Listener {
-    private static final String[] KIT = {"home", "backpack", "recipes", "emotes", "music"};
+    private static final String[] KIT = {"home", "backpack", "recipes", "emotes", "music", "mobil"};
     private final SquareStar pl;
     private final Map<UUID, List<ItemStack>> keep = new HashMap<>();
     public SvGrave(SquareStar pl) { this.pl = pl; Bukkit.getPluginManager().registerEvents(this, pl); }

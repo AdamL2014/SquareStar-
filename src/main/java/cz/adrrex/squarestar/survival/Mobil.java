@@ -59,7 +59,7 @@ public final class Mobil implements Listener {
     }
     public void shutdown() { for (Arkada a : List.copyOf(games.values())) a.close(); games.clear(); }
     private void gifts() { for (Player p : Bukkit.getOnlinePlayers()) { if (!SvSurvival.is(p.getWorld()) || p.getGameMode() != GameMode.SURVIVAL || pl.survival.life.isPicking(p) || p.getPersistentDataContainer().has(gift) || Ranks.bedrock(p)) continue;
-        p.getPersistentDataContainer().set(gift, PersistentDataType.BYTE, (byte) 1); p.getInventory().addItem(SvItems.item("mobil", 1)).values().forEach(i -> p.getWorld().dropItem(p.getLocation(), i)); U.msg(p, "&b&l📱 Dostal jsi mobil! &7Vezmi ho do ruky a klikni pravým: zprávy, foťák, hry a další."); } }
+        p.getPersistentDataContainer().set(gift, PersistentDataType.BYTE, (byte) 1); boolean own = false; for (ItemStack i : p.getInventory().getContents()) own |= SvItems.is(i, "mobil"); if (!own) p.getInventory().addItem(SvItems.item("mobil", 1)).values().forEach(i -> p.getWorld().dropItem(p.getLocation(), i)); U.msg(p, "&b&l📱 Dostal jsi mobil! &7Vezmi ho do ruky a klikni pravým: zprávy, foťák, hry a další."); } }
 
     // ---------------- otevření ----------------
     @EventHandler(priority = EventPriority.HIGH) public void use(PlayerInteractEvent e) {
