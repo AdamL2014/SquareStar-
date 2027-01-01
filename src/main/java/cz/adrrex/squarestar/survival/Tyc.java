@@ -18,7 +18,7 @@ final class Tyc {
     private final Player p; private final List<Display> d = new ArrayList<>(); private final BukkitTask run; private int t, hit = -99; private boolean end;
     Tyc(SquareStar pl, Player p) {
         this.p = p; Location l = base(); for (int i = 0; i < 3; i++) { Material m = M[i]; d.add(l.getWorld().spawn(l, BlockDisplay.class, e -> { set(e); e.setBlock(m.createBlockData()); e.setTransformation(rod(0, 0, 0)); })); }
-        String k = Telefon.kryt(p); ItemStack it = new ItemStack(Material.PAPER); var q = it.getItemMeta(); q.setItemModel(new NamespacedKey("squarestar", k.isEmpty() ? "mobil" : "mobil_" + k)); it.setItemMeta(q); d.add(l.getWorld().spawn(l, ItemDisplay.class, e -> { set(e); e.setItemStack(it); e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setTransformation(phone(.05f, .01f, 0)); }));
+        ItemStack it = new ItemStack(Material.PAPER); var q = it.getItemMeta(); q.setItemModel(Telefon.model(p)); it.setItemMeta(q); d.add(l.getWorld().spawn(l, ItemDisplay.class, e -> { set(e); e.setItemStack(it); e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE); e.setTransformation(phone(.05f, .01f, 0)); }));
         Zvuk.at(l, "mobil.tyc", SoundCategory.PLAYERS, .8f, 1, 14, Sound.ITEM_SPYGLASS_USE); run = Bukkit.getScheduler().runTaskTimer(pl, this::tick, 1, 1);
     }
     private static void set(Display e) { e.setPersistent(false); e.setTeleportDuration(2); e.setInterpolationDuration(2); e.setBrightness(new Display.Brightness(13, 13)); }
