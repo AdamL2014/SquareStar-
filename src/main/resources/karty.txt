@@ -39,6 +39,12 @@ q_boss
 q_elite
 q_mobs
 p_raketa
+p_raketoplan
+p_stihacka
+p_dopravni
+p_raketauto
+p_velkaraketa
+p_motorka
 p_auto
 p_letadlo
 p_vrtulnik

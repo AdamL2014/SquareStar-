@@ -89,6 +89,10 @@ public final class SvItems {
         b("rocket_engine", 25, "&c🚀 Raketový motor", "&7Obrovský tah – spaluje hodně paliva", "&7Vyleť nad výšku 300 = let na jinou planetu");
         b("hull_plate", 26, "&f⬜ Trupová deska", "&7Kovový plášť rakety a letadel");
         b("cockpit", 27, "&b🪟 Kokpit", "&7Sedačka se sklem – místo pro pilota");
+        b("nosovka", -1, "&f🔺 Nosní špička", "&7Špičatý předek rakety nebo letadla");
+        b("valec", -1, "&f⬭ Kulatý trup", "&7Trup letadla a rakety s okénky");
+        b("tryska", -1, "&6🔥 Tryska", "&7Tlačí letadlo dopředu a udrží ho ve vzduchu", "&f3 trysky &7doletí i na Měsíc");
+        b("ploutev", -1, "&c◣ Ocasní ploutev", "&7Zadní křídlo letadla nebo rakety");
         b("cannon", 28, "&f💥 Dioritový kanón", "&7Díl vozidla – &flevý klik&7 za jízdy vystřelí kouli", "&7Náboje: pravý klik na vozidlo s &fdioritem");
         b("machinegun", 29, "&f🔫 Kulomet", "&7Díl vozidla – &flevý klik&7 = dávka kamínků", "&7Potřebuje pohon • náboje: &fdioritové kamínky");
         b("shaft", 30, "&f⚙ Hřídel", "&7Vede pohon mezi stroji a točí se", "&7V zatáčce se z ní sama stane převodovka");
@@ -241,6 +245,10 @@ public final class SvItems {
         shaped(pl, "sail", 4, new String[]{"WWW", "WSW", "WWW"}, 'W', new RecipeChoice.MaterialChoice(Material.WHITE_WOOL), 'S', new RecipeChoice.MaterialChoice(Material.STRING));
         shaped(pl, "rocket_engine", 1, new String[]{"IBI", "IFI", "N N"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_BLOCK), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'N', new RecipeChoice.MaterialChoice(Material.NETHERITE_SCRAP));
         shaped(pl, "hull_plate", 8, new String[]{"III", "I I", "III"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
+        shaped(pl, "nosovka", 1, new String[]{" R ", "HHH"}, 'R', new RecipeChoice.MaterialChoice(Material.RED_DYE), 'H', new RecipeChoice.ExactChoice(item("hull_plate", 1)));
+        shaped(pl, "valec", 2, new String[]{" H ", "HGH", " H "}, 'H', new RecipeChoice.ExactChoice(item("hull_plate", 1)), 'G', new RecipeChoice.MaterialChoice(Material.GLASS_PANE));
+        shaped(pl, "tryska", 1, new String[]{"CHC", "HFH", " B "}, 'C', new RecipeChoice.MaterialChoice(Material.COPPER_INGOT), 'H', new RecipeChoice.ExactChoice(item("hull_plate", 1)), 'F', new RecipeChoice.MaterialChoice(Material.BLAST_FURNACE), 'B', new RecipeChoice.MaterialChoice(Material.BLAZE_ROD));
+        shaped(pl, "ploutev", 1, new String[]{"R ", "HH"}, 'R', new RecipeChoice.MaterialChoice(Material.RED_DYE), 'H', new RecipeChoice.ExactChoice(item("hull_plate", 1)));
         shaped(pl, "cockpit", 1, new String[]{"GGG", "GSG", "III"}, 'G', new RecipeChoice.MaterialChoice(Material.GLASS), 'S', new RecipeChoice.ExactChoice(item("seat", 1)), 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT));
         shaped(pl, "nab_truhlar", 1, new String[]{"II", "PP", "PP"}, 'I', new RecipeChoice.MaterialChoice(Material.IRON_INGOT), 'P', new RecipeChoice.MaterialChoice(org.bukkit.Tag.PLANKS));
         shaped(pl, "pebble", 4, new String[]{"D"}, 'D', new RecipeChoice.MaterialChoice(Material.DIORITE));

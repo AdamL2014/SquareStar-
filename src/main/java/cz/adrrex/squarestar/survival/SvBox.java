@@ -22,7 +22,7 @@ import java.util.*;
 public final class SvBox implements Listener {
     private static final class Holder implements InventoryHolder { Inventory inv; int tab; @Override public Inventory getInventory() { return inv; } }
     private static final List<String> POWER = List.of("plan", "shaft", "cable", "solar", "motor", "boiler", "battery", "conveyor", "crusher", "press", "mixer", "assembler", "drill", "ozub_male", "ozub_velke", "klika", "vodni_kolo", "vetrnik", "vetrak", "depo", "kad", "nasypka", "bryle", "slitina", "mosaz", "launchpad", "wrench");
-    private static final List<String> RIDE = List.of("seat", "cockpit", "steer", "wheel", "coupler", "magnet", "propeller", "wing", "rotor", "burner", "sail", "hull_plate", "rocket_engine", "cannon", "machinegun", "rocket", "hull", "engine", "navigation", "heat_shield", "fuel_cell", "uran_cell");
+    private static final List<String> RIDE = List.of("seat", "cockpit", "steer", "wheel", "coupler", "magnet", "propeller", "wing", "rotor", "burner", "sail", "hull_plate", "nosovka", "valec", "tryska", "ploutev", "rocket_engine", "cannon", "machinegun", "rocket", "hull", "engine", "navigation", "heat_shield", "fuel_cell", "uran_cell");
     private static final Set<String> RAW = Set.of("copper_heart", "pebble");
     /** jen modely a efekty, žádné předměty; home by z pozemku teleportoval do survivalu */
     private static final Set<String> SKIP = Set.of("belt_arrow", "cog", "cannonball", "home");

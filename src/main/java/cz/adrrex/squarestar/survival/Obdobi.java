@@ -40,7 +40,7 @@ public final class Obdobi implements Listener {
         return switch (s) {
             case PODZIM -> { int f = b.contains("birch") ? 0xE8B93C : b.contains("dark_forest") ? 0xA8401C : b.contains("swamp") ? 0x8A6A2C : b.contains("cherry") || b.contains("flower") ? 0xD4622A : b.equals("forest") ? 0xDB7A22 : new int[]{0xD9862A, 0xC9602A, 0xE0A530}[h]; yield new int[]{cold ? mix(f, 0x8A9A5A, .35) : f, cold ? 0xA3A064 : 0xB39F52}; }
             case JARO -> new int[]{b.contains("birch") ? 0xA4DE5C : b.contains("swamp") ? 0x86A846 : cold ? 0x7FBF6E : 0x86DB4A, cold ? 0x8CC47C : 0x84D152};
-            default -> new int[]{cold ? 0xD3E2EA : b.contains("swamp") ? 0x98A49A : 0xC2D0D2, cold ? 0xD0DED8 : 0xAFBFB0};
+            default -> new int[]{cold ? 0xF0FAFF : b.contains("swamp") ? 0xB4C4BE : 0xE6F3F8, cold ? 0xF2FBFF : 0xDDEFEA};
         };
     }
     private static Object field(Object o, Class<?> c, String n) throws ReflectiveOperationException { Field f = c.getDeclaredField(n); f.setAccessible(true); return f.get(o); }

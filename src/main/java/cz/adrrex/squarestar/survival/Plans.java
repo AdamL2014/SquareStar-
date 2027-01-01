@@ -50,6 +50,8 @@ public final class Plans implements Listener {
     }
 
     // ---------------- výběr stavby ----------------
+    /** /planek nebo rovnou /planek raketoplan */
+    public void open(Player p, String[] a) { if (a.length > 0 && ALL.containsKey(a[0].toLowerCase(Locale.ROOT)) && SvBlocks.on(p.getWorld())) pick(p, ALL.get(a[0].toLowerCase(Locale.ROOT))); else menu(p); }
     public void menu(Player p) {
         if (!SvBlocks.on(p.getWorld())) { U.msg(p, "&7Plánek funguje v survivalu a na pozemku redstone týdne."); return; }
         List<Karty.Card> k = new ArrayList<>(); boolean free = p.getGameMode() == GameMode.CREATIVE;

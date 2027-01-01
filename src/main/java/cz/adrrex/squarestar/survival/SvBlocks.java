@@ -39,7 +39,7 @@ public final class SvBlocks implements Listener {
     /** pevné bloky, na kterých může stát náš model (nábytek má i půldesku a postel) */
     static boolean host(Material m) { return m == Material.BARRIER || m == Material.PETRIFIED_OAK_SLAB || Tag.BEDS.isTagged(m); }
     /** díly, které míří tam, kam se dívá hráč; ostatní (stroje) se čelem otočí k hráči */
-    private static final Set<String> FORWARD = Set.of("conveyor", "drill", "wheel", "seat", "steer", "cockpit", "propeller", "wing", "rotor", "cannon", "machinegun", "rocket_engine", "burner", "coupler", "cable");
+    private static final Set<String> FORWARD = Set.of("conveyor", "drill", "wheel", "seat", "steer", "cockpit", "propeller", "wing", "rotor", "cannon", "machinegun", "rocket_engine", "nosovka", "valec", "tryska", "ploutev", "burner", "coupler", "cable");
 
     static final class CB {
         final String id; BlockFace face; float rpm; boolean low; ItemDisplay disp; final List<ItemDisplay> parts = new ArrayList<>(); float spin; int step; boolean run; String mask = ""; List<BlockFace> dirs = List.of(); int col = -1, lit = -1; boolean on;
