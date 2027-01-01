@@ -78,7 +78,7 @@ public final class SvLife implements Listener {
 
     public SvLife(SquareStar pl, SvSurvival sv) {
         this.pl = pl; this.sv = sv; file = new File(pl.getDataFolder(), "life.yml"); load();
-        Bukkit.getPluginManager().registerEvents(this, pl); kral = new Kral(pl, this);
+        Bukkit.getPluginManager().registerEvents(this, pl); kral = new Kral(pl, this); new HradVyber(pl, this);
         borderTask = Bukkit.getScheduler().runTaskTimer(pl, () -> { borderTick(); cornerTick(); }, 40, 10); Bukkit.getScheduler().runTaskTimer(pl, this::pvpTick, 60, 100);
         
     }
@@ -292,7 +292,7 @@ public final class SvLife implements Listener {
     }
     // ---------------- výběr místa: hráč se vznáší nad biomem a sám zvolí chunk ----------------
     private final Map<UUID, Sel> picking = new HashMap<>();
-    public boolean isPicking(Player p) { return picking.containsKey(p.getUniqueId()); }
+    public boolean isPicking(Player p) { return picking.containsKey(p.getUniqueId()) || HradVyber.is(p); }
     private BukkitTaskHolder tick;
     private static final class BukkitTaskHolder { org.bukkit.scheduler.BukkitTask t; }
     /** Rychlé spirálové hledání biomu bez generování chunků (locateNearestBiome v amplified blokuje server). */

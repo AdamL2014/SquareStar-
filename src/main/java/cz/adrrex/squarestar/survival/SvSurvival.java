@@ -322,7 +322,7 @@ public final class SvSurvival implements Listener {
     @EventHandler(priority = EventPriority.LOWEST) public void quitSave(org.bukkit.event.player.PlayerQuitEvent e) {
         Player p = e.getPlayer(); if (System.getProperty("ssdebug") != null) pl.getLogger().info("SVDBG quit " + p.getName() + " in " + p.getWorld().getName());
         if (!is(p.getWorld())) return;
-        store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
+        HradVyber.quit(p); store(p, p.getWorld(), true); p.getPersistentDataContainer().set(U.key("sv_quitsaved"), PersistentDataType.BYTE, (byte) 1);
     }
     @EventHandler(priority = EventPriority.LOWEST) public void joinSurv(org.bukkit.event.player.PlayerJoinEvent e) {
         // chvíli po připojení: když ho lobby přesune ze survivalu, platí inventář uložený při odpojení
@@ -372,6 +372,7 @@ public final class SvSurvival implements Listener {
     private void store(Player p, World from) { store(p, from, false); }
     /** snapshotOnly = jen uložit, nic nemazat */
     private void store(Player p, World from, boolean snapshotOnly) {
+        if (!snapshotOnly) HradVyber.end(p, false);
         SvExtras.flushPack(p);
         if (System.getProperty("ssdebug") != null) pl.getLogger().log(java.util.logging.Level.INFO, "SVDBG store " + p.getName() + " from " + from.getName() + " items=" + java.util.Arrays.stream(p.getInventory().getContents()).filter(java.util.Objects::nonNull).map(i -> i.getType() + "x" + i.getAmount()).toList());
         var pdc = p.getPersistentDataContainer();
