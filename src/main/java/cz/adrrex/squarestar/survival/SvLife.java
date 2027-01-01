@@ -539,7 +539,7 @@ public final class SvLife implements Listener {
         Player p = e.getPlayer(); Plot pt = plotAt(e.getTo());
         if (pt != null && pt.banned.contains(p.getUniqueId()) && !bypass(p)) {   // zabanovaný dovnitř nesmí
             e.setTo(e.getFrom()); U.bar(p, t(p, "&c⛔ Majitel ti zakázal vstup do této rezidence.", "&c⛔ The owner banned you from this residence.")); return; }
-        if (pt != null) { String kr = Kral.label(pt.owner); Plot od = plotAt(e.getFrom()); if (kr != null && (od == null || !Kral.same(od.owner, pt.owner))) U.title(p, kr, t(p, "&7Vstupuješ do království", "&7Entering the kingdom")); if (pt.biome.equals("HRAD")) U.bar(p, kr + " &8• " + t(p, "&6🏰 Hrad", "&6🏰 Castle") + (pt.allowed(p.getUniqueId()) ? t(p, " &7– tady stavíte společně", " &7– you all build here") : "")); else U.bar(p, (kr == null ? "" : kr + " &8• ") + t(p, "&6🏡 Rezidence &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")", "&6🏡 Residence of &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")")); }
+        if (pt != null) { String kr = Kral.label(pt.owner); Plot od = plotAt(e.getFrom()); if (kr != null && pt.biome.equals("HRAD") && (od == null || !od.biome.equals("HRAD") || !Kral.same(od.owner, pt.owner))) U.title(p, kr, t(p, "&7Vstupuješ do království", "&7Entering the kingdom")); if (pt.biome.equals("HRAD")) U.bar(p, kr + " &8• " + t(p, "&6🏰 Hrad", "&6🏰 Castle") + (pt.allowed(p.getUniqueId()) ? t(p, " &7– tady stavíte společně", " &7– you all build here") : "")); else U.bar(p, t(p, "&6🏡 Rezidence &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")", "&6🏡 Residence of &f" + pt.ownerName + " &7(" + selName(p, pt.biome) + ")") + (kr == null ? "" : t(p, " &8• &7součást ", " &8• &7part of ") + kr)); }
         else if (buyable(p, cx, cz) == null) { Plot m = plots.get(p.getUniqueId()); int pr = price(m);
             U.bar(p, t(p, "&e🏡 Tenhle chunk můžeš přikoupit za &6" + pr + " " + COIN + " &8| &e/rez koupit", "&e🏡 You can buy this chunk for &6" + pr + " " + COIN + " &8| &e/rez buy")); }
         else if (plotAt(e.getFrom()) != null) U.bar(p, t(p, "&a🌍 Divočina – biom &f" + biomeName(p, e.getTo()), "&a🌍 Wilderness – biome &f" + biomeName(p, e.getTo())));
@@ -599,7 +599,7 @@ public final class SvLife implements Listener {
         if (at == null) l.add("&7🏞 " + (en ? "Wilderness" : "Divočina"));
         else if (at.biome.equals("HRAD")) l.add("&6🏰 &f" + (en ? "Castle &e" : "Hrad &e") + at.name);
         else l.add("&6🏡 &f" + (at.owner.equals(p.getUniqueId()) ? (en ? "Your residence" : "Tvoje rezidence") : (en ? "Residence " : "Rezidence ") + "&e" + at.ownerName));
-        String zem = Kral.label(p.getUniqueId()); if (zem != null) { l.add(zem); l.add(Kral.title(p.getUniqueId())); }
+        String zem = Kral.label(p.getUniqueId()); if (zem != null) { l.add(t(p, "&7Součást ", "&7Part of ") + zem); l.add(Kral.title(p.getUniqueId())); }
         Plot mine = plots.get(p.getUniqueId());
         l.add(mine == null ? "&7🏠 " + (en ? "No residence: &e/rez map" : "Bez rezidence: &e/rez mapa") : "&e🏠 &f" + (en ? "Home " : "Domov ") + "&e" + (mine.extra.size() + 1) + (en ? " chunks" : " chunků") + " &8• &7" + selName(p, mine.biome));
         return l;

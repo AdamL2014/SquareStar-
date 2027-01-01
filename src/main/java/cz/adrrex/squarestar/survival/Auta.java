@@ -42,20 +42,49 @@ public final class Auta implements Listener {
     Auta(SquareStar pl, SvSurvival sv) {
         I = this; this.pl = pl; this.sv = sv; Bukkit.getPluginManager().registerEvents(this, pl); Bukkit.getScheduler().runTaskTimer(pl, () -> { for (C c : new ArrayList<>(all.values())) tick(c); }, 40, 1);
         Bukkit.getScheduler().runTaskLater(pl, () -> { for (World w : Bukkit.getWorlds()) if (SvSurvival.is(w)) for (ArmorStand e : w.getEntitiesByClass(ArmorStand.class)) load(e); }, 45);
+        kniha = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file()); Bukkit.getScheduler().runTaskTimer(pl, this::sweep, 100, 100); Bukkit.getScheduler().runTaskTimer(pl, () -> store(true), 200, 200);
     }
     // ---------------- vznik a zánik ----------------
     @EventHandler public void add(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) { if (e.getEntity() instanceof ArmorStand a && a.getScoreboardTags().contains(TAG)) Bukkit.getScheduler().runTask(pl, () -> load(a)); }
     @EventHandler public void gone(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent e) { C c = all.get(e.getEntity().getUniqueId()); if (c != null) hide(c); }
+    // ---------------- pojistka proti zdvojení ----------------
+    /** Každé auto má číslo a v knize (auta.yml) poslední známé místo. Když server spadne, může na starém místě zůstat uložená kopie – podle knihy se pozná a smaže. */
+    private static final NamespacedKey ID = U.key("auto_id"); private static final Set<String> DILY = Set.of("ss_autodil", "ss_autosed", "ss_autohit");
+    private org.bukkit.configuration.file.YamlConfiguration kniha; private boolean dirty; private final Set<UUID> check = new HashSet<>();
+    private java.io.File file() { return new java.io.File(pl.getDataFolder(), "auta.yml"); }
+    private static String id(Entity a) { var d = a.getPersistentDataContainer(); String s = d.get(ID, PersistentDataType.STRING); if (s == null) d.set(ID, PersistentDataType.STRING, s = a.getUniqueId().toString()); return s; }
+    private void note(C c) { if (check.contains(c.root.getUniqueId())) return; String v = c.root.getWorld().getName() + " " + ((int) Math.floor(c.x) >> 4) + " " + ((int) Math.floor(c.z) >> 4); if (!v.equals(kniha.getString(id(c.root)))) { kniha.set(id(c.root), v); dirty = true; } }
+    private void store(boolean async) {
+        if (!dirty) return; dirty = false; String t = kniha.saveToString(); Runnable r = () -> { synchronized (DILY) { try { java.nio.file.Files.writeString(file().toPath(), t); } catch (java.io.IOException e) { pl.getLogger().warning("auta.yml: " + e); } } };
+        if (async) Bukkit.getScheduler().runTaskAsynchronously(pl, r); else r.run();
+    }
+    private static boolean part(Entity e) { for (String t : e.getScoreboardTags()) if (DILY.contains(t)) return true; return false; }
+    private boolean known(Entity e) { for (C c : all.values()) { if (e == c.body || e == c.wheel || e == c.hit) return true; for (Entity q : c.w) if (q == e) return true; for (Entity q : c.seat) if (q == e) return true; } return false; }
+    /** smaže díly, které k žádnému živému autu nepatří (zbyly po uspání kusu světa), a druhé kopie stejného auta */
+    private void sweep() {
+        for (World w : Bukkit.getWorlds()) if (SvSurvival.is(w)) { for (Class<? extends Entity> k : List.of(ItemDisplay.class, ArmorStand.class, Interaction.class)) for (Entity e : w.getEntitiesByClass(k)) if (part(e) && !known(e)) { e.eject(); e.remove(); } }
+        for (C c : new ArrayList<>(all.values())) if (c.root.isValid()) note(c);
+    }
+    /** true = tohle je jen stará kopie auta, které už stojí jinde */
+    private boolean copy(ArmorStand a) {
+        String id = id(a); for (C c : new ArrayList<>(all.values())) if (c.root != a && c.root.isValid() && id(c.root).equals(id)) { if (!check.contains(c.root.getUniqueId())) return true; drop(c); return false; }
+        String v = kniha.getString(id); if (v == null) return false; String[] p = v.split(" "); World w = Bukkit.getWorld(p[0]); int x = Integer.parseInt(p[1]), z = Integer.parseInt(p[2]); Location l = a.getLocation(); if (w == null || w == l.getWorld() && x == l.getBlockX() >> 4 && z == l.getBlockZ() >> 4) return false;
+        // kniha říká jiné místo: podívej se tam, a teprve když tam auto opravdu je, tahle kopie zmizí
+        check.add(a.getUniqueId()); w.getChunkAtAsync(x, z).thenAccept(ch -> { ch.addPluginChunkTicket(pl); Bukkit.getScheduler().runTaskLater(pl, () -> { boolean there = false; for (Entity e : ch.getEntities()) if (e != a && e.getScoreboardTags().contains(TAG) && id(e).equals(id)) there = true; C c = all.get(a.getUniqueId()); check.remove(a.getUniqueId()); if (there && a.isValid()) { if (c != null && c.root == a) drop(c); else a.remove(); } ch.removePluginChunkTicket(pl); }, 40); });
+        return false;
+    }
+    private void drop(C c) { pl.getLogger().info("Smazana stara kopie auta " + id(c.root)); check.remove(c.root.getUniqueId()); hide(c); c.root.remove(); }
     private void load(ArmorStand a) {
-        if (!a.isValid() || !a.getScoreboardTags().contains(TAG) || all.containsKey(a.getUniqueId())) return; var d = a.getPersistentDataContainer(); C c = new C(); c.root = a; c.kind = d.getOrDefault(KIND, PersistentDataType.STRING, "auto_dzip"); c.k = TYP.getOrDefault(c.kind, TYP.get("auto_dzip")); c.seat = new ArmorStand[c.k.seats.length]; c.own = UUID.fromString(d.get(OWN, PersistentDataType.STRING)); c.a = d.getOrDefault(YAW, PersistentDataType.DOUBLE, 0.0);
+        if (!a.isValid() || !a.getScoreboardTags().contains(TAG) || all.containsKey(a.getUniqueId())) return; var d = a.getPersistentDataContainer(); C c = new C(); c.root = a; c.kind = d.getOrDefault(KIND, PersistentDataType.STRING, "auto_dzip"); c.k = TYP.getOrDefault(c.kind, TYP.get("auto_dzip")); c.seat = new ArmorStand[c.k.seats.length]; if (copy(a)) { a.remove(); return; } for (Entity e : a.getPassengers()) if (part(e)) e.remove(); for (Entity e : a.getNearbyEntities(6, 4, 6)) if (part(e) && !known(e)) { e.eject(); e.remove(); }
+        c.own = UUID.fromString(d.get(OWN, PersistentDataType.STRING)); c.a = d.getOrDefault(YAW, PersistentDataType.DOUBLE, 0.0);
         Location l = a.getLocation(); c.x = l.getX(); c.y = l.getY(); c.z = l.getZ(); all.put(a.getUniqueId(), c); c.body = part(c, c.kind + "_telo"); c.wheel = part(c, "auto_volant"); for (int i = 0; i < 4; i++) c.w[i] = part(c, "auto_kolo"); for (int i = 0; i < c.seat.length; i++) { c.seat[i] = stand(seatAt(c, i), false); c.seat[i].addScoreboardTag("ss_autosed"); }
         c.hit = l.getWorld().spawn(l, Interaction.class, i -> { i.setInteractionWidth(3.2f); i.setInteractionHeight(2.1f); i.setPersistent(false); i.setResponsive(true); i.addScoreboardTag("ss_autohit"); }); pose(c, 0);
     }
     private ItemDisplay part(C c, String m) { ItemDisplay d = c.root.getWorld().spawn(c.root.getLocation(), ItemDisplay.class, x -> { x.setItemStack(SvBlocks.model(m)); x.setPersistent(false); x.setViewRange(2.5f); x.setShadowRadius(0); x.addScoreboardTag("ss_autodil"); }); c.root.addPassenger(d); return d; }
     private static ArmorStand stand(Location l, boolean keep) { return l.getWorld().spawn(l, ArmorStand.class, s -> { s.setInvisible(true); s.setMarker(true); s.setGravity(false); s.setInvulnerable(true); s.setSilent(true); s.setBasePlate(false); s.setCanTick(false); s.setPersistent(keep); }); }
     private void hide(C c) { all.remove(c.root.getUniqueId()); for (Entity e : new Entity[]{c.body, c.wheel, c.hit}) if (e != null) e.remove(); if (c.box != null) { save(c.box); for (HumanEntity h : new ArrayList<>(c.box.inv.getViewers())) h.closeInventory(); } for (ItemDisplay w : c.w) if (w != null) w.remove(); for (int i = 0; i < c.seat.length; i++) { if (c.seat[i] != null) { c.seat[i].eject(); c.seat[i].remove(); } } dark(c); }
-    private void remove(C c) { hide(c); c.root.remove(); }
-    public void shutdown() { for (C c : new ArrayList<>(all.values())) { if (c.root.getWorld().getName().equals(SvSurvival.DINO)) { Player p = Bukkit.getPlayer(c.own); remove(c); if (p != null) back(p, c); } else hide(c); } }
+    private void remove(C c) { kniha.set(id(c.root), null); dirty = true; hide(c); c.root.remove(); }
+    public void shutdown() { for (C c : new ArrayList<>(all.values())) { if (c.root.getWorld().getName().equals(SvSurvival.DINO)) { Player p = Bukkit.getPlayer(c.own); remove(c); if (p != null) back(p, c); } else { note(c); hide(c); } } store(false); }
     private void back(Player p, C c) { if (c.box != null) { for (ItemStack x : c.box.inv.getContents()) if (x != null) for (ItemStack y : p.getInventory().addItem(x).values()) p.getWorld().dropItem(p.getLocation(), y); c.box.inv.clear(); } for (ItemStack x : p.getInventory().addItem(SvItems.item(c.kind, 1)).values()) p.getWorld().dropItem(p.getLocation(), x); }
 
     @EventHandler(priority = EventPriority.HIGH) public void put(PlayerInteractEvent e) {
