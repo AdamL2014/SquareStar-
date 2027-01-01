@@ -128,9 +128,11 @@ public final class Mobil implements Listener {
     // ---------------- foťák ----------------
     private List<File> photos(UUID u) { File[] f = new File(dir, u.toString()).listFiles((d, n) -> n.endsWith(".png")); if (f == null) return List.of(); List<File> l = new ArrayList<>(List.of(f)); l.sort(Comparator.comparing(File::getName).reversed()); return l; }
     private File store(UUID to, String author, BufferedImage m) {
-        try { File d = new File(dir, to.toString()); d.mkdirs(); File f = new File(d, System.currentTimeMillis() + "_" + author.replaceAll("[^A-Za-z0-9_.]", "") + ".png"); ImageIO.write(m, "png", f); List<File> l = photos(to); for (int i = KEEP; i < l.size(); i++) if (!printed(l.get(i))) l.get(i).delete(); return f; }
+        try { File d = new File(dir, to.toString()); d.mkdirs(); File f = new File(d, System.currentTimeMillis() + "_" + author.replaceAll("[^A-Za-z0-9_.]", "") + ".png"); ImageIO.write(m, "png", f); List<File> l = photos(to); Player own = Bukkit.getPlayer(to); for (int i = keep(own); i < l.size(); i++) if (!printed(l.get(i))) l.get(i).delete(); return f; }
         catch (IOException e) { pl.getLogger().warning("Fotka: " + e); return null; }
     }
+    /** kolik fotek se vejde (paměťová karta = dvojnásobek) */
+    static int keep(Player p) { return p != null && Telefon.has(p, "modul_pamet") ? KEEP * 2 : KEEP; }
     private static BufferedImage read(File f) { try { return f.isFile() ? ImageIO.read(f) : null; } catch (IOException e) { return null; } }
     private boolean printed(File f) { String n = f.getParentFile().getName() + "/" + f.getName(); for (String k : maps.getKeys(false)) if (n.equals(maps.getString(k))) return true; return false; }
 
@@ -176,11 +178,14 @@ public final class Mobil implements Listener {
     }
 
     // ---------------- hry ----------------
-    void play(Player p) {
-        if (p.isInsideVehicle() || !p.isOnGround()) { Zvuk.phone(p, "chyba"); U.msg(p, "&7Na hraní se postav na pevnou zem."); return; } if (p.getPassengers().stream().anyMatch(e -> e instanceof Player)) return;
-        Telefon.I.hide(p, false); games.put(p.getUniqueId(), new Arkada(pl, p, p.getLocation(), .42, true));
+    boolean ready(Player p) {
+        if (p.isInsideVehicle() || !p.isOnGround()) { Zvuk.phone(p, "chyba"); U.msg(p, "&7Na hraní se postav na pevnou zem."); return false; } return !games.containsKey(p.getUniqueId()) && p.getPassengers().stream().noneMatch(e -> e instanceof Player);
+    }
+    void play(Player p) { if (ready(p)) launch(p, new Arkada(pl, p, p.getLocation(), .42, true)); }
+    void launch(Player p, Arkada a) { Telefon.I.hide(p, false); games.put(p.getUniqueId(), a);
     }
     private void end(Player p) { Arkada a = games.remove(p.getUniqueId()); if (a != null) { p.leaveVehicle(); a.close(); } }
+    @EventHandler(priority = EventPriority.LOWEST) public void wheel(PlayerItemHeldEvent e) { Arkada a = games.get(e.getPlayer().getUniqueId()); if (a == null) return; e.setCancelled(true); int d = e.getNewSlot() - e.getPreviousSlot(); a.wheel(d > 4 || d < 0 && d >= -4 ? -1 : 1); }
     @EventHandler public void input(PlayerInputEvent e) { Arkada a = games.get(e.getPlayer().getUniqueId()); var i = e.getInput(); if (a != null && !i.isSneak()) a.release(); if (a != null) a.input(i.isForward(), i.isBackward(), i.isLeft(), i.isRight(), i.isJump()); }
     @EventHandler public void off(EntityDismountEvent e) { if (!(e.getEntity() instanceof Player p)) return; Arkada a = games.get(p.getUniqueId()); if (a == null || a.closed() || !a.seat(e.getDismounted())) return; e.setCancelled(true); a.back(); if (a.closed()) { e.setCancelled(false); games.remove(p.getUniqueId()); } }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void hurt(EntityDamageEvent e) { if (e.getEntity() instanceof Player p && games.containsKey(p.getUniqueId())) { end(p); U.bar(p, "&c📱 Pozor, něco tě zranilo!"); } }
@@ -191,7 +196,7 @@ public final class Mobil implements Listener {
     /** světlo vidí jen hráč sám: klient dostane neviditelný svítící blok, ve světě se nic nemění */
     private void shine() {
         for (UUID u : List.copyOf(lampOn)) { Player p = Bukkit.getPlayer(u); if (p == null || !Telefon.usable(p.getWorld())) { lampOn.remove(u); if (p != null) dark(p); lamp.remove(u); continue; }
-            var h = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), 9); Location l = h == null ? p.getEyeLocation().add(p.getEyeLocation().getDirection().multiply(8)) : h.getHitPosition().toLocation(p.getWorld()).subtract(p.getEyeLocation().getDirection().multiply(.4)); Block b = l.getBlock();
+            double far = Telefon.has(p, "modul_zarovka") ? 24 : 8; var h = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), far + 1); Location l = h == null ? p.getEyeLocation().add(p.getEyeLocation().getDirection().multiply(far)) : h.getHitPosition().toLocation(p.getWorld()).subtract(p.getEyeLocation().getDirection().multiply(.4)); Block b = l.getBlock();
             if (!b.getType().isAir()) b = p.getEyeLocation().getBlock(); Block old = lamp.get(u); if (b.equals(old)) continue; if (old != null) p.sendBlockChange(old.getLocation(), old.getBlockData()); if (!b.getType().isAir()) { lamp.remove(u); continue; } BlockData d = Material.LIGHT.createBlockData(); p.sendBlockChange(b.getLocation(), d); lamp.put(u, b); }
     }
 

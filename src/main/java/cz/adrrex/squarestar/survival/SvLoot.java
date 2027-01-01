@@ -77,6 +77,7 @@ public class SvLoot implements Listener {
             LootTable lt = table.startsWith("ss:") ? null : Bukkit.getLootTable(NamespacedKey.fromString(table));
             if (table.startsWith("ss:")) SvStructures.fill(v.inv, table, rnd);
             if (lt != null) lt.fillInventory(v.inv, rnd, new LootContext.Builder(at).lootedEntity(p).killer(p).luck(0).build()); if (lt != null) Trimy.vanilla(v.inv, table, rnd);
+            if (rnd.nextInt(100) < (table.endsWith("2") ? 30 : table.startsWith("ss:") ? 12 : table.contains("village") ? 3 : 7)) { ItemStack up = Telefon.find(p, rnd); int s = v.inv.firstEmpty(); if (up != null && s >= 0) { v.inv.setItem(s, up); U.msg(p, "&b📱 V truhle je vylepšení mobilu! &7Vezmi ho do ruky a klikni pravým."); } }
             Trimy.hint(p, v.inv);
             p.playSound(at, Sound.BLOCK_CHEST_LOCKED, 0.5f, 1.6f);
         }

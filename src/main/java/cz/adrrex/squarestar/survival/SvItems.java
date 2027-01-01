@@ -130,6 +130,17 @@ public final class SvItems {
         d("trim_dino", "PRISMARINE_SHARD", "&a&l🦖 Dinosauří vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Kostra leviatana a T-Rex");
         d("trim_mars", "PRISMARINE_SHARD", "&6&l♂ Marsovský vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Observatoř a geoda");
         d("trim_koruna", "PRISMARINE_SHARD", "&e&l👑 Královský vzor", "&7Šablona na brnění &8(kovářský stůl)", "&7Kolos, aréna a pyramida");
+        d("kryt_had", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Had", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_zlaty", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Zlatý", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_meteorit", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Meteorit", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_dino", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Dinosaur", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_neon", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Neon", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_lava", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Láva", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("kryt_led", "PRISMARINE_SHARD", "&b&l📱 Kryt na mobil: Led", "&7Nový vzhled mobilu", "&eKlikni pravým a nasadí se");
+        d("modul_antena", "PRISMARINE_SHARD", "&a&l📱 Anténa", "&7Do mobilu přidá radar staveb", "&eKlikni pravým a vylepší mobil");
+        d("modul_cocka", "PRISMARINE_SHARD", "&a&l📱 Čočka", "&7Foťák umí zoom 10× a noční vidění", "&eKlikni pravým a vylepší mobil");
+        d("modul_pamet", "PRISMARINE_SHARD", "&a&l📱 Paměťová karta", "&7Vejde se 80 fotek", "&eKlikni pravým a vylepší mobil");
+        d("modul_zarovka", "PRISMARINE_SHARD", "&a&l📱 Silná žárovka", "&7Svítilna dosvítí třikrát dál", "&eKlikni pravým a vylepší mobil");
         d("magnet", "STICK", "&c🧲 Magnet", "&7Pravý klik na stavbu = &fspojit do vozidla", "&7Shift + pravý klik na vozidlo = &frozložit");
     }
     static { Nabytek.register(); }

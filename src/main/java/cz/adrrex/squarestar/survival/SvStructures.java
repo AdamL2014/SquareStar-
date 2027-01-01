@@ -317,6 +317,9 @@ public final class SvStructures implements Listener {
     private static ItemStack pick(Random r, ItemStack... a) { return a[r.nextInt(a.length)]; }
 
     // ---------------- běh: objevení, hlídky, mlýn, bossové ----------------
+    private static SvStructures I; { I = this; }
+    /** nejbližší stavby pro radar v mobilu: {název, x, z} */
+    static List<Object[]> near(Location l, int n) { List<Site> s = new ArrayList<>(); if (I != null) for (Site q : I.sites) if (q.state != 3) s.add(q); s.sort(Comparator.comparingDouble(q -> Math.hypot(q.x - l.getX(), q.z - l.getZ()))); List<Object[]> o = new ArrayList<>(); for (Site q : s.subList(0, Math.min(n, s.size()))) o.add(new Object[]{q.t.title.replaceAll("&.|[^\\p{L}\\p{N} ]", "").strip(), q.x, q.z}); return o; }
     private Site at(Location l) { return at(l, 0); }
     private Site at(Location l, double more) {
         if (l.getWorld() == null || !SvSurvival.SURV.equals(l.getWorld().getName())) return null;

@@ -46,8 +46,17 @@ def les(x, y):
     return c
 def neon(x, y):
     a = math.sin(x * .045 + y * .03) * .5 + .5; b = math.sin(y * .05 - x * .02 + 1) * .5 + .5; return mix(mix((22, 10, 60), (255, 60, 160), a), mix((20, 60, 200), (60, 240, 230), b), .5 + .4 * math.sin((x + y) * .035))
+def had(x, y):                                                    # tapeta Had: pixelová hra
+    X, Y = (x - 3) // 4, (y - 9) // 4; c = (20, 44, 30) if (X + Y) % 2 else (17, 38, 26)
+    if (X, Y) in [(i, 27) for i in range(4, 15)] + [(14, i) for i in range(22, 27)] + [(i, 22) for i in range(8, 14)]: c = (72, 200, 96) if (X + Y) % 2 else (54, 168, 80)
+    if (X, Y) == (4, 27): c = (255, 214, 64)
+    if (X, Y) == (3, 24): c = (240, 70, 70)
+    return c
+def lava(x, y):
+    n = math.sin(x * .11 + math.sin(y * .07) * 2) + math.sin(y * .09 + math.cos(x * .05) * 2); k = abs(n); c = mix((52, 26, 24), (24, 14, 18), y / H)
+    return mix((255, 210, 90), (226, 74, 20), min(1, k * 5)) if k < .2 else mix((120, 36, 20), c, min(1, (k - .2) * 3))
 def app(x, y): return (22, 24, 30) if y < 27 else (13, 14, 18)
-for n, f in (('mars', mars), ('vesmir', vesmir), ('les', les), ('neon', neon), ('app', app)): rows(n, nav(body(f)))
+for n, f in (('mars', mars), ('vesmir', vesmir), ('les', les), ('neon', neon), ('had', had), ('lava', lava), ('app', app)): rows(n, nav(body(f)))
 # ikony aplikací 16×16 na plátně 18×18
 I = {
  'minihry': ('ff7a3c', 'c23a1c', '..######../.########./##.####..#/#...##.##./##.###..##/##########/###....###/##......##/#........#/..........'),
@@ -75,6 +84,8 @@ I = {
  'advent': ('f24a4a', 'a31515', '..##..##../.#..##..#./..######../##########/####..####/.........././####..####/####..####/####..####/####..####'.replace('././', './')),
  'hlas': ('49d0c0', '147a74', '...####.../...####.../...####.../.#.####.#./.#.####.#./.##.##.##./..######../....##..../....##..../..######..'),
  'parta': ('ff7f50', 'b9401c', '....##..../...####.../...####.../....##..../.##....##./####..####/.##.##.##./...####.../..######../..######..'),
+ 'vylepseni': ('ffb13d', 'c4660f', '....##..../...####.../..######../.########./##########/...####.../...####.../...####.../...####.../...####...'),
+ 'radar': ('3fe08a', '12734a', '..######../.#......#./#...##...#/#..#..#..#/#.#.##.#o#/#.#.##.#.#/#..#..#..#/#...##...#/.#......#./..######..'),
  'rekordy': ('ffd23c', 'b87d0a', '.########./##.####.##/#..####..#/#..####..#/##.####.##/.########./...####.../....##..../...####.../..######..')}
 def icon(c1, c2, art, sel):
     o = Image.new('RGBA', (18, 18)); a, b = hx(c1), hx(c2)
@@ -91,6 +102,40 @@ def icon(c1, c2, art, sel):
 def cut(name, im):                                                # neprůhledný okraj vpravo drží stálou šířku
     for i in range(2): s = im.crop((0, i * 9, im.width, i * 9 + 9)); glyph(f'{name}_{i}', s, 8)
 for k, (a, b, art) in I.items(): cut('i_' + k, icon(a, b, art, 0)); cut('s_' + k, icon(a, b, art, 1))
+KOSTKA = '########../#......#../#.oo...#../#.oo...#../#......#../#......#../########../........#./......#.##/....#.####'
+for i, (a, b) in enumerate((('4fdc6a', '1d8a3c'), ('4bb8ff', '1d62c4'), ('c07aff', '6a2cc0'), ('ffa64a', 'cc5a12'))): cut(f'i_g{i}', icon(a, b, KOSTKA, 0)); cut(f's_g{i}', icon(a, b, KOSTKA, 1))
+# kryty: rám telefonu (kreslí se přes pozadí, displej zůstane volný)
+def kryt(f):
+    b = body(lambda x, y: (1, 2, 3)); o = Image.new('RGBA', (W, H))
+    for y in range(H):
+        for x in range(W):
+            q = b.getpixel((x, y))
+            if q[3] and q[:3] != (1, 2, 3) and not (44 <= x <= 45 and 5 <= y <= 6): o.putpixel((x, y), f(x, y, q[:3] != (12, 13, 16)) + (255,))
+    return o
+def k_had(x, y, e):
+    if y < 3 and (20 <= x < 24 or 66 <= x < 70): return (255, 214, 64) if not (x in (21, 22, 67, 68) and y == 1) else (20, 20, 20)
+    return ((40, 120, 58) if e else (84, 206, 104) if (x // 2 + y // 2) % 3 else (48, 150, 72))
+def k_zlaty(x, y, e): d = (x + y) % 34; return (255, 248, 200) if d < 3 else (196, 134, 28) if e else (255, 207, 74) if d < 20 else (236, 172, 44)
+def k_meteorit(x, y, e): n = math.sin(x * .9 + y * .35) + math.sin(y * .6 - x * .4); return (214, 130, 255) if n > 1.25 else (150, 70, 230) if n > .95 else (30, 20, 44) if e else (58, 42, 80)
+def k_dino(x, y, e): k = (y if x < 4 or x > W - 5 else x) % 8; return (246, 236, 200) if k in (3, 4) and e or k == 3 else (36, 86, 44) if e else (78, 150, 72)
+def k_neon(x, y, e): t = (math.sin((x - y) * .05) + 1) / 2; c = mix((255, 50, 180), (40, 230, 255), t); return c if e else mix(c, (255, 255, 255), .35)
+def k_lava(x, y, e): n = math.sin(x * .7) + math.sin(y * .5 + x * .2); return (255, 214, 80) if n > 1.3 else (255, 120, 24) if n > .7 else (34, 22, 24) if e else (66, 40, 38)
+def k_led(x, y, e): d = (x * 2 + y) % 23; return (255, 255, 255) if d < 3 else (110, 178, 232) if e else (176, 224, 255) if d < 14 else (142, 204, 248)
+KR = {'had': k_had, 'zlaty': k_zlaty, 'meteorit': k_meteorit, 'dino': k_dino, 'neon': k_neon, 'lava': k_lava, 'led': k_led}; A_ = R + '/assets/squarestar/'
+base = Image.open(A_ + 'textures/item/i3d/mobil.png').convert('RGBA'); kov = {base.getpixel((x, y))[:3] for x in range(33) for y in range(52) if base.getpixel((x, y))[3]}; mod = json.load(open(A_ + 'models/item/i3d/mobil.json'))
+for n, f in KR.items():
+    rows('k_' + n, kryt(f)); o = base.copy(); p = o.load()                                     # mobil v ruce: kovové plochy dostanou barvu krytu
+    for y in range(o.height):
+        for x in range(64):
+            q = p[x, y]
+            if q[3] and q[:3] in kov: l = sum(q[:3]) / 3 / 100; c = f(x % 32 + 3, y % 512 % 60 + 4, False); p[x, y] = tuple(min(255, int(v * max(.55, min(1.15, l)))) for v in c) + (q[3],)
+    o.save(A_ + f'textures/item/i3d/mobil_{n}.png'); open(A_ + f'textures/item/i3d/mobil_{n}.png.mcmeta', 'w').write(open(A_ + 'textures/item/i3d/mobil.png.mcmeta').read()); d = dict(mod, textures={k: f'squarestar:item/i3d/mobil_{n}' for k in mod['textures']}); json.dump(d, open(A_ + f'models/item/i3d/mobil_{n}.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': f'squarestar:item/i3d/mobil_{n}'}}, open(A_ + f'items/mobil_{n}.json', 'w'))
+    c = Image.new('RGBA', (16, 16)); [c.putpixel((x, y), f(x * 5 + 2, y * 7 + 3, x in (3, 12) or y in (0, 15)) + (255,)) for x in range(3, 13) for y in range(16) if not (x in (3, 12) and y in (0, 15))]; [c.putpixel((x, y), (0, 0, 0, 0)) for x in range(5, 11) for y in range(6, 13)]; [c.putpixel(q, (28, 30, 38, 255)) for q in ((5, 2), (6, 2), (5, 3), (6, 3))]; icon_ = ('kryt_' + n, c)
+    c.save(A_ + f'textures/item/kryt_{n}.png')
+MOD = {'antena': ('3fe08a', '......#.../.....###../......#.../......#.../..#...#.../.###..#.../..#...#.../..########/..#......#/..########'), 'cocka': ('6fc8ff', '...####.../.##....##./.#.oo...#./#..oo....#/#........#/#........#/#........#/.#......#./.##....##./...####...'), 'pamet': ('ffc23d', '.#######../.#.#.#.##./.#.#.#.##./.########./.########./.#oooooo#./.#o####o#./.#oooooo#./.########./..........'), 'zarovka': ('ffe98a', '...####.../..#oooo#../.#oooooo#./.#oooooo#./.#oooooo#./..#oooo#../...####.../...####.../...####.../....##....')}
+for n, (c1, art) in MOD.items():
+    c = Image.new('RGBA', (16, 16)); [c.putpixel((x, y), (26, 92, 62, 255) if 1 < x < 14 and 1 < y < 14 else (214, 176, 70, 255) if (x + y) % 2 == 0 else (18, 58, 40, 255)) for x in range(1, 15) for y in range(1, 15)]; [c.putpixel((3 + x, 3 + y), hx(c1) + (255,) if q == '#' else (255, 255, 255, 255)) for y, r in enumerate(art.split('/')) for x, q in enumerate(r[:10]) if q != '.']; c.save(A_ + f'textures/item/modul_{n}.png')
+for n in ['kryt_' + k for k in KR] + ['modul_' + k for k in MOD]: json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'squarestar:item/' + n}}, open(A_ + f'models/item/{n}.json', 'w')); json.dump({'model': {'type': 'minecraft:model', 'model': 'squarestar:item/' + n}}, open(A_ + f'items/{n}.json', 'w'))
 def bar(w, h, c, r=3, al=255):
     o = Image.new('RGBA', (w, h)); [o.putpixel((x, y), hx(c) + (al,)) for x in range(w) for y in range(h) if min(x, w - 1 - x) + min(y, h - 1 - y) >= r - 1]; return o
 sel2 = bar(82, 18, '2f6bff', 4); cut('vyber', sel2); cut('radek', bar(82, 18, '23262f', 4)); glyph('vyber1', bar(82, 9, '2f6bff', 2), 8); glyph('radek1', bar(82, 9, '23262f', 2), 8)
@@ -110,13 +155,10 @@ g = (255, 255, 255, 60); [d.line((x, 6, x, 127), fill=g) for x in (80, 160)]; [d
 json.dump({'providers': prov}, open(R + '/assets/squarestar/font/telefon.json', 'w')); open(HERE + '/../../src/main/resources/telefon.txt', 'w').write('\n'.join(meta))
 print('telefon:', len(prov), 'znaků')
 if len(sys.argv) > 2:
-    P = Image.new('RGB', (5 * 100 * 3, 160 * 3), (60, 70, 90)); L = {m.split('|')[0]: m.split('|')[0] + '.png' for m in meta}
-    for i, n in enumerate(('mars', 'vesmir', 'les', 'neon', 'app')):
-        a = Image.new('RGBA', (W, H)); [a.alpha_composite(Image.open(T + f'{n}_{r}.png'), (0, r * 9)) for r in range(16)]
-        if n != 'app':
-            ks = list(I)[(i % 2) * 10:][:16]
-            for j, k in enumerate(ks): v = 's_' if j == 2 else 'i_'; [a.alpha_composite(Image.open(T + f'{v}{k}_{q}.png'), (4 + j % 4 * 21, (2 + j // 4 * 3 + q) * 9)) for q in (0, 1)]
-        else:
-            [a.alpha_composite(Image.open(T + ('vyber' if j == 1 else 'radek') + f'_{q}.png'), (4, (3 + j * 2 + q) * 9)) for j in range(5) for q in (0, 1)]; a.alpha_composite(Image.open(T + 'zap.png'), (68, 32))
-        a.alpha_composite(Image.open(T + 'stav.png'), (58, 1)); P.paste(a.resize((W * 3, H * 3), 0), (i * 300 + 15, 24), a.resize((W * 3, H * 3), 0))
+    n = list(KR); P = Image.new('RGB', (len(n) * 200, 480), (60, 70, 90)); bgs = ['had', 'mars', 'vesmir', 'les', 'neon', 'lava', 'vesmir']
+    for i, k in enumerate(n):
+        a = Image.new('RGBA', (W, H)); [(a.alpha_composite(Image.open(T + f'{bgs[i]}_{r}.png'), (0, r * 9)), a.alpha_composite(Image.open(T + f'k_{k}_{r}.png'), (0, r * 9))) for r in range(16)]
+        for j, q in enumerate((list(I) + ['g0', 'g1', 'g2', 'g3'])[i * 3:][:12] + ['g%d' % (v % 4) for v in range(4)]): [a.alpha_composite(Image.open(T + f'i_{q}_{z}.png'), (4 + j % 4 * 21, (1 + j // 4 * 3 + z) * 9)) for z in (0, 1)]
+        a.alpha_composite(Image.open(T + 'stav.png'), (58, 1)); P.paste(a.resize((W * 2, H * 2), 0), (i * 200 + 10, 16), a.resize((W * 2, H * 2), 0)); c = Image.open(A_ + f'textures/item/kryt_{k}.png').resize((80, 80), 0); P.paste(c, (i * 200 + 60, 320), c)
+    for i, k in enumerate(MOD): c = Image.open(A_ + f'textures/item/modul_{k}.png').resize((64, 64), 0); P.paste(c, (i * 90 + 20, 410), c)
     P.save(sys.argv[2])
