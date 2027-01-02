@@ -1,7 +1,4 @@
-import { $, pixelHead } from "./util.js";
-import { ICON } from "./icons.js";
-// hra -> ikona z resource packu serveru
-const GICON = { "1v1": "pvp1v1", "Všichni proti všem": "pvp", "5v5": "pvp5v5", "10v10": "pvp10v10", Sumo: "sumo", BedWars: "bedwars", SkyWars: "skywars", Zombies: "zombies", Schovka: "hideseek", "Vrah mezi námi": "murder", "Stavitelská bitva": "buildbattle", Parkour: "parkour", Dropper: "dropper", "Rover závod": "rover", Speedrun: "speedrun", Spleef: "spleef", "Útěk před TNT": "tntrun", "Lucky Tower": "luckytower", "The Bridge": "bridge", EggWars: "eggwars", AnniRun: "annirun", Duels: "duels", "UHC Run": "uhcrun", "Only Up": "onlyup", Beat: "beat" };
+import { $ } from "./util.js";
 
 // Ikony miniher (24×24, tahy)
 export const GI = {
@@ -31,28 +28,11 @@ export const GI = {
   tnt: '<rect x="4" y="7" width="16" height="13" rx="1"/><path d="M4 12h16M8 7V4M8 4c2 0 2-2 4-2"/><path d="M8 16h2M12 16v-2M15 16h2"/>',
   lucky: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 9.5a2 2 0 1 1 3 1.7c-.7.4-1 1-1 1.8M12 16h.01"/>',
 };
-export const CATS = [
-  { t: "PvP", c: ["#ff4b3a", "#a3160c"], g: [["1v1", "duel"], ["Všichni proti všem", "ffa"], ["5v5", "team"], ["10v10", "army"], ["Sumo", "sumo"]] },
-  { t: "Bojové", c: ["#ff9a2a", "#b4500e"], g: [["BedWars", "bed"], ["EggWars", "egg"], ["The Bridge", "bridge"], ["AnniRun", "anni"], ["Duels", "swords"], ["SkyWars", "sky"], ["UHC Run", "apple"], ["Zombies", "zombie"]] },
-  { t: "Schovávací", c: ["#b06bff", "#5a22b0"], g: [["Schovka", "eye"], ["Vrah mezi námi", "knife"], ["Stavitelská bitva", "build"]] },
-  { t: "Závodní", c: ["#3ddc84", "#138a4a"], g: [["Parkour", "parkour"], ["Only Up", "up"], ["Dropper", "drop"], ["Rover závod", "rover"], ["Speedrun", "clock"], ["Beat", "beat"]] },
-  { t: "Zábavné", c: ["#45d4ff", "#1576b8"], g: [["Spleef", "shovel"], ["Útěk před TNT", "tnt"], ["Lucky Tower", "lucky"]] },
-];
-const word = (n) => (n === 1 ? "hra" : n < 5 ? "hry" : "her");
-
-const HOST = ["pvp", "battle", "hide", "race", "fun"];
-export function renderCategories() {
-  $("gcat").innerHTML = CATS.map((k, i) => `<div class="gsec" style="--c1:${k.c[0]};--c2:${k.c[1]}"><img class="host" src="img/npc-${HOST[i]}.webp" alt="" loading="lazy"><div class="gtx"><h3>${k.t}</h3>
-    <ul class="ggrid">${k.g.map(([n, g]) => `<li class="game">${GICON[n] ? `<img class="pix" src="${ICON[GICON[n]]}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${GI[g]}</svg>`}<b>${n}</b></li>`).join("")}</ul></div></div>`).join("");
-}
 
 export function startReveal() {
   addEventListener("scroll", () => $("nav").classList.toggle("sc", scrollY > 20), { passive: true });
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .1 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .03 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  const go = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove("wait"); go.unobserve(e.target); } }), { rootMargin: "0px 0px -18% 0px" });
-  document.querySelectorAll(".gsec").forEach((el) => { el.classList.add("wait"); go.observe(el); });
 }
 
 export function toast(t = "IP zkopírována") { const x = $("toast"); x.textContent = t; clearTimeout(x._t); x.classList.add("on"); x._t = setTimeout(() => x.classList.remove("on"), 2000); }

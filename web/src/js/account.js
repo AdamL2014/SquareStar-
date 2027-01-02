@@ -87,9 +87,9 @@ export const onAccount = [];
 export const all = () => { note(); renderAcc(); renderFriends(); onAccount.forEach((f) => f()); };
 
 /* záložky: každá adresa (#minihry, #obchod…) = jedna stránka; některé části patří k sobě */
-const WITH = { let: "survival", funkce: "minihry", onas: "home", kategorie: "home", strojovna: "home" }, NAMES = { prihlaska: "Přihláška" };
+const WITH = { let: "survival", funkce: "minihry", onas: "home", novinky: "home", kategorie: "home", strojovna: "home" }, NAMES = { prihlaska: "Přihláška" };
 // hlavní záložka = první stránka skupiny, ostatní se přepínají nahoře na stránce
-const GROUPS = [[["minihry", "Minihry"], ["survival", "Survival"], ["kino", "Kino"]], [["obchod", "Obchod"], ["kosmetika", "Kosmetika"]], [["online", "Online"], ["zebricky", "Žebříčky"], ["pratele", "Přátelé"]], [["pripojit", "Jak hrát"], ["navody", "Návody"], ["nabor", "Nábor"], ["prihlaska", null]]];
+const GROUPS = [[["minihry", "Minihry"], ["pvp", "PvP"], ["survival", "Survival"], ["kino", "Kino"]], [["obchod", "Obchod"], ["kosmetika", "Kosmetika"]], [["online", "Online"], ["zebricky", "Žebříčky"], ["pratele", "Přátelé"]], [["pripojit", "Jak hrát"], ["navody", "Návody"], ["nabor", "Nábor"], ["prihlaska", null]]];
 let ran = false;
 function route() {
   let p = decodeURIComponent(location.hash.slice(1)); const b = document.body, first = !ran; ran = true;

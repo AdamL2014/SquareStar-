@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/kino.css">
 <link rel="stylesheet" href="css/film.css">
 <link rel="stylesheet" href="css/tabs.css">
+<link rel="stylesheet" href="css/v2.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -78,6 +79,15 @@
  <div class="subnav show" id="subnav" role="navigation" aria-label="Podstránky" hidden></div>
  <div class="driveshaft" aria-hidden="true"><i id="dshaft"></i></div>
 
+ <section id="novinky" class="panel reveal">
+  <div class="phd"><h2>Novinky</h2></div>
+  <div class="nws stg">
+   <a class="nw" style="--c:#7a3a1c" href="#pvp"><i class="pic ar-pic" aria-hidden="true"></i><b>Nové PvP</b><span>Deset módů 1v1, boj jako ve starém Minecraftu, divize a pět arén.</span></a>
+   <a class="nw" style="--c:#27508a" href="#bossove"><img class="bim" data-boss="kral" alt="" width="300" height="300"><b>Ledový král</b><span>Souboj jako z filmu v ledové aréně, s vlastní hudbou.</span></a>
+   <a class="nw" style="--c:#5a2f7c" href="#hudba"><i class="nbars" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i></i><b>Naše hudba</b><span>Písničky ze serveru si pustíš přímo tady na webu.</span></a>
+  </div>
+ </section>
+
  <section id="onas" class="panel reveal">
   <div class="about"><div><h2>O nás</h2><p>Jsme AdrrexStudio a SquareStar je náš český Minecraft server na Marsu. Nestojí na hotových balíčcích. Minihry, stroje do survivalu, postavy i bedny si děláme sami.</p><p>Hraje se zdarma a stačí ti obyčejný Minecraft Java 1.21.11. Žádné mody neinstaluješ.</p><div class="abtn"><a class="gbtn" href="#pripojit">Začít hrát</a><a class="gbtn ghost" href="#nabor">Přidat se do týmu</a></div></div>
    <div class="crew" aria-hidden="true"><i class="a-arcade"></i><i class="a-knight"></i><i class="a-rocket"></i></div></div>
@@ -102,8 +112,18 @@
  </section>
 
  <section id="minihry" class="panel reveal">
-  <div class="phd"><h2>Minihry</h2><p>Pět druhů her a u každého stojí v lobby někdo, kdo tě do nich pustí.</p></div>
-  <div class="gcat" id="gcat"></div>
+  <div class="phd"><h2>Minihry</h2><p>Klikni na hru a uvidíš, o co v ní jde.</p></div>
+  <div class="gbar"><div class="gtabs" id="gTabs" role="group" aria-label="Druh hry"></div><button type="button" class="gbtn" id="gRoll">Vylosuj mi hru</button></div>
+  <ul class="ggr" id="gGrid"></ul>
+ </section>
+
+ <section id="pvp" class="panel reveal">
+  <div class="pvtop"><div><h2>Souboje 1v1</h2><p>Klikáš rychle bez čekání, mečem se dá blokovat a prut soupeře odhodí. Oba máte vždycky stejnou výbavu, takže rozhoduje jen to, jak hraješ.</p><p>Když není nikdo online, zahraješ si s botem. Umí všechny módy a má čtyři obtížnosti.</p><div class="abtn"><button class="gbtn" data-action="copy-ip">Kopírovat IP</button></div></div>
+   <div><div class="pvar" id="pvArena"></div><div class="pvat" id="pvAt" role="group" aria-label="Arény"></div></div></div>
+  <h3 class="sh2">Deset módů</h3><p>Ve hře je otevřeš příkazem /duel.</p>
+  <ul class="ggr" id="pvModes"></ul><div class="pvinfo" id="pvInfo" aria-live="polite"></div>
+  <h3 class="sh2">Divize</h3><p>Začínáš na 1000 bodech. Za výhru body přibývají, za silnějšího soupeře víc. Posuň jezdcem a uvidíš, kam se dostaneš.</p>
+  <div class="pvd"><div><ul id="pvDiv"></ul><input class="rng" id="pvPts" type="range" min="800" max="1800" value="1000" step="5" aria-label="Počet bodů"></div><div class="pvout" id="pvOut"></div></div>
  </section>
 
  <section id="survival" class="panel reveal">
@@ -117,6 +137,13 @@
    <li><img src="img/backpack.webp" alt="" loading="lazy" width="96" height="96"><div><h3>Batoh a výbava</h3><p>Batoh, lano, glóbus a rozcestník na dlouhé cesty.</p></div></li>
    <li><img src="img/hammer.webp" alt="" loading="lazy" width="96" height="96"><div><h3>Dungeony a bossové</h3><p>V podzemí čekají truhly a nepřátelé, na povrchu deset našich staveb.</p></div></li>
   </ul>
+  <div class="boshd" id="bossove"><h3 class="sh2">Bossové</h3><p>Hlídají stavby ve světě. Klikni na ně a zaútočí.</p></div>
+  <div class="bosses stg">
+   <button type="button" class="bossc" style="--c:#27508a"><img data-boss="kral" alt="" width="300" height="300"><b>Ledový král</b><span>Vládne ledové pevnosti. Útočí do rytmu hudby.</span></button>
+   <button type="button" class="bossc" style="--c:#5b5f4e"><img data-boss="strazce" alt="" width="300" height="300"><b>Strážce kolosu</b><span>Kamenný obr, který se probudí, když přijdeš blíž.</span></button>
+   <button type="button" class="bossc" style="--c:#2f6b34"><img data-boss="obr" alt="" width="300" height="300"><b>Mutant</b><span>Hlídá reaktor v chrámu a má tuhý kořínek.</span></button>
+   <button type="button" class="bossc" style="--c:#34607c"><img data-boss="ledovak" alt="" width="300" height="300"><b>Ledová stráž</b><span>Brání krále kopím a štítem.</span></button>
+  </div>
   <div class="adrian" id="adrian"><img src="img/npc-knight.webp" alt="Sir Adrian, rytíř" loading="lazy" width="405" height="420"><div><h3>Sir Adrian</h3><p>Rytíř, který rozdává úkoly do survivalu. Stojí před bránou hradu, od středu lobby pořád rovně kolem beden. Rychlejší je napsat <b>/adrian</b>.</p>
    <ul class="aq"><li><b>Čistič hrobek</b><span>Poraz Strážce hrobky v dungeonu.</span><em>300 Mars Coinů a 2 diamanty</em></li><li><b>Lovec elit</b><span>Zabij 10 elitních mobů.</span><em>200 Mars Coinů a 8 zlata</em></li><li><b>Dobyvatel</b><span>Zabij 40 nepřátel v survivalu.</span><em>100 Mars Coinů a 10 železa</em></li></ul></div></div>
  </section>
@@ -166,6 +193,8 @@
  </section>
 
  <section id="funkce" class="panel reveal">
+  <div id="hudba"><h3 class="sh2">Naše hudba</h3><p>Skladby jsme si udělali sami a hrají přímo na serveru. Zvuk se pustí, až klikneš.</p></div>
+  <div class="mu"><canvas id="muEq" width="480" height="216" aria-hidden="true"></canvas><ul id="muList"></ul></div><p id="muErr" hidden>Skladbu se nepodařilo načíst. Zkus to za chvíli znovu.</p>
   <div class="phd"><h2>Co jinde nenajdeš</h2><p>Všechno je napsané na míru od AdrrexStudio.</p></div>
   <ul class="things">
    <li><img src="img/launchpad.webp" alt="" loading="lazy" width="96" height="96"><div><h3>Nízká gravitace Marsu</h3><p>Skáčeš dál a výš, padáš pomaleji. Každá minihra se hraje jinak než jinde.</p></div></li>
@@ -188,12 +217,14 @@
 
  <section id="pripojit" class="panel reveal">
   <div class="phd"><h2>Jak se připojit</h2><p>Čtyři kroky a můžeš hrát.</p></div>
-  <ol class="steps">
-   <li class="st"><b>1</b><h3>Spusť Minecraft</h3><p>Java Edition 1.21.11 → Multiplayer → Přidat server.</p></li>
-   <li class="st"><b>2</b><h3>Vlož IP adresu</h3><p>Zkopíruj IP tlačítkem nahoře a vlož ji do „Adresa serveru".</p></li>
-   <li class="st"><b>3</b><h3>Potvrď „Ano"</h3><p>Server nabídne svůj vzhled. Klikni Ano a uvidíš 3D modely a vlastní menu.</p></li>
-   <li class="st"><b>4</b><h3>Hraj!</h3><p>Kompas v lobby otevře minihry. Nezapomeň na /odmena.</p></li>
-  </ol>
+  <div class="jnw"><ol id="jnSteps"><li><button type="button" aria-pressed="false"><em>1</em><b>Otevři Multiplayer</b><span>Spusť Minecraft Java 1.21.11.</span></button></li><li><button type="button" aria-pressed="false"><em>2</em><b>Vlož IP adresu</b><span>Přidej server a vlož zkopírovanou adresu.</span></button></li><li><button type="button" aria-pressed="false"><em>3</em><b>Potvrď „Ano“</b><span>Stáhne se náš vzhled, modely a menu.</span></button></li><li><button type="button" aria-pressed="false"><em>4</em><b>Hraj!</b><span>Kompas otevře minihry. Nezapomeň na /odmena.</span></button></li></ol>
+   <div class="jnr"><div class="jn" id="jn" data-s="0" aria-hidden="true">
+    <div class="s0"><div class="jb">Singleplayer</div><div class="jb jn-multi">Multiplayer</div><div class="jb">Minecraft Realms</div></div>
+    <div class="s1"><span class="jttl">Add Server</span><span class="jlab">Server Address</span><div class="jn-field" id="jnIp"></div><div class="jb jn-done" style="width:72%">Done</div></div>
+    <div class="s2"><span class="jttl">SquareStar</span><span style="width:76%;text-align:center">Server nabízí vlastní vzhled. Chceš ho použít?</span><div class="jrow"><div class="jb jn-yes">Ano</div><div class="jb">Ne</div></div></div>
+    <div class="s3"><div class="jnpc"><img src="img/npc-pvp.webp" alt="" style="--i:0"><img src="img/npc-rocket.webp" alt="" style="--i:1"><img src="img/npc-fun.webp" alt="" style="--i:2"></div><span class="jchat">Vítej na Marsu!</span><div class="jhot"><i></i><i></i><i></i><i></i><i class="jn-mid"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4a4a52" d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2z"/><path fill="#c9ccd4" d="M5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z"/><path fill="#d8321f" d="M7 4h2v4H7z"/><path fill="#33353f" d="M7 8h2v4H7z"/></svg></i><i></i><i></i><i></i><i></i></div></div>
+    <i id="jnCur"><svg viewBox="0 0 10 15" shape-rendering="crispEdges"><path fill="#000" d="M0 0h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2H7v2h1v2H7v1H5v-1H4v-2H3v1H2v1H0z"/><path fill="#fff" d="M1 2h1v1h1v1h1v1h1v1h1v1h1v1h1v1H6v2h1v2H5v-2H4v-2H3v1H2v1H1z"/></svg></i></div>
+    <div class="jbar"><i id="jnBar"></i></div></div></div>
  </section>
 
  <section id="panel" class="panel page">
@@ -279,6 +310,9 @@
 
 <a class="tomachine" id="toMachine" href="#strojovna" aria-label="Do strojovny"><img src="img/gear_l.webp" alt="" width="60" height="60"><span>Strojovna</span></a>
 <div class="dark" id="dark" aria-hidden="true"></div>
+<div id="tabbar" role="navigation" aria-label="Hlavní menu"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>Úvod</a><a href="#minihry"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-game"/></svg>Hry</a><a href="#obchod"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gift"/></svg>Obchod</a><a href="#online"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-users"/></svg>Hráči</a><a href="#pripojit"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg>Pomoc</a></div>
+<div id="wipe" aria-hidden="true"></div>
+<div class="greel" id="gReel" hidden aria-hidden="true"><div></div></div>
 <div class="toast lg" id="toast">IP zkopírována</div>
 <div class="modal" id="login"><div class="mbox login">
  <button class="x" data-action="close-login" aria-label="Zavřít">×</button>
