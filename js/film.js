@@ -34,7 +34,7 @@ export function startFilm() {
     for (const e of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(e, (x) => { if (film.on && !(e === "keydown" && x.key === "Tab")) stop(); }, { passive: true });
   }
   if (calm) return;
-  const lamp = $("lamp"), gauge = $("depth"), num = gauge.querySelector("b"), let_ = $("let"); let x = innerWidth * .6, y = innerHeight * .4, tx = x, ty = y, mouse = false, shown = ""; const DARK = new Set(["online", "minihry", "survival", "kino", "zebricky", "nabor", "pripojit"]);
+  const lamp = $("lamp"), gauge = $("depth"), num = gauge.querySelector("b"), let_ = $("let"); let x = innerWidth * .6, y = innerHeight * .4, tx = x, ty = y, mouse = false, shown = ""; const DARK = new Set(["online", "minihry", "pvp", "survival", "kino", "zebricky", "nabor", "pripojit"]);
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { mouse = true; tx = e.clientX; ty = e.clientY; } }, { passive: true });
   (function f(n) {
     requestAnimationFrame(f); if (document.hidden) return; const vh = innerHeight, dark = DARK.has(b.dataset.page); lamp.classList.toggle("on", dark);
